@@ -145,7 +145,8 @@ always @(*) begin
         if(do_act  ) next_st = ONE<<ACT;
         if(do_read ) next_st = ONE<<READ;
     end
-    if( ( st[PRE_RD]  && bg && !all_dqm            ) ||
+    // same DQ bus checks as do_read: an IDLE bank can start a READ while help is high
+    if( ( st[PRE_RD]  && bg && !all_dqm && !all_dbusy && (!all_dbusy64 || rd) ) ||
         ( st[PRE_ACT] && bg && !all_dqm && !all_act) ||
         ( !st[IDLE] && !st[PRE_ACT] && !st[PRE_RD] ) )
           next_st = rot_st;
