@@ -20,6 +20,10 @@ word read back.
 
 - Every burst read on every bank returns the words of its own address.
 - No bank stalls for more than 8000 clocks.
+- No bank sends a command while it is IDLE and help is set (the state cannot
+  move then, so the command would not be tracked).
+- The SDRAM model stops the run on any timing violation, such as tRAS when
+  the refresh precharges all banks.
 - help was active at least once, so the run reached the refresh-debt case.
 
 ## Files

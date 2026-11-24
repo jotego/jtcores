@@ -25,6 +25,7 @@ wire        init, rq_rst;
 wire [21:0] ba0_addr, ba1_addr, ba2_addr, ba3_addr;
 wire [ 3:0] rd, wr, rdy, ack, dok;
 wire [ 3:0] bad;
+wire [ 3:0] idle_cmd;
 wire [15:0] ba0_din, dout;
 wire [ 1:0] ba0_dsn;
 wire [31:0] rd_cnt0, rd_cnt1, rd_cnt2, rd_cnt3;
@@ -39,6 +40,8 @@ integer     rfsh_cnt, help_cnt, seed_skip, dummy;
 
 assign wr[3:1] = 0;
 assign rq_rst  = rst | init;
+assign idle_cmd = uut.idle[3:0] & { uut.bx3_cmd!=4'b0111, uut.bx2_cmd!=4'b0111,
+                                    uut.bx1_cmd!=4'b0111, uut.bx0_cmd!=4'b0111 };
 
 always @(posedge clk) begin
     if( rst ) begin
@@ -203,6 +206,10 @@ end
 always @(posedge clk) begin
     if( |bad ) begin
         $display("FAIL: wrong data read (bank flags %b) at %t", bad, $time);
+        $finish;
+    end
+    if( !rq_rst && uut.help && |idle_cmd ) begin
+        $display("FAIL: command from IDLE while help is set (bank flags %b) at %t", idle_cmd, $time);
         $finish;
     end
 end

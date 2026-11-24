@@ -145,7 +145,7 @@ always @(*) begin
         if(do_act  ) next_st = ONE<<ACT;
         if(do_read ) next_st = ONE<<READ;
     end
-    // same DQ bus checks as do_read: an IDLE bank can start a READ while help is high
+    // same DQ bus checks as do_read
     if( ( st[PRE_RD]  && bg && !all_dqm && !all_dbusy && (!all_dbusy64 || rd) ) ||
         ( st[PRE_ACT] && bg && !all_dqm && !all_act) ||
         ( !st[IDLE] && !st[PRE_ACT] && !st[PRE_RD] ) )
@@ -162,12 +162,12 @@ always @(*) begin
     do_read  = 0;
     if( bg ) begin
         do_prech = !prechd && !row_match // not a good address
-                && (st[IDLE]&&rd_wr);
+                && (st[IDLE]&&rd_wr&&!help);
 
-        do_act  = ((st[IDLE] & rd_wr & prechd & ~actd) | st[PRE_ACT])
+        do_act  = ((st[IDLE] & rd_wr & ~help & prechd & ~actd) | st[PRE_ACT])
                    & ~all_act & ~all_dqm;
 
-        do_read = ((st[IDLE] & rd_wr & row_match) | st[PRE_RD]) &
+        do_read = ((st[IDLE] & rd_wr & ~help & row_match) | st[PRE_RD]) &
                     (~all_dbusy & (~all_dbusy64 | rd) & ~all_dqm);
     end
 end
