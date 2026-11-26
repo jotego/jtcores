@@ -40,8 +40,8 @@ integer     rfsh_cnt, help_cnt, seed_skip, dummy;
 
 assign wr[3:1] = 0;
 assign rq_rst  = rst | init;
-assign idle_cmd = uut.idle[3:0] & { uut.bx3_cmd!=4'b0111, uut.bx2_cmd!=4'b0111,
-                                    uut.bx1_cmd!=4'b0111, uut.bx0_cmd!=4'b0111 };
+assign idle_cmd = { uut.u_bank3.idle, uut.u_bank2.idle, uut.u_bank1.idle, uut.u_bank0.idle } &
+                  { uut.bx3_cmd!=4'b0111, uut.bx2_cmd!=4'b0111, uut.bx1_cmd!=4'b0111, uut.bx0_cmd!=4'b0111 };
 
 always @(posedge clk) begin
     if( rst ) begin
