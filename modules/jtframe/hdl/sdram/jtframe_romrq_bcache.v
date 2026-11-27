@@ -55,7 +55,11 @@ reg          hit0, hit1;
 reg          dend, double, cache_ok;
 wire [AW-1:0] shifted;
 
-assign sdram_addr = offset + { {SDRAMW-AW{1'b0}}, addr_req>>(DW==8)};
+// byte buses address half as many SDRAM words, so they can span the whole bank
+localparam AWW = DW==8 ? AW-1 : AW;
+wire [AWW-1:0] word_addr = addr_req[AW-1-:AWW];
+
+assign sdram_addr = offset + { {SDRAMW-AWW{1'b0}}, word_addr };
 assign data_ok    = cache_ok && {hit1,hit0}==hitl && (hit1 || hit0);
 
 always @(*) begin
