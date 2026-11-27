@@ -152,7 +152,7 @@ module jtframe_pocket_base #(parameter
     // r = right stick, 1..4 = SNAC player
     input      [15:0]  snac_joyana_l1, snac_joyana_r1, snac_joyana_l2, snac_joyana_r2,
                        snac_joyana_l3, snac_joyana_r3, snac_joyana_l4, snac_joyana_r4,
-    input              snac_joyana_en,      // the SNAC controllers have sticks
+    input       [ 3:0] snac_joyana_en,      // per player: the SNAC controller has sticks
     output reg [ 7:0]  snac_cfg
 );
 

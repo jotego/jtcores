@@ -279,7 +279,7 @@ wire [15:0] snac_p1, snac_p2, snac_p3, snac_p4;
 wire [ 7:0] snac_cont;
 wire [15:0] snac_joyana_l1, snac_joyana_r1, snac_joyana_l2, snac_joyana_r2,  // SNAC analog
             snac_joyana_l3, snac_joyana_r3, snac_joyana_l4, snac_joyana_r4;  // sticks
-wire        snac_joyana_en;     // the SNAC controllers have sticks
+wire [ 3:0] snac_joyana_en;     // per player: the SNAC controller has sticks
 // wire [ 7:6] cart1_out;
 wire [ 7:4] cart0_out;
 wire        cart0_dir, cartp30_dir,cartp31_dir;

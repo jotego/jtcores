@@ -157,7 +157,7 @@ module jtframe_pocket #(parameter
     // SNAC analog sticks (jtframe_analogizer), JTFRAME joyana format
     input     [15:0]  snac_joyana_l1, snac_joyana_r1, snac_joyana_l2, snac_joyana_r2,
                       snac_joyana_l3, snac_joyana_r3, snac_joyana_l4, snac_joyana_r4,
-    input             snac_joyana_en,
+    input      [ 3:0] snac_joyana_en,
     output    [ 7:0]  snac_cfg,
 //////////// board
     output          rst,      // synchronous reset
