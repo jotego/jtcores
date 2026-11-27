@@ -328,7 +328,7 @@ func TestRunPollWhileBusy(t *testing.T) {
 func TestManualProgressKey(t *testing.T) {
 	opts, _ := fake_run(t, new_lab(), "m1")
 	os.WriteFile(filepath.Join(opts.Source, "untracked"), nil, 0640)
-	opts.Core = "zzz"
+	opts.Cores = []string{"zzz"}
 	r := &runner{Options: opts, ctx: context.Background(), release: t.TempDir()}
 	if e := r.manual_source(); e == nil || !strings.Contains(e.Error(), "jtcore zzz -mr") {
 		t.Errorf("got %v", e)
@@ -341,7 +341,7 @@ func TestManualProgressKey(t *testing.T) {
 // a manual run refuses to sign the MRAs without the shared beta key
 func TestManualBetaKey(t *testing.T) {
 	opts, _ := fake_run(t, new_lab(), "m1")
-	opts.Core = "zzz"
+	opts.Cores = []string{"zzz"}
 	rbf := filepath.Join(opts.Source, "release", "mister", "jtzzz.rbf")
 	os.MkdirAll(filepath.Dir(rbf), 0750)
 	os.WriteFile(rbf, nil, 0640)
@@ -349,5 +349,51 @@ func TestManualBetaKey(t *testing.T) {
 	r := &runner{Options: opts, ctx: context.Background(), release: t.TempDir()}
 	if e := r.manual_source(); e == nil || !strings.Contains(e.Error(), "set JTUTIL") {
 		t.Errorf("got %v", e)
+	}
+}
+
+// a manual run of several cores tests the games of all of them in one go
+func TestManualCores(t *testing.T) {
+	lab := new_lab()
+	opts, out := fake_run(t, lab, "m1", "m2")
+	opts.Commit, opts.Cores = "", []string{"aaa", "bbb"}
+	script, e := os.ReadFile(filepath.Join("..", "..", "..", "devops", "reg-cabs.sh")); if e != nil { t.Fatal(e) }
+	devops := filepath.Join(opts.Source, "modules", "jtframe", "devops")
+	os.MkdirAll(devops, 0750)
+	os.WriteFile(filepath.Join(devops, "reg-cabs.sh"), script, 0750)
+	for set, core := range map[string]string{"a1": "aaa", "a2": "aaa", "b1": "bbb", "c1": "ccc"} {
+		dir := filepath.Join(opts.Source, "cores", core, "ver", set)
+		os.MkdirAll(dir, 0750)
+		os.WriteFile(filepath.Join(dir, "reg.cab"), []byte("capture 100\n=250\n"), 0640)
+	}
+	for _, core := range []string{"aaa", "bbb"} {
+		rbf := filepath.Join(opts.Source, "release", "mister", "jt"+core+".rbf")
+		os.MkdirAll(filepath.Dir(rbf), 0750)
+		os.WriteFile(rbf, []byte("rbf"), 0640)
+	}
+	bin := t.TempDir()
+	fake_mra := `#!/bin/bash
+mkdir -p "$JTBIN/mra"
+for core in "$@"; do
+	case "$core" in mra|--*) continue;; esac
+	for dir in cores/$core/ver/*/; do
+		set=$(basename "$dir")
+		echo "<misterromdescription><setname>$set</setname><rbf>jt$core</rbf></misterromdescription>" > "$JTBIN/mra/$set.mra"
+	done
+done
+`
+	os.WriteFile(filepath.Join(bin, "jtframe"), []byte(fake_mra), 0750)
+	t.Setenv("PATH", bin+string(os.PathListSeparator)+os.Getenv("PATH"))
+	jtutil := t.TempDir()
+	os.WriteFile(filepath.Join(jtutil, "beta.bin"), nil, 0640)
+	t.Setenv("JTUTIL", jtutil)
+	p := run_games(t, opts, out)
+	check_results(t, p, map[string]Outcome{"aaa/a1": New, "aaa/a2": New, "bbb/b1": New})
+	if len(lab.loads) != 3 {
+		t.Errorf("loads %v", lab.loads)
+	}
+	sha, _ := exec.Command("git", "-C", opts.Source, "rev-parse", "--short=7", "HEAD").Output()
+	if _, e = os.Stat(filepath.Join(opts.Root, "log", "manual-"+strings.TrimSpace(string(sha))+"-dirty.json")); e != nil {
+		t.Error(e)
 	}
 }
