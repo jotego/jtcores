@@ -3,7 +3,7 @@
  * Date: {{ now | date "02-01-2006" }} */
 
 // Control signals
-{{- range .Ss }}{{ if (ne .Bw 1)}}
+{{- range .Ss }}{{ if .Values }}
 localparam [{{ sub .Bw 1 }}:0] // {{ .Name }}
 {{- $bw := .Bw -}}
 {{- $busName := .Name -}}
@@ -18,4 +18,9 @@ localparam [{{ sub .Bw 1 }}:0] // {{ .Name }}
 {{- $tw := .Tw -}}
 {{- range $k,$v := .Seqa }}
 localparam {{ printf "%s%s" $k "_SEQA" | upper | printf "%-20s" }} = {{ $tw }}'h{{ printf "%X" $v }};
-{{- end }}
+{{- end }}{{ if .Ext }}
+// field widths
+{{- range .Ss }}{{ if .Values }}
+localparam {{ printf "%s_W" .Name | upper | printf "%-20s" }} = {{ .Bw }};
+{{- end }}{{ end }}
+{{ end }}

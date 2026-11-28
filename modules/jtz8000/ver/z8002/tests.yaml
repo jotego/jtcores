@@ -1,0 +1,2249 @@
+# jtz8000 functional tests (jotego/jtcores#272)
+#
+# Each entry is one test program. See README.md for the full syntax.
+#   group:  load, stack, arith, logic, bit, shift, control, system
+#   status: done (must pass) or todo (instruction not implemented yet: a
+#           failure is reported as todo, a pass as XOK)
+#   forms:  the forms.tsv forms the test covers (MAME disassembler notation,
+#           "mnemonic/form" when the form text is shared)
+#   mem:    initial memory, hex bytes ("12 34") or big-endian words ("1234")
+#   test:   asm lines. "check" updates the expected state after the line runs.
+#           Registers and flags, once named, are checked after every later
+#           instruction too; memory checks ([a], b[a], l[a]) are one-shot.
+#           "x" stops checking a value. skip: the line must not run.
+#           times: n, the line runs n times and the check applies on the last
+#           run (-1: any number of times, no check).
+#
+# Reset state: FCW=4000h (system mode, flags clear), PC=1000h. Registers are
+# unknown until loaded. Data lives in 2000h-7FFFh, the stack below F000h.
+# Writes to FFF0h/FFF2h raise/clear NVI. The program ends at the "done" label
+# that the generator appends.
+#
+# Expected values follow the Zilog Z8000 CPU User's Reference Manual (1982),
+# chapter 6.7. Subtle cases were cross-checked with MAME's
+# src/devices/cpu/z8000/z8000ops.hxx, noted where used.
+
+###########################################################################
+# load
+###########################################################################
+ld_r_im:
+  group: load
+  status: done
+  forms: [ "ld %rw3,%#w1" ]
+  test:
+    - { asm: "ld r0,#1234h",  check: "r0=1234h" }
+    - { asm: "ld r15,#0FFFFh",check: "r15=0FFFFh" }
+    - { asm: "ld r7,#8000h",  check: "r7=8000h" }
+    - { asm: "ld r0,#0",      check: "r0=0" }
+    - { asm: "ld r8,#00FFh",  check: "r8=00FFh" }
+
+ld_r_r:
+  group: load
+  status: done
+  forms: [ "ld %rw3,%rw2" ]
+  test:
+    - { asm: "ld r1,#0A55Ah", check: "r1=0A55Ah" }
+    - { asm: "ld r2,r1",      check: "r2=0A55Ah" }
+    - { asm: "ld r15,r2",     check: "r15=0A55Ah" }
+    - { asm: "ld r1,#1",      check: "r1=1" }
+    - { asm: "ld r0,r1",      check: "r0=1" }
+    - { asm: "ld r1,r1",      check: "r1=1" }
+
+ld_keeps_flags:
+  group: load
+  status: done
+  note: LD does not change the flags
+  forms: [ "ld %rw3,%#w1", "ld %rw3,%rw2", "add %rw3,%rw2" ]
+  test:
+    - { asm: "ld r0,#8000h",  check: "r0=8000h" }
+    - { asm: "add r0,r0",     check: "r0=0, c=1, z=1, v=1" }
+    - { asm: "ld r1,#1234h",  check: "r1=1234h" }
+    - { asm: "ld r2,r1",      check: "r2=1234h" }
+    - { asm: "ld r3,#0",      check: "r3=0" }
+
+ldb_r_im:
+  group: load
+  status: done
+  forms: [ "ldb %rb1,%#b1" ]
+  test:
+    - { asm: "ld r1,#1234h",   check: "r1=1234h" }
+    - { asm: "ldb rh1,#0ABh",  check: "r1=0AB34h" }
+    - { asm: "ldb rl1,#0CDh",  check: "r1=0ABCDh" }
+    - { asm: "ld r7,#0",       check: "r7=0" }
+    - { asm: "ldb rl7,#80h",   check: "r7=0080h" }
+    - { asm: "ldb rh7,#01h",   check: "r7=0180h" }
+    - { asm: "ld r0,#0FFFFh",  check: "r0=0FFFFh" }
+    - { asm: "ldb rh0,#0",     check: "r0=00FFh" }
+
+ld_r_ir:
+  group: load
+  status: done
+  forms: [ "ld %rw3,@%rw2" ]
+  mem:
+    - { from: 0x2000, data: "1234 5678 9ABC DEF0" }
+  test:
+    - { asm: "ld r2,#2002h", check: "r2=2002h" }
+    - { asm: "ld r3,@r2",    check: "r3=5678h" }
+    - { asm: "ld r4,#2006h", check: "r4=2006h" }
+    - { asm: "ld r5,@r4",    check: "r5=0DEF0h" }
+    - { asm: "ld r2,@r2",    check: "r2=5678h" }
+
+ld_r_da:
+  group: load
+  status: done
+  forms: [ "ld %rw3,%a1" ]
+  mem:
+    - { from: 0x2000, data: "1234 5678 9ABC DEF0" }
+  test:
+    - { asm: "ld r3,2000h",  check: "r3=1234h" }
+    - { asm: "ld r15,2006h", check: "r15=0DEF0h" }
+    - { asm: "ld r0,2004h",  check: "r0=9ABCh" }
+
+ld_r_x:
+  group: load
+  status: done
+  forms: [ "ld %rw3,%a1(%rw2)" ]
+  mem:
+    - { from: 0x2000, data: "1234 5678 9ABC DEF0" }
+  test:
+    - { asm: "ld r2,#4",          check: "r2=4" }
+    - { asm: "ld r3,2000h(r2)",   check: "r3=9ABCh" }
+    - { asm: "ld r4,#0FFFEh",     check: "r4=0FFFEh" }
+    - { asm: "ld r5,2004h(r4)",   check: "r5=5678h" }
+    - { asm: "ld r2,1FFEh(r2)",   check: "r2=5678h" }
+
+ld_ir_r:
+  group: load
+  status: done
+  forms: [ "ld @%rw2,%rw3" ]
+  test:
+    - { asm: "ld r2,#3000h",  check: "r2=3000h" }
+    - { asm: "ld r3,#0BEEFh", check: "r3=0BEEFh" }
+    - { asm: "ld @r2,r3",     check: "[3000h]=0BEEFh, [3002h]=0" }
+    - { asm: "ld r4,#3002h",  check: "r4=3002h" }
+    - { asm: "ld @r4,r4",     check: "[3002h]=3002h, [3000h]=0BEEFh" }
+
+ld_da_r:
+  group: load
+  status: done
+  forms: [ "ld %a1,%rw3" ]
+  test:
+    - { asm: "ld r3,#1357h",  check: "r3=1357h" }
+    - { asm: "ld 3002h,r3",   check: "[3002h]=1357h, [3000h]=0, [3004h]=0" }
+    - { asm: "ld r0,#0FFFFh", check: "r0=0FFFFh" }
+    - { asm: "ld 7FFEh,r0",   check: "[7FFEh]=0FFFFh" }
+
+ld_x_r:
+  group: load
+  status: done
+  forms: [ "ld %a1(%rw2),%rw3" ]
+  test:
+    - { asm: "ld r2,#4",       check: "r2=4" }
+    - { asm: "ld r3,#2468h",   check: "r3=2468h" }
+    - { asm: "ld 3000h(r2),r3",check: "[3004h]=2468h, [3002h]=0, [3006h]=0" }
+    - { asm: "ld r2,#0FFFEh",  check: "r2=0FFFEh" }
+    - { asm: "ld 3000h(r2),r2",check: "[2FFEh]=0FFFEh" }
+
+flags_keep_load:
+  group: load
+  status: done
+  forms: [ "ld %rw3,%rw2", "ldb %rb1,%#b1", "ld %rw3,%a1", "ld %a1,%rw3", "subb %rb3,%rb2" ]
+  note: loads keep every flag, preset to 1 (C Z V D H; S is 0 because Z is 1)
+  test:
+    - { asm: "ld r1,#1001h",  check: "r1=1001h" }
+    - { asm: "subb rh1,rl1",  check: "r1=0F01h, d=1, h=1" }
+    - { asm: "ld r0,#8000h",  check: "r0=8000h" }
+    - { asm: "add r0,r0",     check: "r0=0, c=1, z=1, v=1" }
+    - { asm: "ld r2,r1",      check: "r2=0F01h" }
+    - { asm: "ldb rh2,#80h",  check: "r2=8001h" }
+    - { asm: "ld r3,2000h",   check: "r3=0" }
+    - { asm: "ld 3000h,r2",   check: "[3000h]=8001h" }
+
+ld_ir_im:
+  group: load
+  status: done
+  forms: [ "ld @%rw2,%#w1" ]
+  test:
+    - { asm: "ld r2,#3000h",    check: "r2=3000h" }
+    - { asm: "ld @r2,#1234h",   check: "[3000h]=1234h, [3002h]=0" }
+    - { asm: "ld r2,#3002h",    check: "r2=3002h" }
+    - { asm: "ld @r2,#0FEDCh",  check: "[3002h]=0FEDCh, [3000h]=1234h" }
+
+ld_da_im:
+  group: load
+  status: done
+  forms: [ "ld %a1,%#w2" ]
+  test:
+    - { asm: "ld 3002h,#5678h", check: "[3002h]=5678h, [3000h]=0, [3004h]=0" }
+    - { asm: "ld 3004h,#0FFFFh",check: "[3004h]=0FFFFh" }
+
+ld_x_im:
+  group: load
+  status: done
+  forms: [ "ld %a1(%rw2),%#w2" ]
+  test:
+    - { asm: "ld r2,#6",            check: "r2=6" }
+    - { asm: "ld 3000h(r2),#9ABCh", check: "[3006h]=9ABCh, [3004h]=0, [3008h]=0" }
+    - { asm: "ld r2,#0FFFEh",       check: "r2=0FFFEh" }
+    - { asm: "ld 3002h(r2),#1111h", check: "[3000h]=1111h" }
+
+ld_r_bx:
+  group: load
+  status: done
+  forms: [ "ld %rw3,%rw2(%rw5)" ]
+  mem:
+    - { from: 0x2000, data: "1234 5678 9ABC DEF0" }
+  test:
+    - { asm: "ld r2,#2000h",  check: "r2=2000h" }
+    - { asm: "ld r5,#4",      check: "r5=4" }
+    - { asm: "ld r3,r2(r5)",  check: "r3=9ABCh" }
+    - { asm: "ld r5,#0FFFEh", check: "r5=0FFFEh" }
+    - { asm: "ld r4,#2004h",  check: "r4=2004h" }
+    - { asm: "ld r6,r4(r5)",  check: "r6=5678h" }
+
+ldb_r_bx:
+  group: load
+  status: done
+  forms: [ "ldb %rb3,%rw2(%rw5)" ]
+  mem:
+    - { from: 0x2000, data: "1234 5678 9ABC DEF0" }
+  test:
+    - { asm: "ld r2,#2000h",   check: "r2=2000h" }
+    - { asm: "ld r5,#3",       check: "r5=3" }
+    - { asm: "ld r3,#0",       check: "r3=0" }
+    - { asm: "ldb rl3,r2(r5)", check: "r3=0078h" }
+    - { asm: "ld r5,#6",       check: "r5=6" }
+    - { asm: "ldb rh3,r2(r5)", check: "r3=0DE78h" }
+
+ldb_r_r:
+  group: load
+  status: done
+  forms: [ "ldb %rb3,%rb2" ]
+  test:
+    - { asm: "ld r1,#1234h",  check: "r1=1234h" }
+    - { asm: "ld r2,#0",      check: "r2=0" }
+    - { asm: "ldb rh2,rl1",   check: "r2=3400h" }
+    - { asm: "ldb rl2,rh1",   check: "r2=3412h" }
+    - { asm: "ldb rl1,rl1",   check: "r1=1234h" }
+    - { asm: "ldb rh1,rl1",   check: "r1=3434h" }
+
+ldb_r_ir:
+  group: load
+  status: done
+  forms: [ "ldb %rb3,@%rw2" ]
+  mem:
+    - { from: 0x2000, data: "12 34 56 78" }
+  test:
+    - { asm: "ld r2,#2001h",  check: "r2=2001h" }
+    - { asm: "ld r3,#0FFFFh", check: "r3=0FFFFh" }
+    - { asm: "ldb rh3,@r2",   check: "r3=34FFh" }
+    - { asm: "ld r2,#2000h",  check: "r2=2000h" }
+    - { asm: "ldb rl3,@r2",   check: "r3=3412h" }
+
+ldb_r_da:
+  group: load
+  status: done
+  forms: [ "ldb %rb3,%a1" ]
+  mem:
+    - { from: 0x2004, data: "9A BC" }
+  test:
+    - { asm: "ld r4,#0",      check: "r4=0" }
+    - { asm: "ldb rl4,2005h", check: "r4=00BCh" }
+    - { asm: "ldb rh4,2004h", check: "r4=9ABCh" }
+
+ldb_r_x:
+  group: load
+  status: done
+  forms: [ "ldb %rb3,%a1(%rw2)" ]
+  mem:
+    - { from: 0x2006, data: "DE F0" }
+  test:
+    - { asm: "ld r2,#1",          check: "r2=1" }
+    - { asm: "ld r4,#0",          check: "r4=0" }
+    - { asm: "ldb rh4,2006h(r2)", check: "r4=0F000h" }
+    - { asm: "ldb rl4,2005h(r2)", check: "r4=0F0DEh" }
+
+ldb_ir_r:
+  group: load
+  status: done
+  forms: [ "ldb @%rw2,%rb3" ]
+  test:
+    - { asm: "ld r2,#3001h",  check: "r2=3001h" }
+    - { asm: "ld r3,#0ABCDh", check: "r3=0ABCDh" }
+    - { asm: "ldb @r2,rl3",   check: "[3000h]=00CDh" }
+    - { asm: "ld r2,#3000h",  check: "r2=3000h" }
+    - { asm: "ldb @r2,rh3",   check: "[3000h]=0ABCDh, [3002h]=0" }
+
+ldb_da_r:
+  group: load
+  status: done
+  forms: [ "ldb %a1,%rb3" ]
+  test:
+    - { asm: "ld r3,#1122h",  check: "r3=1122h" }
+    - { asm: "ldb 3005h,rh3", check: "[3004h]=0011h" }
+    - { asm: "ldb 3004h,rl3", check: "[3004h]=2211h, [3002h]=0, [3006h]=0" }
+
+ldb_x_r:
+  group: load
+  status: done
+  forms: [ "ldb %a1(%rw2),%rb3" ]
+  test:
+    - { asm: "ld r2,#7",            check: "r2=7" }
+    - { asm: "ld r3,#0EE77h",       check: "r3=0EE77h" }
+    - { asm: "ldb 3000h(r2),rl3",   check: "[3006h]=0077h" }
+    - { asm: "ldb 2FFFh(r2),rh3",   check: "[3006h]=0EE77h" }
+
+ldb_da_im:
+  group: load
+  status: done
+  forms: [ "ldb %a1,%#b5" ]
+  test:
+    - { asm: "ldb 3009h,#5Ah", check: "[3008h]=005Ah" }
+    - { asm: "ldb 3008h,#0A5h",check: "[3008h]=0A55Ah, [300Ah]=0" }
+
+ldl_r_im:
+  group: load
+  status: done
+  forms: [ "ldl %rl3,%#l1" ]
+  test:
+    - { asm: "ldl rr2,#12345678h",  check: "r2=1234h, r3=5678h" }
+    - { asm: "ldl rr14,#0FFFF0000h",check: "rr14=0FFFF0000h" }
+
+ldl_r_r:
+  group: load
+  status: done
+  forms: [ "ldl %rl3,%rl2" ]
+  test:
+    - { asm: "ld r2,#1234h",   check: "r2=1234h" }
+    - { asm: "ld r3,#5678h",   check: "r3=5678h" }
+    - { asm: "ldl rr4,rr2",    check: "rr4=12345678h" }
+    - { asm: "ldl rr0,rr4",    check: "rr0=12345678h" }
+
+ldl_r_ir:
+  group: load
+  status: done
+  forms: [ "ldl %rl3,@%rw2" ]
+  mem:
+    - { from: 0x2000, data: "1234 5678 9ABC DEF0" }
+  test:
+    - { asm: "ld r1,#2000h",  check: "r1=2000h" }
+    - { asm: "ldl rr4,@r1",   check: "rr4=12345678h" }
+    - { asm: "ld r1,#2004h",  check: "r1=2004h" }
+    - { asm: "ldl rr0,@r1",   check: "rr0=9ABCDEF0h" }
+
+ldl_r_da:
+  group: load
+  status: done
+  forms: [ "ldl %rl3,%a1" ]
+  mem:
+    - { from: 0x2000, data: "1234 5678 9ABC DEF0" }
+  test:
+    - { asm: "ldl rr6,2004h", check: "rr6=9ABCDEF0h" }
+    - { asm: "ldl rr6,2002h", check: "rr6=56789ABCh" }
+
+ldl_r_x:
+  group: load
+  status: done
+  forms: [ "ldl %rl3,%a1(%rw2)" ]
+  mem:
+    - { from: 0x2000, data: "1234 5678 9ABC DEF0" }
+  test:
+    - { asm: "ld r1,#4",            check: "r1=4" }
+    - { asm: "ldl rr8,2000h(r1)",   check: "rr8=9ABCDEF0h" }
+    - { asm: "ldl rr0,1FFCh(r1)",   check: "rr0=12345678h" }
+
+ldl_ir_r:
+  group: load
+  status: done
+  forms: [ "ldl @%rw2,%rl3" ]
+  test:
+    - { asm: "ldl rr2,#0CAFEBABEh", check: "rr2=0CAFEBABEh" }
+    - { asm: "ld r1,#3010h",        check: "r1=3010h" }
+    - { asm: "ldl @r1,rr2",         check: "l[3010h]=0CAFEBABEh, [300Eh]=0, [3014h]=0" }
+
+ldl_da_r:
+  group: load
+  status: done
+  forms: [ "ldl %a1,%rl3" ]
+  test:
+    - { asm: "ldl rr2,#11223344h",  check: "rr2=11223344h" }
+    - { asm: "ldl 3014h,rr2",       check: "l[3014h]=11223344h, [3012h]=0, [3018h]=0" }
+
+ldl_x_r:
+  group: load
+  status: done
+  forms: [ "ldl %a1(%rw2),%rl3" ]
+  test:
+    - { asm: "ldl rr2,#55667788h",  check: "rr2=55667788h" }
+    - { asm: "ld r1,#8",            check: "r1=8" }
+    - { asm: "ldl 3010h(r1),rr2",   check: "l[3018h]=55667788h, [3016h]=0, [301Ch]=0" }
+
+lda_da:
+  group: load
+  status: done
+  forms: [ "lda p%rw3,%a1" ]
+  note: LDA loads the address, it does not read memory
+  test:
+    - { asm: "lda r3,2468h",  check: "r3=2468h" }
+    - { asm: "lda r0,0FFFEh", check: "r0=0FFFEh" }
+
+ldar_ra:
+  group: load
+  status: done
+  forms: [ "ldar p%rw3,%p1" ]
+  note: LDAR loads PC-relative addresses (the PC of the next instruction plus the displacement)
+  test:
+    - { asm: "ldar r3,fwd",  check: "r3=fwd" }
+    - { asm: "back: ldar r4,back", check: "r4=back" }
+    - { asm: "fwd: ld r0,#0", check: "r0=0" }
+
+ldm_r_ir:
+  group: load
+  status: done
+  forms: [ "ldm %rw5,@%rw2,#%n" ]
+  mem:
+    - { from: 0x2000, data: "1234 5678 9ABC DEF0" }
+  test:
+    - { asm: "ld r2,#2000h",     check: "r2=2000h" }
+    - { asm: "ldm r4,@r2,#3",    check: "r4=1234h, r5=5678h, r6=9ABCh" }
+    - { asm: "ldm r14,@r2,#1",   check: "r14=1234h" }
+    - { asm: "ld r2,#2002h",     check: "r2=2002h" }
+    - { asm: "ldm r8,@r2,#3",    check: "r8=5678h, r9=9ABCh, r10=0DEF0h" }
+
+ldm_r_da:
+  group: load
+  status: done
+  forms: [ "ldm %rw5,%a2,#%n" ]
+  mem:
+    - { from: 0x2000, data: "1234 5678 9ABC DEF0" }
+  test:
+    - { asm: "ldm r8,2002h,#2",  check: "r8=5678h, r9=9ABCh" }
+    - { asm: "ldm r0,2000h,#4",  check: "r0=1234h, r1=5678h, r2=9ABCh, r3=0DEF0h" }
+
+ldm_ir_r:
+  group: load
+  status: done
+  forms: [ "ldm @%rw2,%rw5,#%n" ]
+  test:
+    - { asm: "ld r4,#1111h",     check: "r4=1111h" }
+    - { asm: "ld r5,#2222h",     check: "r5=2222h" }
+    - { asm: "ld r6,#3333h",     check: "r6=3333h" }
+    - { asm: "ld r2,#3020h",     check: "r2=3020h" }
+    - { asm: "ldm @r2,r4,#3",    check: "[3020h]=1111h, [3022h]=2222h, [3024h]=3333h, [3026h]=0, [301Eh]=0" }
+
+ldm_da_r:
+  group: load
+  status: done
+  forms: [ "ldm %a2,%rw5,#%n" ]
+  test:
+    - { asm: "ld r4,#0AAAAh",    check: "r4=0AAAAh" }
+    - { asm: "ld r5,#5555h",     check: "r5=5555h" }
+    - { asm: "ldm 3030h,r4,#2",  check: "[3030h]=0AAAAh, [3032h]=5555h, [3034h]=0" }
+    - { asm: "ldm 3040h,r5,#1",  check: "[3040h]=5555h, [3042h]=0" }
+
+ex_r_r:
+  group: load
+  status: done
+  forms: [ "ex %rw3,%rw2" ]
+  note: EX changes no flags
+  test:
+    - { asm: "ld r1,#1111h",  check: "r1=1111h" }
+    - { asm: "ld r2,#2222h",  check: "r2=2222h" }
+    - { asm: "ex r1,r2",      check: "r1=2222h, r2=1111h" }
+
+ex_r_ir:
+  group: load
+  status: done
+  forms: [ "ex %rw3,@%rw2" ]
+  mem:
+    - { from: 0x2000, data: "5555" }
+  test:
+    - { asm: "ld r2,#2000h",  check: "r2=2000h" }
+    - { asm: "ld r3,#0AAAAh", check: "r3=0AAAAh" }
+    - { asm: "ex r3,@r2",     check: "r3=5555h, [2000h]=0AAAAh" }
+
+###########################################################################
+# stack
+###########################################################################
+push_ir_r:
+  group: stack
+  status: done
+  forms: [ "push @%rw2,%rw3" ]
+  test:
+    - { asm: "ld r15,#0F000h",  check: "r15=0F000h" }
+    - { asm: "ld r3,#1234h",    check: "r3=1234h" }
+    - { asm: "push @r15,r3",    check: "r15=0EFFEh, [0EFFEh]=1234h" }
+    - { asm: "ld r4,#5678h",    check: "r4=5678h" }
+    - { asm: "push @r15,r4",    check: "r15=0EFFCh, [0EFFCh]=5678h, [0EFFEh]=1234h" }
+    - { asm: "ld r2,#3000h",    check: "r2=3000h" }
+    - { asm: "push @r2,r3",     check: "r2=2FFEh, [2FFEh]=1234h" }
+
+pop_r_ir:
+  group: stack
+  status: done
+  forms: [ "pop %rw3,@%rw2" ]
+  mem:
+    - { from: 0xEFFC, data: "4321 8765" }
+    - { from: 0x2FFE, data: "0F0F" }
+  test:
+    - { asm: "ld r15,#0EFFCh",  check: "r15=0EFFCh" }
+    - { asm: "pop r4,@r15",     check: "r4=4321h, r15=0EFFEh" }
+    - { asm: "pop r5,@r15",     check: "r5=8765h, r15=0F000h" }
+    - { asm: "ld r2,#2FFEh",    check: "r2=2FFEh" }
+    - { asm: "pop r6,@r2",      check: "r6=0F0Fh, r2=3000h" }
+
+flags_keep_stack:
+  group: stack
+  status: done
+  forms: [ "push @%rw2,%rw3", "pop %rw3,@%rw2", "subb %rb3,%rb2" ]
+  note: PUSH and POP keep every flag
+  test:
+    - { asm: "ld r1,#1001h",  check: "r1=1001h" }
+    - { asm: "subb rh1,rl1",  check: "r1=0F01h, d=1, h=1" }
+    - { asm: "ld r0,#8000h",  check: "r0=8000h" }
+    - { asm: "add r0,r0",     check: "r0=0, c=1, z=1, v=1" }
+    - { asm: "ld r15,#0F000h",check: "r15=0F000h" }
+    - { asm: "push @r15,r1",  check: "r15=0EFFEh, [0EFFEh]=0F01h" }
+    - { asm: "pop r4,@r15",   check: "r4=0F01h, r15=0F000h" }
+
+pushl_ir_r:
+  group: stack
+  status: done
+  forms: [ "pushl @%rw2,%rl3" ]
+  test:
+    - { asm: "ld r15,#0F000h",      check: "r15=0F000h" }
+    - { asm: "ldl rr2,#11223344h",  check: "rr2=11223344h" }
+    - { asm: "pushl @r15,rr2",      check: "r15=0EFFCh, l[0EFFCh]=11223344h" }
+
+popl_r_ir:
+  group: stack
+  status: done
+  forms: [ "popl %rl3,@%rw2" ]
+  mem:
+    - { from: 0xEFF8, data: "5566 7788" }
+  test:
+    - { asm: "ld r15,#0EFF8h",  check: "r15=0EFF8h" }
+    - { asm: "popl rr4,@r15",   check: "rr4=55667788h, r15=0EFFCh" }
+
+###########################################################################
+# arithmetic
+###########################################################################
+add_r_r:
+  group: arith
+  status: done
+  forms: [ "add %rw3,%rw2" ]
+  test:
+    - { asm: "ld r0,#1",      check: "r0=1" }
+    - { asm: "ld r1,#2",      check: "r1=2" }
+    - { asm: "add r0,r1",     check: "r0=3, c=0, z=0, s=0, v=0" }
+    - { asm: "ld r2,#7FFFh",  check: "r2=7FFFh" }
+    - { asm: "add r2,r0",     check: "r2=8002h, s=1, v=1" }
+    - { asm: "ld r3,#0FFFFh", check: "r3=0FFFFh" }
+    - { asm: "add r3,r0",     check: "r3=2, c=1, s=0, v=0" }
+    - { asm: "ld r4,#8000h",  check: "r4=8000h" }
+    - { asm: "add r4,r4",     check: "r4=0, c=1, z=1, v=1" }
+    - { asm: "ld r5,#5",      check: "r5=5" }
+    - { asm: "add r5,r5",     check: "r5=10, c=0, z=0, v=0" }
+    - { asm: "ld r6,#8001h",  check: "r6=8001h" }
+    - { asm: "add r6,r3",     check: "r6=8003h, s=1" }
+
+add_r_im:
+  group: arith
+  status: done
+  forms: [ "add %rw3,%#w1" ]
+  test:
+    - { asm: "ld r3,#1000h",    check: "r3=1000h" }
+    - { asm: "add r3,#0234h",   check: "r3=1234h" }
+    - { asm: "add r3,#0EDCCh",  check: "r3=0, c=1, z=1" }
+    - { asm: "add r3,#7FFFh",   check: "r3=7FFFh, c=0, z=0" }
+    - { asm: "add r3,#1",       check: "r3=8000h, s=1, v=1" }
+    - { asm: "add r3,#8000h",   check: "r3=0, c=1, z=1, s=0, v=1" }
+
+add_r_ir:
+  group: arith
+  status: done
+  forms: [ "add %rw3,@%rw2" ]
+  mem:
+    - { from: 0x2000, data: "0001 7FFF 8000 FFFF" }
+  test:
+    - { asm: "ld r2,#2002h",  check: "r2=2002h" }
+    - { asm: "ld r3,#1",      check: "r3=1" }
+    - { asm: "add r3,@r2",    check: "r3=8000h, s=1, v=1" }
+    - { asm: "ld r2,#2004h",  check: "r2=2004h" }
+    - { asm: "add r3,@r2",    check: "r3=0, c=1, z=1, s=0, v=1" }
+    - { asm: "ld r2,#2000h",  check: "r2=2000h" }
+    - { asm: "add r2,@r2",    check: "r2=2001h, c=0, z=0, v=0" }
+
+add_r_da:
+  group: arith
+  status: done
+  forms: [ "add %rw3,%a1" ]
+  mem:
+    - { from: 0x2000, data: "0001 7FFF 8000 FFFF" }
+  test:
+    - { asm: "ld r3,#0",      check: "r3=0" }
+    - { asm: "add r3,2006h",  check: "r3=0FFFFh, s=1" }
+    - { asm: "add r3,2000h",  check: "r3=0, c=1, z=1, s=0" }
+    - { asm: "add r3,2002h",  check: "r3=7FFFh, c=0, z=0" }
+
+add_r_x:
+  group: arith
+  status: done
+  forms: [ "add %rw3,%a1(%rw2)" ]
+  mem:
+    - { from: 0x2000, data: "0001 7FFF 8000 FFFF" }
+  test:
+    - { asm: "ld r2,#4",          check: "r2=4" }
+    - { asm: "ld r3,#8000h",      check: "r3=8000h" }
+    - { asm: "add r3,2000h(r2)",  check: "r3=0, c=1, z=1, v=1" }
+    - { asm: "add r3,2002h(r2)",  check: "r3=0FFFFh, c=0, z=0, s=1, v=0" }
+    - { asm: "add r2,1FFCh(r2)",  check: "r2=5, s=0" }
+
+flags_keep_arith:
+  group: arith
+  status: done
+  forms: [ "add %rw3,%#w1", "sub %rw3,%#w1", "cp %rw3,%#w1", "subb %rb3,%rb2" ]
+  note: word add, sub and cp keep D and H; cp keeps its operands
+  test:
+    - { asm: "ld r1,#1001h",  check: "r1=1001h" }
+    - { asm: "subb rh1,rl1",  check: "r1=0F01h, d=1, h=1" }
+    - { asm: "ld r0,#8000h",  check: "r0=8000h" }
+    - { asm: "add r0,r0",     check: "r0=0, c=1, z=1, v=1" }
+    - { asm: "add r0,#1",     check: "r0=1, c=0, z=0, v=0" }
+    - { asm: "sub r0,#2",     check: "r0=0FFFFh, c=1, s=1" }
+    - { asm: "cp r0,#0FFFFh", check: "c=0, z=1, s=0" }
+
+flags_keep_inc:
+  group: arith
+  status: done
+  forms: [ "inc %rw2,%+3", "dec %rw2,%+3", "exts %rl2", "extsb %rw2", "subb %rb3,%rb2" ]
+  note: INC and DEC keep C, D and H; EXTS and EXTSB keep every flag
+  test:
+    - { asm: "ld r1,#1001h",  check: "r1=1001h" }
+    - { asm: "subb rh1,rl1",  check: "r1=0F01h, d=1, h=1" }
+    - { asm: "ld r0,#8000h",  check: "r0=8000h" }
+    - { asm: "add r0,r0",     check: "r0=0, c=1, z=1, v=1" }
+    - { asm: "ld r2,#7FFFh",  check: "r2=7FFFh" }
+    - { asm: "inc r2,#1",     check: "r2=8000h, z=0, s=1, v=1" }
+    - { asm: "dec r2,#1",     check: "r2=7FFFh, s=0, v=1" }
+    - { asm: "ld r3,#0FF7Fh", check: "r3=0FF7Fh" }
+    - { asm: "exts rr2",      check: "r2=0FFFFh" }
+    - { asm: "extsb r3",      check: "r3=007Fh" }
+
+addb_r_r:
+  group: arith
+  status: done
+  forms: [ "addb %rb3,%rb2" ]
+  note: byte add also sets H (half carry) and clears D
+  test:
+    - { asm: "ld r1,#0F01h",  check: "r1=0F01h" }
+    - { asm: "addb rh1,rl1",  check: "r1=1001h, h=1, d=0" }
+    - { asm: "ldb rl1,#0F0h", check: "r1=10F0h" }
+    - { asm: "addb rh1,rl1",  check: "r1=00F0h, c=1, z=1, h=0" }
+    - { asm: "ld r1,#7F01h",  check: "r1=7F01h" }
+    - { asm: "addb rh1,rl1",  check: "r1=8001h, c=0, z=0, s=1, v=1, h=1" }
+
+addb_r_im:
+  group: arith
+  status: done
+  forms: [ "addb %rb3,%#b3" ]
+  test:
+    - { asm: "ld r3,#0",        check: "r3=0" }
+    - { asm: "addb rl3,#0FFh",  check: "r3=00FFh, s=1" }
+    - { asm: "addb rl3,#1",     check: "r3=0, c=1, z=1, s=0, h=1" }
+    - { asm: "addb rh3,#88h",   check: "r3=8800h, c=0, z=0, s=1, h=0" }
+    - { asm: "addb rh3,#88h",   check: "r3=1000h, c=1, s=0, v=1, h=1" }
+
+addb_r_ir:
+  group: arith
+  status: done
+  forms: [ "addb %rb3,@%rw2" ]
+  mem:
+    - { from: 0x2010, data: "80 7F" }
+  test:
+    - { asm: "ld r2,#2010h",  check: "r2=2010h" }
+    - { asm: "ld r3,#8000h",  check: "r3=8000h" }
+    - { asm: "addb rh3,@r2",  check: "r3=0, c=1, z=1, v=1" }
+    - { asm: "ld r2,#2011h",  check: "r2=2011h" }
+    - { asm: "addb rl3,@r2",  check: "r3=007Fh, c=0, z=0, v=0" }
+
+addl_r_r:
+  group: arith
+  status: done
+  forms: [ "addl %rl3,%rl2" ]
+  test:
+    - { asm: "ldl rr2,#7FFFFFFFh",  check: "rr2=7FFFFFFFh" }
+    - { asm: "ldl rr4,#1",          check: "rr4=1" }
+    - { asm: "addl rr2,rr4",        check: "rr2=80000000h, s=1, v=1" }
+    - { asm: "ldl rr6,#80000000h",  check: "rr6=80000000h" }
+    - { asm: "addl rr6,rr6",        check: "rr6=0, c=1, z=1, s=0, v=1" }
+    - { asm: "ldl rr8,#0000FFFFh",  check: "rr8=0000FFFFh" }
+    - { asm: "addl rr8,rr4",        check: "rr8=00010000h, c=0, z=0, v=0" }
+
+addl_r_im:
+  group: arith
+  status: done
+  forms: [ "addl %rl3,%#l1" ]
+  test:
+    - { asm: "ldl rr2,#0FFFFFFFFh", check: "rr2=0FFFFFFFFh" }
+    - { asm: "addl rr2,#1",         check: "rr2=0, c=1, z=1" }
+    - { asm: "addl rr2,#00010000h", check: "rr2=00010000h, c=0, z=0" }
+
+addl_r_da:
+  group: arith
+  status: done
+  forms: [ "addl %rl3,%a1" ]
+  mem:
+    - { from: 0x2020, data: "0001 FFFF 8000 0000" }
+  test:
+    - { asm: "ldl rr4,#1",      check: "rr4=1" }
+    - { asm: "addl rr4,2020h",  check: "rr4=00020000h" }
+    - { asm: "addl rr4,2024h",  check: "rr4=80020000h, s=1" }
+
+adcb_r_r:
+  group: arith
+  status: done
+  forms: [ "adcb %rb3,%rb2" ]
+  test:
+    - { asm: "ld r0,#0FFFFh",   check: "r0=0FFFFh" }
+    - { asm: "add r0,r0",       check: "r0=0FFFEh, c=1, s=1" }
+    - { asm: "ld r1,#0102h",    check: "r1=0102h" }
+    - { asm: "adcb rh1,rl1",    check: "r1=0402h, c=0, s=0, d=0, h=0" }
+    - { asm: "adcb rh1,rl1",    check: "r1=0602h" }
+    - { asm: "ld r2,#0FF00h",   check: "r2=0FF00h" }
+    - { asm: "adcb rh2,rl2",    check: "r2=0FF00h, s=1" }
+    - { asm: "ldb rl2,#1",      check: "r2=0FF01h" }
+    - { asm: "adcb rh2,rl2",    check: "r2=0001h, c=1, z=1, s=0, h=1" }
+    - { asm: "adcb rh2,rl2",    check: "r2=0201h, c=0, z=0, h=0" }
+    - { asm: "ld r0,#0FFFFh",   check: "r0=0FFFFh" }
+    - { asm: "add r0,r0",       check: "r0=0FFFEh, c=1, s=1" }
+    - { asm: "ld r3,#7F00h",    check: "r3=7F00h" }
+    - { asm: "adcb rh3,rl3",    check: "r3=8000h, c=0, s=1, v=1, h=1" }
+
+sub_r_r:
+  group: arith
+  status: done
+  forms: [ "sub %rw3,%rw2" ]
+  test:
+    - { asm: "ld r0,#5",      check: "r0=5" }
+    - { asm: "ld r1,#3",      check: "r1=3" }
+    - { asm: "sub r0,r1",     check: "r0=2, c=0, z=0, s=0, v=0" }
+    - { asm: "ld r2,#0",      check: "r2=0" }
+    - { asm: "sub r2,r1",     check: "r2=0FFFDh, c=1, s=1" }
+    - { asm: "ld r3,#8000h",  check: "r3=8000h" }
+    - { asm: "sub r3,r1",     check: "r3=7FFDh, c=0, s=0, v=1" }
+    - { asm: "sub r3,r3",     check: "r3=0, z=1, v=0" }
+
+sub_r_im:
+  group: arith
+  status: done
+  forms: [ "sub %rw3,%#w1" ]
+  test:
+    - { asm: "ld r0,#1",        check: "r0=1" }
+    - { asm: "sub r0,#1",       check: "r0=0, z=1" }
+    - { asm: "sub r0,#1",       check: "r0=0FFFFh, c=1, z=0, s=1" }
+    - { asm: "sub r0,#7FFFh",   check: "r0=8000h, c=0" }
+    - { asm: "sub r0,#1",       check: "r0=7FFFh, s=0, v=1" }
+
+sub_r_ir:
+  group: arith
+  status: done
+  forms: [ "sub %rw3,@%rw2" ]
+  mem:
+    - { from: 0x2000, data: "0001 8000" }
+  test:
+    - { asm: "ld r2,#2002h",  check: "r2=2002h" }
+    - { asm: "ld r3,#0",      check: "r3=0" }
+    - { asm: "sub r3,@r2",    check: "r3=8000h, c=1, s=1, v=1" }
+    - { asm: "ld r2,#2000h",  check: "r2=2000h" }
+    - { asm: "sub r3,@r2",    check: "r3=7FFFh, c=0, s=0, v=1" }
+
+sub_r_da:
+  group: arith
+  status: done
+  forms: [ "sub %rw3,%a1" ]
+  mem:
+    - { from: 0x2000, data: "0001 8000" }
+  test:
+    - { asm: "ld r3,#1",      check: "r3=1" }
+    - { asm: "sub r3,2000h",  check: "r3=0, z=1" }
+    - { asm: "sub r3,2002h",  check: "r3=8000h, z=0, c=1, s=1, v=1" }
+
+sub_r_x:
+  group: arith
+  status: done
+  forms: [ "sub %rw3,%a1(%rw2)" ]
+  mem:
+    - { from: 0x2000, data: "0001 8000" }
+  test:
+    - { asm: "ld r2,#2",          check: "r2=2" }
+    - { asm: "ld r3,#8001h",      check: "r3=8001h" }
+    - { asm: "sub r3,2000h(r2)",  check: "r3=1" }
+    - { asm: "sub r3,1FFEh(r2)",  check: "r3=0, z=1" }
+
+subb_r_r:
+  group: arith
+  status: done
+  forms: [ "subb %rb3,%rb2" ]
+  note: byte subtract sets D and H (half borrow)
+  test:
+    - { asm: "ld r1,#1001h",  check: "r1=1001h" }
+    - { asm: "subb rh1,rl1",  check: "r1=0F01h, d=1, h=1" }
+    - { asm: "subb rl1,rl1",  check: "r1=0F00h, z=1, h=0" }
+    - { asm: "subb rl1,rh1",  check: "r1=0FF1h, z=0, c=1, s=1, h=1" }
+
+subb_r_im:
+  group: arith
+  status: done
+  forms: [ "subb %rb3,%#b3" ]
+  test:
+    - { asm: "ld r2,#0080h",    check: "r2=0080h" }
+    - { asm: "subb rl2,#1",     check: "r2=007Fh, v=1, d=1, h=1" }
+    - { asm: "subb rh2,#1",     check: "r2=0FF7Fh, c=1, s=1, v=0, h=1" }
+
+subl_r_r:
+  group: arith
+  status: done
+  forms: [ "subl %rl3,%rl2" ]
+  test:
+    - { asm: "ldl rr2,#00010000h",  check: "rr2=00010000h" }
+    - { asm: "ldl rr4,#1",          check: "rr4=1" }
+    - { asm: "subl rr2,rr4",        check: "rr2=0000FFFFh" }
+    - { asm: "subl rr4,rr2",        check: "rr4=0FFFF0002h, c=1, s=1" }
+    - { asm: "subl rr4,rr4",        check: "rr4=0, c=0, s=0, z=1" }
+
+subl_r_im:
+  group: arith
+  status: done
+  forms: [ "subl %rl3,%#l1" ]
+  test:
+    - { asm: "ldl rr2,#80000000h",  check: "rr2=80000000h" }
+    - { asm: "subl rr2,#1",         check: "rr2=7FFFFFFFh, v=1" }
+    - { asm: "subl rr2,#7FFFFFFFh", check: "rr2=0, v=0, z=1" }
+
+cp_r_r:
+  group: arith
+  status: done
+  forms: [ "cp %rw3,%rw2" ]
+  test:
+    - { asm: "ld r0,#5",    check: "r0=5" }
+    - { asm: "ld r1,#5",    check: "r1=5" }
+    - { asm: "cp r0,r1",    check: "z=1" }
+    - { asm: "ld r1,#6",    check: "r1=6" }
+    - { asm: "cp r0,r1",    check: "z=0, c=1, s=1" }
+    - { asm: "ld r2,#8000h",check: "r2=8000h" }
+    - { asm: "cp r2,r0",    check: "c=0, s=0, v=1" }
+
+cp_r_im:
+  group: arith
+  status: done
+  forms: [ "cp %rw3,%#w1" ]
+  test:
+    - { asm: "ld r0,#8000h",  check: "r0=8000h" }
+    - { asm: "cp r0,#1",      check: "v=1" }
+    - { asm: "cp r0,#8000h",  check: "v=0, z=1" }
+    - { asm: "cp r0,#8001h",  check: "z=0, c=1, s=1" }
+
+cp_r_ir:
+  group: arith
+  status: done
+  forms: [ "cp %rw3,@%rw2" ]
+  mem:
+    - { from: 0x2000, data: "1234 0FFF" }
+  test:
+    - { asm: "ld r2,#2000h",  check: "r2=2000h" }
+    - { asm: "ld r3,#1234h",  check: "r3=1234h" }
+    - { asm: "cp r3,@r2",     check: "z=1" }
+    - { asm: "ld r2,#2002h",  check: "r2=2002h" }
+    - { asm: "cp r3,@r2",     check: "z=0" }
+
+cp_r_da:
+  group: arith
+  status: done
+  forms: [ "cp %rw3,%a1" ]
+  mem:
+    - { from: 0x2000, data: "1234 0FFF" }
+  test:
+    - { asm: "ld r3,#0FFEh",  check: "r3=0FFEh" }
+    - { asm: "cp r3,2002h",   check: "c=1, s=1" }
+    - { asm: "cp r3,2000h",   check: "c=1, s=1" }
+
+cp_r_x:
+  group: arith
+  status: done
+  forms: [ "cp %rw3,%a1(%rw2)" ]
+  mem:
+    - { from: 0x2000, data: "1234 0FFF" }
+  test:
+    - { asm: "ld r2,#2",          check: "r2=2" }
+    - { asm: "ld r3,#0FFFh",      check: "r3=0FFFh" }
+    - { asm: "cp r3,2000h(r2)",   check: "z=1" }
+
+cp_ir_im:
+  group: arith
+  status: done
+  forms: [ "cp @%rw2,%#w1" ]
+  note: CP dst,#data compares memory with the immediate (dst - data)
+  mem:
+    - { from: 0x2000, data: "1234 0FFF" }
+  test:
+    - { asm: "ld r2,#2000h",    check: "r2=2000h" }
+    - { asm: "cp @r2,#1234h",   check: "z=1" }
+    - { asm: "cp @r2,#1235h",   check: "z=0, c=1, s=1" }
+    - { asm: "cp @r2,#1233h",   check: "c=0, s=0, [2000h]=1234h" }
+
+cp_da_im:
+  group: arith
+  status: done
+  forms: [ "cp %a1,%#w2" ]
+  mem:
+    - { from: 0x2000, data: "1234 0FFF" }
+  test:
+    - { asm: "cp 2002h,#0FFFh", check: "z=1" }
+    - { asm: "cp 2002h,#8FFFh", check: "z=0, c=1, s=1, v=1" }
+
+cp_x_im:
+  group: arith
+  status: done
+  forms: [ "cp %a1(%rw2),%#w2" ]
+  mem:
+    - { from: 0x2000, data: "1234 0FFF" }
+  test:
+    - { asm: "ld r2,#2",             check: "r2=2" }
+    - { asm: "cp 2000h(r2),#0FFFh",  check: "z=1" }
+    - { asm: "cp 1FFEh(r2),#0FFFh",  check: "z=0" }
+
+cpb_r_im:
+  group: arith
+  status: done
+  forms: [ "cpb %rb3,%#b3" ]
+  test:
+    - { asm: "ld r3,#0080h",   check: "r3=0080h" }
+    - { asm: "cpb rl3,#1",     check: "v=1" }
+    - { asm: "cpb rl3,#80h",   check: "v=0, z=1" }
+    - { asm: "cpb rh3,#1",     check: "z=0, c=1, s=1" }
+
+cpl_r_r:
+  group: arith
+  status: done
+  forms: [ "cpl %rl3,%rl2" ]
+  test:
+    - { asm: "ldl rr2,#12345678h", check: "rr2=12345678h" }
+    - { asm: "ldl rr4,#12345678h", check: "rr4=12345678h" }
+    - { asm: "cpl rr2,rr4",        check: "z=1" }
+    - { asm: "ldl rr4,#12345679h", check: "rr4=12345679h" }
+    - { asm: "cpl rr2,rr4",        check: "z=0, c=1, s=1" }
+
+cpl_r_im:
+  group: arith
+  status: done
+  forms: [ "cpl %rl3,%#l1" ]
+  test:
+    - { asm: "ldl rr2,#80000000h", check: "rr2=80000000h" }
+    - { asm: "cpl rr2,#1",         check: "v=1" }
+    - { asm: "cpl rr2,#80000000h", check: "v=0, z=1" }
+
+cpl_r_da:
+  group: arith
+  status: done
+  forms: [ "cpl %rl3,%a1" ]
+  mem:
+    - { from: 0x2000, data: "0001 0000" }
+  test:
+    - { asm: "ldl rr2,#0000FFFFh", check: "rr2=0000FFFFh" }
+    - { asm: "cpl rr2,2000h",      check: "c=1, s=1" }
+
+cpl_r_x:
+  group: arith
+  status: done
+  forms: [ "cpl %rl3,%a1(%rw2)" ]
+  mem:
+    - { from: 0x2000, data: "0001 0000" }
+  test:
+    - { asm: "ld r1,#2",             check: "r1=2" }
+    - { asm: "ldl rr2,#00010000h",   check: "rr2=00010000h" }
+    - { asm: "cpl rr2,1FFEh(r1)",    check: "z=1" }
+
+inc_r:
+  group: arith
+  status: done
+  forms: [ "inc %rw2,%+3" ]
+  note: INC does not change C
+  test:
+    - { asm: "ld r1,#0FFFFh",  check: "r1=0FFFFh" }
+    - { asm: "add r1,r1",      check: "r1=0FFFEh, c=1, s=1" }
+    - { asm: "ld r0,#7FFFh",   check: "r0=7FFFh" }
+    - { asm: "inc r0,#1",      check: "r0=8000h, v=1" }
+    - { asm: "inc r0,#16",     check: "r0=8010h, v=0" }
+    - { asm: "inc r1,#2",      check: "r1=0, z=1, s=0" }
+
+inc_da:
+  group: arith
+  status: done
+  forms: [ "inc %a1,%+3" ]
+  mem:
+    - { from: 0x2000, data: "FFFF 7FFE" }
+  test:
+    - { asm: "inc 2000h,#1",   check: "[2000h]=0, z=1" }
+    - { asm: "inc 2002h,#2",   check: "[2002h]=8000h, z=0, s=1, v=1" }
+
+inc_x:
+  group: arith
+  status: done
+  forms: [ "inc %a1(%rw2),%+3" ]
+  mem:
+    - { from: 0x2000, data: "FFFF 7FFE" }
+  test:
+    - { asm: "ld r2,#2",            check: "r2=2" }
+    - { asm: "inc 2000h(r2),#8",    check: "[2002h]=8006h, s=1, v=1" }
+    - { asm: "inc 1FFEh(r2),#3",    check: "[2000h]=2, s=0, v=0" }
+
+incb_r:
+  group: arith
+  status: done
+  forms: [ "incb %rb2,%+3" ]
+  test:
+    - { asm: "ld r0,#0FF7Fh",  check: "r0=0FF7Fh" }
+    - { asm: "incb rl0,#1",    check: "r0=0FF80h, s=1, v=1" }
+    - { asm: "incb rh0,#1",    check: "r0=0080h, z=1, s=0, v=0" }
+
+dec_r:
+  group: arith
+  status: done
+  forms: [ "dec %rw2,%+3" ]
+  test:
+    - { asm: "ld r0,#8000h",   check: "r0=8000h" }
+    - { asm: "dec r0,#1",      check: "r0=7FFFh, v=1" }
+    - { asm: "dec r0,#16",     check: "r0=7FEFh, v=0" }
+    - { asm: "ld r1,#1",       check: "r1=1" }
+    - { asm: "dec r1,#1",      check: "r1=0, z=1" }
+    - { asm: "dec r1,#1",      check: "r1=0FFFFh, z=0, s=1" }
+
+dec_ir:
+  group: arith
+  status: done
+  forms: [ "dec @%rw2,%+3" ]
+  mem:
+    - { from: 0x2000, data: "0001 8000" }
+  test:
+    - { asm: "ld r2,#2000h",  check: "r2=2000h" }
+    - { asm: "dec @r2,#1",    check: "[2000h]=0, z=1" }
+    - { asm: "ld r2,#2002h",  check: "r2=2002h" }
+    - { asm: "dec @r2,#4",    check: "[2002h]=7FFCh, z=0, v=1" }
+
+dec_da:
+  group: arith
+  status: done
+  forms: [ "dec %a1,%+3" ]
+  mem:
+    - { from: 0x2000, data: "0001 8000" }
+  test:
+    - { asm: "dec 2000h,#2",  check: "[2000h]=0FFFFh, s=1" }
+    - { asm: "dec 2002h,#16", check: "[2002h]=7FF0h, s=0, v=1" }
+
+dec_x:
+  group: arith
+  status: done
+  forms: [ "dec %a1(%rw2),%+3" ]
+  mem:
+    - { from: 0x2000, data: "0001 8000" }
+  test:
+    - { asm: "ld r2,#2",          check: "r2=2" }
+    - { asm: "dec 1FFEh(r2),#1",  check: "[2000h]=0, z=1" }
+
+decb_r:
+  group: arith
+  status: done
+  forms: [ "decb %rb2,%+3" ]
+  test:
+    - { asm: "ld r0,#8001h",  check: "r0=8001h" }
+    - { asm: "decb rl0,#1",   check: "r0=8000h, z=1" }
+    - { asm: "decb rh0,#1",   check: "r0=7F00h, z=0, v=1" }
+
+neg_r:
+  group: arith
+  status: done
+  forms: [ "neg %rw2" ]
+  note: C is set unless the result is zero, V for 8000h (refman; MAME NEGW agrees)
+  test:
+    - { asm: "ld r0,#1",      check: "r0=1" }
+    - { asm: "neg r0",        check: "r0=0FFFFh, c=1, s=1" }
+    - { asm: "ld r1,#0",      check: "r1=0" }
+    - { asm: "neg r1",        check: "r1=0, c=0, z=1, s=0" }
+    - { asm: "ld r2,#8000h",  check: "r2=8000h" }
+    - { asm: "neg r2",        check: "r2=8000h, c=1, z=0, s=1, v=1" }
+
+dab_r:
+  group: arith
+  status: done
+  forms: [ "dab %rb2" ]
+  note: >-
+    DAB uses C, H and D from the previous byte add/subtract. Expected values
+    follow the refman DAB table (PDF 94), which is the reference: for an add
+    with C=0, H=0, upper digit 9-F and lower digit A-F it adds 66h and sets C
+    (FAh-FFh included, where MAME's ZB0_dddd_0000 differs). V, D and H are
+    unaffected.
+  test:
+    - { asm: "ld r0,#1527h",  check: "r0=1527h" }
+    - { asm: "addb rh0,rl0",  check: "r0=3C27h" }
+    - { asm: "dab rh0",       check: "r0=4227h, c=0" }
+    - { asm: "ld r1,#9901h",  check: "r1=9901h" }
+    - { asm: "addb rh1,rl1",  check: "r1=9A01h, s=1, h=0" }
+    - { asm: "dab rh1",       check: "r1=0001h, c=1, z=1, s=0" }
+    - { asm: "ld r2,#4215h",  check: "r2=4215h" }
+    - { asm: "subb rh2,rl2",  check: "r2=2D15h, c=0, z=0, d=1, h=1" }
+    - { asm: "dab rh2",       check: "r2=2715h, c=0" }
+    - { asm: "ld r3,#1919h",  check: "r3=1919h" }
+    - { asm: "addb rh3,rl3",  check: "r3=3219h, d=0, h=1" }
+    - { asm: "dab rh3",       check: "r3=3819h, c=0" }
+    - { asm: "ld r4,#9090h",  check: "r4=9090h" }
+    - { asm: "addb rh4,rl4",  check: "r4=2090h, c=1, v=1, h=0" }
+    - { asm: "dab rh4",       check: "r4=8090h, c=1, s=1" }
+    - { asm: "ld r5,#1527h",  check: "r5=1527h" }
+    - { asm: "subb rh5,rl5",  check: "r5=0EE27h, c=1, s=1, v=0, d=1, h=1" }
+    - { asm: "dab rh5",       check: "r5=8827h, c=1, s=1" }
+    - { asm: "ld r6,#6199h",  check: "r6=6199h" }
+    - { asm: "addb rh6,rl6",  check: "r6=0FA99h, c=0, d=0, h=0" }
+    - { asm: "dab rh6",       check: "r6=6099h, c=1, s=0" }
+    - { asm: "ld r7,#8877h",  check: "r7=8877h" }
+    - { asm: "addb rh7,rl7",  check: "r7=0FF77h, c=0, s=1" }
+    - { asm: "dab rh7",       check: "r7=6577h, c=1, s=0" }
+    - { asm: "ld r1,#5060h",  check: "r1=5060h" }
+    - { asm: "addb rh1,rl1",  check: "r1=0B060h, c=0, s=1, v=1" }
+    - { asm: "dab rh1",       check: "r1=1060h, c=1, s=0" }
+
+exts_r:
+  group: arith
+  status: done
+  forms: [ "exts %rl2" ]
+  note: no flags change
+  test:
+    - { asm: "ld r3,#8000h",   check: "r3=8000h" }
+    - { asm: "ld r2,#1234h",   check: "r2=1234h" }
+    - { asm: "exts rr2",       check: "r2=0FFFFh" }
+    - { asm: "ld r5,#7FFFh",   check: "r5=7FFFh" }
+    - { asm: "ld r4,#0FFFFh",  check: "r4=0FFFFh" }
+    - { asm: "exts rr4",       check: "r4=0" }
+
+extsb_r:
+  group: arith
+  status: done
+  forms: [ "extsb %rw2" ]
+  test:
+    - { asm: "ld r2,#1280h",   check: "r2=1280h" }
+    - { asm: "extsb r2",       check: "r2=0FF80h" }
+    - { asm: "ld r3,#0FF7Fh",  check: "r3=0FF7Fh" }
+    - { asm: "extsb r3",       check: "r3=007Fh" }
+
+mult_r_r:
+  group: arith
+  status: done
+  forms: [ "mult %rl3,%rw2" ]
+  note: >-
+    RRd = Rd+1 x src, signed. C when the product needs more than 16 bits, V
+    cleared (refman MULT; MAME MULTW agrees)
+  test:
+    - { asm: "ld r3,#100",     check: "r3=100" }
+    - { asm: "ld r4,#200",     check: "r4=200" }
+    - { asm: "mult rr2,r4",    check: "rr2=00004E20h" }
+    - { asm: "ld r7,#0FFFEh",  check: "r7=0FFFEh" }
+    - { asm: "ld r1,#3000h",   check: "r1=3000h" }
+    - { asm: "mult rr6,r1",    check: "rr6=0FFFFA000h, s=1" }
+    - { asm: "ld r9,#200h",    check: "r9=200h" }
+    - { asm: "mult rr8,r9",    check: "rr8=00040000h, c=1, s=0" }
+    - { asm: "ld r11,#1234h",  check: "r11=1234h" }
+    - { asm: "ld r1,#0",       check: "r1=0" }
+    - { asm: "mult rr10,r1",   check: "rr10=0, c=0, z=1" }
+    - { asm: "ld r13,#8000h",  check: "r13=8000h" }
+    - { asm: "mult rr12,r13",  check: "rr12=40000000h, c=1, z=0" }
+
+mult_r_im:
+  group: arith
+  status: done
+  forms: [ "mult %rl3,%#w1" ]
+  test:
+    - { asm: "ld r3,#0FFFFh",   check: "r3=0FFFFh" }
+    - { asm: "mult rr2,#0FFFFh",check: "rr2=1" }
+    - { asm: "mult rr2,#8000h", check: "rr2=0FFFF8000h, s=1" }
+    - { asm: "ld r5,#7FFFh",    check: "r5=7FFFh" }
+    - { asm: "mult rr4,#7FFFh", check: "rr4=3FFF0001h, c=1, s=0" }
+
+mult_r_da:
+  group: arith
+  status: done
+  forms: [ "mult %rl3,%a1" ]
+  mem:
+    - { from: 0x2000, data: "0003 FFFD" }
+  test:
+    - { asm: "ld r3,#7",       check: "r3=7" }
+    - { asm: "mult rr2,2002h", check: "rr2=0FFFFFFEBh, s=1" }
+    - { asm: "ld r5,#5",       check: "r5=5" }
+    - { asm: "mult rr4,2000h", check: "rr4=15, s=0" }
+
+mult_r_x:
+  group: arith
+  status: done
+  forms: [ "mult %rl3,%a1(%rw2)" ]
+  mem:
+    - { from: 0x2000, data: "0003 FFFD" }
+  test:
+    - { asm: "ld r2,#2",              check: "r2=2" }
+    - { asm: "ld r5,#0FFFFh",         check: "r5=0FFFFh" }
+    - { asm: "mult rr4,2000h(r2)",    check: "rr4=3" }
+
+div_r_r:
+  group: arith
+  status: done
+  forms: [ "div %rl3,%rw2" ]
+  note: >-
+    Quotient in Rd+1, remainder (sign of the dividend) in Rd. Cases from the
+    refman DIV page (PDF 98): 1 normal, 2 divisor zero (V=1 Z=1, destination
+    unchanged), 3 quotient outside 17 bits (V=1, destination undefined),
+    4 quotient fits 17 bits (V=1 C=1, low 16 bits kept). MAME DIVW agrees.
+  test:
+    - { asm: "ldl rr2,#100000",     check: "rr2=100000" }
+    - { asm: "ld r4,#7",            check: "r4=7" }
+    - { asm: "div rr2,r4",          check: "r2=5, r3=14285" }
+    - { asm: "ldl rr6,#-100",       check: "rr6=-100" }
+    - { asm: "div rr6,r4",          check: "r6=-2, r7=-14, s=1" }
+    - { asm: "ld r5,#0FFF9h",       check: "r5=0FFF9h" }
+    - { asm: "ldl rr8,#100",        check: "rr8=100" }
+    - { asm: "div rr8,r5",          check: "r8=2, r9=-14" }
+    - { asm: "ldl rr10,#1234h",     check: "rr10=1234h" }
+    - { asm: "ld r1,#0",            check: "r1=0" }
+    - { asm: "div rr10,r1",         check: "rr10=1234h, c=0, z=1, s=0, v=1" }
+    - { asm: "ldl rr12,#40000",     check: "rr12=40000" }
+    - { asm: "ld r1,#1",            check: "r1=1" }
+    - { asm: "div rr12,r1",         check: "r12=0, r13=9C40h, c=1, z=0, s=0, v=1" }
+    - { asm: "ldl rr12,#40000000h", check: "rr12=40000000h" }
+    - { asm: "div rr12,r1",         check: "r12=x, r13=x, c=0, z=0, s=x, v=1" }
+
+div_r_im:
+  group: arith
+  status: done
+  forms: [ "div %rl3,%#w1" ]
+  test:
+    - { asm: "ldl rr2,#1000",       check: "rr2=1000" }
+    - { asm: "div rr2,#10",         check: "r2=0, r3=100" }
+    - { asm: "ldl rr2,#-1001",      check: "rr2=-1001" }
+    - { asm: "div rr2,#10",         check: "r2=-1, r3=-100, s=1" }
+    - { asm: "div rr2,#0",          check: "rr2=0FFFFFF9Ch, z=1, s=0, v=1" }
+    - { asm: "ldl rr2,#5",          check: "rr2=5" }
+    - { asm: "div rr2,#7",          check: "r2=5, r3=0, z=1, v=0" }
+    - { asm: "ldl rr2,#-40000",     check: "rr2=-40000" }
+    - { asm: "div rr2,#1",          check: "r2=0, r3=63C0h, c=1, z=0, s=1, v=1" }
+
+###########################################################################
+# logic
+###########################################################################
+and_r_im:
+  group: logic
+  status: done
+  forms: [ "and %rw3,%#w1" ]
+  note: word logic sets Z and S only
+  test:
+    - { asm: "ld r3,#0F0F0h",   check: "r3=0F0F0h" }
+    - { asm: "and r3,#0FF00h",  check: "r3=0F000h, s=1" }
+    - { asm: "and r3,#0FFFh",   check: "r3=0, z=1, s=0" }
+
+and_r_r:
+  group: logic
+  status: done
+  forms: [ "and %rw3,%rw2" ]
+  test:
+    - { asm: "ld r3,#1234h",  check: "r3=1234h" }
+    - { asm: "ld r2,#0FF0h",  check: "r2=0FF0h" }
+    - { asm: "and r3,r2",     check: "r3=0230h" }
+    - { asm: "ld r4,#5555h",  check: "r4=5555h" }
+    - { asm: "ld r5,#0AAAAh", check: "r5=0AAAAh" }
+    - { asm: "and r4,r5",     check: "r4=0, z=1" }
+
+andb_r_im:
+  group: logic
+  status: done
+  forms: [ "andb %rb3,%#b3" ]
+  note: byte logic sets Z, S and P (P=1 for even parity)
+  test:
+    - { asm: "ld r3,#0FFFFh",  check: "r3=0FFFFh" }
+    - { asm: "andb rl3,#81h",  check: "r3=0FF81h, s=1, p=1" }
+    - { asm: "andb rh3,#01h",  check: "r3=0181h, s=0, p=0" }
+    - { asm: "andb rh3,#0",    check: "r3=0081h, z=1, p=1" }
+
+or_r_im:
+  group: logic
+  status: done
+  forms: [ "or %rw3,%#w1" ]
+  test:
+    - { asm: "ld r3,#0",      check: "r3=0" }
+    - { asm: "or r3,#0",      check: "r3=0, z=1" }
+    - { asm: "or r3,#8001h",  check: "r3=8001h, z=0, s=1" }
+
+or_r_r:
+  group: logic
+  status: done
+  forms: [ "or %rw3,%rw2" ]
+  test:
+    - { asm: "ld r3,#1200h",  check: "r3=1200h" }
+    - { asm: "ld r2,#0034h",  check: "r2=0034h" }
+    - { asm: "or r3,r2",      check: "r3=1234h" }
+
+orb_r_im:
+  group: logic
+  status: done
+  forms: [ "orb %rb3,%#b3" ]
+  test:
+    - { asm: "ld r3,#0",       check: "r3=0" }
+    - { asm: "orb rl3,#3",     check: "r3=0003h, p=1" }
+    - { asm: "orb rh3,#80h",   check: "r3=8003h, s=1, p=0" }
+
+orb_r_r:
+  group: logic
+  status: done
+  forms: [ "orb %rb3,%rb2" ]
+  test:
+    - { asm: "ld r3,#0107h",  check: "r3=0107h" }
+    - { asm: "orb rh3,rl3",   check: "r3=0707h, p=0" }
+    - { asm: "ld r4,#0",      check: "r4=0" }
+    - { asm: "orb rl4,rh4",   check: "r4=0, z=1, p=1" }
+
+xor_r_im:
+  group: logic
+  status: done
+  forms: [ "xor %rw3,%#w1" ]
+  test:
+    - { asm: "ld r3,#0FFFFh",   check: "r3=0FFFFh" }
+    - { asm: "xor r3,#0FFFFh",  check: "r3=0, z=1" }
+    - { asm: "xor r3,#8000h",   check: "r3=8000h, z=0, s=1" }
+
+xor_r_r:
+  group: logic
+  status: done
+  forms: [ "xor %rw3,%rw2" ]
+  test:
+    - { asm: "ld r3,#1234h",  check: "r3=1234h" }
+    - { asm: "ld r2,#1230h",  check: "r2=1230h" }
+    - { asm: "xor r3,r2",     check: "r3=0004h" }
+
+xor_r_ir:
+  group: logic
+  status: done
+  forms: [ "xor %rw3,@%rw2" ]
+  mem:
+    - { from: 0x2000, data: "8888" }
+  test:
+    - { asm: "ld r2,#2000h",  check: "r2=2000h" }
+    - { asm: "ld r3,#0888h",  check: "r3=0888h" }
+    - { asm: "xor r3,@r2",    check: "r3=8000h, s=1" }
+
+flags_keep_logic:
+  group: logic
+  status: done
+  forms: [ "and %rw3,%#w1", "or %rw3,%#w1", "xor %rw3,%#w1", "subb %rb3,%rb2" ]
+  note: word logic keeps C, V, D and H
+  test:
+    - { asm: "ld r1,#1001h",  check: "r1=1001h" }
+    - { asm: "subb rh1,rl1",  check: "r1=0F01h, d=1, h=1" }
+    - { asm: "ld r0,#8000h",  check: "r0=8000h" }
+    - { asm: "add r0,r0",     check: "r0=0, c=1, z=1, v=1" }
+    - { asm: "ld r2,#0F0Fh",  check: "r2=0F0Fh" }
+    - { asm: "and r2,#00FFh", check: "r2=000Fh, z=0" }
+    - { asm: "or r2,#8000h",  check: "r2=800Fh, s=1" }
+    - { asm: "xor r2,#800Fh", check: "r2=0, z=1, s=0" }
+
+flags_keep_clr:
+  group: logic
+  status: done
+  forms: [ "clr %rw2", "com %rw2", "test %rw2", "subb %rb3,%rb2" ]
+  note: CLR keeps every flag; COM and TEST keep C, V, D and H
+  test:
+    - { asm: "ld r1,#1001h",  check: "r1=1001h" }
+    - { asm: "subb rh1,rl1",  check: "r1=0F01h, d=1, h=1" }
+    - { asm: "ld r0,#8000h",  check: "r0=8000h" }
+    - { asm: "add r0,r0",     check: "r0=0, c=1, z=1, v=1" }
+    - { asm: "clr r2",        check: "r2=0" }
+    - { asm: "com r2",        check: "r2=0FFFFh, z=0, s=1" }
+    - { asm: "test r2",       check: "s=1" }
+
+nop:
+  group: system
+  status: done
+  forms: [ "nop" ]
+  note: polepos2b sub1 runs NOP (8D07); nothing but PC changes.
+  test:
+    - { asm: "ld r2,#1234h",  check: "r2=1234h" }
+    - { asm: "cp r2,#1234h",  check: "z=1" }
+    - { asm: "nop",           check: "r2=1234h, z=1" }
+    - { asm: "nop",           check: "r2=1234h, z=1" }
+
+com_r:
+  group: logic
+  status: done
+  forms: [ "com %rw2" ]
+  test:
+    - { asm: "ld r2,#0FFFFh", check: "r2=0FFFFh" }
+    - { asm: "com r2",        check: "r2=0, z=1" }
+    - { asm: "com r2",        check: "r2=0FFFFh, z=0, s=1" }
+
+clr_r:
+  group: logic
+  status: done
+  forms: [ "clr %rw2" ]
+  note: CLR changes no flags
+  test:
+    - { asm: "ld r2,#0FFFFh", check: "r2=0FFFFh" }
+    - { asm: "clr r2",        check: "r2=0" }
+
+clr_ir:
+  group: logic
+  status: done
+  forms: [ "clr @%rw2" ]
+  mem:
+    - { from: 0x2000, data: "FFFF FFFF" }
+  test:
+    - { asm: "ld r2,#2002h",  check: "r2=2002h" }
+    - { asm: "clr @r2",       check: "[2002h]=0, [2000h]=0FFFFh" }
+
+clr_da:
+  group: logic
+  status: done
+  forms: [ "clr %a1" ]
+  mem:
+    - { from: 0x2000, data: "FFFF FFFF" }
+  test:
+    - { asm: "clr 2000h",     check: "[2000h]=0, [2002h]=0FFFFh" }
+
+clr_x:
+  group: logic
+  status: done
+  forms: [ "clr %a1(%rw2)" ]
+  mem:
+    - { from: 0x2000, data: "FFFF FFFF" }
+  test:
+    - { asm: "ld r2,#2",          check: "r2=2" }
+    - { asm: "clr 2000h(r2)",     check: "[2002h]=0, [2000h]=0FFFFh" }
+
+clrb_r:
+  group: logic
+  status: done
+  forms: [ "clrb %rb2" ]
+  test:
+    - { asm: "ld r2,#0FFFFh", check: "r2=0FFFFh" }
+    - { asm: "clrb rh2",      check: "r2=00FFh" }
+    - { asm: "clrb rl2",      check: "r2=0" }
+
+test_r:
+  group: logic
+  status: done
+  forms: [ "test %rw2" ]
+  test:
+    - { asm: "ld r2,#0",      check: "r2=0" }
+    - { asm: "test r2",       check: "z=1" }
+    - { asm: "ld r2,#8000h",  check: "r2=8000h" }
+    - { asm: "test r2",       check: "z=0, s=1" }
+
+test_da:
+  group: logic
+  status: done
+  forms: [ "test %a1" ]
+  mem:
+    - { from: 0x2000, data: "0000 8000" }
+  test:
+    - { asm: "test 2000h",    check: "z=1" }
+    - { asm: "test 2002h",    check: "z=0, s=1" }
+
+test_x:
+  group: logic
+  status: done
+  forms: [ "test %a1(%rw2)" ]
+  mem:
+    - { from: 0x2000, data: "0000 8000" }
+  test:
+    - { asm: "ld r2,#2",        check: "r2=2" }
+    - { asm: "test 2000h(r2)",  check: "s=1" }
+    - { asm: "test 1FFEh(r2)",  check: "s=0, z=1" }
+
+testb_r:
+  group: logic
+  status: done
+  forms: [ "testb %rb2" ]
+  test:
+    - { asm: "ld r2,#0300h",  check: "r2=0300h" }
+    - { asm: "testb rh2",     check: "p=1" }
+    - { asm: "testb rl2",     check: "z=1, p=1" }
+    - { asm: "ldb rl2,#0F1h", check: "r2=03F1h" }
+    - { asm: "testb rl2",     check: "z=0, s=1, p=0" }
+
+testb_ir:
+  group: logic
+  status: done
+  forms: [ "testb @%rw2" ]
+  mem:
+    - { from: 0x2000, data: "00 01" }
+  test:
+    - { asm: "ld r2,#2000h",  check: "r2=2000h" }
+    - { asm: "testb @r2",     check: "z=1, p=1" }
+    - { asm: "ld r2,#2001h",  check: "r2=2001h" }
+    - { asm: "testb @r2",     check: "z=0, p=0" }
+
+###########################################################################
+# bit
+###########################################################################
+bit_r:
+  group: bit
+  status: done
+  forms: [ "bit %rw2,%3" ]
+  note: BIT sets Z to the complement of the bit, other flags unchanged
+  test:
+    - { asm: "ld r2,#8008h",  check: "r2=8008h" }
+    - { asm: "bit r2,#3",     check: "z=0" }
+    - { asm: "bit r2,#4",     check: "z=1" }
+    - { asm: "bit r2,#15",    check: "z=0" }
+
+bit_ir:
+  group: bit
+  status: done
+  forms: [ "bit @%rw2,%3" ]
+  mem:
+    - { from: 0x2000, data: "0100" }
+  test:
+    - { asm: "ld r2,#2000h",  check: "r2=2000h" }
+    - { asm: "bit @r2,#8",    check: "z=0" }
+    - { asm: "bit @r2,#0",    check: "z=1" }
+
+bit_da:
+  group: bit
+  status: done
+  forms: [ "bit %a1,%3" ]
+  mem:
+    - { from: 0x2000, data: "0100" }
+  test:
+    - { asm: "bit 2000h,#9",  check: "z=1" }
+    - { asm: "bit 2000h,#8",  check: "z=0" }
+
+bit_x:
+  group: bit
+  status: done
+  forms: [ "bit %a1(%rw2),%3" ]
+  mem:
+    - { from: 0x2000, data: "0100 0001" }
+  test:
+    - { asm: "ld r2,#2",          check: "r2=2" }
+    - { asm: "bit 2000h(r2),#0",  check: "z=0" }
+    - { asm: "bit 2000h(r2),#8",  check: "z=1" }
+
+bitb_r:
+  group: bit
+  status: done
+  forms: [ "bitb %rb2,%3" ]
+  test:
+    - { asm: "ld r2,#0180h",  check: "r2=0180h" }
+    - { asm: "bitb rl2,#7",   check: "z=0" }
+    - { asm: "bitb rh2,#7",   check: "z=1" }
+    - { asm: "bitb rh2,#0",   check: "z=0" }
+
+flags_keep_bit:
+  group: bit
+  status: done
+  forms: [ "bit %rw2,%3", "set %rw2,%3", "res %a1,%3", "subb %rb3,%rb2" ]
+  note: BIT changes only Z; SET and RES keep every flag
+  mem:
+    - { from: 0x2000, data: "FFFF" }
+  test:
+    - { asm: "ld r1,#1001h",  check: "r1=1001h" }
+    - { asm: "subb rh1,rl1",  check: "r1=0F01h, d=1, h=1" }
+    - { asm: "ld r0,#8000h",  check: "r0=8000h" }
+    - { asm: "add r0,r0",     check: "r0=0, c=1, z=1, v=1" }
+    - { asm: "ld r2,#0001h",  check: "r2=0001h" }
+    - { asm: "bit r2,#0",     check: "z=0" }
+    - { asm: "set r2,#15",    check: "r2=8001h" }
+    - { asm: "res 2000h,#0",  check: "[2000h]=0FFFEh" }
+
+res_da:
+  group: bit
+  status: done
+  forms: [ "res %a1,%3" ]
+  note: RES and SET change no flags
+  mem:
+    - { from: 0x2000, data: "FFFF" }
+  test:
+    - { asm: "res 2000h,#0",  check: "[2000h]=0FFFEh" }
+    - { asm: "res 2000h,#15", check: "[2000h]=7FFEh" }
+
+res_ir:
+  group: bit
+  status: done
+  forms: [ "res @%rw2,%3" ]
+  mem:
+    - { from: 0x2000, data: "FFFF" }
+  test:
+    - { asm: "ld r2,#2000h",  check: "r2=2000h" }
+    - { asm: "res @r2,#8",    check: "[2000h]=0FEFFh" }
+
+set_r:
+  group: bit
+  status: done
+  forms: [ "set %rw2,%3" ]
+  test:
+    - { asm: "ld r2,#0",      check: "r2=0" }
+    - { asm: "set r2,#15",    check: "r2=8000h" }
+    - { asm: "set r2,#0",     check: "r2=8001h" }
+
+set_da:
+  group: bit
+  status: done
+  forms: [ "set %a1,%3" ]
+  test:
+    - { asm: "set 3000h,#4",  check: "[3000h]=0010h" }
+    - { asm: "set 3000h,#12", check: "[3000h]=1010h" }
+
+###########################################################################
+# shift and rotate
+###########################################################################
+sll_r:
+  group: shift
+  status: done
+  forms: [ "sll/s%*l %rw2,%$3" ]
+  note: C is the last bit shifted out. V is undefined for SLL/SRL (refman).
+  test:
+    - { asm: "ld r2,#0C001h", check: "r2=0C001h" }
+    - { asm: "sll r2,#1",     check: "r2=8002h, c=1, s=1, v=x" }
+    - { asm: "sll r2,#2",     check: "r2=0008h, c=0, s=0" }
+    - { asm: "sll r2,#13",    check: "r2=0, c=1, z=1" }
+    - { asm: "ld r3,#1234h",  check: "r3=1234h" }
+    - { asm: "sll r3,#0",     check: "r3=1234h, c=x, z=0" }
+
+srl_r:
+  group: shift
+  status: done
+  forms: [ "srl/s%*l %rw2,%$3" ]
+  test:
+    - { asm: "ld r2,#8003h",  check: "r2=8003h" }
+    - { asm: "srl r2,#1",     check: "r2=4001h, c=1, v=x" }
+    - { asm: "srl r2,#2",     check: "r2=1000h, c=0" }
+    - { asm: "srl r2,#13",    check: "r2=0, c=1, z=1" }
+
+sra_r:
+  group: shift
+  status: done
+  forms: [ "sra/s%*a %rw2,%$3" ]
+  note: SRA keeps the sign, V is cleared. SLA (same opcode, positive count) sets V when the sign changes.
+  test:
+    - { asm: "ld r2,#8003h",  check: "r2=8003h" }
+    - { asm: "sra r2,#1",     check: "r2=0C001h, c=1, s=1, v=0" }
+    - { asm: "sra r2,#15",    check: "r2=0FFFFh, c=1" }
+    - { asm: "ld r3,#4000h",  check: "r3=4000h" }
+    - { asm: "sla r3,#1",     check: "r3=8000h, c=0, s=1, v=1" }
+    - { asm: "sla r3,#1",     check: "r3=0, c=1, z=1, s=0, v=1" }
+    - { asm: "sra r3,#3",     check: "r3=0, c=0, v=0" }
+
+srlb_r:
+  group: shift
+  status: done
+  forms: [ "srlb/s%*lb %rb2,%$3" ]
+  test:
+    - { asm: "ld r2,#8181h",  check: "r2=8181h" }
+    - { asm: "srlb rl2,#1",   check: "r2=8140h, c=1, v=x" }
+    - { asm: "srlb rh2,#7",   check: "r2=0140h, c=0" }
+    - { asm: "sllb rh2,#7",   check: "r2=8040h, s=1" }
+
+slll_r:
+  group: shift
+  status: done
+  forms: [ "slll/s%*ll %rl2,%$3" ]
+  test:
+    - { asm: "ldl rr2,#80008001h", check: "rr2=80008001h" }
+    - { asm: "slll rr2,#1",        check: "rr2=00010002h, c=1, v=x" }
+    - { asm: "slll rr2,#15",       check: "rr2=80010000h, c=0, s=1" }
+
+srll_r:
+  group: shift
+  status: done
+  forms: [ "srll/s%*ll %rl2,%$3" ]
+  test:
+    - { asm: "ldl rr2,#80018001h", check: "rr2=80018001h" }
+    - { asm: "srll rr2,#1",        check: "rr2=4000C000h, c=1, v=x" }
+    - { asm: "srll rr2,#16",       check: "rr2=00004000h, c=1" }
+    - { asm: "srll rr2,#15",       check: "rr2=0, c=1, z=1" }
+
+sral_r:
+  group: shift
+  status: done
+  forms: [ "sral/s%*al %rl2,%$3" ]
+  test:
+    - { asm: "ldl rr2,#80000001h", check: "rr2=80000001h" }
+    - { asm: "sral rr2,#1",        check: "rr2=0C0000000h, c=1, s=1, v=0" }
+    - { asm: "sral rr2,#4",        check: "rr2=0FC000000h, c=0" }
+    - { asm: "slal rr2,#2",        check: "rr2=0F0000000h, c=1" }
+
+flags_keep_shift:
+  group: shift
+  status: done
+  forms: [ "sll/s%*l %rw2,%$3", "sra/s%*a %rw2,%$3", "subb %rb3,%rb2" ]
+  note: shifts keep D and H
+  test:
+    - { asm: "ld r1,#1001h",  check: "r1=1001h" }
+    - { asm: "subb rh1,rl1",  check: "r1=0F01h, d=1, h=1" }
+    - { asm: "ld r0,#8000h",  check: "r0=8000h" }
+    - { asm: "add r0,r0",     check: "r0=0, c=1, z=1, v=1" }
+    - { asm: "ld r2,#4000h",  check: "r2=4000h" }
+    - { asm: "sll r2,#1",     check: "r2=8000h, c=0, z=0, s=1, v=x" }
+    - { asm: "sra r2,#1",     check: "r2=0C000h, v=0" }
+
+rldb_r:
+  group: shift
+  status: done
+  forms: [ "rldb %rb3,%rb2" ]
+  note: >-
+    RLDB link,src: src low digit -> src high digit, link low digit -> src low
+    digit, src high digit -> link low digit. Z from the link; S is undefined
+    (refman PDF 175; only MAME ZBE_aaaa_bbbb sets S from the link)
+  test:
+    - { asm: "ld r0,#0012h",  check: "r0=0012h" }
+    - { asm: "ld r1,#3400h",  check: "r1=3400h" }
+    - { asm: "rldb rl0,rh1",  check: "r0=0013h, r1=4200h, s=x" }
+    - { asm: "ld r2,#000Fh",  check: "r2=000Fh" }
+    - { asm: "rldb rh2,rl2",  check: "r2=00F0h, z=1" }
+    - { asm: "ld r3,#8009h",  check: "r3=8009h" }
+    - { asm: "rldb rh3,rl3",  check: "r3=8090h, z=0" }
+
+###########################################################################
+# control
+###########################################################################
+jr_cc:
+  group: control
+  status: done
+  forms: [ "jr %c1,%d1" ]
+  note: every condition code, taken and not taken, from four flag states
+  test:
+    # flags C=0 Z=0 S=0 V=0
+    - { asm: "ld r0,#1", check: "r0=1" }
+    - { asm: "add r0,#1", check: "r0=2" }
+    - { asm: "jr f,bad0" }
+    - { asm: "jr lt,bad0" }
+    - { asm: "jr le,bad0" }
+    - { asm: "jr ule,bad0" }
+    - { asm: "jr ov,bad0" }
+    - { asm: "jr mi,bad0" }
+    - { asm: "jr z,bad0" }
+    - { asm: "jr c,bad0" }
+    - { asm: "jr t1" }
+    - { asm: "ld r1,#0BADh", skip: true }
+    - { asm: "t1:" }
+    - { asm: "jr ge,t2" }
+    - { asm: "ld r1,#0BADh", skip: true }
+    - { asm: "t2:" }
+    - { asm: "jr gt,t3" }
+    - { asm: "ld r1,#0BADh", skip: true }
+    - { asm: "t3:" }
+    - { asm: "jr ugt,t4" }
+    - { asm: "ld r1,#0BADh", skip: true }
+    - { asm: "t4:" }
+    - { asm: "jr nov,t5" }
+    - { asm: "ld r1,#0BADh", skip: true }
+    - { asm: "t5:" }
+    - { asm: "jr pl,t6" }
+    - { asm: "ld r1,#0BADh", skip: true }
+    - { asm: "t6:" }
+    - { asm: "jr nz,t7" }
+    - { asm: "ld r1,#0BADh", skip: true }
+    - { asm: "t7:" }
+    - { asm: "jr nc,t8" }
+    - { asm: "ld r1,#0BADh", skip: true }
+    - { asm: "t8:" }
+    - { asm: "jr s1" }
+    - { asm: "bad0: ld r1,#0BADh", skip: true }
+    - { asm: "s1:" }
+    # flags C=0 Z=0 S=1 V=1
+    - { asm: "ld r0,#7FFFh", check: "r0=7FFFh" }
+    - { asm: "add r0,#1", check: "r0=8000h, s=1, v=1" }
+    - { asm: "jr f,bad1" }
+    - { asm: "jr lt,bad1" }
+    - { asm: "jr le,bad1" }
+    - { asm: "jr ule,bad1" }
+    - { asm: "jr ov,t9" }
+    - { asm: "ld r1,#0BADh", skip: true }
+    - { asm: "t9:" }
+    - { asm: "jr mi,t10" }
+    - { asm: "ld r1,#0BADh", skip: true }
+    - { asm: "t10:" }
+    - { asm: "jr z,bad1" }
+    - { asm: "jr c,bad1" }
+    - { asm: "jr t11" }
+    - { asm: "ld r1,#0BADh", skip: true }
+    - { asm: "t11:" }
+    - { asm: "jr ge,t12" }
+    - { asm: "ld r1,#0BADh", skip: true }
+    - { asm: "t12:" }
+    - { asm: "jr gt,t13" }
+    - { asm: "ld r1,#0BADh", skip: true }
+    - { asm: "t13:" }
+    - { asm: "jr ugt,t14" }
+    - { asm: "ld r1,#0BADh", skip: true }
+    - { asm: "t14:" }
+    - { asm: "jr nov,bad1" }
+    - { asm: "jr pl,bad1" }
+    - { asm: "jr nz,t15" }
+    - { asm: "ld r1,#0BADh", skip: true }
+    - { asm: "t15:" }
+    - { asm: "jr nc,t16" }
+    - { asm: "ld r1,#0BADh", skip: true }
+    - { asm: "t16:" }
+    - { asm: "jr s2" }
+    - { asm: "bad1: ld r1,#0BADh", skip: true }
+    - { asm: "s2:" }
+    # flags C=1 Z=0 S=1 V=0
+    - { asm: "ld r0,#0FFFFh", check: "r0=0FFFFh" }
+    - { asm: "add r0,#0FFFFh", check: "r0=0FFFEh, c=1, s=1, v=0" }
+    - { asm: "jr f,bad2" }
+    - { asm: "jr lt,t17" }
+    - { asm: "ld r1,#0BADh", skip: true }
+    - { asm: "t17:" }
+    - { asm: "jr le,t18" }
+    - { asm: "ld r1,#0BADh", skip: true }
+    - { asm: "t18:" }
+    - { asm: "jr ule,t19" }
+    - { asm: "ld r1,#0BADh", skip: true }
+    - { asm: "t19:" }
+    - { asm: "jr ov,bad2" }
+    - { asm: "jr mi,t20" }
+    - { asm: "ld r1,#0BADh", skip: true }
+    - { asm: "t20:" }
+    - { asm: "jr z,bad2" }
+    - { asm: "jr c,t21" }
+    - { asm: "ld r1,#0BADh", skip: true }
+    - { asm: "t21:" }
+    - { asm: "jr t22" }
+    - { asm: "ld r1,#0BADh", skip: true }
+    - { asm: "t22:" }
+    - { asm: "jr ge,bad2" }
+    - { asm: "jr gt,bad2" }
+    - { asm: "jr ugt,bad2" }
+    - { asm: "jr nov,t23" }
+    - { asm: "ld r1,#0BADh", skip: true }
+    - { asm: "t23:" }
+    - { asm: "jr pl,bad2" }
+    - { asm: "jr nz,t24" }
+    - { asm: "ld r1,#0BADh", skip: true }
+    - { asm: "t24:" }
+    - { asm: "jr nc,bad2" }
+    - { asm: "jr s3" }
+    - { asm: "bad2: ld r1,#0BADh", skip: true }
+    - { asm: "s3:" }
+    # flags C=1 Z=1 S=0 V=1
+    - { asm: "ld r0,#8000h", check: "r0=8000h" }
+    - { asm: "add r0,#8000h", check: "r0=0, c=1, z=1, s=0, v=1" }
+    - { asm: "jr f,bad3" }
+    - { asm: "jr lt,t25" }
+    - { asm: "ld r1,#0BADh", skip: true }
+    - { asm: "t25:" }
+    - { asm: "jr le,t26" }
+    - { asm: "ld r1,#0BADh", skip: true }
+    - { asm: "t26:" }
+    - { asm: "jr ule,t27" }
+    - { asm: "ld r1,#0BADh", skip: true }
+    - { asm: "t27:" }
+    - { asm: "jr ov,t28" }
+    - { asm: "ld r1,#0BADh", skip: true }
+    - { asm: "t28:" }
+    - { asm: "jr mi,bad3" }
+    - { asm: "jr z,t29" }
+    - { asm: "ld r1,#0BADh", skip: true }
+    - { asm: "t29:" }
+    - { asm: "jr c,t30" }
+    - { asm: "ld r1,#0BADh", skip: true }
+    - { asm: "t30:" }
+    - { asm: "jr t31" }
+    - { asm: "ld r1,#0BADh", skip: true }
+    - { asm: "t31:" }
+    - { asm: "jr ge,bad3" }
+    - { asm: "jr gt,bad3" }
+    - { asm: "jr ugt,bad3" }
+    - { asm: "jr nov,bad3" }
+    - { asm: "jr pl,t32" }
+    - { asm: "ld r1,#0BADh", skip: true }
+    - { asm: "t32:" }
+    - { asm: "jr nz,bad3" }
+    - { asm: "jr nc,bad3" }
+    - { asm: "jr s4" }
+    - { asm: "bad3: ld r1,#0BADh", skip: true }
+    - { asm: "s4:" }
+
+
+jp_cc_da:
+  group: control
+  status: done
+  forms: [ "jp %c3,%a1" ]
+  note: every condition code, taken and not taken, from four flag states
+  test:
+    # flags C=0 Z=0 S=0 V=0
+    - { asm: "ld r0,#1", check: "r0=1" }
+    - { asm: "add r0,#1", check: "r0=2" }
+    - { asm: "jp f,bad0" }
+    - { asm: "jp lt,bad0" }
+    - { asm: "jp le,bad0" }
+    - { asm: "jp ule,bad0" }
+    - { asm: "jp ov,bad0" }
+    - { asm: "jp mi,bad0" }
+    - { asm: "jp z,bad0" }
+    - { asm: "jp c,bad0" }
+    - { asm: "jp t1" }
+    - { asm: "ld r1,#0BADh", skip: true }
+    - { asm: "t1:" }
+    - { asm: "jp ge,t2" }
+    - { asm: "ld r1,#0BADh", skip: true }
+    - { asm: "t2:" }
+    - { asm: "jp gt,t3" }
+    - { asm: "ld r1,#0BADh", skip: true }
+    - { asm: "t3:" }
+    - { asm: "jp ugt,t4" }
+    - { asm: "ld r1,#0BADh", skip: true }
+    - { asm: "t4:" }
+    - { asm: "jp nov,t5" }
+    - { asm: "ld r1,#0BADh", skip: true }
+    - { asm: "t5:" }
+    - { asm: "jp pl,t6" }
+    - { asm: "ld r1,#0BADh", skip: true }
+    - { asm: "t6:" }
+    - { asm: "jp nz,t7" }
+    - { asm: "ld r1,#0BADh", skip: true }
+    - { asm: "t7:" }
+    - { asm: "jp nc,t8" }
+    - { asm: "ld r1,#0BADh", skip: true }
+    - { asm: "t8:" }
+    # flags C=0 Z=0 S=1 V=1
+    - { asm: "ld r0,#7FFFh", check: "r0=7FFFh" }
+    - { asm: "add r0,#1", check: "r0=8000h, s=1, v=1" }
+    - { asm: "jp f,bad0" }
+    - { asm: "jp lt,bad0" }
+    - { asm: "jp le,bad0" }
+    - { asm: "jp ule,bad0" }
+    - { asm: "jp ov,t9" }
+    - { asm: "ld r1,#0BADh", skip: true }
+    - { asm: "t9:" }
+    - { asm: "jp mi,t10" }
+    - { asm: "ld r1,#0BADh", skip: true }
+    - { asm: "t10:" }
+    - { asm: "jp z,bad0" }
+    - { asm: "jp c,bad0" }
+    - { asm: "jp t11" }
+    - { asm: "ld r1,#0BADh", skip: true }
+    - { asm: "t11:" }
+    - { asm: "jp ge,t12" }
+    - { asm: "ld r1,#0BADh", skip: true }
+    - { asm: "t12:" }
+    - { asm: "jp gt,t13" }
+    - { asm: "ld r1,#0BADh", skip: true }
+    - { asm: "t13:" }
+    - { asm: "jp ugt,t14" }
+    - { asm: "ld r1,#0BADh", skip: true }
+    - { asm: "t14:" }
+    - { asm: "jp nov,bad0" }
+    - { asm: "jp pl,bad0" }
+    - { asm: "jp nz,t15" }
+    - { asm: "ld r1,#0BADh", skip: true }
+    - { asm: "t15:" }
+    - { asm: "jp nc,t16" }
+    - { asm: "ld r1,#0BADh", skip: true }
+    - { asm: "t16:" }
+    # flags C=1 Z=0 S=1 V=0
+    - { asm: "ld r0,#0FFFFh", check: "r0=0FFFFh" }
+    - { asm: "add r0,#0FFFFh", check: "r0=0FFFEh, c=1, s=1, v=0" }
+    - { asm: "jp f,bad0" }
+    - { asm: "jp lt,t17" }
+    - { asm: "ld r1,#0BADh", skip: true }
+    - { asm: "t17:" }
+    - { asm: "jp le,t18" }
+    - { asm: "ld r1,#0BADh", skip: true }
+    - { asm: "t18:" }
+    - { asm: "jp ule,t19" }
+    - { asm: "ld r1,#0BADh", skip: true }
+    - { asm: "t19:" }
+    - { asm: "jp ov,bad0" }
+    - { asm: "jp mi,t20" }
+    - { asm: "ld r1,#0BADh", skip: true }
+    - { asm: "t20:" }
+    - { asm: "jp z,bad0" }
+    - { asm: "jp c,t21" }
+    - { asm: "ld r1,#0BADh", skip: true }
+    - { asm: "t21:" }
+    - { asm: "jp t22" }
+    - { asm: "ld r1,#0BADh", skip: true }
+    - { asm: "t22:" }
+    - { asm: "jp ge,bad0" }
+    - { asm: "jp gt,bad0" }
+    - { asm: "jp ugt,bad0" }
+    - { asm: "jp nov,t23" }
+    - { asm: "ld r1,#0BADh", skip: true }
+    - { asm: "t23:" }
+    - { asm: "jp pl,bad0" }
+    - { asm: "jp nz,t24" }
+    - { asm: "ld r1,#0BADh", skip: true }
+    - { asm: "t24:" }
+    - { asm: "jp nc,bad0" }
+    # flags C=1 Z=1 S=0 V=1
+    - { asm: "ld r0,#8000h", check: "r0=8000h" }
+    - { asm: "add r0,#8000h", check: "r0=0, c=1, z=1, s=0, v=1" }
+    - { asm: "jp f,bad0" }
+    - { asm: "jp lt,t25" }
+    - { asm: "ld r1,#0BADh", skip: true }
+    - { asm: "t25:" }
+    - { asm: "jp le,t26" }
+    - { asm: "ld r1,#0BADh", skip: true }
+    - { asm: "t26:" }
+    - { asm: "jp ule,t27" }
+    - { asm: "ld r1,#0BADh", skip: true }
+    - { asm: "t27:" }
+    - { asm: "jp ov,t28" }
+    - { asm: "ld r1,#0BADh", skip: true }
+    - { asm: "t28:" }
+    - { asm: "jp mi,bad0" }
+    - { asm: "jp z,t29" }
+    - { asm: "ld r1,#0BADh", skip: true }
+    - { asm: "t29:" }
+    - { asm: "jp c,t30" }
+    - { asm: "ld r1,#0BADh", skip: true }
+    - { asm: "t30:" }
+    - { asm: "jp t31" }
+    - { asm: "ld r1,#0BADh", skip: true }
+    - { asm: "t31:" }
+    - { asm: "jp ge,bad0" }
+    - { asm: "jp gt,bad0" }
+    - { asm: "jp ugt,bad0" }
+    - { asm: "jp nov,bad0" }
+    - { asm: "jp pl,t32" }
+    - { asm: "ld r1,#0BADh", skip: true }
+    - { asm: "t32:" }
+    - { asm: "jp nz,bad0" }
+    - { asm: "jp nc,bad0" }
+    - { asm: "jp done" }
+    - { asm: "bad0: ld r1,#0BADh", skip: true }
+
+
+jr_back:
+  group: control
+  status: done
+  forms: [ "jr %c1,%d1" ]
+  note: backward JR, taken and not taken
+  test:
+    - { asm: "ld r1,#0",      check: "r1=0" }
+    - { asm: "jr fwd" }
+    - { asm: "back: ld r2,#2", check: "r2=2" }
+    - { asm: "jr z,back" }
+    - { asm: "jp done",       check: "r2=x" }
+    - { asm: "fwd: ld r3,#3", check: "r3=3" }
+    - { asm: "jr nz,back" }
+
+flags_keep_control:
+  group: control
+  status: done
+  forms: [ "jr %c1,%d1", "jp %c3,%a1", "djnz %rw1,%d0", "call %a1", "subb %rb3,%rb2" ]
+  note: jumps, DJNZ and CALL keep every flag
+  test:
+    - { asm: "ld r1,#1001h",  check: "r1=1001h" }
+    - { asm: "subb rh1,rl1",  check: "r1=0F01h, d=1, h=1" }
+    - { asm: "ld r0,#8000h",  check: "r0=8000h" }
+    - { asm: "add r0,r0",     check: "r0=0, c=1, z=1, v=1" }
+    - { asm: "jr z,t1" }
+    - { asm: "ld r9,#0BADh", skip: true }
+    - { asm: "t1: jp c,t2" }
+    - { asm: "ld r9,#0BADh", skip: true }
+    - { asm: "t2: ld r2,#1",  check: "r2=1" }
+    - { asm: "djnz r2,t2",    check: "r2=0" }
+    - { asm: "ld r15,#0F000h",check: "r15=0F000h" }
+    - { asm: "call t3",       check: "r15=0EFFEh, [0EFFEh]=rt3" }
+    - { asm: "rt3: ld r9,#0BADh", skip: true }
+    - { asm: "t3: ld r4,#4",  check: "r4=4" }
+
+jp_cc_ir:
+  group: control
+  status: done
+  forms: [ "jp %c3,@%rl2" ]
+  test:
+    - { asm: "ld r2,#t1",       check: "r2=t1" }
+    - { asm: "ld r3,#bad",      check: "r3=bad" }
+    - { asm: "jp z,@r3" }
+    - { asm: "jp nz,@r2" }
+    - { asm: "ld r1,#0BADh", skip: true }
+    - { asm: "t1: ld r0,#8000h",check: "r0=8000h" }
+    - { asm: "add r0,r0",       check: "r0=0, c=1, z=1, v=1" }
+    - { asm: "ld r2,#t2",       check: "r2=t2" }
+    - { asm: "jp nc,@r3" }
+    - { asm: "jp @r2" }
+    - { asm: "ld r1,#0BADh", skip: true }
+    - { asm: "t2: jp done" }
+    - { asm: "bad: ld r1,#0BADh", skip: true }
+
+djnz_r:
+  group: control
+  status: done
+  forms: [ "djnz %rw1,%d0" ]
+  note: DJNZ changes no flags
+  test:
+    - { asm: "ld r1,#3",          check: "r1=3" }
+    - { asm: "ld r0,#0",          check: "r0=0" }
+    - { asm: "loop: add r0,#2",   times: 3, check: "r0=6, r1=1" }
+    - { asm: "djnz r1,loop",      times: 3, check: "r1=0" }
+    - { asm: "ld r2,#1",          check: "r2=1" }
+    - { asm: "djnz r2,loop",      check: "r2=0" }
+    - { asm: "ld r3,#3",          check: "r3=3" }
+
+call_da:
+  group: control
+  status: done
+  forms: [ "call %a1" ]
+  test:
+    - { asm: "ld r15,#0F000h",  check: "r15=0F000h" }
+    - { asm: "call sub",        check: "r15=0EFFEh, [0EFFEh]=ret1" }
+    - { asm: "ret1: ld r1,#0BADh", skip: true }
+    - { asm: "sub: ld r0,#1",   check: "r0=1" }
+
+call_ir:
+  group: control
+  status: done
+  forms: [ "call %rw2" ]
+  note: MAME disassembles CALL @Rd as "call %rw2"
+  test:
+    - { asm: "ld r15,#0F000h",  check: "r15=0F000h" }
+    - { asm: "ld r2,#sub",      check: "r2=sub" }
+    - { asm: "call @r2",        check: "r15=0EFFEh, [0EFFEh]=ret1" }
+    - { asm: "ret1: ld r1,#0BADh", skip: true }
+    - { asm: "sub: ld r0,#1",   check: "r0=1" }
+
+calr_ra:
+  group: control
+  status: done
+  forms: [ "calr %d2" ]
+  test:
+    - { asm: "ld r15,#0F000h",  check: "r15=0F000h" }
+    - { asm: "jr over",         check: "r15=x" }
+    - { asm: "back: ld r0,#2",  check: "r0=2" }
+    - { asm: "jp done",         check: "r0=x, r15=x" }
+    - { asm: "over: calr fwd",  check: "r15=0EFFEh, [0EFFEh]=ret1" }
+    - { asm: "ret1: ld r1,#0BADh", skip: true }
+    - { asm: "fwd: ld r0,#1",   check: "r0=1" }
+    - { asm: "ld r15,#0F000h",  check: "r15=0F000h" }
+    - { asm: "calr back",       check: "r15=0EFFEh, [0EFFEh]=ret2" }
+    - { asm: "ret2: ld r1,#0BADh", skip: true }
+
+ret_cc:
+  group: control
+  status: done
+  forms: [ "ret %c3" ]
+  test:
+    - { asm: "ld r15,#0EFFEh",  check: "r15=0EFFEh" }
+    - { asm: "ld r0,#back",     check: "r0=back" }
+    - { asm: "ld @r15,r0",      check: "[0EFFEh]=back" }
+    - { asm: "ret z",           check: "r15=0EFFEh" }
+    - { asm: "ret",             check: "r15=0F000h" }
+    - { asm: "ld r1,#0BADh", skip: true }
+    - { asm: "back: ld r2,#1",  check: "r2=1" }
+    - { asm: "ld r15,#0EFFEh",  check: "r15=0EFFEh" }
+    - { asm: "ld r0,#8000h",    check: "r0=8000h" }
+    - { asm: "add r0,r0",       check: "r0=0, c=1, z=1, v=1" }
+    - { asm: "ld r0,#back2",    check: "r0=back2" }
+    - { asm: "ld @r15,r0",      check: "[0EFFEh]=back2" }
+    - { asm: "ret nc",          check: "r15=0EFFEh" }
+    - { asm: "ret z",           check: "r15=0F000h" }
+    - { asm: "ld r1,#0BADh", skip: true }
+    - { asm: "back2: ld r2,#2", check: "r2=2" }
+
+iret_r:
+  group: control
+  status: done
+  forms: [ "iret" ]
+  note: in non-segmented system mode IRET pops the identifier, the FCW and the PC
+  test:
+    - { asm: "ld r15,#0EFFAh",  check: "r15=0EFFAh" }
+    - { asm: "ld r0,#1234h",    check: "r0=1234h" }
+    - { asm: "ld 0EFFAh,r0",    check: "[0EFFAh]=1234h" }
+    - { asm: "ld r0,#40C0h",    check: "r0=40C0h" }
+    - { asm: "ld 0EFFCh,r0",    check: "[0EFFCh]=40C0h" }
+    - { asm: "ld r0,#back",     check: "r0=back" }
+    - { asm: "ld 0EFFEh,r0",    check: "[0EFFEh]=back" }
+    - { asm: "iret",            check: "r15=0F000h, fcw=40C0h" }
+    - { asm: "ld r1,#0BADh", skip: true }
+    - { asm: "back: ld r2,#1",  check: "r2=1" }
+
+###########################################################################
+# system
+###########################################################################
+ei_nvi:
+  group: system
+  status: done
+  forms: [ "ei %i3", "ldctl psapoff,%rw2" ]
+  note: >-
+    NVI entry: the CPU pushes PC, FCW and the identifier (read during the
+    acknowledge) and loads FCW/PC from PSAP+18h/1Ah (refman Fig. 7-2). The
+    handler moves the saved PC past the wait loop, so IRET leaves it.
+  nvi: handler
+  psap: 0x0100
+  test:
+    - { asm: "ld r15,#0F000h",   check: "r15=0F000h" }
+    - { asm: "ld r2,#0100h",     check: "r2=0100h" }
+    - { asm: "ldctl psapoff,r2", check: "psap=0100h" }
+    - { asm: "ld r1,#0",         check: "r1=0" }
+    - { asm: "ei nvi",           check: "fcw=4800h" }
+    - { asm: "ld 0FFF0h,r1",     times: -1 }
+    - { asm: "wait: jr wait",    times: -1 }
+    - { asm: "after: ld r2,#5",  check: "r2=5" }
+    - { asm: "jp done" }
+    - { asm: "handler: ld r3,r15", check: "r2=x, r3=0EFFAh, r15=0EFFAh, fcw=4000h, [0EFFAh]=0A5C3h, [0EFFCh]=4800h, [0EFFEh]=wait" }
+    - { asm: "ld 0FFF2h,r1" }
+    - { asm: "ld r0,#after",     check: "r0=after" }
+    - { asm: "ld 0EFFEh,r0",     check: "[0EFFEh]=after" }
+    - { asm: "iret",             check: "r15=0F000h, fcw=4800h" }
+
+ei_vi_nvi:
+  group: system
+  status: done
+  forms: [ "ei %i3" ]
+  test:
+    - { asm: "ei vi,nvi",  check: "fcw=5800h" }
+    - { asm: "ld r0,#0",   check: "r0=0" }
+
+ldctl_psapoff:
+  group: system
+  status: done
+  forms: [ "ldctl psapoff,%rw2" ]
+  note: >-
+    refman Fig. 4-2 draws the PSAP low byte as zero. A value with a non-zero
+    low byte is left out until the masking is decided.
+  test:
+    - { asm: "ld r2,#1200h",     check: "r2=1200h" }
+    - { asm: "ldctl psapoff,r2", check: "psap=1200h" }
+    - { asm: "ld r2,#0",         check: "r2=0" }
+    - { asm: "ldctl psapoff,r2", check: "psap=0" }
+
+ldctl_refresh:
+  group: system
+  status: done
+  forms: [ "ldctl refresh,%rw2" ]
+  note: the refresh register is not observable here; the test checks that nothing else changes
+  test:
+    - { asm: "ld r2,#0",         check: "r2=0" }
+    - { asm: "ldctl refresh,r2" }
+    - { asm: "ld r3,#1",         check: "r3=1" }
+
+flags_keep_system:
+  group: system
+  status: done
+  forms: [ "ldctl psapoff,%rw2", "ldctl refresh,%rw2", "subb %rb3,%rb2" ]
+  note: LDCTL to PSAP or refresh keeps every flag
+  test:
+    - { asm: "ld r1,#1001h",  check: "r1=1001h" }
+    - { asm: "subb rh1,rl1",  check: "r1=0F01h, d=1, h=1" }
+    - { asm: "ld r0,#8000h",  check: "r0=8000h" }
+    - { asm: "add r0,r0",     check: "r0=0, c=1, z=1, v=1" }
+    - { asm: "ld r2,#0",       check: "r2=0" }
+    - { asm: "ldctl psapoff,r2", check: "psap=0" }
+    - { asm: "ldctl refresh,r2" }
+
+illegal_halt:
+  group: system
+  status: done
+  note: an opcode without microcode reaches the error procedure (sim_halted). 7E00h is reserved on the Z8002.
+  expect: halt
+  test:
+    - { asm: "ld r0,#1",  check: "r0=1" }
+    - { asm: "dw 7E00h",  halt: true }
+    - { asm: "ld r0,#2",  skip: true }
