@@ -89,10 +89,10 @@ func prepare_mame_nvram(ctx context.Context, mame, setname, rompath, workspace, 
 	if err = os.WriteFile(lua_path, []byte(lua), 0600); err != nil {
 		return err
 	}
-	args := []string{setname, "-rompath", rompath, "-skip_gameinfo", "-seconds_to_run", "20", "-sound", "none", "-window", "-nothrottle", "-noautosave", "-noreadconfig", "-inipath", filepath.Join(probe_dir, "ini"), "-cfg_directory", filepath.Join(probe_dir, "cfg"), "-nvram_directory", filepath.Join(probe_dir, "nvram"), "-input_directory", filepath.Join(probe_dir, "input"), "-state_directory", filepath.Join(probe_dir, "state"), "-snapshot_directory", filepath.Join(probe_dir, "snap"), "-diff_directory", filepath.Join(probe_dir, "diff"), "-autoboot_script", lua_path, "-autoboot_delay", "0"}
+	args := []string{setname, "-rompath", rompath, "-skip_gameinfo", "-seconds_to_run", "20", "-sound", "none", "-video", "none", "-nothrottle", "-noautosave", "-noreadconfig", "-inipath", filepath.Join(probe_dir, "ini"), "-cfg_directory", filepath.Join(probe_dir, "cfg"), "-nvram_directory", filepath.Join(probe_dir, "nvram"), "-input_directory", filepath.Join(probe_dir, "input"), "-state_directory", filepath.Join(probe_dir, "state"), "-snapshot_directory", filepath.Join(probe_dir, "snap"), "-diff_directory", filepath.Join(probe_dir, "diff"), "-autoboot_script", lua_path, "-autoboot_delay", "0"}
 	cmd := exec.CommandContext(probe_ctx, mame, args...)
 	cmd.Dir = probe_dir
-	cmd.Env = append(os.Environ(), "XDG_CONFIG_HOME="+filepath.Join(probe_dir, "xdg"))
+	cmd.Env = isolated_mame_env(probe_dir)
 	out, run_err := cmd.CombinedOutput()
 	if probe_ctx.Err() == context.DeadlineExceeded {
 		return fmt.Errorf("MAME NVRAM probe timed out after 30s for %s", setname)
@@ -349,7 +349,7 @@ func mame_machine_xml(ctx context.Context, mame, setname, rompath, workspace str
 	}
 	cmd := exec.CommandContext(ctx, mame, "-listxml", setname, "-rompath", rompath, "-noreadconfig", "-inipath", ini_dir, "-cfg_directory", cfg_dir)
 	cmd.Dir = workspace
-	cmd.Env = append(os.Environ(), "XDG_CONFIG_HOME="+filepath.Join(workspace, "xdg"))
+	cmd.Env = isolated_mame_env(workspace)
 	out, err := cmd.Output()
 	if ctx.Err() == context.DeadlineExceeded {
 		return result, fmt.Errorf("MAME -listxml timed out for %s", setname)

@@ -220,8 +220,9 @@ those of one core or some setnames. For each game it:
    captured `new/`, the one in the last NEW row of the game's `log`, with
    `git show` in `$JTROOT`. When git does not have that commit, or the run was
    dirty, it uses the working tree file and says so
-4. runs MAME in a window with every setting directory inside the work folder
-   and `XDG_CONFIG_HOME` pointed there, so the user's MAME setup is not used
+4. runs MAME off-screen (`-video none`, `SDL_VIDEODRIVER=dummy`) with every
+   setting directory inside the work folder and `XDG_CONFIG_HOME` pointed
+   there, so the user's MAME setup is not used
 5. seeds MAME's NVRAM with the defaults of the game: `cfg/<setname>.nvm` (or
    that of its parent), the NVRAM defaults or NVRAM region of
    `cfg/mame2mra.toml`, or the index-2 data of the generated MRA in
