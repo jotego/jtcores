@@ -37,12 +37,12 @@ reg  [ W-1:0] toggle=0, toggle_l=0, pre=0;
 wire [DIGITS*4-1:0] full_ave, full_worst;
 wire          glitch, cnt_en;
 integer       i;
-reg           rst_l=0;
-wire          restart = rst_l & ~rst;
+reg           rst_r=0, rst_l=0;
+wire          restart = rst_l & ~rst_r;
 
 assign cnt_en    = !busy || rst;
 assign glitch    = pre[0] & busy;
-assign cen       = pre & {W{~busy}};
+assign cen       = pre & {W{~busy & ~restart}};
 assign over      = cencnt > DEN[CW-1:0]-NUM2[CW-1:0];
 assign cencnt_nx = {1'b0,cencnt}+NUM2[CW:0] - ((over && cnt_en) ? DEN[CW:0] : {CW+1{1'b0}});
 assign rec_nx    = {1'b0,cencnt}+NUM2[CW:0];
@@ -55,7 +55,8 @@ function [CW-1:0] clip(input [CW:0]a); begin
 end endfunction
 
 always @(posedge clk) begin
-    rst_l  <= rst;
+    rst_r  <= rst;
+    rst_l  <= rst_r;
     cencnt <= clip(cencnt_nx);
     rec    <= clip(rec_nx);
     if(glitch) begin
