@@ -134,6 +134,14 @@ registers = [
 # the LUT parameters in jtframe_dwnld automatically
 offset = { start=0, bits=8, reverse=true, regions=["maincpu","gfx1"...]}
 
+# regions emitted right after the inline header bytes, before the region
+# stream. They count as part of JTFRAME_HEADER, so the inline bytes are
+# JTFRAME_HEADER minus the embedded length (an error if it is larger). If the
+# game lacks the region, the inline header fills JTFRAME_HEADER. Embedded
+# regions cannot be in [ROM] order nor in the offset table, and the offset table
+# is relative to the end of the header. The downloader sees them as header bytes.
+embed = ["key"]
+
 # if there are black bars on the side of the image
 # because of black tiles rendered by the software in some games, but not all
 # this can be removed by the framework. In some cases, the value will be taken

@@ -299,3 +299,7 @@ data=[
     # Special controls
     { machine="mpumpkin", offset=40, data="FE" },
 ]
+registers=[
+    { name="pang3",   pos="39[7]",   desc="Pang! 3 ROM decryption" },
+    { name="joymode", pos="40[1:0]", desc="bit 0 low: dial enabled" },
+]

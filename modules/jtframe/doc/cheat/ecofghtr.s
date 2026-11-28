@@ -1,7 +1,7 @@
 ; use "cheatzip" script to assemble and send to MiSTer
 
 ; The LED will blink if the cheat bits 7:0 are enabled
-; CPSx work RAM offset = 30'0000h
+; CPSx work RAM offset = 2C'0000h
 
 ; Register use
 ; SA = frame counter
@@ -49,10 +49,10 @@ PARSE_FLAGS:
     test  sf,1      ; bit 0
     jump Z,TEST_FLAG1
     ; Infinite Credits
-    ; FF02E8=09 -> (02E8/2+30'0000) = 300174
+    ; FF02E8=09 -> (02E8/2+2C'0000) = 2C0174
     load  s0,0x74
     load  s1,0x01
-    load  s2,0x30
+    load  s2,0x2C
     load  s3,0
     load  s4,9
     load  s5,1
@@ -63,10 +63,10 @@ TEST_FLAG1:
     test  sf,2      ; bit 1
     jump Z,TEST_FLAG2
     ; Infinite Lives
-    ; FFF5F2=09  -> (F5F2/2+30'0000) = 307AF9
+    ; FFF5F2=09  -> (F5F2/2+2C'0000) = 2C7AF9
     load  s0,0xf9
     load  s1,0x7A
-    load  s2,0x30
+    load  s2,0x2C
     load  s3,0
     load  s4,9
     load  s5,1
@@ -82,7 +82,7 @@ TEST_FLAG2:
     jump nz,TEST_FLAG3
     load  s0,0xBD
     load  s1,0x43
-    load  s2,0x30
+    load  s2,0x2C
     load  s3,0
     load  s4,0xff
     load  s5,1

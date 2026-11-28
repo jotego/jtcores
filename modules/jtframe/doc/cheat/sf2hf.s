@@ -1,7 +1,7 @@
 ; use "cheatzip" script to assemble and send to MiSTer
 
 ; The LED will blink if the cheat bits 7:0 are enabled
-; CPSx work RAM offset = 30'0000h
+; CPSx work RAM offset = 2C'0000h
 
 ; Register use
 ; SA = frame counter
@@ -37,23 +37,23 @@ PARSE_FLAGS:
     ; Read FF8AC2 => 304561 and check that its zero
     load  s0,0x61
     load  s1,0x45
-    load  s2,0x30
+    load  s2,0x2C
     call  READ_SDRAM
     compare s7,0
     jump nz,char_select
     ; Read FF8Abe => 30455f and check that its greater than one
     load  s0,0x5f
     load  s1,0x45
-    load  s2,0x30
+    load  s2,0x2C
     call  READ_SDRAM
     compare s7,1
     jump z,char_select  ; zero flag set, so the value was equal to 1
     jump c,char_select  ; carry flag set, so the value was below 1
 
-    ; FF8ABE=9928 -> (8ABE/2+30'0000) = 30455F (round time)
+    ; FF8ABE=9928 -> (8ABE/2+2C'0000) = 2C455F (round time)
     load  s0,0x5F
     load  s1,0x45
-    load  s2,0x30
+    load  s2,0x2C
     load  s3,99 ; For M68000, the upper byte goes in s3
     load  s4,28
     load  s5,0
@@ -61,10 +61,10 @@ PARSE_FLAGS:
 
 char_select:
     ; always write this value
-    ; FFDDA2=203C -> (DDA2/2+30'0000) = 306ED1 (char select time)
+    ; FFDDA2=203C -> (DDA2/2+2C'0000) = 2C6ED1 (char select time)
     load  s0,0xD1
     load  s1,0x6E
-    load  s2,0x30
+    load  s2,0x2C
     load  s3,20
     load  s4,3C
     load  s5,0

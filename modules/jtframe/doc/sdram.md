@@ -198,6 +198,29 @@ The following diagram shows how three _virtual_ multiplexers can be individually
 
 ![Multiplexers around jtframe_dwnld](ioctl_filter.svg)
 
+## Header Table Destinations
+
+The *mem.yaml* keys `region` and `download.prom` are described in
+[jtframe-mem.md](jtframe-mem.md#header-table-destinations). When a core uses them, *jtframe mem* adds
+per-entry tables for the header table (`BALUT` in `jtframe_dwnld`):
+
+| Parameter | Per entry | Value |
+|---|---|---|
+| `BALUT_MAP` | — | 1: tables active |
+| `BALUT_BA` | 3 bits | bank of the claiming bus |
+| `BALUT_OFS` | 27 bits | bus `offset` in bytes: `{offset[SDRAMW-2:0],1'b0}`, as the SDRAM slot reads it |
+| `BALUT_PROM` | 1 bit | region listed in `download.prom` |
+| `BALUT_ILV` | 5 bits | log2 of the `interleave` size, 0 without interleave |
+
+A byte at file offset *A* (header excluded) belongs to the last entry *k* whose start it has reached
+(*jtframe mra* gives a region that a set lacks the start of the next one, so the later entry wins). The
+in-bank byte address is *A*-start[*k*]+`OFS`[*k*]. With `ILV`[*k*]=*b*, bit *b* of that address is added to
+the bank and removed from the address. PROM entries keep the file offset as `prog_addr`. The table goes
+through two register stages, so the first data byte must arrive at least two clock cycles after the last
+table byte. This only matters when `JTFRAME_HEADER` equals the table size; the JTFRAME loaders are much
+slower than that, and simulations stop with an error if it happens. Each entry is described in a comment
+above the parameters in the generated *jt\<core\>_game_sdram.v*.
+
 
 # DDR3 Access from the Game (MiSTer)
 

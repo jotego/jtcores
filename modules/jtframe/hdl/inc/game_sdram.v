@@ -48,7 +48,15 @@ wire [{{$v.AW}}-1:{{$v.AWl}}] {{$v.Amx}};{{ end }}{{end -}}
 // Audio channels {{ range .Audio.Channels }}{{ if .Name }}
 {{ if .Stereo }}wire {{ if not .Unsigned }}signed {{end}}{{ data_range . }} {{.Name}}_l, {{.Name}}_r;{{ else -}}
 wire {{ if not .Unsigned }}signed {{end}}{{ data_range . }} {{.Name}};{{ end }}{{end}}{{if .Rc_en}}
-wire {{if gt .Filters 1}}[{{sub .Filters 1}}:0] {{end}}{{.Name}}_rcen;{{end}}{{- end}}
+// {{.Name}}_rcen_g comes from the game clock domain. jtframe_rcmix runs on clk48
+// when JTFRAME_CLK48 is set, so the filter select is registered there first
+wire {{if gt .Filters 1}}[{{sub .Filters 1}}:0] {{end}}{{.Name}}_rcen_g;
+`ifdef JTFRAME_CLK48
+reg  {{if gt .Filters 1}}[{{sub .Filters 1}}:0] {{end}}{{.Name}}_rcen;
+always @(posedge clk48) {{.Name}}_rcen <= {{.Name}}_rcen_g;
+`else
+wire {{if gt .Filters 1}}[{{sub .Filters 1}}:0] {{end}}{{.Name}}_rcen = {{.Name}}_rcen_g;
+`endif{{end}}{{- end}}
 wire mute;
 // Additional ports
 {{range .Ports}}wire {{if .MSB}}[{{.MSB}}:{{.LSB}}]{{end}} {{.Name}};
@@ -150,7 +158,7 @@ jt{{if .Game}}{{.Game}}{{else}}{{.Core}}{{end}}_game u_game(
     {{ if .Name }}{{ if .Stereo }}.{{.Name}}_l   ( {{.Name}}_l    ),
     .{{.Name}}_r   ( {{.Name}}_r    ),{{ else -}}
     .{{.Name}}     ( {{.Name}}      ),{{ end }}{{ end }}{{if .Rc_en}}
-    .{{.Name}}_rcen( {{.Name}}_rcen ),
+    .{{.Name}}_rcen( {{.Name}}_rcen_g ),
 {{end}}{{ end}}
     {{ if eq (len .Audio.Channels) 0 }}
     // Sound output
@@ -356,7 +364,13 @@ jtframe_dwnld #(
     .BALUT      ( {{.Balut}}    ),  // Using offsets in header for
     .BALUT_LEN  ( {{.BalutEntries}} ),
     .LUTSH      ( {{.Lutsh}}    ),  // bank assignment
-    .BALUT_REVERSE( {{if .BalutReverse}}1{{else}}0{{end}} ),
+    .BALUT_REVERSE( {{if .BalutReverse}}1{{else}}0{{end}} ),{{ if .Region_map.Enabled }}{{ with .Region_map }}
+    // header table entries: {{ .Comment }}
+    .BALUT_MAP  ( 1 ),
+    .BALUT_BA   ( {{ .BA }} ),
+    .BALUT_OFS  ( {{ .OFS }} ),
+    .BALUT_PROM ( {{ .PROM }} ),
+    .BALUT_ILV  ( {{ .ILV }} ),{{ end }}{{ end }}
 `ifdef JTFRAME_SDRAM_XL
     .XL         ( 1 ),
 `endif

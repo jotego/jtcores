@@ -56,8 +56,10 @@ If the filter is of second order without an amplifier separating each filter pol
 - { name: psga, rsum: 1k, rc_en: true, rc: [{ r: 1k, c: 150n }] }
 ```
 
-Drive `<name>_rcen` from the relevant control bits (example in ddribble: YM2203 IOA[2:0] via the 4066 D5); 
-This feauture is used by `ddribble`, `mikie`, `comsc`, `circus`, `roc`.
+Drive `<name>_rcen` from the relevant control bits (example in ddribble: YM2203 IOA[2:0] via the 4066 D5).
+These cores use `rc_en`: `circus`, `comsc` (game module from `contra`), `cps1`, `ddrbl`, `mikie`, `mzone`, `nemsis`, `roc` and `sbaskt`. `roadf` and `track` include `sbaskt`'s `audio.yaml`, so their wrappers use it too.
+
+With `JTFRAME_CLK48` the mixer runs on `clk48`, and the generated `game_sdram` registers `<name>_rcen` on `clk48` before it selects the poles, so the game can drive it from its own clock domain (for example from DIP switches in a 96 MHz core) without a long path into the filter multipliers. Without `JTFRAME_CLK48` the signal goes straight to the mixer.
 
 ### Complete example — ddribble SSG voices
 

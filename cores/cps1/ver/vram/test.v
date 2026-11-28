@@ -9,25 +9,17 @@ reg [17:1] main_ram_addr=0, vram_dma_addr=0;
 reg [15:0] main_dout=0;
 reg [1:0] dsn=0;
 wire [15:0] main_ram_data, vram_dma_data;
-wire main_ram_ok, vram_dma_ok, hold_rst;
+wire main_ram_ok, vram_dma_ok, ram_cs, vram_cs;
+wire [20:1] ram_addr;
 
-jtcps1_sdram uut(
-    .rst(rst), .clk(clk), .clk_cpu(clk_cpu), .clk_gfx(clk), .LVBL(1'b1),
-    .hold_rst(hold_rst), .ioctl_rom(1'b0), .ioctl_addr(26'd0),
-    .ioctl_dout(8'd0), .ioctl_wr(1'b0), .ioctl_ram(1'b0), .prog_rdy(1'b0),
-    .sclk(1'b0), .sdi(1'b0), .scs(1'b0),
-    .main_rom_cs(1'b0), .main_rom_addr(21'd0),
-    .vram_clr(1'b0), .vram_dma_cs(vram_dma_cs), .main_ram_cs(main_ram_cs),
-    .main_vram_cs(main_vram_cs), .main_oram_cs(main_oram_cs), .vram_rfsh_en(1'b0),
-    .dsn(dsn), .main_dout(main_dout), .main_rnw(main_rnw),
-    .main_ram_ok(main_ram_ok), .vram_dma_ok(vram_dma_ok),
-    .main_ram_addr(main_ram_addr), .vram_dma_addr(vram_dma_addr),
-    .main_ram_data(main_ram_data), .vram_dma_data(vram_dma_data),
-    .snd_cs(1'b0), .pcm_cs(1'b0), .snd_addr(16'd0), .pcm_addr(18'd0),
-    .rom0_cs(1'b0), .rom1_cs(1'b0), .rom0_addr(20'd0), .rom0_bank(2'd0),
-    .rom1_addr(20'd0), .rom0_half(1'b0), .rom1_half(1'b0), .star_bank(1'b0),
-    .star0_addr(13'd0), .star0_cs(1'b0), .star1_addr(13'd0), .star1_cs(1'b0),
-    .ba_ack(4'd0), .ba_dst(4'd0), .ba_dok(4'd0), .ba_rdy(4'd0), .data_read(16'd0)
+jtcps1_ram uut(
+    .rst(rst), .clk(clk), .clk_cpu(clk_cpu),
+    .main_ram_cs(main_ram_cs), .main_vram_cs(main_vram_cs), .main_oram_cs(main_oram_cs),
+    .main_addr(main_ram_addr), .main_rnw(main_rnw), .main_dout(main_dout), .main_dsn(dsn),
+    .main_data(main_ram_data), .main_ok(main_ram_ok),
+    .dma_cs(vram_dma_cs), .dma_addr(vram_dma_addr), .dma_data(vram_dma_data), .dma_ok(vram_dma_ok),
+    .ram_cs(ram_cs), .ram_addr(ram_addr), .ram_data(16'd0), .ram_ok(1'b0),
+    .vram_cs(vram_cs), .vram_data(16'd0), .vram_ok(1'b0)
 );
 
 task write_word(input [17:0] addr, input [15:0] data, input [1:0] mask);
@@ -37,7 +29,7 @@ begin
     main_rnw=0; main_vram_cs=1;
     @(posedge clk_cpu); #1;
     assert_msg(main_ram_ok,"BRAM write must acknowledge in one CPU clock");
-    assert_msg(!uut.ram_vram_cs,"VRAM write must not request SDRAM");
+    assert_msg(!ram_cs,"VRAM write must not request SDRAM");
     @(negedge clk_cpu); main_vram_cs=0; main_rnw=1;
     @(posedge clk_cpu); #1;
     assert_msg(!main_ram_ok,"Acknowledge must clear between CPU accesses");
@@ -64,8 +56,9 @@ initial begin
     $dumpvars(1,test);
     repeat(4) @(negedge clk_cpu);
     rst=0;
-    assert_msg(hold_rst,"CPU must remain reset during VRAM erase");
-    wait(!uut.vram_hold_rst);
+    assert_msg(uut.u_vram.hold_rst,"VRAM erase must start after reset");
+    assert_msg(!vram_cs,"SDRAM video RAM reader must not be used");
+    wait(!uut.u_vram.hold_rst);
     for(bank=0;bank<3;bank=bank+1) begin
         read_word(bank*65536,16'd0);
         read_word(bank*65536+65534,16'd0);
@@ -101,14 +94,16 @@ initial begin
     read_word(18'h10000,16'hbeef);
     read_word(18'h30000,16'hffff);
     @(negedge clk_cpu); main_ram_cs=1;
-    #1; assert_msg(uut.ram_vram_cs,"Work RAM must still select SDRAM");
+    #1; assert_msg(ram_cs,"Work RAM must still select SDRAM");
+    assert_msg(ram_addr=={3'b110,main_ram_addr},"Work RAM address on the RAM bus");
     main_ram_cs=0; main_oram_cs=1;
-    #1; assert_msg(uut.ram_vram_cs,"Object RAM must still select SDRAM");
+    #1; assert_msg(ram_cs,"Object RAM must still select SDRAM");
+    assert_msg(ram_addr=={3'b100,main_ram_addr},"Object RAM address on the RAM bus");
     main_oram_cs=0;
     @(negedge clk_cpu); rst=1;
     repeat(4) @(negedge clk_cpu);
     rst=0;
-    wait(!uut.vram_hold_rst);
+    wait(!uut.u_vram.hold_rst);
     for(bank=0;bank<3;bank=bank+1) begin
         read_word(bank*65536,16'd0);
         read_word(bank*65536+65534,16'd0);
