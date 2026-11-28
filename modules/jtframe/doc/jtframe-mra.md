@@ -192,11 +192,20 @@ regions = [
 order = [ "maincpu", "soundcpu", "gfx1", "gfx2" ]
 # Default NVRAM contents, usually not needed
 nvram = {
-	machines=[ "supports nvram..." ] # NVRAM on all machines by default
+	machines=[ "supports nvram..." ] # NVRAM on all machines by default, clones included
 	# if a file with the machine or setname and .nvm extension exists in the
 	# cfg folder, its data will be set as the default NVRAM content
+	# Each set takes the best matching entry, whatever the order: an exact
+	# setname/setnames or a parent named in machine/machines beats a clone
+	# falling back to its parent's machine/machines entry, which beats an
+	# entry without selectors. Group sets sharing the same data in one entry
 	defaults=[
-		{ machine="...", setname="...", data="00 22 33..." },...
+		{ machine="...", setnames=["...","..."], data="00 22 33..." },...
+	]
+	# Every matching patch overwrites bytes of the chosen default. Use them
+	# for clones that differ in a few bytes instead of repeating the data
+	patches=[
+		{ setnames=["...","..."], offset=0x13, data="01 02" },...
 	]
 	# if a ROM region with the name "nvram" exists, and no default data
 	# was specified, it will be loaded here

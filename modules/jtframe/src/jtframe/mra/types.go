@@ -323,8 +323,13 @@ type Mame2MRA struct {
 		}
 		Nvram struct {
 			Selectable
-			length   int       // set internally
-			Defaults []RawData // Initial value for NVRAM
+			length   int        // set internally
+			Defaults []RawData  // Initial value for NVRAM
+			Patches  []struct { // Changes applied on top of the default
+				Selectable
+				Offset int
+				Data   string
+			}
 		}
 	}
 }

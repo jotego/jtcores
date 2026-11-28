@@ -26,10 +26,8 @@ wire [ 8:0] h;
 
 // SDRAM / board configuration
 reg  [ 1:0] ctrl_type;
-reg         init_n, kabuki_en, LVBLl;
+reg         kabuki_en;
 wire        pcm_bank, flip;
-reg  [ 8:0] frame_cnt;
-reg         ram_done = 0;
 
 assign fm_cen     = cen24[1];
 assign pcm_cen    = cen24[3];
@@ -55,17 +53,6 @@ always @(posedge clk) begin
     if( ioctl_addr==15 && ioctl_wr && !ioctl_ram && header ) ctrl_type <= ioctl_dout[1:0];
 end
 
-always @(posedge clk) begin
-    LVBLl  <= LVBL;
-    if( ioctl_wr ) begin
-        if( ioctl_ram ) ram_done <= 1; else frame_cnt <= 0;
-        init_n <= 1;
-    end else if( !LVBL & LVBLl ) begin
-        if( ~&frame_cnt ) frame_cnt <= frame_cnt + 1'd1;
-        init_n <= ram_done |  &frame_cnt;
-    end
-end
-
 jtpang_main u_main(
     .rst         ( rst          ),
     .clk         ( clk          ),
@@ -82,7 +69,6 @@ jtpang_main u_main(
     .LHBL        ( LHBL         ),
     .hcnt        ( h[2:0]       ),
     .dip_pause   ( dip_pause    ),
-    .init_n      ( init_n       ),
 
     .char_en     ( char_en      ),
     .obj_en      ( obj_en       ),

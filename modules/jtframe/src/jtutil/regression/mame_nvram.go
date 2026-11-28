@@ -397,25 +397,7 @@ func project_nvram_default(source, core, setname string, machine mra.MachineXML)
 	if err != nil {
 		return mame_nvram_default{}, fmt.Errorf("parse core MRA config %s: %w", toml_path, err)
 	}
-	var chosen *mra.RawData
-	for i := range cfg.ROM.Nvram.Defaults {
-		each := &cfg.ROM.Nvram.Defaults[i]
-		if chosen == nil && each.Machine == "" && each.Setname == "" {
-			chosen = each
-		}
-		if each.Match(&machine) > 0 {
-			chosen = each
-		}
-		if each.Setname == setname {
-			chosen = each
-			break
-		}
-	}
-	if chosen != nil {
-		data, e := mame_nvram_hex(chosen.Data)
-		if e != nil {
-			return mame_nvram_default{}, fmt.Errorf("decode NVRAM default for %s: %w", setname, e)
-		}
+	if data := mra.NvramData(&machine, cfg); data != nil {
 		return mame_nvram_default{data: data, declared: true}, nil
 	}
 	for _, region := range cfg.ROM.Regions {
