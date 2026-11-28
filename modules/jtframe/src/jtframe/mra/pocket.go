@@ -627,7 +627,7 @@ func pocket_nvram(machine *MachineXML, cfg Mame2MRA, corename string) {
 	save := func( data []byte ) {
 		os.MkdirAll(pck_dir.saves,0775)
 		fname := filepath.Join(pck_dir.saves,machine.Name+".sav")
-		common.Must(os.WriteFile(fname, data,0664))
+		common.Must(os.WriteFile(fname, nvram_fit(data, machine, cfg),0664))
 	}
 	// Is there a .nvm file in the cfg folder matching the machine name?
 	if rawbytes, e := nvram_file(machine, corename ); e== nil {

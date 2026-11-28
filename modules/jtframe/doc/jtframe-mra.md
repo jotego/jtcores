@@ -217,6 +217,9 @@ nvram = {
 	]
 	# if a ROM region with the name "nvram" exists, and no default data
 	# was specified, it will be loaded here
+	# The NVRAM size is the release value of JTFRAME_IOCTL_RD: jtframe mra
+	# reads macros.def as a release build, so debug lines do not count.
+	# Defaults longer than that size are truncated with a warning
 }
 # split ROM regions in two halves. Each ROM file is split in two
 # and each half is merged independently
