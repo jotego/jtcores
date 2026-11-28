@@ -219,6 +219,10 @@ bram:
     `cache_size` and an explicit `JTFRAME_BAn_LEN=64` for its bank.
   - bus `addr_width` is counted in 16-bit words (LSB is bank address bit 0 for 8-bit, bit 1 for 16/32-bit).
   - `latch` passes a per-slot `SLOTn_LATCH` parameter into the generated SDRAM helper for read-only buses.
+  - in a bank with `JTFRAME_BAn_LEN=64`, the `offset` of every read-only bus must be a multiple of
+    4 words, because the burst wraps inside a 4-word block of the SDRAM address. Simulations of the
+    two-entry ROM buffer (no string `cache_size`) stop with an
+    error otherwise.
   - A positive integer `cache_size` counts cached client words, not bytes;
     `0` or an omitted setting selects the legacy two-block ROM burst buffer.
     A string `cache_size`, such as
