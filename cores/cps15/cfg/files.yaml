@@ -7,3 +7,6 @@ cps1:
     - jtcps1_obj.v
     - jtcps1_main.v
     - common.yaml
+  - when: [ CPS15_SAVESTATE ]
+    get:
+    - savestate.yaml

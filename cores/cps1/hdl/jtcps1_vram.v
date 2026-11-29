@@ -18,6 +18,10 @@ module jtcps1_vram(
 
     input           gfx_cs,
     input   [17:1]  gfx_addr,
+`ifdef CPS1_SAVESTATE
+    input           ss_wr,
+    input   [15:0]  ss_din,
+`endif
     output  [15:0]  gfx_dout,
     output reg      gfx_ok
 );
@@ -27,6 +31,20 @@ wire [15:1] ram_addr;
 reg  [15:1] erase_addr;
 reg  [ 1:0] cpu_bank, gfx_bank;
 genvar      bank;
+
+`ifdef CPS1_SAVESTATE
+reg [14:0] ss_gfx_addr;
+reg [15:0] ss_gfx_data;
+reg [ 2:0] ss_gfx_we;
+
+// Register restore writes before the block RAM's second port. Normal
+// renderer reads keep their original latency.
+always @(posedge clk_gfx) begin
+    ss_gfx_addr <= gfx_addr[15:1];
+    ss_gfx_data <= ss_din;
+    ss_gfx_we   <= !rst && ss_wr ? 3'b001 << gfx_addr[17:16] : 3'b000;
+end
+`endif
 
 assign cpu_dout = cpu_bank==3 ? 16'hffff : cpu_data[cpu_bank];
 assign gfx_dout = gfx_bank==3 ? 16'hffff : gfx_data[gfx_bank];
@@ -67,9 +85,15 @@ generate
             .we0    ( we             ),
             .q0     ( cpu_data[bank] ),
             .clk1   ( clk_gfx        ),
+`ifdef CPS1_SAVESTATE
+            .addr1  ( ss_gfx_we[bank] ? ss_gfx_addr : gfx_addr[15:1] ),
+            .data1  ( ss_gfx_data    ),
+            .we1    ( {2{ss_gfx_we[bank]}} ),
+`else
             .addr1  ( gfx_addr[15:1] ),
             .data1  ( 16'd0          ),
             .we1    ( 2'b00          ),
+`endif
             .q1     ( gfx_data[bank] )
         );
     end

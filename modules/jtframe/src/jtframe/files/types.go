@@ -24,6 +24,7 @@ type FileList struct {
 
 	From   string   `yaml:"from"`
 	Get    []string `yaml:"get"`
+	Patch  string   `yaml:"patch"` // apply a unified diff to copies of these files in the build directory
 
 	Ucode  UcDesc   `yaml:"ucode"`
 }

@@ -44,10 +44,21 @@ wire        cen16, cen12, cen8, cen10b;
 wire        cpu_cen, cpu_cenb;
 wire        turbo;
 
+`ifdef CPS1_SAVESTATE
+wire ss_sound_reset = qsnd_rst;
+`include "jtcps1_savestate_bus.vh"
+wire [13:0] ss_sound_offset = ss_word_addr[13:0] - SOUND_START[13:0];
+`endif
+
 `include "turbo.vh"
 
 assign debug_view = 0;
+`ifdef CPS1_SAVESTATE
+assign {ram_we, ram_din, ram_dsn} = ss_work_req ? {ss_word_wr, ss_word_din, 2'b00} :
+                                                              {~main_rnw, main_dout, dsn};
+`else
 assign {ram_we, ram_din, ram_dsn} = {~main_rnw, main_dout, dsn};
+`endif
 
 // CPU clock enable signals come from 48MHz domain
 /* verilator lint_off PINMISSING */
@@ -78,6 +89,16 @@ wire busack_cpu;
 assign busack = busack_cpu | turbo;
 
 jtcps1_main u_main(
+`ifdef CPS1_SAVESTATE
+    .ss_park      ( ss_main_park48  ),
+    .ss_resume    ( ss_resume48     ),
+    .ss_entered   ( ss_main_entered48 ),
+    .ss_parked    ( ss_main_parked48 ),
+    .ss_addr      ( ss_word_addr[2:0] ),
+    .ss_wr        ( ss_slow_req && ss_main_regs && ss_word_wr ),
+    .ss_din       ( ss_word_din     ),
+    .ss_dout      ( ss_main_data    ),
+`endif
     .rst        ( rst               ),
     .clk        ( clk48             ),
     .cen10      ( cpu_cen           ),
@@ -157,6 +178,20 @@ end
 assign dip_flip = ~video_flip;
 
 jtcps1_video #(REGSIZE) u_video(
+`ifdef CPS1_SAVESTATE
+    .ss_hold        ( ss_hold        ),
+    .ss_idle        ( ss_video_idle  ),
+    .ss_cache_req   ( ss_word_req && ss_cache_sel ),
+    .ss_cache_wr    ( ss_local_wr    ),
+    .ss_cache_sel   ( ss_cache_bank  ),
+    .ss_mmr_wr      ( ss_local_wr && ss_mmr_regs ),
+    .ss_dma_wr      ( ss_local_wr && ss_dma_regs ),
+    .ss_addr        ( ss_word_addr[11:0] ),
+    .ss_din         ( ss_word_din    ),
+    .ss_cache_dout  ( ss_cache_data  ),
+    .ss_mmr_dout    ( ss_mmr_data    ),
+    .ss_dma_dout    ( ss_dma_data    ),
+`endif
     .rst            ( rst_video     ),
     .clk            ( clk           ),
     .clk_cpu        ( clk48         ),
@@ -249,6 +284,25 @@ always @(posedge clk48, posedge rst96) begin
 end
 
 jtcps15_sound u_sound(
+`ifdef CPS1_SAVESTATE
+    .ss_park        ( ss_sound_park48 ),
+    .ss_resume      ( ss_resume48     ),
+    .ss_hold        ( ss_hold48       ),
+    .ss_replay      ( ss_replay48     ),
+    .ss_entered     ( ss_sound_entered48 ),
+    .ss_parked      ( ss_sound_parked48 ),
+    .ss_replay_done ( ss_replay_done48 ),
+    .ss_req         ( ss_slow_req && ss_sound_sel ),
+    .ss_wr          ( ss_word_wr      ),
+    .ss_addr        ( ss_sound_offset ),
+    .ss_din         ( ss_word_din     ),
+    .ss_dout        ( ss_sound_data   ),
+    .ss_hold96      ( ss_hold        ),
+    .ss_dsp_req     ( ss_word_req && ss_dsp_sel ),
+    .ss_dsp_wr      ( ss_word_wr      ),
+    .ss_dsp_addr    ( ss_word_addr[11:0] ),
+    .ss_dsp_dout    ( ss_dsp_data     ),
+`endif
     .rst        ( qsnd_rst          ),
     .clk48      ( clk48             ),
     .clk96      ( clk               ),
@@ -304,6 +358,16 @@ jtcps1_romcfg u_romcfg(
 );
 
 jtcps1_eeprom u_eeprom(
+`ifdef CPS1_SAVESTATE
+    .ss_req       ( ss_word_req && ss_ee_sel ),
+    .ss_wr        ( ss_word_wr ),
+    .ss_hold      ( ss_hold ),
+    .ss_regs_wr   ( ss_local_wr && ss_ee_regs ),
+    .ss_addr      ( ss_mem_addr[6:0] ),
+    .ss_din       ( ss_word_din ),
+    .ss_dout      ( ss_ee_data ),
+    .ss_regs_dout ( ss_ee_regs_data ),
+`endif
     .rst        ( rst96           ),
     .clk        ( clk             ),
     .sclk       ( sclk            ),
@@ -318,6 +382,17 @@ jtcps1_eeprom u_eeprom(
 );
 
 jtcps1_ram u_ram(
+`ifdef CPS1_SAVESTATE
+    .ss_work_req  ( ss_work_req ),
+    .ss_video_req ( ss_word_req && ss_vram_sel ),
+    .ss_wr        ( ss_word_wr ),
+    .ss_addr      ( ss_mem_addr ),
+    .ss_din       ( ss_word_din ),
+    .ss_work_dout ( ss_wram_data ),
+    .ss_video_dout( ss_vram_data ),
+    .ss_work_ack  ( ss_wram_ack ),
+    .ss_video_ack ( ss_vram_ack ),
+`endif
     .rst          ( rst96         ),
     .clk          ( clk           ),
     .clk_cpu      ( clk48         ),

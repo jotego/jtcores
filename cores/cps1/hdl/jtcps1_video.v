@@ -8,6 +8,15 @@
 // Scroll 3 is 2048x2048 32x32 tiles
 
 module jtcps1_video(
+`ifdef CPS1_SAVESTATE
+    input              ss_hold,
+    output             ss_idle,
+    input              ss_cache_req, ss_cache_wr, ss_mmr_wr, ss_dma_wr,
+    input       [ 1:0] ss_cache_sel,
+    input       [11:0] ss_addr,
+    input       [15:0] ss_din,
+    output      [15:0] ss_cache_dout, ss_mmr_dout, ss_dma_dout,
+`endif
     input              rst,
     input              clk,
     input              clk_cpu,
@@ -222,6 +231,18 @@ assign watch=0;
 `endif
 
 jtcps1_dma u_dma(
+`ifdef CPS1_SAVESTATE
+    .ss_hold        ( ss_hold           ),
+    .ss_idle        ( ss_idle           ),
+    .ss_cache_req   ( ss_cache_req      ),
+    .ss_cache_wr    ( ss_cache_wr       ),
+    .ss_cache_sel   ( ss_cache_sel      ),
+    .ss_addr        ( ss_addr           ),
+    .ss_din         ( ss_din            ),
+    .ss_cache_dout  ( ss_cache_dout     ),
+    .ss_regs_wr     ( ss_dma_wr         ),
+    .ss_regs_dout   ( ss_dma_dout       ),
+`endif
     .rst            ( rst               ),
     .clk            ( clk               ),
     .pxl2_cen       ( pxl2_cen          ),
@@ -313,6 +334,13 @@ jtcps1_timing u_timing(
 // end
 
 jtcps1_mmr #(REGSIZE) u_mmr(
+`ifdef CPS1_SAVESTATE
+    .ss_addr        ( ss_addr[4:0]      ),
+    .ss_wr          ( ss_mmr_wr         ),
+    .ss_hold        ( ss_hold           ),
+    .ss_din         ( ss_din            ),
+    .ss_dout        ( ss_mmr_dout       ),
+`endif
     .rst            ( rst               ),
     .clk            ( clk               ),
     .pxl_cen        ( pxl_cen           ),

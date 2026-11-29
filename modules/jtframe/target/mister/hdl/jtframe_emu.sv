@@ -471,6 +471,11 @@ wire [28:0] game_ddr_addr;
 wire        game_ddr_rd, game_ddr_we, game_ddr_busy, game_ddr_dout_ready;
 wire [63:0] game_ddr_din, game_ddr_dout;
 `endif
+`ifdef JTFRAME_MR_SAVE_STATES
+wire [1:0] ss_slot;
+wire ss_save, ss_load, ss_busy, ss_info_req;
+wire [7:0] ss_info;
+`endif
 
 jtframe_mister #(
     .SDRAMW         ( SDRAMW         ),
@@ -547,6 +552,14 @@ u_frame(
     .game_ddr_busy      ( game_ddr_busy       ),
     .game_ddr_dout      ( game_ddr_dout       ),
     .game_ddr_dout_ready( game_ddr_dout_ready ),
+`endif
+`ifdef JTFRAME_MR_SAVE_STATES
+    .ss_slot       ( ss_slot       ),
+    .ss_save       ( ss_save       ),
+    .ss_load       ( ss_load       ),
+    .ss_busy       ( ss_busy       ),
+    .ss_info_req   ( ss_info_req   ),
+    .ss_info       ( ss_info       ),
 `endif
 
     `ifdef JTFRAME_VERTICAL

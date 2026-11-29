@@ -39,6 +39,15 @@ It is also possible to keep the MAME romsets in `_Arcade/mame` but have the MRA 
 
 The _rotate screen_ OSD option is ignored for horizontal games.
 
+Open **Save States** in the MiSTer menu, select slot **1–4**, then choose
+**Save State** or **Load State**. MiSTer stores the slots per game on the SD
+card. An empty or incompatible slot displays a message and gameplay resumes.
+
+The snapshot includes both CPUs, work RAM, VRAM, the video registers and
+DMA caches, sound RAM, and the Pang! 3 EEPROM. The YM2151 registers are
+replayed on load, so active notes restart and timer phase can shift. An OKI
+sample playing at the time of the save ends when the state is loaded.
+
 ## MiST
 
 You need to generate the .rom file using this [tool](https://github.com/sebdel/mra-tools-c/tree/master/release). Basically call it like this:

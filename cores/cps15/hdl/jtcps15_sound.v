@@ -3,6 +3,18 @@
  * Date: 19-9-2020 */
 
 module jtcps15_sound(
+`ifdef CPS15_SAVESTATE
+    input             ss_park, ss_resume, ss_hold, ss_replay,
+    output            ss_entered, ss_parked, ss_replay_done,
+    input             ss_req, ss_wr,
+    input      [13:0] ss_addr,
+    input      [15:0] ss_din,
+    output reg [15:0] ss_dout,
+
+    input             ss_hold96, ss_dsp_req, ss_dsp_wr,
+    input      [11:0] ss_dsp_addr,
+    output     [15:0] ss_dsp_dout,
+`endif
     input             rst,
     input             clk96,
     input             clk48,
@@ -61,6 +73,27 @@ wire        busrq_n, busak_n, halt_n, z80_buswn;
 wire        bus_wrn, bus_mreqn, main_busn;
 reg         main_busn_dly;
 
+`ifdef CPS15_SAVESTATE
+wire        ss_ram = ss_req && !ss_addr[13];
+wire        ss_regs = ss_req && ss_addr[13:4]==10'h200;
+wire        ss_regs_wr = ss_regs && ss_wr;
+wire [ 7:0] monitor_data;
+wire        monitor_nmi, monitor_hit;
+wire [15:0] monitor_state, ss_timer, ss_dsp_core, ss_resampler;
+
+assign ss_replay_done = ss_replay; // The DSP resumes directly from restored state.
+
+jtcps1_ss_z80 u_monitor(
+    .clk(clk48), .cen(cpu_cen), .reset_n(rstn),
+    .park_req(ss_park), .entered(ss_entered), .parked(ss_parked), .resume(ss_resume),
+    .a(A), .m1_n(m1_n), .mreq_n(mreq_n), .iorq_n(iorq_n), .rd_n(rd_n), .wr_n(wr_n),
+    .wait_n(main_busn && (!rom_cs || op_ok)), .dout(cpu_dout), .din_bus(cpu_din),
+    .nmi_park(monitor_nmi), .sel_mon(monitor_hit), .mon_data(monitor_data),
+    .ss_sel(ss_addr[0]), .ss_wr(ss_regs_wr && ss_addr[3:1]==0),
+    .ss_wdata(ss_din), .ss_rdata(monitor_state)
+);
+`endif
+
 // QSound registers
 reg         [23:0] cpu2dsp;
 reg                dsp_irq; // UR6B in schematics
@@ -87,6 +120,13 @@ assign      dsp_rdy_n = ~(dsp_irq | dsp_iack);
 assign      dsp_doen  = 1; // ignored by dsp16
 
 jtcps15_qsnd_cen u_dspcen(
+`ifdef CPS15_SAVESTATE
+    .ss_hold96   ( ss_hold96     ),
+    .ss_wr       ( ss_dsp_req && ss_dsp_wr && ss_dsp_addr[11:3]==9'h111 ),
+    .ss_addr     ( ss_dsp_addr[2:0] ),
+    .ss_din      ( ss_din        ),
+    .ss_dout     ( ss_resampler  ),
+`endif
     .clk96       ( clk96       ),
     .clk48       ( clk48       ),
     .rst         ( rst         ),
@@ -142,6 +182,9 @@ end
 
 always @(*) begin
     rom_cs  = !bus_mreqn && (!bus_A[15] || bus_A[15:14]==2'b10);
+    `ifdef CPS15_SAVESTATE
+    if(main_busn && monitor_hit) rom_cs = 0;
+    `endif
     rom_addr = (bus_A[15] ? ({ 1'b0, bank, bus_A[13:0] } + 19'h8000) : { 4'b0, bus_A[14:0] });
     ram_cs   = !bus_mreqn && (bus_A[15:12] == 4'hc || bus_A[15:12]==4'hf);
     qsnd_wr  = !bus_mreqn && !bus_wrn && (bus_A[15:12] == 4'hd && bus_A[2:0]<=3'd2);
@@ -157,6 +200,15 @@ always @(posedge clk48, posedge rst) begin
         bank    <= 4'd0;
         cpu2dsp <= 24'd0;
         dsp_rst <= 1;
+    `ifdef CPS15_SAVESTATE
+    end else if(ss_hold) begin
+        if(ss_regs_wr) case(ss_addr[3:0])
+            4'd2: {dsp_rst,bank} <= ss_din[4:0];
+            4'd3: cpu2dsp[15:0]  <= ss_din;
+            4'd4: cpu2dsp[23:16]<= ss_din[7:0];
+            default: ;
+        endcase
+    `endif
     end else begin
         if( bank_cs ) begin
             bank    <= bus_din[3:0];
@@ -184,6 +236,12 @@ assign busrq_n = main_buse_n;
 assign main_busn = busak_n;
 
 jtcps15_z80int u_z80int(
+`ifdef CPS15_SAVESTATE
+    .ss_hold( ss_hold ),
+    .ss_wr  ( ss_regs_wr && ss_addr[3:0]==4'd6 ),
+    .ss_din ( ss_din ),
+    .ss_dout( ss_timer ),
+`endif
     .clk    ( clk48     ),
     .rst    ( rst       ),
     .cen8   ( cen8      ),
@@ -204,9 +262,15 @@ jtcps15_z80wait u_extrawait(
 jtframe_ram #(.AW(13)) u_z80ram( // 8 kB!
     .clk    ( clk48         ),
     .cen    ( 1'b1          ),
+`ifdef CPS15_SAVESTATE
+    .data   ( ss_ram ? ss_din[7:0] : bus_din ),
+    .addr   ( ss_ram ? ss_addr[12:0] : bus_A[12:0] ),
+    .we     ( ss_ram ? ss_wr : ram_we && !ss_hold ),
+`else
     .data   ( bus_din       ),
     .addr   ( bus_A[12:0]   ),
     .we     ( ram_we        ),
+`endif
     .q      ( ram_dout      )
 );
 
@@ -229,8 +293,13 @@ jtframe_z80_romwait u_cpu(
     .clk        ( clk48       ),
     .cen        ( cen_extra   ),
     .cpu_cen    ( cpu_cen     ),
+`ifdef CPS15_SAVESTATE
+    .int_n      ( int_n | ss_entered ),
+    .nmi_n      ( ~monitor_nmi ),
+`else
     .int_n      ( int_n       ),
     .nmi_n      ( 1'b1        ),
+`endif
     .busrq_n    ( busrq_n     ),
     .m1_n       ( m1_n        ),
     .mreq_n     ( mreq_n      ),
@@ -241,7 +310,11 @@ jtframe_z80_romwait u_cpu(
     .halt_n     ( halt_n      ),
     .busak_n    ( busak_n     ),
     .A          ( A           ),
+`ifdef CPS15_SAVESTATE
+    .din        ( monitor_hit && main_busn ? monitor_data : cpu_din ),
+`else
     .din        ( cpu_din     ),
+`endif
     .dout       ( cpu_dout    ),
     // manage access to ROM data from SDRAM
     .rom_cs     ( rom_cs      ),
@@ -258,6 +331,11 @@ always @(posedge clk48, posedge rst) begin
     if ( rst ) begin
         dsp_irq    <= 0;
         dsp_datasel<= 2'd0;
+    `ifdef CPS15_SAVESTATE
+    end else if(ss_hold) begin
+        if(ss_regs_wr && ss_addr[3:0]==4'd5)
+            {last_pids_n,dsp_irq,dsp_datasel} <= ss_din[3:0];
+    `endif
     end else begin
         last_pids_n <= dsp_pids_n;
         if( qs1l_w ) begin
@@ -309,6 +387,42 @@ reg [15:0] ser_cnt;
 reg        dsp_ockl;
 reg        left_done, right_done;
 
+`ifdef CPS15_SAVESTATE
+reg [15:0] ss_audio_glue;
+wire ss_glue_wr = ss_dsp_req && ss_dsp_wr && ss_dsp_addr[11:3]==9'h110;
+
+always @(*) begin
+    case(ss_addr[3:0])
+        4'd0, 4'd1: ss_dout = monitor_state;
+        4'd2: ss_dout = {11'd0,dsp_rst,bank};
+        4'd3: ss_dout = cpu2dsp[15:0];
+        4'd4: ss_dout = {8'd0,cpu2dsp[23:16]};
+        4'd5: ss_dout = {12'd0,last_pids_n,dsp_irq,dsp_datasel};
+        4'd6: ss_dout = ss_timer;
+        default: ss_dout = 0;
+    endcase
+    if(ss_ram) ss_dout = {8'd0,ram_dout};
+end
+
+always @(*) begin
+    case(ss_dsp_addr[2:0])
+        3'd0: ss_audio_glue = qsnd_addr[15:0];
+        3'd1: ss_audio_glue = {1'b0,last_sadd,last_pods_n,dsp_ockl,audio_ws,dsp_dsel96,
+                               left_done,right_done,base_sample,qsnd_addr[22:16]};
+        3'd2: ss_audio_glue = ser_cnt;
+        3'd3: ss_audio_glue = reg_left;
+        3'd4: ss_audio_glue = reg_right;
+        3'd5: ss_audio_glue = pre_l;
+        3'd6: ss_audio_glue = pre_r;
+        3'd7: ss_audio_glue = cpu2dsp_s[15:0];
+    endcase
+end
+
+assign ss_dsp_dout = ss_dsp_addr[11:3]==9'h110 ? ss_audio_glue :
+                     ss_dsp_addr[11:3]==9'h111 ? ss_resampler  :
+                     ss_dsp_addr==12'h890     ? {8'd0,cpu2dsp_s[23:16]} : ss_dsp_core;
+`endif
+
 always @(posedge clk96, posedge rst) begin
     if ( rst ) begin
         audio_ws   <= 0;
@@ -318,6 +432,21 @@ always @(posedge clk96, posedge rst) begin
         pre_l      <= 16'd0;
         pre_r      <= 16'd0;
         cpu2dsp_s  <= 24'd0;
+    `ifdef CPS15_SAVESTATE
+    end else if(ss_hold96) begin
+        if(ss_glue_wr) case(ss_dsp_addr[2:0])
+            3'd0: qsnd_addr[15:0] <= ss_din;
+            3'd1: {last_sadd,last_pods_n,dsp_ockl,audio_ws,dsp_dsel96,
+                   left_done,right_done,base_sample,qsnd_addr[22:16]} <= ss_din[14:0];
+            3'd2: ser_cnt <= ss_din;
+            3'd3: reg_left <= ss_din;
+            3'd4: reg_right <= ss_din;
+            3'd5: pre_l <= ss_din;
+            3'd6: pre_r <= ss_din;
+            3'd7: cpu2dsp_s[15:0] <= ss_din;
+        endcase
+        if(ss_dsp_req && ss_dsp_wr && ss_dsp_addr==12'h890) cpu2dsp_s[23:16] <= ss_din[7:0];
+    `endif
     end else begin
         last_pods_n <= dsp_pods_n;
         dsp_dsel96  <= dsp_datasel[1];
@@ -368,6 +497,14 @@ wire        dsp_fault;
 assign qsnd_cs = 1;
 
 jtdsp16 u_dsp16(
+`ifdef CPS15_SAVESTATE
+    .ss_hold    ( ss_hold96     ),
+    .ss_req     ( ss_dsp_req && ss_dsp_addr<12'h880 ),
+    .ss_wr      ( ss_dsp_wr     ),
+    .ss_addr    ( ss_dsp_addr   ),
+    .ss_din     ( ss_din        ),
+    .ss_dout    ( ss_dsp_core   ),
+`endif
     .rst        ( dsp_rst       ),
     .clk        ( clk96         ),
     .clk_en     ( cen_dsp       ),
@@ -407,6 +544,13 @@ jtdsp16 u_dsp16(
     .fault      ( dsp_fault     )
 );
 `else
+`ifdef CPS15_SAVESTATE
+assign ss_entered = 0;
+assign ss_parked = 1;
+assign ss_replay_done = ss_replay;
+assign ss_dsp_dout = 0;
+always @(*) ss_dout = 0;
+`endif
 assign main_busakn = 1'b1;
 assign main_waitn  = 1'b1;
 assign qsnd_cs     = 1'b0;
@@ -429,6 +573,11 @@ endmodule
 //////////////////////////// Small modules only instantiated by jtcps15_sound
 
 module jtcps15_z80int(
+`ifdef CPS15_SAVESTATE
+    input             ss_hold, ss_wr,
+    input      [15:0] ss_din,
+    output     [15:0] ss_dout,
+`endif
     input      clk,
     input      rst,
     input      cen8,
@@ -439,11 +588,18 @@ module jtcps15_z80int(
 
 reg  [14:0] cnt;
 wire        cntover = cnt==15'd31999;
+`ifdef CPS15_SAVESTATE
+assign ss_dout = {int_n,cnt};
+`endif
 
 always @(posedge clk, posedge rst) begin
     if( rst ) begin
         cnt   <= 15'd0;
         int_n <= 1;
+    `ifdef CPS15_SAVESTATE
+    end else if(ss_hold) begin
+        if(ss_wr) {int_n,cnt} <= ss_din;
+    `endif
     end else if(cen8) begin
         cnt <= cntover ? 15'd0 : (cnt+15'd1);
         if( !m1_n && !iorq_n )
@@ -544,6 +700,12 @@ end
 endmodule
 
 module jtcps15_qsnd_cen(
+`ifdef CPS15_SAVESTATE
+    input              ss_hold96, ss_wr,
+    input        [2:0] ss_addr,
+    input       [15:0] ss_din,
+    output reg  [15:0] ss_dout,
+`endif
     input       clk96,
     input       clk48,
     input       rst,
@@ -564,6 +726,17 @@ wire [13:0] MAXCNT = 14'd3999;
 reg [13:0] cnt;
 reg        sleep;
 
+`ifdef CPS15_SAVESTATE
+always @(*) begin
+    case(ss_addr)
+        3'd0: ss_dout = {sleep,qsnd_cen,cnt};
+        3'd2: ss_dout = l_out;
+        3'd3: ss_dout = r_out;
+        default: ss_dout = 0;
+    endcase
+end
+`endif
+
 always @(posedge clk96, posedge rst) begin
     if( rst ) begin
         cnt      <= 14'd0;
@@ -571,6 +744,15 @@ always @(posedge clk96, posedge rst) begin
         qsnd_cen <= 1;
         l_out    <= 16'd0;
         r_out    <= 16'd0;
+    `ifdef CPS15_SAVESTATE
+    end else if(ss_hold96) begin
+        if(ss_wr) case(ss_addr)
+            3'd0: {sleep,qsnd_cen,cnt} <= ss_din;
+            3'd2: l_out <= ss_din;
+            3'd3: r_out <= ss_din;
+            default: ;
+        endcase
+    `endif
     end else begin
         qsnd_cen <= ~sleep & qsnd_ok;
         if( cnt == MAXCNT ) begin

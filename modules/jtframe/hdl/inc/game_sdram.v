@@ -300,6 +300,15 @@ jt{{if .Game}}{{.Game}}{{else}}{{.Core}}{{end}}_game u_game(
     .ioctl_wr     ( ioctl_wr       ), `endif
     .ioctl_ram    ( ioctl_ram      ),
     .ioctl_cart   ( ioctl_cart     ),
+`ifdef JTFRAME_MR_SAVE_STATES
+    .ioctl_rom    ( ioctl_rom      ),
+    .ss_slot      ( ss_slot        ),
+    .ss_save      ( ss_save        ),
+    .ss_load      ( ss_load        ),
+    .ss_busy      ( ss_busy        ),
+    .ss_info_req  ( ss_info_req    ),
+    .ss_info      ( ss_info        ),
+`endif
     // Debug
     .debug_bus    ( debug_bus      ),
     .debug_view   ( debug_view     ),

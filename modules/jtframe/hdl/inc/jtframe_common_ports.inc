@@ -86,6 +86,12 @@
     input    [63:0] ddr_dout,
     input           ddr_dout_ready,
 `endif
+`ifdef JTFRAME_MR_SAVE_STATES
+    input     [ 1:0] ss_slot,
+    input            ss_save, ss_load,
+    output           ss_busy, ss_info_req,
+    output    [ 7:0] ss_info,
+`endif
 `ifdef JTFRAME_LF_ZOOM
     output   [ 8:0] h_step,
     output   [ 8:0] v_step,

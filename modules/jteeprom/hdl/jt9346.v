@@ -24,6 +24,12 @@ module jt9346 #(
     CW=AW,  // bits between the 2-bit op command and the data
     DW=16
 ) (
+`ifdef CPS1_SAVESTATE
+    input           ss_hold, ss_regs_wr,
+    input  [2:0]    ss_addr,
+    input  [15:0]   ss_din,
+    output reg [15:0] ss_regs_dout,
+`endif
     input           rst,        // system reset
     input           clk,        // system clock
     // chip interface
@@ -64,7 +70,26 @@ wire [AW-1:0] next_addr = {addr[AW-2:0], sdi};
 localparam IDLE=7'd1, RX=7'd2, READ=7'd4, WRITE=7'd8, WRITE_ALL=7'h10,
            PRE_READ=7'h20, WAIT=7'h40;
 
+`ifdef CPS1_SAVESTATE
+always @(posedge clk) begin
+    if(ss_regs_wr && ss_addr==0) last_sclk <= ss_din[11];
+    else if(!ss_hold) last_sclk <= sclk;
+end
+
+always @* begin
+    case(ss_addr)
+        3'd0: ss_regs_dout = {sdo, erase_en, write_all, sdi_l, last_sclk, mem_we, dout_up, st, dump_flag};
+        3'd1: ss_regs_dout = {{(14-CW){1'b0}}, op, addr};
+        3'd2: ss_regs_dout = rx_cnt;
+        3'd3: ss_regs_dout = newdata;
+        3'd4: ss_regs_dout = dout;
+        3'd5: ss_regs_dout = mem_din;
+        default: ss_regs_dout = 0;
+    endcase
+end
+`else
 always @(posedge clk) last_sclk <= sclk;
+`endif
 
 jt9346_dual_ram #(.DW(DW), .AW(AW)) u_ram(
     .clk0   ( clk       ),
@@ -72,7 +97,11 @@ jt9346_dual_ram #(.DW(DW), .AW(AW)) u_ram(
     // First port: internal use
     .addr0  ( addr[0+:AW] ),
     .data0  ( mem_din   ),
+`ifdef CPS1_SAVESTATE
+    .we0    ( mem_we && !ss_hold ),
+`else
     .we0    ( mem_we    ),
+`endif
     .q0     ( qout      ),
     // Second port: dump
     .addr1  ( dump_addr ),
@@ -108,7 +137,24 @@ always @(posedge clk, posedge rst) begin
         sdo      <= 1'b0;
         dout_up  <= 0;
         dump_flag<= 0;
+`ifdef CPS1_SAVESTATE
+    end else if(ss_regs_wr) begin
+        case(ss_addr)
+            3'd0: begin
+                {sdo, erase_en, write_all, sdi_l} <= ss_din[15:12];
+                {mem_we, dout_up, st, dump_flag} <= ss_din[10:0];
+            end
+            3'd1: {op, addr} <= ss_din[CW+1:0];
+            3'd2: rx_cnt  <= ss_din;
+            3'd3: newdata <= ss_din[DW-1:0];
+            3'd4: dout    <= ss_din[DW-1:0];
+            3'd5: mem_din <= ss_din[DW-1:0];
+            default: ;
+        endcase
+    end else if(!ss_hold) begin
+`else
     end else begin
+`endif
         if( dout_up[0] ) begin
             `REPORT_READ ( addr, qout )
             dout    <= qout;

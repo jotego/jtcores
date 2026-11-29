@@ -132,14 +132,15 @@ func remove_regression_without_hdmi(target string) {
 }
 
 // The MiSTer capture writer owns the core's video DDR client. Cores that use
-// DDR continuously for video (LF buffer in DDR or game DDR) have no room for
-// it, so they lose regression. Must run after make_mr_lf_bram_macro.
+// DDR continuously for video (LF buffer in DDR or exclusive game DDR) have no
+// room for it. The save-state arbiter shares DDR with capture.
+// Must run after make_mr_lf_bram_macro.
 func remove_regression_with_ddr_video(target string) {
 	if target != "mister" {
 		return
 	}
 	lf_ddr := IsSet("JTFRAME_LF_BUFFER") && !IsSet("JTFRAME_MR_LF_BRAM")
-	if lf_ddr || IsSet("JTFRAME_MR_GAME_DDR") {
+	if lf_ddr || (IsSet("JTFRAME_MR_GAME_DDR") && !IsSet("JTFRAME_MR_SAVE_STATES")) {
 		Remove(JTFRAME_REGRESSION)
 	}
 }

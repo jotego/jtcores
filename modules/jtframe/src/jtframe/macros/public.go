@@ -132,7 +132,13 @@ func CheckMacros() error {
 	if IsSet("JTFRAME_MR_LF_BRAM") && !IsSet("JTFRAME_VERTICAL") {
 		return fmt.Errorf("jtframe: JTFRAME_MR_LF_BRAM requires JTFRAME_VERTICAL")
 	}
-	if IsSet("JTFRAME_MR_GAME_DDR") {
+	if IsSet("JTFRAME_MR_SAVE_STATES") {
+		if Get("TARGET") != "mister" || !IsSet("JTFRAME_MR_GAME_DDR") ||
+			!IsSet("JTFRAME_SDRAM96") || !IsSet("JTFRAME_VERTICAL") ||
+			!IsSet("JTFRAME_MR_DDRLOAD") || IsSet("JTFRAME_LF_BUFFER") {
+			return fmt.Errorf("jtframe: JTFRAME_MR_SAVE_STATES requires the MiSTer game DDR, SDRAM96, rotation and DDR loader interfaces")
+		}
+	} else if IsSet("JTFRAME_MR_GAME_DDR") {
 		for _, name := range []string{"JTFRAME_VERTICAL", "JTFRAME_LF_BUFFER", "JTFRAME_MR_DDRLOAD"} {
 			if IsSet(name) {
 				return fmt.Errorf("jtframe: JTFRAME_MR_GAME_DDR uses the DDR port that %s needs", name)

@@ -39,6 +39,16 @@ It is also possible to keep the MAME romsets in `_Arcade/mame` but have the MRA 
 
 The _rotate screen_ OSD option is ignored for horizontal games.
 
+Open **Save States** in the MiSTer menu, select a slot from **1–4**, then
+choose **Save State** or **Load State**. MiSTer keeps the slots per game
+on the SD card. A snapshot includes both CPUs, shared RAM, video state,
+the EEPROM, and the QSound DSP and its RAM.
+
+The MiSTer build applies `cfg/jtdsp16-savestate.patch` to build-directory
+copies of the pinned JTDSP16 sources using GNU `patch`. Run
+`cores/cps1/ver/savestate_core/sim.sh cps15` to exercise all four slots
+with synthetic programs for the 68000, Z80, and DSP.
+
 ## MiST
 
 You need to generate the .rom file using this [tool](https://github.com/sebdel/mra-tools-c/tree/master/release). Basically call it like this:

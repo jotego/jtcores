@@ -86,6 +86,12 @@ module jtframe_mister #(parameter
     output       [63:0] game_ddr_dout,
     output              game_ddr_dout_ready,
 `endif
+`ifdef JTFRAME_MR_SAVE_STATES
+    output       [ 1:0] ss_slot,
+    output              ss_save, ss_load,
+    input               ss_busy, ss_info_req,
+    input        [ 7:0] ss_info,
+`endif
 
     // Signals to rotate the screen
 `ifdef JTFRAME_VERTICAL
@@ -453,7 +459,12 @@ wire [15:0] status_menumask; // a high value hides the menu item
 wire        vertical, db15_osd_combo_en;
 
 assign db15_osd_combo_en = ~status[61];
-assign status_menumask[15:9] = 0,
+assign status_menumask[15:10] = 0,
+`ifdef JTFRAME_MR_SAVE_STATES
+       status_menumask[9]    = ss_busy | game_rst | ioctl_rom,
+`else
+       status_menumask[9]    = 0,
+`endif
        status_menumask[8]    = ~(db15_en | uart_en),
 `ifdef JTFRAME_CRT480I
        status_menumask[7]    = ~crt_on, // extra CRT height/filter options in the Video page
@@ -577,6 +588,9 @@ assign joystick2 = joyusb_2;
     assign hps_din = ioctl_din;
 `endif
 
+`ifdef JTFRAME_MR_SAVE_STATES
+assign {ss_load,ss_save,ss_slot} = hps_status_full[73:70];
+`endif
 `ifdef JTFRAME_CRT480I
 wire [127:0] status_full;   // CRT filter: 65:64; height: 69:67; bit 66 is free
 assign status_full = hps_status_full;
@@ -727,10 +741,10 @@ hps_io #(
     .EXT_BUS         ( hps_ext_bus    ),
 
     .buttons         ( buttons        ),
-`ifdef JTFRAME_CRT480I
     .status          ( hps_status_full),
-`else
-    .status          ( hps_status_full),
+`ifdef JTFRAME_MR_SAVE_STATES
+    .info_req        ( ss_info_req     ),
+    .info            ( ss_info         ),
 `endif
     .status_menumask ( status_menumask),
     .gamma_bus       ( gamma_bus      ),
@@ -1392,6 +1406,25 @@ wire rot_clk;
 `endif
 `endif
 
+`ifdef JTFRAME_MR_SAVE_STATES
+assign DDRAM_CLK = clk_rom;
+assign rot_busy = 1'b0; // screen_rotate strobes are queued by the arbiter
+assign game_ddr_dout = DDRAM_DOUT;
+
+jtframe_mr_ss_ddr u_ss_ddr(
+    .clk(clk_rom), .rst(rst), .ioctl_rom(ioctl_rom),
+    .rom_burst(ddrld_burstcnt), .rom_addr(ddrld_addr), .rom_rd(ddrld_rd), .rom_busy(ddrld_busy),
+    .rot_addr(rot_addr), .rot_data(rot_din), .rot_be(rot_be), .rot_wr(rot_we),
+    .cap_sel(cap_ddr_sel), .cap_lock(cap_ddr_lock), .cap_wr(cap_ddr_we), .cap_busy(cap_ddr_busy),
+    .cap_burst(cap_ddr_burstcnt), .cap_addr(cap_ddr_addr), .cap_data(cap_ddr_din), .cap_be(cap_ddr_be),
+    .game_burst(game_ddr_burstcnt), .game_addr(game_ddr_addr), .game_data(game_ddr_din),
+    .game_be(game_ddr_be), .game_rd(game_ddr_rd), .game_wr(game_ddr_we),
+    .game_busy(game_ddr_busy), .game_ready(game_ddr_dout_ready),
+    .ddr_busy(DDRAM_BUSY), .ddr_ready(DDRAM_DOUT_READY),
+    .ddr_burst(DDRAM_BURSTCNT), .ddr_addr(DDRAM_ADDR), .ddr_data(DDRAM_DIN),
+    .ddr_be(DDRAM_BE), .ddr_rd(DDRAM_RD), .ddr_wr(DDRAM_WE)
+);
+`else
 // The capture writer takes the video DDR client while it has data to write.
 // Capture requires rotation off, so screen_rotate is idle meanwhile. Cores
 // with other continuous video DDR use have no regression (see macros.go).
@@ -1438,5 +1471,6 @@ jtframe_mr_ddrmux u_ddrmux(
         .ddr_be         ( DDRAM_BE        ),
         .ddr_din        ( DDRAM_DIN       )
     );
+`endif
 
 endmodule

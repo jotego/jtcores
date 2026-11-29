@@ -126,6 +126,13 @@ u_game(
     .ddr_busy      ( game_ddr_busy       ),
     .ddr_dout      ( game_ddr_dout       ),
     .ddr_dout_ready( game_ddr_dout_ready ), `endif
+`ifdef JTFRAME_MR_SAVE_STATES
+    .ss_slot      ( ss_slot      ),
+    .ss_save      ( ss_save      ),
+    .ss_load      ( ss_load      ),
+    .ss_busy      ( ss_busy      ),
+    .ss_info_req  ( ss_info_req  ),
+    .ss_info      ( ss_info      ), `endif
 
 `ifdef JTFRAME_LF_ZOOM
     .h_step       ( game_h_step      ),

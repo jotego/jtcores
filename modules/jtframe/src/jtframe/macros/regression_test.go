@@ -70,6 +70,7 @@ func Test_mister_regression_removed_with_ddr_video(t *testing.T) {
 		{"LF buffer in DDR", []string{"JTFRAME_LF_BUFFER"}, false},
 		{"vertical LF buffer moves to BRAM", []string{"JTFRAME_LF_BUFFER", "JTFRAME_VERTICAL"}, true},
 		{"game DDR", []string{"JTFRAME_MR_GAME_DDR"}, false},
+		{"save-state DDR arbiter", []string{"JTFRAME_MR_GAME_DDR", "JTFRAME_MR_SAVE_STATES"}, true},
 		{"vertical without LF buffer", []string{"JTFRAME_VERTICAL"}, true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

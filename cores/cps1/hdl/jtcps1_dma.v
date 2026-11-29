@@ -3,6 +3,16 @@
  * Date: 13-1-2020 */
 
 module jtcps1_dma(
+`ifdef CPS1_SAVESTATE
+    input              ss_hold,
+    output             ss_idle,
+    input              ss_cache_req, ss_cache_wr, ss_regs_wr,
+    input       [ 1:0] ss_cache_sel,
+    input       [11:0] ss_addr,
+    input       [15:0] ss_din,
+    output      [15:0] ss_cache_dout,
+    output reg  [15:0] ss_regs_dout,
+`endif
     input              rst,
     input              clk,
     input              pxl_cen,
@@ -130,15 +140,48 @@ end
 
 reg [15:0] tile_din, obj_din, pal_din;
 
+`ifdef CPS1_SAVESTATE
+wire ss_pal  = ss_cache_req && ss_cache_sel==0;
+wire ss_obj  = ss_cache_req && ss_cache_sel==1;
+wire ss_tile = ss_cache_req && ss_cache_sel==2;
+wire [15:0] ss_pal_q, ss_obj_q, ss_tile_q;
+
+assign ss_idle = !br && !check_adv && !scr_wr && !obj_wr && !pal_wr;
+assign ss_cache_dout = ss_cache_sel==0 ? ss_pal_q : ss_cache_sel==1 ? ss_obj_q : ss_tile_q;
+
+always @* begin
+    case(ss_addr[2:0])
+        3'd0: ss_regs_dout = {2'd0, obj_end, obj_fill, wr_obj_bank, rd_obj_bank, obj_cnt};
+        3'd1: ss_regs_dout = {6'd0, last_pal_dma_ok, pal_busy, line_req, rfsh_en, active, swap};
+        3'd2: ss_regs_dout = row_scr_next;
+        3'd3: ss_regs_dout = row_scr;
+        3'd4: ss_regs_dout = {3'd0, pal_enable_mask, pal_seen_enabled, pal_rd_page, pal_wr_page};
+        3'd5: ss_regs_dout = {tasks[PAL5:PAL0], pal_cnt, last_HB};
+        3'd6: ss_regs_dout = {9'd0, obj_base_l};
+        3'd7: ss_regs_dout = {7'd0, vrenderf[8:0]};
+        default: ss_regs_dout = 0;
+    endcase
+end
+`endif
+
 assign vram_clr = 0;
 
 jtframe_dual_ram #(.DW(16), .AW(9)) u_tile_cache(
     .clk0   ( clk           ),
     .clk1   ( clk           ),
+    // Port 0: write
+`ifdef CPS1_SAVESTATE
+    .data0  ( ss_tile ? ss_din : tile_din ),
+    .addr0  ( ss_tile ? ss_addr[8:0] : {wr_bank, scr_wr_cnt} ),
+    .we0    ( ss_tile ? ss_cache_wr : scr_wr ),
+    .q0     ( ss_tile_q     ),
+`else
     .data0  ( tile_din      ),
     .addr0  ( { wr_bank, scr_wr_cnt   } ),
     .we0    ( scr_wr        ),
     .q0     (               ),
+`endif
+    // Port 1: read
     .data1  ( ~16'd0        ),
     .addr1  ( { rd_bank, tile_addr  } ),
     .we1    ( 1'b0          ),
@@ -148,10 +191,19 @@ jtframe_dual_ram #(.DW(16), .AW(9)) u_tile_cache(
 jtframe_dual_ram #(.DW(16), .AW(11)) u_obj_cache(
     .clk0   ( clk           ),
     .clk1   ( clk           ),
+    // Port 0: write
+`ifdef CPS1_SAVESTATE
+    .data0  ( ss_obj ? ss_din : obj_din ),
+    .addr0  ( ss_obj ? ss_addr[10:0] : {wr_obj_bank, obj_wr_cnt} ),
+    .we0    ( ss_obj ? ss_cache_wr : obj_wr ),
+    .q0     ( ss_obj_q      ),
+`else
     .data0  ( obj_din       ),
     .addr0  ( { wr_obj_bank, obj_wr_cnt } ),
     .we0    ( obj_wr        ),
     .q0     (               ),
+`endif
+    // Port 1: read
     .data1  ( ~16'd0        ),
     .addr1  ( { rd_obj_bank, obj_table_addr  } ),
     .we1    ( 1'b0          ),
@@ -164,10 +216,19 @@ assign pal_target_page = pal_wr_page + { 2'd0, (&pal_wr_cnt) };
 jtframe_dual_ram #(.DW(16), .AW(12)) u_pal_ram(
     .clk0   ( clk           ),
     .clk1   ( clk           ),
+    // Port 0: write
+`ifdef CPS1_SAVESTATE
+    .data0  ( ss_pal ? ss_din : pal_din ),
+    .addr0  ( ss_pal ? ss_addr : wr_pal_addr ),
+    .we0    ( ss_pal ? ss_cache_wr : pal_wr ),
+    .q0     ( ss_pal_q      ),
+`else
     .data0  ( pal_din       ),
     .addr0  ( wr_pal_addr   ),
     .we0    ( pal_wr        ),
     .q0     (               ),
+`endif
+    // Port 1: read
     .data1  ( ~16'd0        ),
     .addr1  ( colmix_addr   ),
     .we1    ( 1'b0          )
@@ -247,6 +308,26 @@ always @(posedge clk) begin
         obj_base_l  <= 0;
         obj_cnt     <= 10'd0;
         vrenderf    <= 16'd0;
+`ifdef CPS1_SAVESTATE
+        last_pal_dma_ok <= 0;
+        pal_busy     <= 0;
+        row_scr_next <= 0;
+        row_scr      <= 0;
+    end else if(ss_regs_wr) begin
+        case(ss_addr[2:0])
+            3'd0: {obj_end, obj_fill, wr_obj_bank, rd_obj_bank, obj_cnt} <= ss_din[13:0];
+            3'd1: {last_pal_dma_ok, pal_busy, line_req, rfsh_en, active, swap} <= ss_din[9:0];
+            3'd2: row_scr_next <= ss_din;
+            3'd3: row_scr      <= ss_din;
+            3'd4: {pal_enable_mask, pal_seen_enabled, pal_rd_page, pal_wr_page} <= ss_din[12:0];
+            3'd5: {tasks[PAL5:PAL0], pal_cnt, last_HB} <= ss_din;
+            3'd6: obj_base_l <= ss_din[6:0];
+            3'd7: vrenderf <= {7'd0, ss_din[8:0]};
+            default: ;
+        endcase
+    end else if(ss_hold && ss_idle) begin
+        if(pxl2_cen) last_HB <= HB;
+`endif
     end else if(pxl2_cen) begin
         last_HB <= HB;
         last_pal_dma_ok <= pal_dma_ok;

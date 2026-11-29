@@ -8,6 +8,13 @@
 // With CPS_VRAM, video RAM is held in BRAM instead and the SDRAM video RAM
 // reader is not used.
 module jtcps1_ram(
+`ifdef CPS1_SAVESTATE
+    input             ss_work_req, ss_video_req, ss_wr,
+    input      [16:0] ss_addr,
+    input      [15:0] ss_din,
+    output     [15:0] ss_work_dout, ss_video_dout,
+    output            ss_work_ack, ss_video_ack,
+`endif
     input             rst,      // must not be held during the SDRAM erase
     input             clk,      // graphics/SDRAM clock
     input             clk_cpu,
@@ -37,13 +44,26 @@ module jtcps1_ram(
     input             vram_ok
 );
 
-assign ram_addr = { main_ram_cs | main_oram_cs, main_ram_cs, 1'b0, main_addr };
+wire [20:1] cpu_ram_addr = { main_ram_cs | main_oram_cs, main_ram_cs, 1'b0, main_addr };
+`ifdef CPS1_SAVESTATE
+assign ram_addr = ss_work_req ? {5'b11000, ss_addr[14:0]} : cpu_ram_addr;
+assign ss_work_dout = ram_data;
+assign ss_work_ack  = ss_work_req && ram_ok;
+assign ss_video_dout= dma_data;
+assign ss_video_ack = ss_video_req && dma_ok;
+`else
+assign ram_addr = cpu_ram_addr;
+`endif
 
 `ifdef CPS_VRAM
 wire [15:0] bram_data;
 wire        bram_ok;
 
-assign ram_cs    = main_ram_cs | main_oram_cs;
+assign ram_cs    = main_ram_cs | main_oram_cs
+`ifdef CPS1_SAVESTATE
+                 | ss_work_req
+`endif
+                 ;
 assign vram_cs   = 0;
 assign main_data = main_vram_cs ? bram_data : ram_data;
 assign main_ok   = main_vram_cs ? bram_ok   : ram_ok;
@@ -63,8 +83,15 @@ jtcps1_vram u_vram(
     .cpu_dsn    ( main_dsn      ),
     .cpu_dout   ( bram_data     ),
     .cpu_ok     ( bram_ok       ),
+`ifdef CPS1_SAVESTATE
+    .gfx_cs     ( dma_cs | ss_video_req ),
+    .gfx_addr   ( ss_video_req ? ss_addr : dma_addr ),
+    .ss_wr      ( ss_video_req && ss_wr ),
+    .ss_din     ( ss_din ),
+`else
     .gfx_cs     ( dma_cs        ),
     .gfx_addr   ( dma_addr      ),
+`endif
     .gfx_dout   ( dma_data      ),
     .gfx_ok     ( dma_ok        )
 );

@@ -6,3 +6,10 @@ jtframe:
     get:
       - jtframe_kabuki.v
 jtdsp16:
+  - unless: [ CPS15_SAVESTATE ]
+    get:
+      - files.yaml
+  - when: [ CPS15_SAVESTATE ]
+    patch: jtdsp16-savestate.patch
+    get:
+      - "*.v"

@@ -1,0 +1,7 @@
+cps1:
+  - get:
+    - jtcps1_savestate.v
+    - jtcps1_savestate_ddr.v
+    - jtcps1_ss_cdc.v
+    - jtcps1_ss_m68k.v
+    - jtcps1_ss_z80.v

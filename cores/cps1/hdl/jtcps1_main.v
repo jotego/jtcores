@@ -3,6 +3,14 @@
  * Date: 13-1-2020 */
 
 module jtcps1_main(
+`ifdef CPS1_SAVESTATE
+    input              ss_park, ss_resume,
+    output             ss_entered, ss_parked,
+    input       [ 2:0] ss_addr,
+    input              ss_wr,
+    input       [15:0] ss_din,
+    output      [15:0] ss_dout,
+`endif
     input              rst,
     input              clk,
     output             cen10,
@@ -84,6 +92,13 @@ module jtcps1_main(
 
 wire [23:1] A;
 wire        BERRn = 1'b1;
+`ifdef CPS1_SAVESTATE
+wire        monitor_hit;
+wire [15:0] monitor_data, monitor_regs;
+wire [ 2:0] monitor_ipl;
+`else
+wire        monitor_hit = 0;
+`endif
 
 `ifdef SIMULATION
 wire [23:0] A_full = {A,1'b0};
@@ -154,7 +169,7 @@ always @(posedge clk, posedge rst) begin
     end else begin
         if( !ASn && BGACKn && (RnW || {UDSn,LDSn}!=3) ) begin // PAL PRG1 12H
             rom_addr    <= A[21:1];
-            rom_cs      <= A[23:22] == 2'b00;
+            rom_cs      <= A[23:22] == 2'b00 && !monitor_hit;
             // dbus_cs     <= ~|A[23:18]; // all must be zero
             vram_cs     <= A[23:18] == 6'b1001_00 && A[17:16]!=2'b11;
             io_cs       <= A[23:20] == 4'b1000;
@@ -229,6 +244,13 @@ always @(posedge clk, posedge rst) begin
         snd_latch0 <= 8'd0;
         snd_latch1 <= 8'd0;
     end
+`ifdef CPS1_SAVESTATE
+    else if(ss_wr && ss_addr==3'd4) begin
+        {snd_latch1, snd_latch0} <= ss_din;
+    end else if(ss_wr && ss_addr==3'd5) begin
+        ppu_rstn <= ss_din[0];
+    end
+`endif
     else if(cpu_cen) begin
         if( olatch_cs ) begin
             // coin counters and lockers should go in here too
@@ -247,6 +269,10 @@ always @(posedge clk, posedge rst) begin
         eeprom_sclk <= 0;
         eeprom_sdi  <= 0;
     end
+    `ifdef CPS1_SAVESTATE
+    else if(ss_wr && ss_addr==3'd6)
+        {eeprom_scs,eeprom_sclk,eeprom_sdi} <= ss_din[2:0];
+    `endif
     else if(cpu_cen) begin
         if( eeprom_cs && !LDSWn ) begin
             eeprom_scs  <= cpu_dout[7];
@@ -472,6 +498,13 @@ always @(posedge clk, posedge rst) begin : int_gen
         last_LVBL <= LVBL;
         //last_V256 <= V[8];
 
+`ifdef CPS1_SAVESTATE
+        if(ss_wr && ss_addr==3'd5) begin
+            {int2,int1} <= ss_din[2:1];
+        end else if(ss_entered || (!inta_n && A[3:1]==3'd7)) begin
+            // Preserve the game's pending interrupts during the monitor.
+        end else
+`endif
         if( !inta_n ) begin
             int1 <= 1'b1;
             int2 <= 1'b1;
@@ -497,6 +530,24 @@ jtframe_68kdma #(.BW(1)) u_arbitration(
     .dev_br     (  busreq       )
 );
 
+`ifdef CPS1_SAVESTATE
+jtcps1_ss_m68k u_monitor(
+    .clk(clk), .reset(rst), .phi(cen10b),
+    .park_req(ss_park), .parked(ss_parked), .entered(ss_entered), .resume(ss_resume),
+    .eab(A), .ASn(ASn), .eRWn(RnW), .FC0(FC[0]), .FC1(FC[1]), .FC2(FC[2]), .oEdb(cpu_dout),
+    .ipl_park(monitor_ipl), .sel_mon(monitor_hit), .mon_data(monitor_data),
+    .ss_sel(ss_addr[1:0]), .ss_wr(ss_wr && !ss_addr[2]), .ss_wdata(ss_din), .ss_rdata(monitor_regs)
+);
+
+assign ss_dout = !ss_addr[2] ? monitor_regs :
+                  ss_addr==3'd4 ? {snd_latch1, snd_latch0} :
+                  ss_addr==3'd5 ? {13'd0,int2,int1,ppu_rstn} :
+                  `ifdef CPS15
+                  ss_addr==3'd6 ? {13'd0,eeprom_scs,eeprom_sclk,eeprom_sdi} :
+                  `endif
+                  16'd0;
+`endif
+
 fx68k u_cpu(
     .clk        ( clk         ),
     .extReset   ( rst         ),
@@ -506,7 +557,11 @@ fx68k u_cpu(
 
     // Buses
     .eab        ( A           ),
+`ifdef CPS1_SAVESTATE
+    .iEdb       ( monitor_hit ? monitor_data : cpu_din ),
+`else
     .iEdb       ( cpu_din     ),
+`endif
     .oEdb       ( cpu_dout    ),
 
 
@@ -521,15 +576,25 @@ fx68k u_cpu(
 
     .BERRn      ( BERRn       ),
     // Bus arbitrion
+`ifdef CPS1_SAVESTATE
+    .HALTn      ( dip_pause | ss_park ),
+`else
     .HALTn      ( dip_pause   ),
+`endif
     .BRn        ( BRn         ),
     .BGACKn     ( BGACKn      ),
     .BGn        ( BGn         ),
 
     .DTACKn     ( DTACKn      ),
+`ifdef CPS1_SAVESTATE
+    .IPL0n      ( ~monitor_ipl[0] ),
+    .IPL1n      ( ~monitor_ipl[1] & (int1 | ss_entered) ),
+    .IPL2n      ( ~monitor_ipl[2] & (int2 | ss_entered) ),
+`else
     .IPL0n      ( 1'b1        ),
     .IPL1n      ( int1        ), // VBLANK
     .IPL2n      ( int2        ),
+`endif
 
     // Unused
     .oRESETn    (             ),

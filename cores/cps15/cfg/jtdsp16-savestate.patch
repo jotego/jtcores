@@ -1,0 +1,657 @@
+--- a/jtdsp16.v
++++ b/jtdsp16.v
+@@ -17,6 +17,10 @@
+     Date: 15-7-2020 */
+
+ module jtdsp16(
++    input             ss_hold, ss_req, ss_wr,
++    input      [11:0] ss_addr,
++    input      [15:0] ss_din,
++    output reg [15:0] ss_dout,
+     input             rst,
+     input             clk,
+     input             clk_en,
+@@ -202,13 +206,43 @@
+ // interrupts
+ wire        irq_start;
+
++// Save data RAM and the registered pipeline while ph1 is frozen.
++wire        ph1_unmasked;
++wire        ss_ram = ss_req && !ss_addr[11];
++wire [15:0] ss_ram_dout;
++wire [15:0] ss_ctrl_dout;
++wire [15:0] ss_rom_aau_dout;
++wire [15:0] ss_ram_aau_dout;
++wire [15:0] ss_pio_dout;
++wire [15:0] ss_sio_dout;
++wire [15:0] ss_div_dout;
++wire [15:0] ss_dau_dout;
++
++always @(*) begin
++    ss_dout = 0;
++    if(!ss_addr[11]) ss_dout = ss_ram_dout;
++    else if(ss_addr[11:4]==8'h80) ss_dout = ss_ctrl_dout;
++    else if(ss_addr[11:3]==9'h102) ss_dout = ss_rom_aau_dout;
++    else if(ss_addr[11:3]==9'h103) ss_dout = ss_ram_aau_dout;
++    else if(ss_addr[11:3]==9'h104) ss_dout = ss_pio_dout;
++    else if(ss_addr[11:3]==9'h105) ss_dout = ss_sio_dout;
++    else if(ss_addr[11:2]==10'h20c) ss_dout = ss_div_dout;
++    else if(ss_addr[11:5]==7'h42) ss_dout = ss_dau_dout;
++end
++
+ jtdsp16_div u_div(
++    .ss_hold        ( ss_hold ),
++    .ss_wr          ( ss_req && ss_wr && ss_addr[11:2]==10'h20c ),
++    .ss_addr        ( ss_addr[1:0] ),
++    .ss_din         ( ss_din ),
++    .ss_dout        ( ss_div_dout ),
+     .clk            ( clk           ),
+     .ext_ok         ( ext_ok        ),
+     .ext_rq         ( ext_rq        ),
+     .cen            ( clk_en        ),
+-    .cendiv         ( ph1           )
+-);
++    .cendiv         ( ph1_unmasked  )
++);
++assign ph1 = ph1_unmasked && !ss_hold;
+ assign cen_cko = ph1 ;  // clock output, input clock divided by 2
+
+ jtdsp16_rsel u_rsel(
+@@ -225,6 +259,11 @@
+ );
+
+ jtdsp16_ctrl u_ctrl(
++    .ss_hold        ( ss_hold ),
++    .ss_wr          ( ss_req && ss_wr && ss_addr[11:4]==8'h80 ),
++    .ss_addr        ( ss_addr[3:0] ),
++    .ss_din         ( ss_din ),
++    .ss_dout        ( ss_ctrl_dout ),
+     .rst            ( rst           ),
+     .clk            ( clk           ),
+     .ph1            ( ph1           ),
+@@ -327,6 +366,11 @@
+
+ // ROM address arithmetic unit - XAAU
+ jtdsp16_rom_aau u_rom_aau(
++    .ss_hold        ( ss_hold ),
++    .ss_wr          ( ss_req && ss_wr && ss_addr[11:3]==9'h102 ),
++    .ss_addr        ( ss_addr[2:0] ),
++    .ss_din         ( ss_din ),
++    .ss_dout        ( ss_rom_aau_dout ),
+     .rst        ( rst           ),
+     .clk        ( clk           ),
+     .ph1        ( ph1           ),
+@@ -374,6 +418,12 @@
+ );
+
+ jtdsp16_ram u_ram(
++    .ss_hold    ( ss_hold ),
++    .ss_req     ( ss_ram  ),
++    .ss_wr      ( ss_wr   ),
++    .ss_addr    ( ss_addr[10:0] ),
++    .ss_din     ( ss_din  ),
++    .ss_dout    ( ss_ram_dout ),
+     .clk        ( clk           ),
+     .addr       ( ram_addr      ),
+     .din        ( rmux          ),
+@@ -388,6 +438,11 @@
+ );
+
+ jtdsp16_ram_aau u_ram_aau(
++    .ss_hold        ( ss_hold ),
++    .ss_wr          ( ss_req && ss_wr && ss_addr[11:3]==9'h103 ),
++    .ss_addr        ( ss_addr[2:0] ),
++    .ss_din         ( ss_din ),
++    .ss_dout        ( ss_ram_aau_dout ),
+     .rst        ( rst           ),
+     .clk        ( clk           ),
+     .ph1        ( ph1           ),
+@@ -424,6 +479,11 @@
+ );
+
+ jtdsp16_dau u_dau(
++    .ss_hold        ( ss_hold ),
++    .ss_wr          ( ss_req && ss_wr && ss_addr[11:5]==7'h42 ),
++    .ss_addr        ( ss_addr[4:0] ),
++    .ss_din         ( ss_din ),
++    .ss_dout        ( ss_dau_dout ),
+     .rst            ( rst           ),
+     .clk            ( clk           ),
+     .ph1            ( ph1           ),
+@@ -473,6 +533,11 @@
+ );
+
+ jtdsp16_pio u_pio(
++    .ss_hold        ( ss_hold ),
++    .ss_wr          ( ss_req && ss_wr && ss_addr[11:3]==9'h104 ),
++    .ss_addr        ( ss_addr[2:0] ),
++    .ss_din         ( ss_din ),
++    .ss_dout        ( ss_pio_dout ),
+     .rst            ( rst           ),
+     .clk            ( clk           ),
+     .ph1            ( ph1           ),
+@@ -503,6 +568,11 @@
+ );
+ /* verilator tracing_off */
+ jtdsp16_sio u_sio(
++    .ss_hold        ( ss_hold ),
++    .ss_wr          ( ss_req && ss_wr && ss_addr[11:3]==9'h105 ),
++    .ss_addr        ( ss_addr[2:0] ),
++    .ss_din         ( ss_din ),
++    .ss_dout        ( ss_sio_dout ),
+     .rst            ( rst           ),
+     .clk            ( clk           ),
+     .ph1            ( ph1           ),
+--- a/jtdsp16_ram.v
++++ b/jtdsp16_ram.v
+@@ -17,6 +17,10 @@
+     Date: 15-7-2020 */
+
+ module jtdsp16_ram(
++    input             ss_hold, ss_req, ss_wr,
++    input      [10:0] ss_addr,
++    input      [15:0] ss_din,
++    output     [15:0] ss_dout,
+     input             clk,
+     input      [10:0] addr,
+     input      [15:0] din,
+@@ -33,13 +37,19 @@
+
+ reg [15:0] ram[0:2047];
+
++wire [10:0] port_addr = ss_req ? ss_addr : addr;
++wire [15:0] port_din  = ss_req ? ss_din  : din;
++wire        port_we   = ss_req ? ss_wr   : we && !ss_hold;
++
++assign ss_dout = dout;
++
+ always @(posedge clk) begin
+     `ifdef JTDSP16_DEBUG
+     if( debug_ram_we )
+         ram[ debug_ram_addr ] <= debug_ram_din;
+     `endif
+-    if(we) ram[ addr ] <= din;
+-    dout <= ram[ addr ];
++    if(port_we) ram[port_addr] <= port_din;
++    dout <= ram[port_addr];
+ end
+
+ endmodule
+\ No newline at end of file
+--- a/jtdsp16_ctrl.v
++++ b/jtdsp16_ctrl.v
+@@ -17,6 +17,10 @@
+     Date: 12-7-2020 */
+
+ module jtdsp16_ctrl(
++    input             ss_hold, ss_wr,
++    input      [3:0]     ss_addr,
++    input      [15:0] ss_din,
++    output reg [15:0] ss_dout,
+     input             rst,
+     input             clk,
+     input             ph1,
+@@ -169,8 +173,13 @@
+ end
+
+ // DO counter
+-always @(posedge clk, posedge rst) begin
+-    if(rst) begin
++always @(posedge clk) begin
++    if(ss_hold) begin
++        if(ss_wr) case(ss_addr)
++            4'd0: {do_ni_cnt, do_k_cnt} <= ss_din[10:0];
++            default: ;
++        endcase
++    end else if(rst) begin
+         do_ni_cnt <= 4'd0;
+         do_k_cnt  <= 7'd0;
+     end else if(ph1) begin
+@@ -188,8 +197,21 @@
+
+
+ // Decode instruction
+-always @(posedge clk, posedge rst) begin
+-    if(rst) begin
++always @(posedge clk) begin
++    if(ss_hold) begin
++        if(ss_wr) case(ss_addr)
++            4'd1: {short_load, long_load, ram_load, double, post_load, acc_load, goto_ja, goto_b, call_ja, ram_we, pc_halt, con_check, xaau_ram_load, xaau_imm_load, xaau_acc_load, xaau_istep} <= ss_din;
++            4'd2: {do_data, pt_read, do_cnt_ld, do_redo} <= ss_din[13:0];
++            4'd3: {do_ni, do_k, do_1done, do_save, irq_start, iack, clr_iack} <= ss_din;
++            4'd4: {y_field, step_sel, ksel, inc_sel, a_field, c_field, dau_dec_en, dau_rmux_load, dau_imm_load} <= ss_din;
++            4'd5: {dau_ram_load, dau_pt_load, dau_yacc_load, dau_special, dau_acc_ram, rsel, st_a0, st_a1, st_ah, acc_sel, pio_imm_load, pio_ram_load, pio_acc_load, pdx_read} <= ss_din;
++            4'd6: {sio_imm_load, sio_acc_load, sio_ram_load, do_short, fault, t_field} <= ss_din[9:0];
++            4'd7: i_field <= ss_din[11:0];
++            4'd8: {dau_op_fields, short_imm, dau_acc_load} <= ss_din;
++            4'd9: r_field <= ss_din[2:0];
++            default: ;
++        endcase
++    end else if(rst) begin
+         short_load    <= 0;
+         long_load     <= 0;
+         ram_load      <= 0;
+@@ -588,4 +610,20 @@
+     end
+ end
+
++always @(*) begin
++    case(ss_addr)
++        4'd0: ss_dout = {5'd0, do_ni_cnt, do_k_cnt};
++        4'd1: ss_dout = {short_load, long_load, ram_load, double, post_load, acc_load, goto_ja, goto_b, call_ja, ram_we, pc_halt, con_check, xaau_ram_load, xaau_imm_load, xaau_acc_load, xaau_istep};
++        4'd2: ss_dout = {2'd0, do_data, pt_read, do_cnt_ld, do_redo};
++        4'd3: ss_dout = {do_ni, do_k, do_1done, do_save, irq_start, iack, clr_iack};
++        4'd4: ss_dout = {y_field, step_sel, ksel, inc_sel, a_field, c_field, dau_dec_en, dau_rmux_load, dau_imm_load};
++        4'd5: ss_dout = {dau_ram_load, dau_pt_load, dau_yacc_load, dau_special, dau_acc_ram, rsel, st_a0, st_a1, st_ah, acc_sel, pio_imm_load, pio_ram_load, pio_acc_load, pdx_read};
++        4'd6: ss_dout = {6'd0, sio_imm_load, sio_acc_load, sio_ram_load, do_short, fault, t_field};
++        4'd7: ss_dout = {4'd0, i_field};
++        4'd8: ss_dout = {dau_op_fields, short_imm, dau_acc_load};
++        4'd9: ss_dout = {13'd0, r_field};
++        default: ss_dout = 0;
++    endcase
++end
++
+ endmodule
+\ No newline at end of file
+--- a/jtdsp16_rom_aau.v
++++ b/jtdsp16_rom_aau.v
+@@ -20,6 +20,10 @@
+ // This is caled XAAU in the block diagram
+
+ module jtdsp16_rom_aau(
++    input             ss_hold, ss_wr,
++    input      [2:0]     ss_addr,
++    input      [15:0] ss_din,
++    output reg [15:0] ss_dout,
+     input             rst,
+     input             clk,
+     input             ph1,
+@@ -149,8 +153,18 @@
+     end
+ end
+
+-always @(posedge clk, posedge rst ) begin
+-    if( rst ) begin
++always @(posedge clk) begin
++    if(ss_hold) begin
++        if(ss_wr) case(ss_addr)
++            3'd0: pc <= ss_din;
++            3'd1: pr <= ss_din;
++            3'd2: pi <= ss_din;
++            3'd3: pt <= ss_din;
++            3'd4: {i, shadow, do_incache} <= ss_din[13:0];
++            3'd5: {do_head, irq_in, lfsr_rst} <= ss_din[13:0];
++            default: ;
++        endcase
++    end else if( rst ) begin
+         pc      <= 16'd0;
+         pr      <= 16'd0;
+         pi      <= 16'd0;
+@@ -198,4 +212,16 @@
+     end
+ end
+
++always @(*) begin
++    case(ss_addr)
++        3'd0: ss_dout = pc;
++        3'd1: ss_dout = pr;
++        3'd2: ss_dout = pi;
++        3'd3: ss_dout = pt;
++        3'd4: ss_dout = {2'd0, i, shadow, do_incache};
++        3'd5: ss_dout = {2'd0, do_head, irq_in, lfsr_rst};
++        default: ss_dout = 0;
++    endcase
++end
++
+ endmodule
+\ No newline at end of file
+--- a/jtdsp16_ram_aau.v
++++ b/jtdsp16_ram_aau.v
+@@ -20,6 +20,10 @@
+ // This is caled YAAU in the block diagram
+
+ module jtdsp16_ram_aau(
++    input             ss_hold, ss_wr,
++    input      [2:0]     ss_addr,
++    input      [15:0] ss_din,
++    output reg [15:0] ss_dout,
+     input           rst,
+     input           clk,
+     input           ph1,
+@@ -162,8 +166,20 @@
+     ind_next = vsr_loop  ? rb : rsum;
+ end
+
+-always @(posedge clk, posedge rst ) begin
+-    if( rst ) begin
++always @(posedge clk) begin
++    if(ss_hold) begin
++        if(ss_wr) case(ss_addr)
++            3'd0: re <= ss_din;
++            3'd1: rb <= ss_din;
++            3'd2: j <= ss_din;
++            3'd3: k <= ss_din;
++            3'd4: r0 <= ss_din;
++            3'd5: r1 <= ss_din;
++            3'd6: r2 <= ss_din;
++            3'd7: r3 <= ss_din;
++            default: ;
++        endcase
++    end else if( rst ) begin
+         re <= 16'd0;
+         rb <= 16'd0;
+         j  <= 16'd0;
+@@ -184,4 +200,18 @@
+     end
+ end
+
++always @(*) begin
++    case(ss_addr)
++        3'd0: ss_dout = re;
++        3'd1: ss_dout = rb;
++        3'd2: ss_dout = j;
++        3'd3: ss_dout = k;
++        3'd4: ss_dout = r0;
++        3'd5: ss_dout = r1;
++        3'd6: ss_dout = r2;
++        3'd7: ss_dout = r3;
++        default: ss_dout = 0;
++    endcase
++end
++
+ endmodule
+\ No newline at end of file
+--- a/jtdsp16_pio.v
++++ b/jtdsp16_pio.v
+@@ -21,6 +21,10 @@
+ // to/from the external device
+
+ module jtdsp16_pio(
++    input             ss_hold, ss_wr,
++    input      [2:0]     ss_addr,
++    input      [15:0] ss_din,
++    output reg [15:0] ss_dout,
+     input             rst,
+     input             clk,
+     input             ph1,
+@@ -92,8 +96,13 @@
+ assign status   = {siord_full, siowr_empty, 2'd0, irq&pioc[5]};
+
+ // interrupt control
+-always @(posedge clk, posedge rst) begin
+-    if( rst ) begin
++always @(posedge clk) begin
++    if(ss_hold) begin
++        if(ss_wr) case(ss_addr)
++            3'd0: {last_irq, last_siord_full, last_siowr_empty, irq_latch, last_iack} <= ss_din[4:0];
++            default: ;
++        endcase
++    end else if( rst ) begin
+         last_irq         <= 0;
+         last_siord_full  <= 0;
+         last_siowr_empty <= 0;
+@@ -115,8 +124,17 @@
+ end
+
+ // parallel port control
+-always @(posedge clk, posedge rst) begin
+-    if( rst ) begin
++always @(posedge clk) begin
++    if(ss_hold) begin
++        if(ss_wr) case(ss_addr)
++            3'd1: {pocnt, picnt, psel} <= ss_din[8:0];
++            3'd2: pdx0_rd <= ss_din;
++            3'd3: pdx1_rd <= ss_din;
++            3'd4: pioc <= ss_din[9:0];
++            3'd5: pbus_out <= ss_din;
++            default: ;
++        endcase
++    end else if( rst ) begin
+         pocnt      <= 4'hf;
+         picnt      <= 4'hf;
+         psel       <= 0;
+@@ -151,4 +169,16 @@
+     end
+ end
+
++always @(*) begin
++    case(ss_addr)
++        3'd0: ss_dout = {11'd0, last_irq, last_siord_full, last_siowr_empty, irq_latch, last_iack};
++        3'd1: ss_dout = {7'd0, pocnt, picnt, psel};
++        3'd2: ss_dout = pdx0_rd;
++        3'd3: ss_dout = pdx1_rd;
++        3'd4: ss_dout = {6'd0, pioc};
++        3'd5: ss_dout = pbus_out;
++        default: ss_dout = 0;
++    endcase
++end
++
+ endmodule
+\ No newline at end of file
+--- a/jtdsp16_sio.v
++++ b/jtdsp16_sio.v
+@@ -30,6 +30,10 @@
+ //   bit   0  (0x0001) = 0: 16-bit input
+
+ module jtdsp16_sio(
++    input             ss_hold, ss_wr,
++    input      [2:0]     ss_addr,
++    input      [15:0] ss_din,
++    output reg [15:0] ss_dout,
+     input             rst,
+     input             clk,
+     input             ph1,
+@@ -90,8 +94,20 @@
+ assign sio_old    = 1; // output load
+
+
+-always @(posedge clk, posedge rst) begin
+-    if( rst ) begin
++always @(posedge clk) begin
++    if(ss_hold) begin
++        if(ss_wr) case(ss_addr)
++            3'd0: clkdiv <= ss_din[2:0];
++            3'd1: ocnt <= ss_din;
++            3'd2: {ock, addr_obuf} <= ss_din[8:0];
++            3'd3: srta <= ss_din[7:0];
++            3'd4: obuf <= ss_din;
++            3'd5: odata <= ss_din;
++            3'd6: ser_out <= ss_din;
++            3'd7: {obe, ose, sioc, sio_do} <= ss_din[12:0];
++            default: ;
++        endcase
++    end else if( rst ) begin
+         clkdiv    <= 0;
+         ocnt      <= 16'h1;
+         ock       <= 0;
+@@ -140,4 +156,18 @@
+     endcase // r_field
+ end
+
++always @(*) begin
++    case(ss_addr)
++        3'd0: ss_dout = {13'd0, clkdiv};
++        3'd1: ss_dout = ocnt;
++        3'd2: ss_dout = {7'd0, ock, addr_obuf};
++        3'd3: ss_dout = {8'd0, srta};
++        3'd4: ss_dout = obuf;
++        3'd5: ss_dout = odata;
++        3'd6: ss_dout = ser_out;
++        3'd7: ss_dout = {3'd0, obe, ose, sioc, sio_do};
++        default: ss_dout = 0;
++    endcase
++end
++
+ endmodule
+--- a/jtdsp16_div.v
++++ b/jtdsp16_div.v
+@@ -20,6 +20,10 @@
+ // This is also used to make RAM synchronous and ease synthesis
+
+ module jtdsp16_div(
++    input             ss_hold, ss_wr,
++    input      [1:0]     ss_addr,
++    input      [15:0] ss_din,
++    output reg [15:0] ss_dout,
+     input      clk,
+     input      cen,
+     input      ext_rq,
+@@ -37,13 +41,27 @@
+ `endif
+
+ always @(posedge clk) begin
+-    cendiv <= 0;
+-    if( ext_rq && !ext_ok ) begin
++    if(ss_hold) begin
++        if(ss_wr) case(ss_addr)
++            2'd0: {cendiv, toggle} <= ss_din[1:0];
++            default: ;
++        endcase
++    end else begin
+         cendiv <= 0;
+-    end else if( cen ) begin
+-        toggle <= ~toggle;
+-        cendiv <= toggle;
++        if( ext_rq && !ext_ok ) begin
++            cendiv <= 0;
++        end else if( cen ) begin
++            toggle <= ~toggle;
++            cendiv <= toggle;
++        end
+     end
+ end
+
++always @(*) begin
++    case(ss_addr)
++        2'd0: ss_dout = {14'd0, cendiv, toggle};
++        default: ss_dout = 0;
++    endcase
++end
++
+ endmodule
+--- a/jtdsp16_dau.v
++++ b/jtdsp16_dau.v
+@@ -17,6 +17,10 @@
+     Date: 12-7-2020 */
+
+ module jtdsp16_dau(
++    input             ss_hold, ss_wr,
++    input      [4:0]     ss_addr,
++    input      [15:0] ss_din,
++    output reg [15:0] ss_dout,
+     input             rst,
+     input             clk,
+     input             ph1,
+@@ -200,8 +204,14 @@
+     if( c_field[0] ) con_result = ~con_result;
+ end
+
+-always @(posedge clk, posedge rst) begin
+-    if( rst ) begin
++always @(posedge clk) begin
++    if(ss_hold) begin
++        if(ss_wr) case(ss_addr)
++            5'd0: lfsr[15:0] <= ss_din;
++            5'd1: lfsr[31:16] <= ss_din;
++            default: ;
++        endcase
++    end else if( rst ) begin
+         lfsr <= 32'hcafe_cafe;
+     end else if( ph1 ) begin
+         if( lfsr_rst )
+@@ -211,8 +221,25 @@
+     end
+ end
+
+-always @(posedge clk, posedge rst) begin
+-    if( rst ) begin
++always @(posedge clk) begin
++    if(ss_hold) begin
++        if(ss_wr) case(ss_addr)
++            5'd2: p[15:0] <= ss_din;
++            5'd3: p[31:16] <= ss_din;
++            5'd4: x <= ss_din;
++            5'd5: yh <= ss_din;
++            5'd6: yl <= ss_din;
++            5'd7: a0[15:0] <= ss_din;
++            5'd8: a0[31:16] <= ss_din;
++            5'd9: a0[35:32] <= ss_din[3:0];
++            5'd10: a1[15:0] <= ss_din;
++            5'd11: a1[31:16] <= ss_din;
++            5'd12: {a1[35:32], auc} <= ss_din[10:0];
++            5'd13: {c0, c1} <= ss_din;
++            5'd14: {c2, lmi, leq, llv, lmv} <= ss_din[11:0];
++            default: ;
++        endcase
++    end else if( rst ) begin
+         p   <= 32'd0;
+         x   <= 16'd0;
+         yh  <= 16'd0;
+@@ -276,8 +303,15 @@
+ end
+
+ // F1 operations
+-always @(posedge clk, posedge rst) begin
+-    if( rst ) begin
++always @(posedge clk) begin
++    if(ss_hold) begin
++        if(ss_wr) case(ss_addr)
++            5'd15: alu_arith[15:0] <= ss_din;
++            5'd16: alu_arith[31:16] <= ss_din;
++            5'd17: {alu_arith[36:32], f1_nop} <= ss_din[5:0];
++            default: ;
++        endcase
++    end else if( rst ) begin
+         alu_arith <= 37'd0;
+     end else if(!ph1) begin
+         case( f_field )
+@@ -298,8 +332,15 @@
+ end
+
+ // F2 operations
+-always @(posedge clk, posedge rst) begin
+-    if( rst ) begin
++always @(posedge clk) begin
++    if(ss_hold) begin
++        if(ss_wr) case(ss_addr)
++            5'd18: alu_special[15:0] <= ss_din;
++            5'd19: alu_special[31:16] <= ss_din;
++            5'd20: alu_special[36:32] <= ss_din[4:0];
++            default: ;
++        endcase
++    end else if( rst ) begin
+             alu_special <= 37'd0;
+     end else if(!ph1) begin
+         case( f_field )
+@@ -351,4 +392,31 @@
+     endcase
+ end
+
++always @(*) begin
++    case(ss_addr)
++        5'd0: ss_dout = lfsr[15:0];
++        5'd1: ss_dout = lfsr[31:16];
++        5'd2: ss_dout = p[15:0];
++        5'd3: ss_dout = p[31:16];
++        5'd4: ss_dout = x;
++        5'd5: ss_dout = yh;
++        5'd6: ss_dout = yl;
++        5'd7: ss_dout = a0[15:0];
++        5'd8: ss_dout = a0[31:16];
++        5'd9: ss_dout = {12'd0, a0[35:32]};
++        5'd10: ss_dout = a1[15:0];
++        5'd11: ss_dout = a1[31:16];
++        5'd12: ss_dout = {5'd0, a1[35:32], auc};
++        5'd13: ss_dout = {c0, c1};
++        5'd14: ss_dout = {4'd0, c2, lmi, leq, llv, lmv};
++        5'd15: ss_dout = alu_arith[15:0];
++        5'd16: ss_dout = alu_arith[31:16];
++        5'd17: ss_dout = {10'd0, alu_arith[36:32], f1_nop};
++        5'd18: ss_dout = alu_special[15:0];
++        5'd19: ss_dout = alu_special[31:16];
++        5'd20: ss_dout = {11'd0, alu_special[36:32]};
++        default: ss_dout = 0;
++    endcase
++end
++
+ endmodule

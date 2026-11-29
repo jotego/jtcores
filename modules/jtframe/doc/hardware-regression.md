@@ -13,8 +13,9 @@ builds (`jtcore <core> -mr`) define by default. Builds without HDMI (`-mrq`,
 `-qq`, credits mode, `MISTER_DEBUG_NOHDMI`) remove it; `-u JTFRAME_REGRESSION`
 disables it explicitly. Under the project's macro-presence semantics a value of
 `0` still enables it. Cores that use DDR for video all the time
-(`JTFRAME_LF_BUFFER` in DDR, `JTFRAME_MR_GAME_DDR`) have no regression support,
-because the capture writer needs the core's video DDR port. CRT480I and
+(`JTFRAME_LF_BUFFER` in DDR or exclusive `JTFRAME_MR_GAME_DDR`) have no regression
+support, because the capture writer needs the core's video DDR port. The
+`JTFRAME_MR_SAVE_STATES` arbiter shares DDR with the capture writer. CRT480I and
 interlaced builds cannot capture. Vertical games are captured unrotated, with
 the Video Rotate option set to No.
 

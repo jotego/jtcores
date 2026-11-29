@@ -224,7 +224,9 @@ above the parameters in the generated *jt\<core\>_game_sdram.v*.
 
 # DDR3 Access from the Game (MiSTer)
 
-Define **JTFRAME_MR_GAME_DDR** to give the game module MiSTer's DDR3 port, for memories that do not fit in the SDRAM or need its bandwidth (NARC keeps its VRAM there). The game gets the Avalon-MM signals `ddr_busy` (wait request), `ddr_burstcnt`, `ddr_addr`, `ddr_dout`, `ddr_dout_ready`, `ddr_rd`, `ddr_din`, `ddr_be` and `ddr_we`, clocked by `clk_rom` (the same as `clk` with JTFRAME_SDRAM96). The game drives the same DDR client that JTFRAME_VERTICAL and the line-frame buffer use, so it cannot be combined with JTFRAME_VERTICAL, JTFRAME_LF_BUFFER or JTFRAME_MR_DDRLOAD, and it is only available on MiSTer. Use addresses in the `{4'd3,...}` window (0x30000000), as JTFRAME's own DDR users do.
+Define **JTFRAME_MR_GAME_DDR** to give the game module MiSTer's DDR3 port, for memories that do not fit in the SDRAM or need its bandwidth (NARC keeps its VRAM there). The game gets the Avalon-MM signals `ddr_busy` (wait request), `ddr_burstcnt`, `ddr_addr`, `ddr_dout`, `ddr_dout_ready`, `ddr_rd`, `ddr_din`, `ddr_be` and `ddr_we`, clocked by `clk_rom` (the same as `clk` with JTFRAME_SDRAM96). By default the game uses the DDR client exclusively. Use addresses in the `{4'd3,...}` window (0x30000000), as JTFRAME's own DDR users do.
+
+**JTFRAME_MR_SAVE_STATES** lets a game client share the port with rotation and fast ROM loading when `JTFRAME_SDRAM96` is enabled. The MiSTer menu sends `ss_slot`, `ss_save` and `ss_load` to the game. The game supplies its own snapshot logic and returns `ss_busy`, `ss_info_req` and `ss_info`. Four 512 KiB slots start at byte address `0x3e000000`. The line-frame buffer uses its own configuration.
 
 # SDRAM Timing
 

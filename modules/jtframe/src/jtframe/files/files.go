@@ -123,6 +123,14 @@ func readin_yaml(filename string) (JTFiles,error) {
 	if e!= nil {
 		return nil,fmt.Errorf("While parsing file %s, %w",filename,e)
 	}
+	for _, entries := range jtfiles {
+		for i := range entries {
+			if entries[i].Patch != "" {
+				entries[i].Patch, e = filepath.Abs(filepath.Join(filepath.Dir(filename), entries[i].Patch))
+				if e != nil { return nil, e }
+			}
+		}
+	}
 	return jtfiles,nil
 }
 
@@ -210,6 +218,10 @@ func get_content_files(basepath string, all_entries []FileList) (filepaths []str
 		if e!=nil { return nil,e }
 		newfiles, e := find_files_in_path(basepath,entry);
 		if e!=nil { return nil,e }
+		if entry.Patch != "" {
+			newfiles, e = patch_sources(basepath, entry.Patch, newfiles)
+			if e != nil { return nil, e }
+		}
 		different_files:=differences(filepaths,newfiles)
 		filepaths=append(filepaths,different_files...)
 	}

@@ -6,6 +6,12 @@
 // This module represents the register logic of both CPS-A and CPS-B chips
 
 module jtcps1_mmr(
+`ifdef CPS1_SAVESTATE
+    input       [ 4:0] ss_addr,
+    input              ss_wr, ss_hold,
+    input       [15:0] ss_din,
+    output reg  [15:0] ss_dout,
+`endif
     input              rst,
     input              clk,
     input              pxl_cen,
@@ -313,6 +319,44 @@ assign reg_rst = rst | ~ppu_rstn;
 reg dump_aux=0;
 `endif
 
+`ifdef CPS1_SAVESTATE
+always @* begin
+    case(ss_addr)
+        5'd0 : ss_dout = vram_obj_base;
+        5'd1 : ss_dout = vram1_base;
+        5'd2 : ss_dout = vram2_base;
+        5'd3 : ss_dout = vram3_base;
+        5'd4 : ss_dout = vram_row_base;
+        5'd5 : ss_dout = pal_base;
+        5'd6 : ss_dout = hpos1;
+        5'd7 : ss_dout = vpos1;
+        5'd8 : ss_dout = hpos2;
+        5'd9 : ss_dout = vpos2;
+        5'd10: ss_dout = hpos3;
+        5'd11: ss_dout = vpos3;
+        5'd12: ss_dout = hstar1;
+        5'd13: ss_dout = vstar1;
+        5'd14: ss_dout = hstar2;
+        5'd15: ss_dout = vstar2;
+        5'd16: ss_dout = row_offset;
+        5'd17: ss_dout = ppu_ctrl;
+        5'd18: ss_dout = mult1;
+        5'd19: ss_dout = mult2;
+        5'd20: ss_dout = layer_ctrl;
+        5'd21: ss_dout = prio0;
+        5'd22: ss_dout = prio1;
+        5'd23: ss_dout = prio2;
+        5'd24: ss_dout = prio3;
+        5'd25: ss_dout = {10'd0, pal_page_en};
+`ifdef CPS1
+        5'd26: ss_dout = {13'd0, scs, sclk, sdi};
+`endif
+        5'd27: ss_dout = {12'd0, pre_dma_ok, pre_copy, obj_dma_ok, pal_copy};
+        default: ss_dout = 16'd0;
+    endcase
+end
+`endif
+
 always @(posedge clk, posedge reg_rst) begin
     if( reg_rst ) begin
         hpos1         <= 16'd0;
@@ -353,7 +397,49 @@ always @(posedge clk, posedge reg_rst) begin
         `endif
 
         obj_dma_ok    <= 1'b0;
+`ifdef CPS1_SAVESTATE
+        vram_row_base <= 0;
+        mult1         <= 0;
+        mult2         <= 0;
+        pre_dma_ok    <= 0;
+    end else if(ss_wr) begin
+        case(ss_addr)
+            5'd0 : vram_obj_base                                <= ss_din;
+            5'd1 : vram1_base                                   <= ss_din;
+            5'd2 : vram2_base                                   <= ss_din;
+            5'd3 : vram3_base                                   <= ss_din;
+            5'd4 : vram_row_base                                <= ss_din;
+            5'd5 : pal_base                                     <= ss_din;
+            5'd6 : hpos1                                        <= ss_din;
+            5'd7 : vpos1                                        <= ss_din;
+            5'd8 : hpos2                                        <= ss_din;
+            5'd9 : vpos2                                        <= ss_din;
+            5'd10: hpos3                                        <= ss_din;
+            5'd11: vpos3                                        <= ss_din;
+            5'd12: hstar1                                       <= ss_din;
+            5'd13: vstar1                                       <= ss_din;
+            5'd14: hstar2                                       <= ss_din;
+            5'd15: vstar2                                       <= ss_din;
+            5'd16: row_offset                                   <= ss_din;
+            5'd17: ppu_ctrl                                     <= ss_din;
+            5'd18: mult1                                        <= ss_din;
+            5'd19: mult2                                        <= ss_din;
+            5'd20: layer_ctrl                                   <= ss_din;
+            5'd21: prio0                                        <= ss_din;
+            5'd22: prio1                                        <= ss_din;
+            5'd23: prio2                                        <= ss_din;
+            5'd24: prio3                                        <= ss_din;
+            5'd25: pal_page_en                                  <= ss_din[5:0];
+`ifdef CPS1
+            5'd26: {scs, sclk, sdi}                             <= ss_din[2:0];
+`endif
+            5'd27: {pre_dma_ok, pre_copy, obj_dma_ok, pal_copy} <= ss_din[3:0];
+            default: ;
+        endcase
+    end else if(!ss_hold) begin
+`else
     end else begin
+`endif
         if( !ppu1_cs && pxl_cen ) begin
             // The palette copy signal is delayed until after ppu1_cs has gone down
             // otherwise it would get a wrong pal_base value as pal_base is written

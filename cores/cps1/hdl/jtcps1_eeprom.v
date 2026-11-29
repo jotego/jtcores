@@ -5,6 +5,12 @@
 // EEPROM used by Pang! 3 and by CPS1.5/CPS2 games
 // Its contents are the NVRAM dumped/loaded through ioctl
 module jtcps1_eeprom(
+`ifdef CPS1_SAVESTATE
+    input            ss_req, ss_wr, ss_hold, ss_regs_wr,
+    input      [6:0] ss_addr,
+    input     [15:0] ss_din,
+    output    [15:0] ss_dout, ss_regs_dout,
+`endif
     input            rst,
     input            clk,
     // chip interface
@@ -30,7 +36,21 @@ wire dump_we;
 
 assign dump_we = ioctl_wr & ioctl_ram;
 
+`ifdef CPS1_SAVESTATE
+wire [DW-1:0] ss_raw;
+assign ss_dout = {{(16-DW){1'b0}}, ss_raw};
+`endif
 jt9346_16b8b #(.DW(DW),.AW(AW)) u_eeprom(
+`ifdef CPS1_SAVESTATE
+    .ss_req      ( ss_req       ),
+    .ss_wr       ( ss_wr        ),
+    .ss_hold     ( ss_hold      ),
+    .ss_regs_wr  ( ss_regs_wr   ),
+    .ss_addr     ( ss_addr[AW-1:0] ),
+    .ss_din      ( ss_din       ),
+    .ss_dout     ( ss_raw       ),
+    .ss_regs_dout( ss_regs_dout ),
+`endif
     .rst        ( rst       ),
     .clk        ( clk       ),
     // chip interface

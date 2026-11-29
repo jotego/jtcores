@@ -41,6 +41,9 @@
     input   [25:0]  ioctl_addr,
 `endif
     input           prom_we,
+`ifdef JTFRAME_MR_SAVE_STATES
+    input           ioctl_rom,
+`endif
 {{- if .Download.Post_addr }}
 `ifdef JTFRAME_SDRAM_XL
     output reg [23:0] post_addr,

@@ -6,5 +6,9 @@ cps1:
     - jtcps1_sound.v
     - jtcps1_obj.v
     - common.yaml
+  - when: [ CPS1_SAVESTATE ]
+    get:
+    - savestate.yaml
+    - jtcps1_ss_fm.v
 jt51:
 jt6295:

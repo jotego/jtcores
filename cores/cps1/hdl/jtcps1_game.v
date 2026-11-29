@@ -39,6 +39,11 @@ wire        cpu_cen, cpu_cenb;
 wire        charger;
 wire        turbo, video_flip;
 
+`ifdef CPS1_SAVESTATE
+wire ss_sound_reset = rst_snd[3];
+`include "jtcps1_savestate_bus.vh"
+`endif
+
 `include "turbo.vh"
 // OKI filter by the OSD "PCB type" option (dipsw[24], 0 by default)
 assign pcm_rcen     = dipsw[24] ? 2'b01 : 2'b10;
@@ -46,7 +51,12 @@ assign debug_view   = debug_bus[0] ? fave[7:0] : fave[15:8];
 assign snd_addr[18:16] = 0;
 assign star0_addr[22]  = 0;
 assign star1_addr[22]  = 0;
+`ifdef CPS1_SAVESTATE
+assign {ram_we, ram_din, ram_dsn} = ss_work_req ? {ss_word_wr, ss_word_din, 2'b00} :
+                                                              {~main_rnw, main_dout, dsn};
+`else
 assign {ram_we, ram_din, ram_dsn} = {~main_rnw, main_dout, dsn};
+`endif
 
 localparam REGSIZE=24;
 
@@ -56,6 +66,16 @@ wire busack_cpu;
 assign busack = busack_cpu | turbo;
 /* verilator tracing_on */
 jtcps1_main u_main(
+`ifdef CPS1_SAVESTATE
+    .ss_park      ( ss_main_park48  ),
+    .ss_resume    ( ss_resume48     ),
+    .ss_entered   ( ss_main_entered48 ),
+    .ss_parked    ( ss_main_parked48 ),
+    .ss_addr      ( ss_word_addr[2:0] ),
+    .ss_wr        ( ss_slow_req && ss_main_regs && ss_word_wr ),
+    .ss_din       ( ss_word_din     ),
+    .ss_dout      ( ss_main_data    ),
+`endif
     .rst        ( rst               ),
     .clk        ( clk48             ),
     .cen10      ( cpu_cen           ),
@@ -123,6 +143,20 @@ end
 assign dip_flip = video_flip;
 /* verilator tracing_off */
 jtcps1_video #(REGSIZE) u_video(
+`ifdef CPS1_SAVESTATE
+    .ss_hold        ( ss_hold        ),
+    .ss_idle        ( ss_video_idle  ),
+    .ss_cache_req   ( ss_word_req && ss_cache_sel ),
+    .ss_cache_wr    ( ss_local_wr    ),
+    .ss_cache_sel   ( ss_cache_bank  ),
+    .ss_mmr_wr      ( ss_local_wr && ss_mmr_regs ),
+    .ss_dma_wr      ( ss_local_wr && ss_dma_regs ),
+    .ss_addr        ( ss_word_addr[11:0] ),
+    .ss_din         ( ss_word_din    ),
+    .ss_cache_dout  ( ss_cache_data  ),
+    .ss_mmr_dout    ( ss_mmr_data    ),
+    .ss_dma_dout    ( ss_dma_data    ),
+`endif
     .rst            ( rst_video     ),
     .clk            ( clk           ),
     .clk_cpu        ( clk48         ),
@@ -275,6 +309,20 @@ always @(posedge clk) begin
 end
 /* verilator tracing_off */
 jtcps1_sound u_sound(
+`ifdef CPS1_SAVESTATE
+    .ss_park        ( ss_sound_park48 ),
+    .ss_resume      ( ss_resume48     ),
+    .ss_hold        ( ss_hold48       ),
+    .ss_replay      ( ss_replay48     ),
+    .ss_entered     ( ss_sound_entered48 ),
+    .ss_parked      ( ss_sound_parked48 ),
+    .ss_replay_done ( ss_replay_done48 ),
+    .ss_req         ( ss_slow_req && ss_sound_sel ),
+    .ss_wr          ( ss_word_wr      ),
+    .ss_addr        ( ss_word_addr[11:0] ),
+    .ss_din         ( ss_word_din     ),
+    .ss_dout        ( ss_sound_data   ),
+`endif
     .rst            ( rst_snd[3]    ),
     .clk            ( clk48         ),
 
@@ -326,6 +374,16 @@ jtcps1_header u_header(
 );
 
 jtcps1_eeprom u_eeprom(
+`ifdef CPS1_SAVESTATE
+    .ss_req       ( ss_word_req && ss_ee_sel ),
+    .ss_wr        ( ss_word_wr ),
+    .ss_hold      ( ss_hold ),
+    .ss_regs_wr   ( ss_local_wr && ss_ee_regs ),
+    .ss_addr      ( ss_mem_addr[6:0] ),
+    .ss_din       ( ss_word_din ),
+    .ss_dout      ( ss_ee_data ),
+    .ss_regs_dout ( ss_ee_regs_data ),
+`endif
     .rst        ( rst96           ),
     .clk        ( clk             ),
     .sclk       ( sclk            ),
@@ -340,6 +398,17 @@ jtcps1_eeprom u_eeprom(
 );
 
 jtcps1_ram u_ram(
+`ifdef CPS1_SAVESTATE
+    .ss_work_req  ( ss_work_req ),
+    .ss_video_req ( ss_word_req && ss_vram_sel ),
+    .ss_wr        ( ss_word_wr ),
+    .ss_addr      ( ss_mem_addr ),
+    .ss_din       ( ss_word_din ),
+    .ss_work_dout ( ss_wram_data ),
+    .ss_video_dout( ss_vram_data ),
+    .ss_work_ack  ( ss_wram_ack ),
+    .ss_video_ack ( ss_vram_ack ),
+`endif
     .rst          ( rst96         ),
     .clk          ( clk           ),
     .clk_cpu      ( clk48         ),
