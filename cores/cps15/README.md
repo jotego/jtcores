@@ -44,9 +44,9 @@ choose **Save State** or **Load State**. MiSTer keeps the slots per game
 on the SD card. A snapshot includes both CPUs, shared RAM, video state,
 the EEPROM, and the QSound DSP and its RAM.
 
-The MRA generated for this build includes an assignable **Save State** button.
-On the P1 controller, hold it and tap Left or Right to select a slot.
-Hold it with Start and press Down to save or Up to load.
+The MRA maps **Save State** to R3 by default. With the menu closed, hold
+**Save State** on the P1 controller and tap Left or Right to select a slot.
+Hold **Save State** and Start, then tap Down to save or Up to load.
 
 The MiSTer build applies `cfg/jtdsp16-savestate.patch` to build-directory
 copies of the pinned JTDSP16 sources using GNU `patch`. Run

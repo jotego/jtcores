@@ -16,7 +16,7 @@ func Test_save_state_button_preserves_arcade_mapping(t *testing.T) {
 	if got := buttons.GetAttr("names"); got != "Attack,Jump,-,-,-,-,Start,Coin,Core credits,Test,Service,Save State" {
 		t.Errorf("button names: %s", got)
 	}
-	if got := buttons.GetAttr("default"); got != "A,B,Start,Select,L2,R2,L3" {
+	if got := buttons.GetAttr("default"); got != "A,B,Start,Select,L2,R2,L3,R3" {
 		t.Errorf("default mapping: %s", got)
 	}
 	if got := buttons.GetAttr("count"); got != "2" {
