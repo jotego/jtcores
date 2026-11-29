@@ -125,10 +125,10 @@ PARSE_FLAGS:
     test  sf,1      ; bit 0
     jump Z,TEST_FLAG1
     ; Infinite Credits
-    ; FF02E8=09 -> (02E8/2+30'0000) = 300174
+    ; FF02E8=09 -> (02E8/2+2C'0000) = 2C0174
     load  s0,0x74
     load  s1,0x01
-    load  s2,0x30
+    load  s2,0x2C
     load  s3,0
     load  s4,9
     load  s5,1
@@ -145,15 +145,16 @@ accessed, 2 means the low byte (**S3**) and 0 means both.
 
 Now, in order to convert the system address (FF02E8) to the SDRAM address, you
 need to know where the RAM is stored in the SDRAM. This information is typically
-in the jtcps1_sdram file of the game, for instance in [CPS.](https://github.com/jotego/jtcps1/blob/d05f18f8981c55ada00e1b3365848cf9ba4486bb/cores/cps1/hdl/jtcps1_sdram.v#L150).
+in the memory map of the game, for instance in `cores/cps1/cfg/sdram.yaml` for
+the CPS cores (`RAM_OFFSET`, the offset of the CPU RAM bus, and the work RAM position inside it).
 
-For CPS cores the work RAM is in $30'0000. So this offset must be added to the
+For CPS cores the work RAM is in $2C'0000 (RAM_OFFSET plus $C'0000). So this offset must be added to the
 game address. But another point is that the top 8 bits of the address are not
 part of the data address, but only serve to indicate that the work RAM portion
 of the memory mapped is active. This can be seen in the MAME driver or in the
 core decoder logic and is different for each system. But for all CPS cores, the
 same logic applies. Another caveat is that for 16-bit CPUs, the address must be
-divided by 2. So finally the address **FF02E8** becomes **30'0174**.
+divided by 2. So finally the address **FF02E8** becomes **2C'0174**.
 
 The code loads that address and the value 9. Note that in 16-bit systems, the
 byte location may be confusing because of endianness. For M68000 games, just
@@ -227,10 +228,10 @@ Finally, sometimes you need to read data from the SDRAM, you can find sample
 code for reading in [sf2hf.s](cheat/sf2hf.s).
 
 ```
-    ; Read FF8AC2 => 304561 and check that it's zero
+    ; Read FF8AC2 => 2C4561 and check that it's zero
     load  s0,0x61
     load  s1,0x45
-    load  s2,0x30
+    load  s2,0x2C
     call  READ_SDRAM
     compare s7,0
     jump nz,char_select

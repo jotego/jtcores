@@ -19,6 +19,7 @@ module jtcps1_main(
     output reg         ppu_rstn,
     input   [15:0]     mmr_dout,
     input   [ 1:0]     joymode,
+    input              pang3,      // decrypts the ROM low byte at A[19]=1
     // Sound
     output  reg  [7:0] snd_latch0,
     output  reg  [7:0] snd_latch1,
@@ -348,7 +349,21 @@ always @(posedge clk) begin
 end
 
 // Data bus input
-reg  [15:0] cpu_din;
+reg  [15:0] cpu_din, rom_din;
+reg  [ 7:0] pang3_dec;
+
+always @(*) begin
+    pang3_dec =
+        (((((((rom_data[0] ? 8'h04 : 8'h00)  ^
+              (rom_data[1] ? 8'h21 : 8'h00)) ^
+              (rom_data[2] ? 8'h01 : 8'h00)) ^
+              (rom_data[3] ? 8'h00 : 8'h50)) ^
+              (rom_data[4] ? 8'h40 : 8'h00)) ^
+              (rom_data[5] ? 8'h06 : 8'h00)) ^
+              (rom_data[6] ? 8'h08 : 8'h00)) ^
+              (rom_data[7] ? 8'h00 : 8'h88);
+    rom_din = { rom_data[15:8], pang3 && rom_addr[19] ? pang3_dec : rom_data[7:0] };
+end
 
 always @(posedge clk) begin
     if(rst) begin
@@ -357,7 +372,7 @@ always @(posedge clk) begin
         sys_sel <= dial_cs | joy_cs | joy3_cs | joy4_cs | sys_cs;
         cpu_din <= sys_sel              ? sys_data : (
                    (ram_cs | vram_cs )  ? ram_data : (
-                    rom_cs              ? rom_data : (
+                    rom_cs              ? rom_din  : (
                     ppu2_cs             ? mmr_dout : (
                     `ifdef CPS15
                     eeprom_cs           ? {~15'd0, eeprom_sdo}  : (

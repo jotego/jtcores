@@ -114,7 +114,18 @@ type DownloadCfg struct {
 	Post_addr bool `yaml:"post_addr"` // Pass some signals to the game so it can remap the download address
 	Post_data bool `yaml:"post_data"` // Pass some signals to the game so it can remap the download data
 	Noswab    bool `yaml:"noswab"`    // SWAB parameter of jtframe_download
+	Prom      []string `yaml:"prom"` // MAME regions delivered through prom_we
 }
+
+// SDRAM bus key "region": MAME region loaded in the bus' bank and offset.
+// Scalar form: region: name. Map form: region: { name: gfx, interleave: 8MB }
+type BusRegion struct {
+	Name             string
+	Interleave       string // as written in the YAML file
+	Interleave_bytes int    // 0 if there is no interleave
+}
+
+func (r BusRegion) Defined() bool { return r.Name!="" }
 
 type Include struct {
 	Core string `yaml:"core"` // if not null, it will load from that game cfg folder
@@ -259,6 +270,8 @@ type MemConfig struct {
 	Balut, Lutsh          int
 	BalutEntries          int
 	BalutReverse          bool
+	Region_map            RegionMap // destinations of the header table regions
+	header_regions        []string  // [header] offset.regions in mame2mra.toml
 }
 
 type SDRAMCfg struct {
@@ -297,6 +310,7 @@ type SDRAMBus struct {
 	Gfx        string          `yaml:"gfx_sort"`
 	Gfx_en     string          `yaml:"gfx_sort_en"`
 	Simfile    SDRAMBusSimfile `yaml:"simfile"`
+	Region     BusRegion       `yaml:"region"` // MAME region loaded at this bus' bank and offset
 }
 
 type SDRAMCacheLine struct {
@@ -501,12 +515,13 @@ func (bus *SDRAMBus) UnmarshalYAML(unmarshal func(interface{}) error) (err error
 		Gfx        string          `yaml:"gfx_sort"`
 		Gfx_en     string          `yaml:"gfx_sort_en"`
 		Simfile    SDRAMBusSimfile `yaml:"simfile"`
+		Region     BusRegion       `yaml:"region"`
 	}
 	err = common.Validator{
 		Context: "SDRAM bus",
 		Valid: []string{"when", "unless", "name", "offset", "latch", "addr", "addr_width", "data_width",
 			"cache_size", "rw", "do_not_erase", "dsn", "din", "cs", "gfx_sort",
-			"gfx_sort_en", "simfile"},
+			"gfx_sort_en", "simfile", "region"},
 	}.Validate(unmarshal)
 	if err != nil {
 		return err
@@ -532,6 +547,79 @@ func (bus *SDRAMBus) UnmarshalYAML(unmarshal func(interface{}) error) (err error
 	bus.Gfx = aux.Gfx
 	bus.Gfx_en = aux.Gfx_en
 	bus.Simfile = aux.Simfile
+	bus.Region = aux.Region
+	return nil
+}
+
+func (dl *DownloadCfg) UnmarshalYAML(unmarshal func(interface{}) error) (err error) {
+	type raw_dl struct {
+		Pre_addr  bool     `yaml:"pre_addr"`
+		Post_addr bool     `yaml:"post_addr"`
+		Post_data bool     `yaml:"post_data"`
+		Noswab    bool     `yaml:"noswab"`
+		Prom      []string `yaml:"prom"`
+	}
+	err = common.Validator{
+		Context: "download",
+		Valid:   []string{"pre_addr", "post_addr", "post_data", "noswab", "prom"},
+	}.Validate(unmarshal)
+	if err != nil {
+		return err
+	}
+	// start from the current values so that a download section merges with
+	// the one of an included file, as yaml does for plain structs
+	aux := raw_dl{dl.Pre_addr, dl.Post_addr, dl.Post_data, dl.Noswab, dl.Prom}
+	if err := unmarshal(&aux); err != nil {
+		return err
+	}
+	for _, name := range aux.Prom {
+		if strings.TrimSpace(name) == "" {
+			return fmt.Errorf("download.prom region names cannot be empty")
+		}
+	}
+	dl.Pre_addr = aux.Pre_addr
+	dl.Post_addr = aux.Post_addr
+	dl.Post_data = aux.Post_data
+	dl.Noswab = aux.Noswab
+	dl.Prom = aux.Prom
+	return nil
+}
+
+func (r *BusRegion) UnmarshalYAML(unmarshal func(interface{}) error) (err error) {
+	var name string
+	if unmarshal(&name) == nil {
+		if strings.TrimSpace(name) == "" {
+			return fmt.Errorf("region name cannot be empty")
+		}
+		r.Name = name
+		return nil
+	}
+	type raw_region struct {
+		Name       string      `yaml:"name"`
+		Interleave interface{} `yaml:"interleave"`
+	}
+	err = common.Validator{
+		Context: "bus region",
+		Valid:   []string{"name", "interleave"},
+	}.Validate(unmarshal)
+	if err != nil {
+		return fmt.Errorf("region must be a name or a map with name and interleave: %w", err)
+	}
+	var aux raw_region
+	if err := unmarshal(&aux); err != nil {
+		return err
+	}
+	if strings.TrimSpace(aux.Name) == "" {
+		return fmt.Errorf("region name cannot be empty")
+	}
+	r.Name = aux.Name
+	if aux.Interleave != nil {
+		r.Interleave = fmt.Sprint(aux.Interleave)
+		r.Interleave_bytes, err = parse_memory_size(r.Interleave)
+		if err != nil {
+			return fmt.Errorf("region interleave: %w", err)
+		}
+	}
 	return nil
 }
 

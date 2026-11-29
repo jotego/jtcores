@@ -458,7 +458,7 @@ func capture_mame_frames(parent context.Context, mame, set, rompath, work string
 	}
 	ctx, cancel := context.WithTimeout(parent, timeout)
 	defer cancel()
-	command := exec.CommandContext(ctx, mame, set, "-noreadconfig", "-skip_gameinfo", "-seconds_to_run", fmt.Sprint(startup_seconds), "-sound", "none", "-nothrottle", "-window", "-snapview", "native", "-autoboot_delay", "0",
+	command := exec.CommandContext(ctx, mame, set, "-noreadconfig", "-skip_gameinfo", "-seconds_to_run", fmt.Sprint(startup_seconds), "-sound", "none", "-nothrottle", "-video", "none", "-snapview", "native", "-autoboot_delay", "0",
 		"-rompath", rompath, "-inipath", filepath.Join(work, "ini"), "-cfg_directory", filepath.Join(work, "cfg"), "-nvram_directory", filepath.Join(work, "nvram"), "-snapshot_directory", filepath.Join(work, "snapshots"), "-input_directory", filepath.Join(work, "input"), "-state_directory", filepath.Join(work, "state"), "-diff_directory", filepath.Join(work, "diff"), "-autoboot_script", script, "-norotate")
 	command.Dir = work
 	command.Env = isolated_mame_env(work)
@@ -588,14 +588,16 @@ end, "frame")
 `, controls.String(), runs.String(), frame_limit, cab.Lines, snapshot_dir, complete, failure), nil
 }
 
+// isolated_mame_env keeps MAME's configuration under work and its video off
+// the desktop: -video none alone still lets SDL open a window
 func isolated_mame_env(work string) []string {
-	env := make([]string, 0, len(os.Environ())+1)
+	env := make([]string, 0, len(os.Environ())+2)
 	for _, value := range os.Environ() {
-		if !strings.HasPrefix(value, "XDG_CONFIG_HOME=") {
+		if !strings.HasPrefix(value, "XDG_CONFIG_HOME=") && !strings.HasPrefix(value, "SDL_VIDEODRIVER=") {
 			env = append(env, value)
 		}
 	}
-	return append(env, "XDG_CONFIG_HOME="+filepath.Join(work, "xdg"))
+	return append(env, "XDG_CONFIG_HOME="+filepath.Join(work, "xdg"), "SDL_VIDEODRIVER=dummy")
 }
 
 // match_mame_pngs maps each FPGA frame to the earliest MAME frame after the

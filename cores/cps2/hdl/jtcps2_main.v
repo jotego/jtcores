@@ -46,7 +46,6 @@ module jtcps2_main(
     output             vram_cs,
     output             oram_cs,
     output reg         obank,
-    output reg  [15:0] oram_base,
     input       [15:0] ram_data,
     input              ram_ok,
     // ROM access
@@ -89,7 +88,7 @@ wire        BERRn = 1'b1;
 wire        rom_ok2;
 wire        cen16, cen16b;
 
-reg  [15:0] in0, in1, in2;
+reg  [15:0] in0, in1, in2, oram_base;
 reg         in0_cs, in1_cs, in2_cs, vol_cs, out_cs, obank_cs;
 
 wire [15:0] rom_dec;
@@ -113,7 +112,9 @@ wire [23:0] A_full = {A,1'b0};
 assign cpu_cen   = cen16;
 // As RAM and VRAM share contiguous spaces in the SDRAM
 // it is important to prevent overlapping
-assign addr      = ram_cs ? {2'b0, A[15:1] } : A[17:1];
+// object RAM: A[15] selects the half, swapped by obank
+assign addr      = ram_cs  ? {2'b0, A[15:1] } :
+                   oram_cs ? {4'd0, A[15]^obank, A[12:1] } : A[17:1];
 
 // high during DMA transfer
 wire BUSn, UDSn, LDSn;
@@ -495,7 +496,6 @@ initial begin
     ppu2_cs      = 1'b0;
     objcfg_cs    = 1'b0;
     obank        = 1'b0;
-    oram_base    = 16'd0;
     rom_cs       = 1'b0;
     rom_addr     = 21'd0;
     eeprom_sclk  = 1'b0;

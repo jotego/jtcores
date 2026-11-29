@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/spf13/cobra"
+	"jotego/jtframe/common"
 	"jotego/jtframe/ucode"
 )
 
@@ -26,7 +27,7 @@ var ucodeCmd = &cobra.Command{
 			fname = fname + ".yaml"
 		}
 		ucode.Args.Verbose = verbose
-		ucode.Make(args[0], fname)
+		common.Must(ucode.Make(args[0], fname))
 	},
 }
 

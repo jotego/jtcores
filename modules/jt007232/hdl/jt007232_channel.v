@@ -2,7 +2,6 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  * Date: 24-8-2021 */
 
-// playback is delayed by one sample to ease the ROM interface
 module jt007232_channel(
     input             rst,
     input             clk,
@@ -25,21 +24,24 @@ module jt007232_channel(
 parameter [6:0] OFFSET='h40;
 
 reg  [11:0] cnt;
-wire        over;
-reg         busy, playl;
+wire        over, valid;
+reg         busy;
+reg  [ 1:0] hold;
 
 // counter length is set by an MMR
-assign over = pre_sel[0] ? (&cnt[7:0]) : (pre_sel[1] ? (&cnt[11:8]) : (&cnt));
-assign rom_cs = busy;
+assign over  = pre_sel[0] ? (&cnt[7:0]) : (pre_sel[1] ? (&cnt[11:8]) : (&cnt));
+assign rom_cs = 1'b1;
+assign valid  = hold==0 && rom_ok;
 
 always @(posedge clk, posedge rst) begin
     if( rst ) begin
         cnt  <= 0;
         busy <= 0;
+        hold <= 0;
         snd  <= 0;
         rom_addr <= 0;
     end else begin
-        playl <= play;
+        if( hold!=0 ) hold <= hold-1'd1;
         if( cen_q ) begin
             if( over ) begin
                 cnt <= pre0;
@@ -52,13 +54,6 @@ always @(posedge clk, posedge rst) begin
                     end else begin
                         rom_addr <= rom_addr + 1'd1;
                     end
-                    snd <= rom_dout[6:0]-OFFSET;
-                    if( rom_dout[7] ) begin
-                        if( loop )
-                            rom_addr <= rom_start;
-                        else
-                            busy <= 0;
-                    end
                 end
             end else begin
                 if( pre_sel[1] ) begin
@@ -68,17 +63,29 @@ always @(posedge clk, posedge rst) begin
                     cnt <= cnt + 1'd1;
                 end
             end
+            if( valid ) begin
+                snd <= rom_dout[6:0]-OFFSET;
+                if( busy && rom_dout[7] ) begin
+                    if( loop ) begin
+                        rom_addr <= rom_start;
+                        if( rom_start!=rom_addr ) hold <= 2;
+                    end else begin
+                        busy     <= 0;
+                        rom_addr <= 0;
+                        if( rom_addr!=0 ) hold <= 2;
+                    end
+                end
+            end
         end
-        if( play && !playl ) begin
-            busy <= 1;
+        if( play ) begin
+            busy     <= 1;
             rom_addr <= rom_start;
+            if( rom_start!=rom_addr ) hold <= 2;
         end
         if( load ) begin
             cnt <= pre0;
         end
-        if(!busy) snd <= 0;
     end
 end
-
 
 endmodule

@@ -25,9 +25,9 @@ var mameFramesCmd = &cobra.Command{
 	Long: `Compares the new/ frames of each game in $JOTEGO/regression that has no ref/
 with the frames that MAME renders for cores/<core>/ver/<setname>/reg.cab.
 
-MAME runs in a window, isolated under /tmp, with the NVRAM defaults of the game
-and the CAB inputs applied one line per frame. It runs 500 frames past the last
-captured frame, at most 299 emulated seconds. Each frame_<N>.png must equal a
+MAME runs off-screen, isolated under /tmp, with the NVRAM defaults of the
+game and the CAB inputs applied one line per frame. It runs 500 frames past the
+last captured frame, at most 299 emulated seconds. Each frame_<N>.png must equal a
 MAME frame later than the one that matched the previous frame, with the colour
 channels cut to the bits that the MiSTer video keeps: the JTFRAME_COLORW of the
 core for 5 and 8 bits, at most 4 bits otherwise. Frames that are all black or

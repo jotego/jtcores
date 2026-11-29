@@ -93,7 +93,7 @@ by CAB line.
 ```sh
 jtutil regression --commit <hash>   # $JOTEGO/core-builds/<short hash>.zip
 jtutil regression --poll            # newest successful compile-all build
-jtutil regression --core <core>     # one core from the working tree
+jtutil regression --core <core,...> # cores from the working tree
 ```
 
 `--commit` takes any commit name that git resolves and unpacks `release/mister`,
@@ -103,10 +103,11 @@ compile-all runs and takes the newest one. It stops when that commit was
 already tested, downloads the zip when it is missing and goes on to the next
 older run only when the local checkout does not know the commit or the zip
 cannot be had. It does nothing when another
-regression holds the lock. `--core`
-builds a release folder from the working tree: the RBF from
-`$JTROOT/release/mister` (build it with `jtcore <core> -mr`), the MRA files from
-`jtframe mra` and the `reg.cab` files of the core. It needs `JTUTIL` set to the
+regression holds the lock. `--core` takes a comma-separated list of cores and
+builds one release folder from the working tree: the RBFs from
+`$JTROOT/release/mister` (build them with `jtcore <core> -mr`), the MRA files from
+`jtframe mra` and the `reg.cab` files of the cores. The games of all the cores
+share one board queue, so testing several cores at once keeps every board busy. It needs `JTUTIL` set to the
 folder that holds `beta.bin`, so that beta MRA files load. A dirty tree is
 allowed and is marked as such.
 
@@ -219,8 +220,9 @@ those of one core or some setnames. For each game it:
    captured `new/`, the one in the last NEW row of the game's `log`, with
    `git show` in `$JTROOT`. When git does not have that commit, or the run was
    dirty, it uses the working tree file and says so
-4. runs MAME in a window with every setting directory inside the work folder
-   and `XDG_CONFIG_HOME` pointed there, so the user's MAME setup is not used
+4. runs MAME off-screen (`-video none`, `SDL_VIDEODRIVER=dummy`) with every
+   setting directory inside the work folder and `XDG_CONFIG_HOME` pointed
+   there, so the user's MAME setup is not used
 5. seeds MAME's NVRAM with the defaults of the game: `cfg/<setname>.nvm` (or
    that of its parent), the NVRAM defaults or NVRAM region of
    `cfg/mame2mra.toml`, or the index-2 data of the generated MRA in

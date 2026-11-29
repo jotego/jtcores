@@ -1519,6 +1519,46 @@ func Test_game_sdram_template_passes_balut_reverse(t *testing.T) {
 	}
 }
 
+// The filter select comes from the game clock domain. With JTFRAME_CLK48 the
+// mixer runs on clk48, so the select must be registered there before the poles
+func Test_game_sdram_template_registers_rcen_for_clk48(t *testing.T) {
+	cfg := MemConfig{
+		Core:   "test",
+		Gfx4:   "1'b0;",
+		Gfx8:   "1'b0;",
+		Gfx16:  "1'b0;",
+		Gfx16b: "1'b0;",
+		Gfx16c: "1'b0;",
+	}
+	cfg.Audio.Channels = make([]AudioCh, 6)
+	for k := range cfg.Audio.Channels {
+		cfg.Audio.Channels[k].Gain = "8'h00"
+	}
+	cfg.Audio.Channels[1] = AudioCh{
+		Name: "pcm", Data_width: 14, Rc_en: true, Filters: 2, Gain: "8'hFE",
+		Pole: "pcm_rcen[0]?{15'h00,15'h7D01} : pcm_rcen[1]?{15'h6F8E,15'h6FF3} : 30'h0",
+	}
+	tpl := get_game_sdram_template(t)
+	var verilog strings.Builder
+	if e := tpl.Execute(&verilog, cfg); e != nil {
+		t.Fatal(e)
+	}
+	out := verilog.String()
+	for _, want := range []string{
+		"wire [1:0] pcm_rcen_g;",
+		"`ifdef JTFRAME_CLK48\nreg  [1:0] pcm_rcen;\nalways @(posedge clk48) pcm_rcen <= pcm_rcen_g;\n`else\nwire [1:0] pcm_rcen = pcm_rcen_g;\n`endif",
+		".pcm_rcen( pcm_rcen_g ),",
+		".p1     ( pcm_rcen[0]?",
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("generated template is missing %q", want)
+		}
+	}
+	if t.Failed() {
+		t.Log(out)
+	}
+}
+
 func Test_game_sdram_template_uses_32bit_bram_wrappers(t *testing.T) {
 	sample := `bram:
   - name: fb
