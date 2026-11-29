@@ -58,5 +58,5 @@ d5P1oAD,Crop Offset,0,2,4,8,10,12,-12,-10,-8,-6,-4,-2;
 {{ if .JTFRAME_CREDITS }} OC,Show credits in pause,On,Off; {{ end }}
 R0,Reset;
 {{ with .MISTER_EXTRA }} {{ . }} {{ end }}
-{{ if .JTFRAME_MR_SAVE_STATES }}I,State loaded,Empty or incompatible save slot,Could not pause for save state;{{ end }}
+{{ if .JTFRAME_MR_SAVE_STATES }}I,State loaded,Empty or incompatible save slot,Could not pause for save state,Active slot 1,Active slot 2,Active slot 3,Active slot 4;{{ end }}
 V,v{{ .JTFRAME_COMMIT }};

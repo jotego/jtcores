@@ -11,6 +11,7 @@ skip.bootlegs=true
 delete=[{names=["Unused","Unknown"]}]
 
 [buttons]
+save_state = true
 names=[
     { names="Attack,Jump" },
     { machine="slammast", names="Attack,Jump,Pin"  },

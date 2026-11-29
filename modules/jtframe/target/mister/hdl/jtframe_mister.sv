@@ -537,7 +537,14 @@ jtframe_mister_dwnld u_dwnld(
 );
 
 wire [7:0] hps_din;
-wire [15:0] joyusb_1, joyusb_2;
+wire [15:0] joyusb_1, joyusb_2, joy_raw_1;
+
+`ifdef JTFRAME_MR_SAVE_STATES
+wire ss_modifier = joyusb_1[BUTTONS+9] && !cab_active;
+assign joystick1 = ss_modifier ? 16'd0 : joy_raw_1;
+`else
+assign joystick1 = joy_raw_1;
+`endif
 
 
 `ifndef JTFRAME_NO_DB15
@@ -556,13 +563,13 @@ jtframe_joymux #(.BUTTONS(BUTTONS)) u_joymux(
     .osd_combo_en ( db15_osd_combo_en ),
     .joyusb_1   ( joyusb_1  ),
     .joyusb_2   ( joyusb_2  ),
-    .joymux_1   ( joystick1 ),
+    .joymux_1   ( joy_raw_1  ),
     .joymux_2   ( joystick2 )
 );
 `else
 assign db15_en   = 0;
 assign show_osd  = 0;
-assign joystick1 = joyusb_1;
+assign joy_raw_1  = joyusb_1;
 assign joystick2 = joyusb_2;
 `endif
 
@@ -589,7 +596,17 @@ assign joystick2 = joyusb_2;
 `endif
 
 `ifdef JTFRAME_MR_SAVE_STATES
-assign {ss_load,ss_save,ss_slot} = hps_status_full[73:70];
+wire ss_slot_changed;
+wire [127:0] ss_status_in = {hps_status_full[127:72], ss_slot, hps_status_full[69:0]};
+wire [7:0] ss_info_osd = ss_info_req ? ss_info : 8'd4 + {6'd0,ss_slot};
+
+jtframe_mr_ss_ui u_ss_ui(
+    .clk(clk_rom), .rst(rst), .allow(!ss_busy && !game_rst && !ioctl_rom),
+    .modifier(ss_modifier), .start(joyusb_1[BUTTONS+4]),
+    .right(joyusb_1[0]), .left(joyusb_1[1]), .down(joyusb_1[2]), .up(joyusb_1[3]),
+    .osd_slot(hps_status_full[71:70]), .osd_save(hps_status_full[72]), .osd_load(hps_status_full[73]),
+    .slot(ss_slot), .save(ss_save), .load(ss_load), .slot_changed(ss_slot_changed)
+);
 `endif
 `ifdef JTFRAME_CRT480I
 wire [127:0] status_full;   // CRT filter: 65:64; height: 69:67; bit 66 is free
@@ -743,8 +760,10 @@ hps_io #(
     .buttons         ( buttons        ),
     .status          ( hps_status_full),
 `ifdef JTFRAME_MR_SAVE_STATES
-    .info_req        ( ss_info_req     ),
-    .info            ( ss_info         ),
+    .info_req        ( ss_info_req | ss_slot_changed ),
+    .info            ( ss_info_osd     ),
+    .status_in       ( ss_status_in    ),
+    .status_set      ( ss_slot_changed ),
 `endif
     .status_menumask ( status_menumask),
     .gamma_bus       ( gamma_bus      ),
@@ -776,7 +795,7 @@ hps_io #(
     .img_readonly    ( img_readonly   ), // output
     .img_size        ( img_size       ), // output
     `endif
-    .joy_raw         ( joystick1[5:0] ), // DB15 control
+    .joy_raw         ( joy_raw_1[5:0] ), // DB15 control
     .joystick_0      ( joyusb_1       ),
     .joystick_1      ( joyusb_2       ),
     .joystick_2      ( joystick3      ),

@@ -273,6 +273,7 @@ type Mame2MRA struct {
 
 	Buttons struct {
 		Core int
+		Save_state bool
 		Dial []struct {
 			Selectable
 			Raw, Reverse bool

@@ -43,6 +43,10 @@ Open **Save States** in the MiSTer menu, select slot **1–4**, then choose
 **Save State** or **Load State**. MiSTer stores the slots per game on the SD
 card. An empty or incompatible slot displays a message and gameplay resumes.
 
+The MRA generated for this build includes an assignable **Save State** button.
+On the P1 controller, hold it and tap Left or Right to select a slot.
+Hold it with Start and press Down to save or Up to load.
+
 The snapshot includes both CPUs, work RAM, VRAM, the video registers and
 DMA caches, sound RAM, and the Pang! 3 EEPROM. The YM2151 registers are
 replayed on load, so active notes restart and timer phase can shift. An OKI

@@ -102,6 +102,20 @@ struct Fixture {
         top.save=top.load=0;
         until([&]{return top.busy;}, "accept", 100);
     }
+    void request_pad(bool load, unsigned slot) {
+        constexpr uint16_t modifier = 1u << 15, start = 1u << 10;
+        for (unsigned n=0; n<4 && top.active_slot!=slot; ++n) {
+            top.pad = modifier | 1; // Right
+            tick();
+            top.pad = modifier;
+            tick();
+        }
+        check(top.active_slot == slot, "controller selected the requested save slot");
+        top.pad = modifier | start | (load ? 8 : 4); // Up or Down
+        tick();
+        top.pad = 0;
+        until([&]{return top.busy;}, "accept controller chord", 100);
+    }
     void check(bool ok,const char* what) {
         if (!ok) {
             std::fprintf(stderr,"FAIL %s at cycle %lu phase %u WRAM %04x ZRAM %02x scroll %04x\n",
@@ -209,7 +223,8 @@ struct Fixture {
         const unsigned slots[] = {0,1,2,3};
         const auto word = [&](unsigned i,unsigned addr){return uint16_t(ddr[slot_size*i+2+addr/4] >> (16*(addr%4)));};
         for (auto i : slots) {
-            request(false,i);
+            if (i==0) request_pad(false,i);
+            else request(false,i);
 #ifdef CPS15_TEST
             until([&]{return top.phase==9;},"save release");
             expected_audio[i]=audio_trace([]{});
@@ -236,13 +251,14 @@ struct Fixture {
             std::printf("Saved slot %u at cycle %lu, work=%04x, scroll=%04x, z80=%02x\n",
                 i+1,tick_count,expected_work[i],expected_scroll[i],expected_sound[i]);
         }
-        const auto restore = [&](unsigned i) {
+        const auto restore = [&](unsigned i, bool pad = false) {
 #ifdef CPS15_TEST
             top.ioctl_ram=1;
             for(unsigned n=0;n<128;++n) write_ioctl(n,0x5a^n);
             top.ioctl_ram=0;
 #endif
-            request(true,i);
+            if (pad) request_pad(true,i);
+            else request(true,i);
             until([&]{return top.replay;},"start sound replay");
             check(mem[work+0x1800]==expected_work[i],"restored work RAM");
             check(top.scroll==expected_scroll[i],"restored PPU register");
@@ -280,7 +296,9 @@ struct Fixture {
             until(resumed,"resumed both CPUs");
             std::printf("Loaded slot %u and resumed both CPUs at cycle %lu\n", i+1,tick_count);
         };
-        for (unsigned i : {3,0,2,1}) restore(i);
+        restore(3);
+        restore(0, true);
+        for (unsigned i : {2,1}) restore(i);
         top.turbo = 1;
         boot();
         restore(1);

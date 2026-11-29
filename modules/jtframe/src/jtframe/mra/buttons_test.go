@@ -7,6 +7,23 @@ import (
 	. "jotego/jtframe/xmlnode"
 )
 
+func Test_save_state_button_preserves_arcade_mapping(t *testing.T) {
+	cfg := button_test_cfg(t, "Attack,Jump", "", 6)
+	cfg.Buttons.Save_state = true
+	root := MakeNode("misterromdescription")
+	make_buttons(&root, &MachineXML{Name: "test"}, cfg, Args{})
+	buttons := root.GetNode("buttons")
+	if got := buttons.GetAttr("names"); got != "Attack,Jump,-,-,-,-,Start,Coin,Core credits,Test,Service,Save State" {
+		t.Errorf("button names: %s", got)
+	}
+	if got := buttons.GetAttr("default"); got != "A,B,Start,Select,L2,R2,L3" {
+		t.Errorf("default mapping: %s", got)
+	}
+	if got := buttons.GetAttr("count"); got != "2" {
+		t.Errorf("gameplay button count: %s", got)
+	}
+}
+
 func Test_button_defaults(t *testing.T) {
 	for _, tc := range []struct {
 		name, names, mapping, want_names, want_pad, count string

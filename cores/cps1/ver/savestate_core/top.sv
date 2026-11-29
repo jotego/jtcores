@@ -5,6 +5,8 @@ module top(
     input [7:0] ioctl_dout,
     input [1:0] slot,
     input save, load,
+    input [15:0] pad,
+    output [1:0] active_slot,
     output busy, info_req,
     output [7:0] info,
     output [28:0] ddr_addr,
@@ -35,6 +37,15 @@ wire [7:0] game_burst, game_be;
 wire [28:0] game_addr;
 wire [63:0] game_data;
 wire game_rd, game_wr, game_busy, game_ready;
+wire save_request, load_request;
+
+jtframe_mr_ss_ui controls(
+    .clk(clk), .rst(rst), .allow(!busy && !rst && !ioctl_rom),
+    .modifier(pad[`JTFRAME_BUTTONS+9]), .start(pad[`JTFRAME_BUTTONS+4]),
+    .right(pad[0]), .left(pad[1]), .down(pad[2]), .up(pad[3]),
+    .osd_slot(slot), .osd_save(save), .osd_load(load),
+    .slot(active_slot), .save(save_request), .load(load_request), .slot_changed()
+);
 
 jtframe_mr_ss_ddr arbiter(
     .clk(clk), .rst(rst), .ioctl_rom(ioctl_rom),
@@ -62,7 +73,7 @@ jtcps1_game_sdram wrapper(
     .snd_en(6'h3f), .snd_vol(8'd0), .snd_vu(), .snd_peak(), .snd_left(), .snd_right(), .sample(),
     .status({18'd0,turbo,13'd0}), .dipsw(32'h00ffffff), .dip_pause(1'b1), .dip_test(1'b1), .service(1'b1), .tilt(1'b1),
     .dip_flip(), .dip_fxlevel(2'd0), .gfx_en(4'hf), .debug_bus(8'd0), .debug_view(),
-    .ss_slot(slot), .ss_save(save), .ss_load(load), .ss_busy(busy), .ss_info_req(info_req), .ss_info(info),
+    .ss_slot(active_slot), .ss_save(save_request), .ss_load(load_request), .ss_busy(busy), .ss_info_req(info_req), .ss_info(info),
     .ddr_burstcnt(game_burst), .ddr_addr(game_addr), .ddr_rd(game_rd), .ddr_we(game_wr), .ddr_be(game_be), .ddr_din(game_data),
     .ddr_busy(game_busy), .ddr_dout(ddr_dout), .ddr_dout_ready(game_ready),
     .ioctl_addr(ioctl_addr), .ioctl_dout(ioctl_dout), .ioctl_wr(ioctl_wr), .ioctl_rom(ioctl_rom), .ioctl_ram(ioctl_ram),

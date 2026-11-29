@@ -854,6 +854,9 @@ func make_buttons(root *XMLNode, machine *MachineXML, cfg Mame2MRA, args Args) {
 		}
 	}
 	buttons_str += "Start,Coin,Core credits,Test,Service"
+	if cfg.Buttons.Save_state {
+		buttons_str += ",Save State"
+	}
 	n.AddAttr("names", buttons_str)
 	n.AddAttr("default", pad+"Start,Select,L2,R2,L3")
 	n.AddIntAttr("count", count)

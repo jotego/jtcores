@@ -17,6 +17,7 @@ jtframe/target/mister:
   - when: [ JTFRAME_MR_SAVE_STATES ]
     get:
       - jtframe_mr_ss_ddr.v
+      - jtframe_mr_ss_ui.v
   - when: [ JTFRAME_SAVEGAME ]
     get:
       - jtframe_mister_cartsave.v

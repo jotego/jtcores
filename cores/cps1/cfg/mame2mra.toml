@@ -72,6 +72,7 @@ skip.setnames=[
 ]
 
 [buttons]
+save_state = true
 Names = [
     { machine="3wonders", names="Attack/Shot/P.Block,Jump/T.Shot/P.Block"},
     { machine="1941",     names="Shoot,Bomb"},
