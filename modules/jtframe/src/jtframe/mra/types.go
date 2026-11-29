@@ -329,6 +329,10 @@ type Mame2MRA struct {
 			Selectable
 			length   int        // set internally
 			Defaults []RawData  // Initial value for NVRAM
+			Sizes    []struct { // File size overrides for individual games
+				Selectable
+				Size int
+			}
 			Patches  []struct { // Changes applied on top of the default
 				Selectable
 				Offset int

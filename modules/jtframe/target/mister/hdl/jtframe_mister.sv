@@ -127,6 +127,9 @@ module jtframe_mister #(parameter
     // NVRAM
     input        [ 7:0] ioctl_din,
     output              ioctl_ram,
+`ifdef JTFRAME_MR_NVRAM_AUTOSAVE
+    input               nvram_upload_req,
+`endif
 
     input               dwnld_busy,
     output              ioctl_rom,
@@ -747,6 +750,10 @@ hps_io #(
     .ioctl_wait      ( hps_wait     | sd_wait  ),
     .ioctl_upload    ( hps_upload     ),
     // NVRAM support
+`ifdef JTFRAME_MR_NVRAM_AUTOSAVE
+    .ioctl_upload_req   ( nvram_upload_req ),
+    .ioctl_upload_index ( 8'd2             ),
+`endif
     .ioctl_rd        (                ), // no need
     `ifdef JTFRAME_SAVEGAME
     .sd_lba          ('{sd_lba}       ), // input

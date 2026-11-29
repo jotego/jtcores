@@ -47,7 +47,6 @@ wire        turbo;
 `include "turbo.vh"
 
 assign debug_view = 0;
-assign {ram_we, ram_din, ram_dsn} = {~main_rnw, main_dout, dsn};
 
 // CPU clock enable signals come from 48MHz domain
 /* verilator lint_off PINMISSING */
@@ -73,9 +72,8 @@ jtframe_cen48 u_cen48(
 localparam REGSIZE=24;
 
 // Turbo speed disables DMA
-wire busreq_cpu = busreq & ~turbo;
 wire busack_cpu;
-assign busack = busack_cpu | turbo;
+`include "jtcps1_hiscore_bus.vh"
 
 jtcps1_main u_main(
     .rst        ( rst               ),
@@ -312,12 +310,16 @@ jtcps1_eeprom u_eeprom(
     .scs        ( scs             ),
     .ioctl_addr ( ioctl_addr[7:0] ),
     .ioctl_dout ( ioctl_dout      ),
-    .ioctl_din  ( ioctl_din       ),
+    .ioctl_din  ( eeprom_dout      ),
     .ioctl_wr   ( ioctl_wr        ),
-    .ioctl_ram  ( ioctl_ram       )
+    .ioctl_ram  ( eeprom_io       )
 );
 
 jtcps1_ram u_ram(
+`ifdef CPS_HISCORE
+    .hs_cs        ( hs_cs         ),
+    .hs_addr      ( hs_addr       ),
+`endif
     .rst          ( rst96         ),
     .clk          ( clk           ),
     .clk_cpu      ( clk48         ),

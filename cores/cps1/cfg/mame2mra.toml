@@ -209,7 +209,7 @@ regions=[
 ]
 
 order = ["maincpu", "audiocpu","oki","gfx"]
-nvram = { machines=["pang3"], defaults=[
+nvram = { machines=["pang3"], sizes=[{ setname="captcommj", size=540 }], defaults=[
     { machine="pang3", data="""\
         00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
         0B 00 00 40 00 00 00 00 00 00 00 00 00 00 00 00
@@ -229,6 +229,7 @@ fill=0xff
 offset={ bits=10, regions=["audiocpu","oki", "gfx"], reverse=true }
 
 data=[
+    { setname="captcommj", offset=63, data="01" }, # High-score profile
     { data="20 05 FF FF FF FF 28 2A 2C 2E 30 00 00 32 02 08 20 14 2A 40 44 F3 FF 00", offset=16, setnames=[ "1941", "1941j", "1941r1", "1941u" ] },
     { data="32 80 0E 0C 0A 08 28 26 24 22 20 00 00 30 20 04 08 12 1D 40 88 73 FF 00", offset=16, setnames=[ "3wonders", "3wondersr1", "3wondersu" ] },
     { data="32 80 0E 0C 0A 08 28 26 24 22 20 36 00 30 20 04 08 12 1D 40 88 73 FF 00", offset=16, setnames=[ "3wondersb" ] },

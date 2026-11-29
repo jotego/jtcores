@@ -392,6 +392,9 @@ wire [31:0] dipsw;
 wire        ioctl_wr;
 wire [26:0] ioctl_addr; // up to 128MB
 wire [ 7:0] ioctl_dout, ioctl_din;
+`ifdef JTFRAME_MR_NVRAM_AUTOSAVE
+wire nvram_upload_req;
+`endif
 
 wire [ 9:0] game_joy1, game_joy2, game_joy3, game_joy4;
 wire [ 3:0] game_coin, game_start;
@@ -645,6 +648,9 @@ u_frame(
     .ioctl_wr       ( ioctl_wr       ),
     .ioctl_ram      ( ioctl_ram      ),
     .ioctl_din      ( ioctl_din      ),
+`ifdef JTFRAME_MR_NVRAM_AUTOSAVE
+    .nvram_upload_req ( nvram_upload_req ),
+`endif
 
     .ioctl_rom      ( ioctl_rom      ),
     .ioctl_cart     ( ioctl_cart     ),

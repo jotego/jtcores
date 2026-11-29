@@ -11,6 +11,10 @@ module jtcps1_ram(
     input             rst,      // must not be held during the SDRAM erase
     input             clk,      // graphics/SDRAM clock
     input             clk_cpu,
+`ifdef CPS_HISCORE
+    input             hs_cs,
+    input      [15:1] hs_addr,
+`endif
     // 68000
     input             main_ram_cs,
     input             main_vram_cs,
@@ -37,13 +41,21 @@ module jtcps1_ram(
     input             vram_ok
 );
 
-assign ram_addr = { main_ram_cs | main_oram_cs, main_ram_cs, 1'b0, main_addr };
+assign ram_addr =
+`ifdef CPS_HISCORE
+    hs_cs ? {5'b11000,hs_addr} :
+`endif
+    { main_ram_cs | main_oram_cs, main_ram_cs, 1'b0, main_addr };
 
 `ifdef CPS_VRAM
 wire [15:0] bram_data;
 wire        bram_ok;
 
-assign ram_cs    = main_ram_cs | main_oram_cs;
+assign ram_cs    = main_ram_cs | main_oram_cs
+`ifdef CPS_HISCORE
+    | hs_cs
+`endif
+    ;
 assign vram_cs   = 0;
 assign main_data = main_vram_cs ? bram_data : ram_data;
 assign main_ok   = main_vram_cs ? bram_ok   : ram_ok;

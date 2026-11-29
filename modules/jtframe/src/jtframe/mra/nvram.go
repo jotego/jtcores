@@ -18,6 +18,11 @@ func make_nvram(root *XMLNode, machine *MachineXML, cfg Mame2MRA, corename strin
 		return
 	}
 	add_nvram := cfg.ROM.Nvram.Match(machine) > 0
+	size := cfg.ROM.Nvram.length
+	sizes := cfg.ROM.Nvram.Sizes
+	if index := bestMatch(len(sizes), func(k int) int { return sizes[k].Match(machine) }); index >= 0 && sizes[index].Size > 0 {
+		add_nvram, size = true, sizes[index].Size
+	}
 	if rawbytes, e := nvram_file(machine, corename); e == nil { // look in cfg folder for matching file
 		rawbytes = nvram_fit(rawbytes, machine, cfg)
 		root.AddNode("rom").AddAttr("index", "2").AddNode("part").SetText("\n" + hexdump(rawbytes, 16))
@@ -26,7 +31,7 @@ func make_nvram(root *XMLNode, machine *MachineXML, cfg Mame2MRA, corename strin
 	}
 	if add_nvram {
 		n := root.AddNode("nvram").AddAttr("index", "2")
-		n.AddIntAttr("size", cfg.ROM.Nvram.length)
+		n.AddIntAttr("size", size)
 	}
 }
 

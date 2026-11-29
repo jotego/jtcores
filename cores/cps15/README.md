@@ -39,6 +39,10 @@ It is also possible to keep the MAME romsets in `_Arcade/mame` but have the MRA 
 
 The _rotate screen_ OSD option is ignored for horizontal games.
 
+With the matching MRA for **Warriors of Fate (Japan 921031)** (`wofj`),
+open the MiSTer menu after entering a high score to save it. Scores are
+restored automatically after the game initializes its tables on the next launch.
+
 ## MiST
 
 You need to generate the .rom file using this [tool](https://github.com/sebdel/mra-tools-c/tree/master/release). Basically call it like this:

@@ -95,6 +95,9 @@ u_game(
     .ioctl_wr    ( ioctl_wr       ),
     .ioctl_ram   ( ioctl_ram      ), `ifdef JTFRAME_IOCTL_RD
     .ioctl_din   ( ioctl_din      ), `endif
+`ifdef JTFRAME_MR_NVRAM_AUTOSAVE
+    .nvram_upload_req ( nvram_upload_req ),
+`endif
     // ROM load
     .ioctl_rom   ( ioctl_rom      ),
     .dwnld_busy  ( dwnld_busy     ),

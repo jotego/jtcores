@@ -6,6 +6,8 @@ import (
 	"bytes"
 	"fmt"
 	"testing"
+
+	"jotego/jtframe/xmlnode"
 )
 
 func TestNvramDefaultBestMatch(t *testing.T) {
@@ -52,6 +54,32 @@ func TestNvramSectionForClones(t *testing.T) {
 		}
 		if got := cfg.ROM.Nvram.Match(&m) > 0; got != want {
 			t.Errorf("%s: got %v want %v", name, got, want)
+		}
+	}
+}
+
+func TestNvramFileSizeForSpecificSet(t *testing.T) {
+	cfg, err := NewMRAcfgFromTOML(bytes.NewBufferString(`
+[ROM]
+nvram = { machines = ["pang3"], sizes = [{ setname = "captcommj", size = 540 }] }
+`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	cfg.ROM.Nvram.length = 128
+	for _, tc := range []struct{ name, parent, size string }{
+		{"captcommj", "captcomm", "540"},
+		{"captcommjr1", "captcomm", ""},
+		{"pang3j", "pang3", "128"},
+	} {
+		root := xmlnode.MakeNode("misterromdescription")
+		make_nvram(&root, &MachineXML{Name: tc.name, Cloneof: tc.parent}, cfg, "test")
+		got := ""
+		if node := root.GetNode("nvram"); node != nil {
+			got = node.GetAttr("size")
+		}
+		if got != tc.size {
+			t.Errorf("%s: size %q, want %q", tc.name, got, tc.size)
 		}
 	}
 }

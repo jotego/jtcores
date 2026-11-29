@@ -15,6 +15,9 @@
     input           ioctl_wr,
     input           ioctl_rom,
     input           ioctl_ram,
+`ifdef JTFRAME_MR_NVRAM_AUTOSAVE
+    output          nvram_upload_req,
+`endif
     `ifdef JTFRAME_IOCTL_RD
         output   [ 7:0] ioctl_din,
     `endif

@@ -20,6 +20,9 @@ cps1:
     - jtcps1_romcfg.v
     - jtcps1_vram.v
     - jtcps1_watch.v
+  - when: [ CPS_HISCORE ]
+    get:
+    - jtcps1_hiscore.v
 jtframe:
   - from: cpu
     get:

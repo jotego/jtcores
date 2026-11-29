@@ -71,6 +71,7 @@ data=[
         ff ff ff ff ff ff ff ff
         01 23 45 67 54 16 30 72
         51 51 51 ff ff ff ff ff """},
+    { setname="wofj", offset=63, data="02" }, # High-score profile
 ]
 
 [ROM]
@@ -90,7 +91,7 @@ order=[
     "gfx","firmware"
 ]
 
-nvram = { defaults=[
+nvram = { sizes=[{ setname="wofj", size=270 }], defaults=[
     { machine="dino", data="""\
         92 11 02 00 43 41 44 20 00 01 00 00 01 00 03 01
         02 00 01 40 70 01 4E B9 00 00 0A 2A 20 7C 00 F1

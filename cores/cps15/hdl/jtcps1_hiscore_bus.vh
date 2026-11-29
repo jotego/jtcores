@@ -1,0 +1,1 @@
+../../cps1/hdl/jtcps1_hiscore_bus.vh

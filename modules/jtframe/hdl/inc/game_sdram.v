@@ -299,6 +299,10 @@ jt{{if .Game}}{{.Game}}{{else}}{{.Core}}{{end}}_game u_game(
     .ioctl_dout   ( ioctl_dout     ),
     .ioctl_wr     ( ioctl_wr       ), `endif
     .ioctl_ram    ( ioctl_ram      ),
+`ifdef JTFRAME_MR_NVRAM_AUTOSAVE
+    .nvram_rom    ( ioctl_rom      ),
+    .nvram_upload_req ( nvram_upload_req ),
+`endif
     .ioctl_cart   ( ioctl_cart     ),
     // Debug
     .debug_bus    ( debug_bus      ),
