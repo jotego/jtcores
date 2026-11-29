@@ -3,6 +3,7 @@
 package mra
 
 import (
+	"bytes"
 	"fmt"
 	"testing"
 )
@@ -95,5 +96,17 @@ func TestNvramPatches(t *testing.T) {
 	m := MachineXML{Name: "other"}
 	if got := nvram_bytes(&m, cfg); got != nil {
 		t.Errorf("other: got %x", got)
+	}
+}
+
+func TestNvramFitTruncatesToIoctlSize(t *testing.T) {
+	var cfg Mame2MRA
+	cfg.ROM.Nvram.length = 4
+	m := MachineXML{Name: "test"}
+	if got := nvram_fit([]byte{1, 2, 3, 4, 5, 6}, &m, cfg); !bytes.Equal(got, []byte{1, 2, 3, 4}) {
+		t.Fatalf("got %x", got)
+	}
+	if got := nvram_fit([]byte{1, 2}, &m, cfg); !bytes.Equal(got, []byte{1, 2}) {
+		t.Fatalf("got %x", got)
 	}
 }

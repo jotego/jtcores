@@ -27,7 +27,8 @@ func (args *Args) Convert() error {
 	pocket_clear()
 	defer close_allzip()
 	parse_args(args)
-	macros.MakeMacros(args.Core, args.Target)
+	// MRA files go with release cores: debug lines in macros.def do not apply
+	macros.MakeMacros(args.Core, args.Target, macros.JTFRAME_RELEASE)
 	e := macros.CheckMacros(); if e!=nil { return e }
 	if args.Target == "pocket" && macros.IsSet("JTFRAME_SKIP") {
 		args.SkipPocket = true

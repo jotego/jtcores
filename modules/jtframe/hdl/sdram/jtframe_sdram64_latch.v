@@ -26,13 +26,16 @@ module jtframe_sdram64_latch #(parameter LATCH=0, AW=22)(
     output reg    [3:0] rd_l,
     output reg    [3:0] wr_l,
     output reg    [3:0] match,
-    output reg          noreq
+    output reg          noreq,
+    output              next_noreq
 );
 
 localparam RMSB = AW==22 ? AW-1 : AW-2,
            RLSB = RMSB-12;
 
 wire prog_rq = prog_en &(prog_wr | prog_rd);
+
+assign next_noreq = ~|{wr,rd,prog_rq};
 
 generate
     if( LATCH==1 ) begin
@@ -56,7 +59,7 @@ generate
                 match[3]   <= ba3_addr[RMSB:RLSB]===ba3_row;
                 wr_l       <= wr & ~rdy;
                 rd_l       <= rd;
-                noreq      <= ~|{wr,rd,prog_rq};
+                noreq      <= next_noreq;
             end
         end
     end else begin
@@ -71,7 +74,7 @@ generate
                 match[3]   = ba3_addr[RMSB:RLSB]===ba3_row;
                 wr_l       = wr;
                 rd_l       = rd;
-                noreq      = ~|{wr,rd,prog_rq};
+                noreq      = next_noreq;
         end
     end
 endgenerate

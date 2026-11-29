@@ -15,6 +15,8 @@ module jtframe_sdram64_rfsh #(parameter HF=1, RFSHCNT=9, XL=0)
     output   reg        chip,
     output   reg  [3:0] cmd,
     output   reg        help,
+    output              next_help,
+    output              next_br,
     output       [12:0] sdram_a
 );
 
@@ -55,7 +57,9 @@ reg [STW-1:0] st;
 reg           last_start;
 wire   [CW:0] next_cnt;
 
-assign next_cnt = {1'b0, cnt} + RFSHCNT[CW-1:0];
+assign next_cnt  = {1'b0, cnt} + RFSHCNT[CW-1:0];
+assign next_help = next_cnt[CW:CW-1]!=0 && (next_cnt[CW] || help);
+assign next_br   = !bg && ((cnt!=0 && !rfshing) || br);
 
 always @(posedge clk) begin
     if( rst ) begin
@@ -68,23 +72,16 @@ always @(posedge clk) begin
         help    <= 0;
     end else begin
         // Forces a refresh if we have built up too much debt
-        if( next_cnt[CW] )
-            help <= 1;
-        if( next_cnt[CW:CW-1]==0 ) // at least half the debt must go
-            help <= 0;
+        // at least half the debt must go before help is cleared
+        help <= next_help;
+        br   <= next_br;
 
         last_start <= start;
         if( start && !last_start ) begin
             cnt <= help ? {CW{1'b1}} : next_cnt[CW-1:0]; // carry over from previous "frame"
         end
-        if( cnt!=0 && !rfshing ) begin
-            br  <= 1;
-            st  <= 1;
-        end
-        if( bg ) begin
-            br      <= 0;
-            rfshing <= 1;
-        end
+        if( cnt!=0 && !rfshing ) st <= 1;
+        if( bg ) rfshing <= 1;
         if( rfshing || bg ) begin
             st <= { st[STW-2:0], st[STW-1] };
         end

@@ -351,7 +351,7 @@ type DipswCfg struct {
 	Bitcnt   int // Total bit count (including all switches)
 	Defaults []struct {
 		Selectable
-		Value string // used big-endian order, comma separated
+		Value string // bytes in hex, comma separated, bits 7-0 first
 	}
 	Extra []struct {
 		Selectable
