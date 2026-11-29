@@ -16,5 +16,6 @@ CPS1_NOOBJ
 
 [mist|sidi]
 JTFRAME_OSD_NOLOGO
+-JTFRAME_NOSTA
 
 [mister|pocket]

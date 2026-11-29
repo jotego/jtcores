@@ -111,7 +111,8 @@ begin
     empty_fifo_probe.total_frames=15'd2;
     empty_fifo_probe.accepted=15'd1;
     empty_fifo_probe.applied=15'd1;
-    empty_fifo_probe.accepted_frames=15'd1;
+    empty_fifo_probe.frames_to_queue=15'd1;
+    empty_fifo_probe.events_to_queue=15'd1;
     empty_fifo_probe.total_events=15'd2;
     empty_fifo_probe.queued=0;
     empty_fifo_probe.wr_ptr=0;
@@ -154,7 +155,7 @@ initial begin
     if(cab_state!==1 || !cab_hold_reset) $fatal(1,"ARM did not enter v2 ARMED: state=%d error=%d frames=%h events=%h packet=%h",cab_state,cab_error,uut.u_cab_stream.total_frames,uut.u_cab_stream.total_events,uut.u_cab_stream.packet);
     push(0,1,32'h00000155);
     push_dip(1,3,32'h002002aa,32'h12345678);
-    if(cab_error!=0) $fatal(1,"valid compact event rejected: %d accepted=%d frames=%d sum=%d packet=%h",cab_error,uut.u_cab_stream.accepted,uut.u_cab_stream.accepted_frames,uut.u_cab_stream.frame_sum,uut.u_cab_stream.packet);
+    if(cab_error!=0) $fatal(1,"valid compact event rejected: %d accepted=%d frames_left=%d events_left=%d packet=%h",cab_error,uut.u_cab_stream.accepted,uut.u_cab_stream.frames_to_queue,uut.u_cab_stream.events_to_queue,uut.u_cab_stream.packet);
     start_run();
     for(i=0;i<8 && cab_state!=3;i=i+1) frame_tick();
     if(cab_state!==3 || cab_error!==0 || cab_frame!==4) $fatal(1,"CAB run did not complete: state=%d err=%d frames=%d",cab_state,cab_error,cab_frame);
