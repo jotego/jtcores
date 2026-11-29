@@ -375,9 +375,20 @@ Patreon: https://patreon.com/jotego
 	copy_image(filepath.Join(pck_dir.cores, "icon.bin"), "jt-icon.bin")
 }
 
-func pocket_def_dipsw(mra_dips string) string {
-	tokens := strings.Split(mra_dips, ",")
-	return strings.Join(tokens, "")
+// pocket_def_dipsw converts the MRA default string, which lists the bytes
+// starting with bits 7-0, to the 32-bit value of the DIP switch register
+func pocket_def_dipsw(mra_dips string) int {
+	value := 0
+	for k, each := range strings.Split(mra_dips, ",") {
+		if k>3 { break }
+		b, e := strconv.ParseUint(strings.TrimSpace(each), 16, 8)
+		if e != nil {
+			fmt.Printf("Warning: Pocket: bad DIP default byte '%s' in '%s'\n", each, mra_dips)
+			b = 0xff
+		}
+		value |= int(b)<<(8*k)
+	}
+	return value
 }
 
 func pocket_dip_interact(machine *MachineXML, cfg Mame2MRA, def_dipsw int, dipcnt *int, i *Interact )  {
@@ -485,18 +496,18 @@ func pocket_extra_dips( machine *MachineXML, cfg Mame2MRA, def_dipsw int, dipcnt
 			return v<<bit0
 		}
 		if lwr=="off,on" || lwr=="on,off" {
-			// the on/off case is not taking the default value from
-			// the MRA definition. We may need to change this
+			// Default value taken from MRA. Defaultval 1 selects Value (On)
 			o.Type = "check"
 			o.Options = nil
+			bit := (def_dipsw>>bit0)&1
 			if lwr=="off,on" {
 				o.ValueOff   = tr(0)
 				o.Value      = tr(1)
-				o.Defaultval = 0
+				o.Defaultval = bit
 			} else {
 				o.ValueOff   = tr(1)
 				o.Value      = tr(0)
-				o.Defaultval = 1
+				o.Defaultval = bit^1
 			}
 		} else {
 			for cnt, opt := range strings.Split(each.Options,",") {
@@ -726,8 +737,8 @@ func pocket_parse_dips(machine *MachineXML, cfg Mame2MRA, def_dipsw string, clon
 		return i
 	}
 
-	def_int, _ := strconv.ParseInt(pocket_def_dipsw(def_dipsw), 16, 32)
-	pocket_dip_interact( machine, cfg, int(def_int),  &dipcnt, &i )
+	def_int := pocket_def_dipsw(def_dipsw)
+	pocket_dip_interact( machine, cfg, def_int,  &dipcnt, &i )
 	i.Variables = append(i.Variables, OSDVariable{
 		Name:       "Default",
 		Id:         1015,
@@ -736,7 +747,7 @@ func pocket_parse_dips(machine *MachineXML, cfg Mame2MRA, def_dipsw string, clon
 		Persist:    false,
 		Address:    "0xfa000000",
 		Writeonly:  true,
-		Defaultval: int(def_int),
+		Defaultval: def_int,
 	})
 	return i
 }
