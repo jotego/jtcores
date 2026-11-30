@@ -375,20 +375,33 @@ Patreon: https://patreon.com/jotego
 	copy_image(filepath.Join(pck_dir.cores, "icon.bin"), "jt-icon.bin")
 }
 
-func pocket_def_dipsw(mra_dips string) string {
-	tokens := strings.Split(mra_dips, ",")
-	return strings.Join(tokens, "")
+// pocket_def_dipsw converts the MRA default string, which lists the bytes
+// starting with bits 7-0, to the 32-bit value of the DIP switch register
+func pocket_def_dipsw(mra_dips string) int {
+	value := 0
+	for k, each := range strings.Split(mra_dips, ",") {
+		if k>3 { break }
+		b, e := strconv.ParseUint(strings.TrimSpace(each), 16, 8)
+		if e != nil {
+			fmt.Printf("Warning: Pocket: bad DIP default byte '%s' in '%s'\n", each, mra_dips)
+			b = 0xff
+		}
+		value |= int(b)<<(8*k)
+	}
+	return value
 }
 
-func pocket_dip_interact(machine *MachineXML, cfg Mame2MRA, def_dipsw int, dipcnt *int, i *Interact )  {
+func pocket_dip_interact(machine *MachineXML, cfg Mame2MRA, def_dipsw, def_bits int, dipcnt *int, i *Interact )  {
 	maxdip := DIP_LIMIT
 	if machine.Display.Rotate!=0 { maxdip-- } // vertical games use one more option to choose the screen orientation
-	pocket_mame_dips ( machine,cfg,dipcnt,maxdip,i )
+	pocket_mame_dips ( machine,cfg,def_dipsw,def_bits,dipcnt,maxdip,i )
 	pocket_extra_dips( machine,cfg,def_dipsw,dipcnt,maxdip,i )
 }
 
-// convert DIP definitions to the interact JSON format
-func pocket_mame_dips(machine *MachineXML, cfg Mame2MRA, dipcnt *int, maxdip int, i *Interact) {
+// convert DIP definitions to the interact JSON format. The defaults come from
+// the MRA value, which includes the TOML overrides. Switches beyond the def_bits
+// bits that the MRA value defines keep the MAME default
+func pocket_mame_dips(machine *MachineXML, cfg Mame2MRA, def_dipsw, def_bits int, dipcnt *int, maxdip int, i *Interact) {
 diploop:
 	for _, each := range machine.Dipswitch {
         for _, delcfg := range cfg.Dipsw.Delete {
@@ -404,6 +417,25 @@ diploop:
 		if Verbose {fmt.Printf("\t%-16s %02d:%02d -> 0x%06x\n", each.Name, each.msb, each.lsb, each.full_mask )}
 		tr := func( v int ) int {
 			return v<<each.offset
+		}
+		field := (def_dipsw&each.full_mask)>>each.offset
+		// index of the option matching the MRA value, or the MAME default
+		mra_default := func() int {
+			mame, found := 0, -1
+			for k, v := range each.Dipvalue {
+				if v.Default == "yes" { mame = k }
+				if v.Value == field && found<0 { found = k }
+			}
+			defined := each.full_mask>>def_bits == 0
+			switch {
+			case !defined || found<0:
+				if defined { fmt.Printf("Warning: Pocket: DIP sw '%s' default %X in %s matches no option\n", each.Name, field, machine.Name) }
+				return mame
+			case each.Dipvalue[mame].Value == field:
+				return mame // options may share a value
+			default:
+				return found
+			}
 		}
 		if each.Condition.Tag != "" && each.Condition.Value == 0 {
 			if Verbose {
@@ -428,34 +460,26 @@ diploop:
 				(each.Dipvalue[0].Name == "No" && each.Dipvalue[1].Name == "Yes")) {
 			o.Type = "check"
 			o.Options = nil
-			if each.Dipvalue[0].Name == "Off" || each.Dipvalue[0].Name == "No" {
+			// Defaultval 1 selects Value (On/Yes)
+			first_off := each.Dipvalue[0].Name == "Off" || each.Dipvalue[0].Name == "No"
+			if first_off {
 				o.ValueOff = tr(each.Dipvalue[0].Value)
 				o.Value = tr(each.Dipvalue[1].Value)
-				if each.Dipvalue[0].Default == "yes" {
-					o.Defaultval = 0
-				} else {
-					o.Defaultval = 1
-				}
 			} else {
 				o.ValueOff = tr(each.Dipvalue[1].Value)
 				o.Value = tr(each.Dipvalue[0].Value)
-				if each.Dipvalue[0].Default == "yes" {
-					o.Defaultval = 1
-				} else {
-					o.Defaultval = 0
-				}
 			}
+			o.Defaultval = mra_default()
+			if !first_off { o.Defaultval ^= 1 }
 		} else {
-			for cnt, andeach := range each.Dipvalue {
+			for _, andeach := range each.Dipvalue {
 				v := NameValue{
 					Name:  andeach.Name,
 					Value: fmt.Sprintf("0x%X", tr(andeach.Value)),
 				}
-				if andeach.Default == "yes" {
-					o.Defaultval = cnt
-				}
 				o.Options = append(o.Options, v)
 			}
+			o.Defaultval = mra_default()
 		}
 		if *dipcnt < maxdip { // Hard limit of 16 items in total, minus 2 pre-used values
 			i.Variables = append(i.Variables, o)
@@ -485,18 +509,18 @@ func pocket_extra_dips( machine *MachineXML, cfg Mame2MRA, def_dipsw int, dipcnt
 			return v<<bit0
 		}
 		if lwr=="off,on" || lwr=="on,off" {
-			// the on/off case is not taking the default value from
-			// the MRA definition. We may need to change this
+			// Default value taken from MRA. Defaultval 1 selects Value (On)
 			o.Type = "check"
 			o.Options = nil
+			bit := (def_dipsw>>bit0)&1
 			if lwr=="off,on" {
 				o.ValueOff   = tr(0)
 				o.Value      = tr(1)
-				o.Defaultval = 0
+				o.Defaultval = bit
 			} else {
 				o.ValueOff   = tr(1)
 				o.Value      = tr(0)
-				o.Defaultval = 1
+				o.Defaultval = bit^1
 			}
 		} else {
 			for cnt, opt := range strings.Split(each.Options,",") {
@@ -603,7 +627,7 @@ func pocket_nvram(machine *MachineXML, cfg Mame2MRA, corename string) {
 	save := func( data []byte ) {
 		os.MkdirAll(pck_dir.saves,0775)
 		fname := filepath.Join(pck_dir.saves,machine.Name+".sav")
-		common.Must(os.WriteFile(fname, data,0664))
+		common.Must(os.WriteFile(fname, nvram_fit(data, machine, cfg),0664))
 	}
 	// Is there a .nvm file in the cfg folder matching the machine name?
 	if rawbytes, e := nvram_file(machine, corename ); e== nil {
@@ -612,9 +636,8 @@ func pocket_nvram(machine *MachineXML, cfg Mame2MRA, corename string) {
 	}
 	// Are there explicit default data in the TOML?
 	if cfg.ROM.Nvram.Match(machine)==0 { return }
-	for _, each := range cfg.ROM.Nvram.Defaults {
-		if each.Match(machine)==0 || each.Data=="" { continue }
-		save(rawdata2bytes(each.Data))
+	if rawbytes := nvram_bytes(machine, cfg); rawbytes != nil {
+		save(rawbytes)
 	}
 }
 
@@ -727,8 +750,9 @@ func pocket_parse_dips(machine *MachineXML, cfg Mame2MRA, def_dipsw string, clon
 		return i
 	}
 
-	def_int, _ := strconv.ParseInt(pocket_def_dipsw(def_dipsw), 16, 32)
-	pocket_dip_interact( machine, cfg, int(def_int),  &dipcnt, &i )
+	def_int  := pocket_def_dipsw(def_dipsw)
+	def_bits := 8*len(strings.Split(def_dipsw, ","))
+	pocket_dip_interact( machine, cfg, def_int, def_bits, &dipcnt, &i )
 	i.Variables = append(i.Variables, OSDVariable{
 		Name:       "Default",
 		Id:         1015,
@@ -737,7 +761,7 @@ func pocket_parse_dips(machine *MachineXML, cfg Mame2MRA, def_dipsw string, clon
 		Persist:    false,
 		Address:    "0xfa000000",
 		Writeonly:  true,
-		Defaultval: int(def_int),
+		Defaultval: def_int,
 	})
 	return i
 }

@@ -30578,6 +30578,496 @@
 		</port>
 		<driver status="good" emulation="good" savestate="supported"/>
 	</machine>
+	<machine name="bombjack" sourcefile="tecmo/bombjack.cpp">
+		<description>Bomb Jack</description>
+		<year>1984</year>
+		<manufacturer>Tehkan</manufacturer>
+		<rom name="09_j01b.bin" size="8192" crc="c668dc30" sha1="51dd6a2688b42e9f28f0882bd76f75be7ec3222a" region="maincpu" offset="0"/>
+		<rom name="10_l01b.bin" size="8192" crc="52a1e5fb" sha1="e1cdc4b4efbc6c7a1e4fa65019486617f2acba1b" region="maincpu" offset="2000"/>
+		<rom name="11_m01b.bin" size="8192" crc="b68a062a" sha1="43bae56494ac0202aaa8f1ed5c1ed1bff775b2b8" region="maincpu" offset="4000"/>
+		<rom name="12_n01b.bin" size="8192" crc="1d3ecee5" sha1="8b3c49e21ea4952cae7042890d1be2115f7d6fda" region="maincpu" offset="6000"/>
+		<rom name="13.1r" size="8192" crc="70e0244d" sha1="67654155e42821ea78a655f869fb81c8d6387f63" region="maincpu" offset="c000"/>
+		<rom name="01_h03t.3h" size="8192" crc="8407917d" sha1="318face9f7a7ab6c7eeac773995040425e780aaf" region="audiocpu" offset="0"/>
+		<rom name="03_e08t.bin" size="4096" crc="9f0470d5" sha1="94ef52ef47b4399a03528fe3efeac9c1d6983446" region="fgtiles" offset="0"/>
+		<rom name="04_h08t.bin" size="4096" crc="81ec12e6" sha1="e29ba193f21aa898499187603b25d2e226a07c7b" region="fgtiles" offset="1000"/>
+		<rom name="05_k08t.bin" size="4096" crc="e87ec8b1" sha1="a66808ef2d62fca2854396898b86bac9be5f17a3" region="fgtiles" offset="2000"/>
+		<rom name="06_l08t.bin" size="8192" crc="51eebd89" sha1="515128a3971fcb97b60c5b6bdd2b03026aec1921" region="bgtiles" offset="0"/>
+		<rom name="07_n08t.bin" size="8192" crc="9dd98e9d" sha1="6db6006a6e20ff7c243d88293ca53681c4703ea5" region="bgtiles" offset="2000"/>
+		<rom name="08_r08t.bin" size="8192" crc="3155ee7d" sha1="e7897dca4c145f10b7d975b8ef0e4d8aa9354c25" region="bgtiles" offset="4000"/>
+		<rom name="16_m07b.bin" size="8192" crc="94694097" sha1="de71bcd67f97d05527f2504fc8430be333fb9ec2" region="sprites" offset="0"/>
+		<rom name="15_l07b.bin" size="8192" crc="013f58f2" sha1="20c64593ab9fcb04cefbce0cd5d17ce3ff26441b" region="sprites" offset="2000"/>
+		<rom name="14_j07b.bin" size="8192" crc="101c858d" sha1="ed1746c15cdb04fae888601d940183d5c7702282" region="sprites" offset="4000"/>
+		<rom name="02_p04t.bin" size="4096" crc="398d4a02" sha1="ac18a8219f99ba9178b96c9564de3978e39c59fd" region="bgmaps" offset="0"/>
+		<device_ref name="z80"/>
+		<device_ref name="watchdog"/>
+		<device_ref name="screen"/>
+		<device_ref name="gfxdecode"/>
+		<device_ref name="palette"/>
+		<device_ref name="z80"/>
+		<device_ref name="generic_latch_8"/>
+		<device_ref name="speaker"/>
+		<device_ref name="ay8910"/>
+		<device_ref name="ay8910"/>
+		<device_ref name="ay8910"/>
+		<chip type="cpu" tag="maincpu" name="Zilog Z80" clock="4000000"/>
+		<chip type="cpu" tag="audiocpu" name="Zilog Z80" clock="3000000"/>
+		<chip type="audio" tag="speaker" name="Speaker"/>
+		<chip type="audio" tag="psg1" name="AY-3-8910A PSG" clock="1500000"/>
+		<chip type="audio" tag="psg2" name="AY-3-8910A PSG" clock="1500000"/>
+		<chip type="audio" tag="psg3" name="AY-3-8910A PSG" clock="1500000"/>
+		<display tag="screen" type="raster" rotate="90" width="256" height="224" refresh="59.185606" pixclock="6000000" htotal="384" hbend="0" hbstart="256" vtotal="264" vbend="16" vbstart="240" />
+		<sound channels="1"/>
+		<input players="2" coins="2">
+			<control type="joy" player="1" buttons="1" ways="8"/>
+			<control type="joy" player="2" buttons="1" ways="8"/>
+		</input>
+		<dipswitch name="Coin A" tag="SW1" mask="3">
+			<diplocation name="SW1" number="1" inverted="yes"/>
+			<diplocation name="SW1" number="2" inverted="yes"/>
+			<dipvalue name="1 Coin/1 Credit" value="0" default="yes"/>
+			<dipvalue name="1 Coin/2 Credits" value="1"/>
+			<dipvalue name="1 Coin/3 Credits" value="2"/>
+			<dipvalue name="1 Coin/6 Credits" value="3"/>
+		</dipswitch>
+		<dipswitch name="Coin B" tag="SW1" mask="12">
+			<diplocation name="SW1" number="3" inverted="yes"/>
+			<diplocation name="SW1" number="4" inverted="yes"/>
+			<dipvalue name="2 Coins/1 Credit" value="4"/>
+			<dipvalue name="1 Coin/1 Credit" value="0" default="yes"/>
+			<dipvalue name="1 Coin/2 Credits" value="8"/>
+			<dipvalue name="1 Coin/3 Credits" value="12"/>
+		</dipswitch>
+		<dipswitch name="Lives" tag="SW1" mask="48">
+			<diplocation name="SW1" number="5" inverted="yes"/>
+			<diplocation name="SW1" number="6" inverted="yes"/>
+			<dipvalue name="2" value="48"/>
+			<dipvalue name="3" value="0" default="yes"/>
+			<dipvalue name="4" value="16"/>
+			<dipvalue name="5" value="32"/>
+		</dipswitch>
+		<dipswitch name="Cabinet" tag="SW1" mask="64">
+			<diplocation name="SW1" number="7" inverted="yes"/>
+			<dipvalue name="Upright" value="64" default="yes"/>
+			<dipvalue name="Cocktail" value="0"/>
+		</dipswitch>
+		<dipswitch name="Demo Sounds" tag="SW1" mask="128">
+			<diplocation name="SW1" number="8" inverted="yes"/>
+			<dipvalue name="Off" value="0"/>
+			<dipvalue name="On" value="128" default="yes"/>
+		</dipswitch>
+		<dipswitch name="Bonus Life (Unused)" tag="SW2" mask="7">
+			<diplocation name="SW2" number="1" inverted="yes"/>
+			<diplocation name="SW2" number="2" inverted="yes"/>
+			<diplocation name="SW2" number="3" inverted="yes"/>
+			<dipvalue name="Every 30k" value="2"/>
+			<dipvalue name="Every 100k" value="1"/>
+			<dipvalue name="50k, 100k and 300k" value="7"/>
+			<dipvalue name="50k and 100k" value="5"/>
+			<dipvalue name="50k only" value="3"/>
+			<dipvalue name="100k and 300k" value="6"/>
+			<dipvalue name="100k only" value="4"/>
+			<dipvalue name="None" value="0" default="yes"/>
+		</dipswitch>
+		<dipswitch name="Bird Speed" tag="SW2" mask="24">
+			<diplocation name="SW2" number="4" inverted="yes"/>
+			<diplocation name="SW2" number="5" inverted="yes"/>
+			<dipvalue name="Easy" value="0"/>
+			<dipvalue name="Medium" value="8"/>
+			<dipvalue name="Hard" value="16" default="yes"/>
+			<dipvalue name="Hardest" value="24"/>
+		</dipswitch>
+		<dipswitch name="Enemies Number &amp; Speed" tag="SW2" mask="96">
+			<diplocation name="SW2" number="6" inverted="yes"/>
+			<diplocation name="SW2" number="7" inverted="yes"/>
+			<dipvalue name="Easy" value="32"/>
+			<dipvalue name="Medium" value="0"/>
+			<dipvalue name="Hard" value="64" default="yes"/>
+			<dipvalue name="Hardest" value="96"/>
+		</dipswitch>
+		<dipswitch name="Special Coin" tag="SW2" mask="128">
+			<diplocation name="SW2" number="8" inverted="yes"/>
+			<dipvalue name="Easy" value="0" default="yes"/>
+			<dipvalue name="Hard" value="128"/>
+		</dipswitch>
+		<port tag=":P1">
+		</port>
+		<port tag=":P2">
+		</port>
+		<port tag=":SW1">
+		</port>
+		<port tag=":SW2">
+		</port>
+		<port tag=":SYSTEM">
+		</port>
+		<driver status="good" emulation="good" savestate="supported"/>
+	</machine>
+	<machine name="bombjack2" sourcefile="tecmo/bombjack.cpp" cloneof="bombjack" romof="bombjack">
+		<description>Bomb Jack (earlier)</description>
+		<year>1984</year>
+		<manufacturer>Tehkan</manufacturer>
+		<rom name="09_j01b.bin" merge="09_j01b.bin" size="8192" crc="c668dc30" sha1="51dd6a2688b42e9f28f0882bd76f75be7ec3222a" region="maincpu" offset="0"/>
+		<rom name="10_l01b.bin" merge="10_l01b.bin" size="8192" crc="52a1e5fb" sha1="e1cdc4b4efbc6c7a1e4fa65019486617f2acba1b" region="maincpu" offset="2000"/>
+		<rom name="11_m01b.bin" merge="11_m01b.bin" size="8192" crc="b68a062a" sha1="43bae56494ac0202aaa8f1ed5c1ed1bff775b2b8" region="maincpu" offset="4000"/>
+		<rom name="12_n01b.bin" merge="12_n01b.bin" size="8192" crc="1d3ecee5" sha1="8b3c49e21ea4952cae7042890d1be2115f7d6fda" region="maincpu" offset="6000"/>
+		<rom name="13_r01b.bin" size="8192" crc="bcafdd29" sha1="d243eb1249e885aa75fc910fce6e7744770d6e82" region="maincpu" offset="c000"/>
+		<rom name="01_h03t.bin" merge="01_h03t.3h" size="8192" crc="8407917d" sha1="318face9f7a7ab6c7eeac773995040425e780aaf" region="audiocpu" offset="0"/>
+		<rom name="03_e08t.bin" merge="03_e08t.bin" size="4096" crc="9f0470d5" sha1="94ef52ef47b4399a03528fe3efeac9c1d6983446" region="fgtiles" offset="0"/>
+		<rom name="04_h08t.bin" merge="04_h08t.bin" size="4096" crc="81ec12e6" sha1="e29ba193f21aa898499187603b25d2e226a07c7b" region="fgtiles" offset="1000"/>
+		<rom name="05_k08t.bin" merge="05_k08t.bin" size="4096" crc="e87ec8b1" sha1="a66808ef2d62fca2854396898b86bac9be5f17a3" region="fgtiles" offset="2000"/>
+		<rom name="06_l08t.bin" merge="06_l08t.bin" size="8192" crc="51eebd89" sha1="515128a3971fcb97b60c5b6bdd2b03026aec1921" region="bgtiles" offset="0"/>
+		<rom name="07_n08t.bin" merge="07_n08t.bin" size="8192" crc="9dd98e9d" sha1="6db6006a6e20ff7c243d88293ca53681c4703ea5" region="bgtiles" offset="2000"/>
+		<rom name="08_r08t.bin" merge="08_r08t.bin" size="8192" crc="3155ee7d" sha1="e7897dca4c145f10b7d975b8ef0e4d8aa9354c25" region="bgtiles" offset="4000"/>
+		<rom name="16_m07b.bin" merge="16_m07b.bin" size="8192" crc="94694097" sha1="de71bcd67f97d05527f2504fc8430be333fb9ec2" region="sprites" offset="0"/>
+		<rom name="15_l07b.bin" merge="15_l07b.bin" size="8192" crc="013f58f2" sha1="20c64593ab9fcb04cefbce0cd5d17ce3ff26441b" region="sprites" offset="2000"/>
+		<rom name="14_j07b.bin" merge="14_j07b.bin" size="8192" crc="101c858d" sha1="ed1746c15cdb04fae888601d940183d5c7702282" region="sprites" offset="4000"/>
+		<rom name="02_p04t.bin" merge="02_p04t.bin" size="4096" crc="398d4a02" sha1="ac18a8219f99ba9178b96c9564de3978e39c59fd" region="bgmaps" offset="0"/>
+		<device_ref name="z80"/>
+		<device_ref name="watchdog"/>
+		<device_ref name="screen"/>
+		<device_ref name="gfxdecode"/>
+		<device_ref name="palette"/>
+		<device_ref name="z80"/>
+		<device_ref name="generic_latch_8"/>
+		<device_ref name="speaker"/>
+		<device_ref name="ay8910"/>
+		<device_ref name="ay8910"/>
+		<device_ref name="ay8910"/>
+		<chip type="cpu" tag="maincpu" name="Zilog Z80" clock="4000000"/>
+		<chip type="cpu" tag="audiocpu" name="Zilog Z80" clock="3000000"/>
+		<chip type="audio" tag="speaker" name="Speaker"/>
+		<chip type="audio" tag="psg1" name="AY-3-8910A PSG" clock="1500000"/>
+		<chip type="audio" tag="psg2" name="AY-3-8910A PSG" clock="1500000"/>
+		<chip type="audio" tag="psg3" name="AY-3-8910A PSG" clock="1500000"/>
+		<display tag="screen" type="raster" rotate="90" width="256" height="224" refresh="59.185606" pixclock="6000000" htotal="384" hbend="0" hbstart="256" vtotal="264" vbend="16" vbstart="240" />
+		<sound channels="1"/>
+		<input players="2" coins="2">
+			<control type="joy" player="1" buttons="1" ways="8"/>
+			<control type="joy" player="2" buttons="1" ways="8"/>
+		</input>
+		<dipswitch name="Coin A" tag="SW1" mask="3">
+			<diplocation name="SW1" number="1" inverted="yes"/>
+			<diplocation name="SW1" number="2" inverted="yes"/>
+			<dipvalue name="1 Coin/1 Credit" value="0" default="yes"/>
+			<dipvalue name="1 Coin/2 Credits" value="1"/>
+			<dipvalue name="1 Coin/3 Credits" value="2"/>
+			<dipvalue name="1 Coin/6 Credits" value="3"/>
+		</dipswitch>
+		<dipswitch name="Coin B" tag="SW1" mask="12">
+			<diplocation name="SW1" number="3" inverted="yes"/>
+			<diplocation name="SW1" number="4" inverted="yes"/>
+			<dipvalue name="2 Coins/1 Credit" value="4"/>
+			<dipvalue name="1 Coin/1 Credit" value="0" default="yes"/>
+			<dipvalue name="1 Coin/2 Credits" value="8"/>
+			<dipvalue name="1 Coin/3 Credits" value="12"/>
+		</dipswitch>
+		<dipswitch name="Lives" tag="SW1" mask="48">
+			<diplocation name="SW1" number="5" inverted="yes"/>
+			<diplocation name="SW1" number="6" inverted="yes"/>
+			<dipvalue name="2" value="48"/>
+			<dipvalue name="3" value="0" default="yes"/>
+			<dipvalue name="4" value="16"/>
+			<dipvalue name="5" value="32"/>
+		</dipswitch>
+		<dipswitch name="Cabinet" tag="SW1" mask="64">
+			<diplocation name="SW1" number="7" inverted="yes"/>
+			<dipvalue name="Upright" value="64" default="yes"/>
+			<dipvalue name="Cocktail" value="0"/>
+		</dipswitch>
+		<dipswitch name="Demo Sounds" tag="SW1" mask="128">
+			<diplocation name="SW1" number="8" inverted="yes"/>
+			<dipvalue name="Off" value="0"/>
+			<dipvalue name="On" value="128" default="yes"/>
+		</dipswitch>
+		<dipswitch name="Bonus Life (Unused)" tag="SW2" mask="7">
+			<diplocation name="SW2" number="1" inverted="yes"/>
+			<diplocation name="SW2" number="2" inverted="yes"/>
+			<diplocation name="SW2" number="3" inverted="yes"/>
+			<dipvalue name="Every 30k" value="2"/>
+			<dipvalue name="Every 100k" value="1"/>
+			<dipvalue name="50k, 100k and 300k" value="7"/>
+			<dipvalue name="50k and 100k" value="5"/>
+			<dipvalue name="50k only" value="3"/>
+			<dipvalue name="100k and 300k" value="6"/>
+			<dipvalue name="100k only" value="4"/>
+			<dipvalue name="None" value="0" default="yes"/>
+		</dipswitch>
+		<dipswitch name="Bird Speed" tag="SW2" mask="24">
+			<diplocation name="SW2" number="4" inverted="yes"/>
+			<diplocation name="SW2" number="5" inverted="yes"/>
+			<dipvalue name="Easy" value="0"/>
+			<dipvalue name="Medium" value="8"/>
+			<dipvalue name="Hard" value="16" default="yes"/>
+			<dipvalue name="Hardest" value="24"/>
+		</dipswitch>
+		<dipswitch name="Enemies Number &amp; Speed" tag="SW2" mask="96">
+			<diplocation name="SW2" number="6" inverted="yes"/>
+			<diplocation name="SW2" number="7" inverted="yes"/>
+			<dipvalue name="Easy" value="32"/>
+			<dipvalue name="Medium" value="0"/>
+			<dipvalue name="Hard" value="64" default="yes"/>
+			<dipvalue name="Hardest" value="96"/>
+		</dipswitch>
+		<dipswitch name="Special Coin" tag="SW2" mask="128">
+			<diplocation name="SW2" number="8" inverted="yes"/>
+			<dipvalue name="Easy" value="0" default="yes"/>
+			<dipvalue name="Hard" value="128"/>
+		</dipswitch>
+		<port tag=":P1">
+		</port>
+		<port tag=":P2">
+		</port>
+		<port tag=":SW1">
+		</port>
+		<port tag=":SW2">
+		</port>
+		<port tag=":SYSTEM">
+		</port>
+		<driver status="good" emulation="good" savestate="supported"/>
+	</machine>
+	<machine name="bombjackbl" sourcefile="tecmo/bombjack.cpp" cloneof="bombjack" romof="bombjack">
+		<description>Bomb Jack (bootleg)</description>
+		<year>1985</year>
+		<manufacturer>bootleg</manufacturer>
+		<rom name="09.bin" merge="09_j01b.bin" size="8192" crc="c668dc30" sha1="51dd6a2688b42e9f28f0882bd76f75be7ec3222a" region="maincpu" offset="0"/>
+		<rom name="10.bin" merge="10_l01b.bin" size="8192" crc="52a1e5fb" sha1="e1cdc4b4efbc6c7a1e4fa65019486617f2acba1b" region="maincpu" offset="2000"/>
+		<rom name="11.bin" merge="11_m01b.bin" size="8192" crc="b68a062a" sha1="43bae56494ac0202aaa8f1ed5c1ed1bff775b2b8" region="maincpu" offset="4000"/>
+		<rom name="12.bin" size="8192" crc="0f4d0726" sha1="282215fa50c6fd6a63ce0879f1fb9fb88dbd1888" region="maincpu" offset="6000"/>
+		<rom name="13.bin" size="8192" crc="9740f99b" sha1="c0f992c07b17caccb83bee70bd65c554b1a66dc0" region="maincpu" offset="c000"/>
+		<rom name="01.bin" merge="01_h03t.3h" size="8192" crc="8407917d" sha1="318face9f7a7ab6c7eeac773995040425e780aaf" region="audiocpu" offset="0"/>
+		<rom name="03.bin" merge="03_e08t.bin" size="4096" crc="9f0470d5" sha1="94ef52ef47b4399a03528fe3efeac9c1d6983446" region="fgtiles" offset="0"/>
+		<rom name="04.bin" merge="04_h08t.bin" size="4096" crc="81ec12e6" sha1="e29ba193f21aa898499187603b25d2e226a07c7b" region="fgtiles" offset="1000"/>
+		<rom name="05.bin" merge="05_k08t.bin" size="4096" crc="e87ec8b1" sha1="a66808ef2d62fca2854396898b86bac9be5f17a3" region="fgtiles" offset="2000"/>
+		<rom name="06.bin" merge="06_l08t.bin" size="8192" crc="51eebd89" sha1="515128a3971fcb97b60c5b6bdd2b03026aec1921" region="bgtiles" offset="0"/>
+		<rom name="07.bin" merge="07_n08t.bin" size="8192" crc="9dd98e9d" sha1="6db6006a6e20ff7c243d88293ca53681c4703ea5" region="bgtiles" offset="2000"/>
+		<rom name="08.bin" merge="08_r08t.bin" size="8192" crc="3155ee7d" sha1="e7897dca4c145f10b7d975b8ef0e4d8aa9354c25" region="bgtiles" offset="4000"/>
+		<rom name="02.bin" merge="02_p04t.bin" size="4096" crc="398d4a02" sha1="ac18a8219f99ba9178b96c9564de3978e39c59fd" region="bgmaps" offset="0"/>
+		<rom name="16.bin" merge="16_m07b.bin" size="8192" crc="94694097" sha1="de71bcd67f97d05527f2504fc8430be333fb9ec2" region="sprites" offset="0"/>
+		<rom name="15.bin" merge="15_l07b.bin" size="8192" crc="013f58f2" sha1="20c64593ab9fcb04cefbce0cd5d17ce3ff26441b" region="sprites" offset="2000"/>
+		<rom name="14.bin" merge="14_j07b.bin" size="8192" crc="101c858d" sha1="ed1746c15cdb04fae888601d940183d5c7702282" region="sprites" offset="4000"/>
+		<device_ref name="z80"/>
+		<device_ref name="watchdog"/>
+		<device_ref name="screen"/>
+		<device_ref name="gfxdecode"/>
+		<device_ref name="palette"/>
+		<device_ref name="z80"/>
+		<device_ref name="generic_latch_8"/>
+		<device_ref name="speaker"/>
+		<device_ref name="ay8910"/>
+		<device_ref name="ay8910"/>
+		<device_ref name="ay8910"/>
+		<chip type="cpu" tag="maincpu" name="Zilog Z80" clock="4000000"/>
+		<chip type="cpu" tag="audiocpu" name="Zilog Z80" clock="3000000"/>
+		<chip type="audio" tag="speaker" name="Speaker"/>
+		<chip type="audio" tag="psg1" name="AY-3-8910A PSG" clock="1500000"/>
+		<chip type="audio" tag="psg2" name="AY-3-8910A PSG" clock="1500000"/>
+		<chip type="audio" tag="psg3" name="AY-3-8910A PSG" clock="1500000"/>
+		<display tag="screen" type="raster" rotate="90" width="256" height="224" refresh="59.185606" pixclock="6000000" htotal="384" hbend="0" hbstart="256" vtotal="264" vbend="16" vbstart="240" />
+		<sound channels="1"/>
+		<input players="2" coins="2">
+			<control type="joy" player="1" buttons="1" ways="8"/>
+			<control type="joy" player="2" buttons="1" ways="8"/>
+		</input>
+		<dipswitch name="Coin A" tag="SW1" mask="3">
+			<diplocation name="SW1" number="1" inverted="yes"/>
+			<diplocation name="SW1" number="2" inverted="yes"/>
+			<dipvalue name="1 Coin/1 Credit" value="0" default="yes"/>
+			<dipvalue name="1 Coin/2 Credits" value="1"/>
+			<dipvalue name="1 Coin/3 Credits" value="2"/>
+			<dipvalue name="1 Coin/6 Credits" value="3"/>
+		</dipswitch>
+		<dipswitch name="Coin B" tag="SW1" mask="12">
+			<diplocation name="SW1" number="3" inverted="yes"/>
+			<diplocation name="SW1" number="4" inverted="yes"/>
+			<dipvalue name="2 Coins/1 Credit" value="4"/>
+			<dipvalue name="1 Coin/1 Credit" value="0" default="yes"/>
+			<dipvalue name="1 Coin/2 Credits" value="8"/>
+			<dipvalue name="1 Coin/3 Credits" value="12"/>
+		</dipswitch>
+		<dipswitch name="Lives" tag="SW1" mask="48">
+			<diplocation name="SW1" number="5" inverted="yes"/>
+			<diplocation name="SW1" number="6" inverted="yes"/>
+			<dipvalue name="2" value="48"/>
+			<dipvalue name="3" value="0" default="yes"/>
+			<dipvalue name="4" value="16"/>
+			<dipvalue name="5" value="32"/>
+		</dipswitch>
+		<dipswitch name="Cabinet" tag="SW1" mask="64">
+			<diplocation name="SW1" number="7" inverted="yes"/>
+			<dipvalue name="Upright" value="64" default="yes"/>
+			<dipvalue name="Cocktail" value="0"/>
+		</dipswitch>
+		<dipswitch name="Demo Sounds" tag="SW1" mask="128">
+			<diplocation name="SW1" number="8" inverted="yes"/>
+			<dipvalue name="Off" value="0"/>
+			<dipvalue name="On" value="128" default="yes"/>
+		</dipswitch>
+		<dipswitch name="Bonus Life (Unused)" tag="SW2" mask="7">
+			<diplocation name="SW2" number="1" inverted="yes"/>
+			<diplocation name="SW2" number="2" inverted="yes"/>
+			<diplocation name="SW2" number="3" inverted="yes"/>
+			<dipvalue name="Every 30k" value="2"/>
+			<dipvalue name="Every 100k" value="1"/>
+			<dipvalue name="50k, 100k and 300k" value="7"/>
+			<dipvalue name="50k and 100k" value="5"/>
+			<dipvalue name="50k only" value="3"/>
+			<dipvalue name="100k and 300k" value="6"/>
+			<dipvalue name="100k only" value="4"/>
+			<dipvalue name="None" value="0" default="yes"/>
+		</dipswitch>
+		<dipswitch name="Bird Speed" tag="SW2" mask="24">
+			<diplocation name="SW2" number="4" inverted="yes"/>
+			<diplocation name="SW2" number="5" inverted="yes"/>
+			<dipvalue name="Easy" value="0"/>
+			<dipvalue name="Medium" value="8"/>
+			<dipvalue name="Hard" value="16" default="yes"/>
+			<dipvalue name="Hardest" value="24"/>
+		</dipswitch>
+		<dipswitch name="Enemies Number &amp; Speed" tag="SW2" mask="96">
+			<diplocation name="SW2" number="6" inverted="yes"/>
+			<diplocation name="SW2" number="7" inverted="yes"/>
+			<dipvalue name="Easy" value="32"/>
+			<dipvalue name="Medium" value="0"/>
+			<dipvalue name="Hard" value="64" default="yes"/>
+			<dipvalue name="Hardest" value="96"/>
+		</dipswitch>
+		<dipswitch name="Special Coin" tag="SW2" mask="128">
+			<diplocation name="SW2" number="8" inverted="yes"/>
+			<dipvalue name="Easy" value="0" default="yes"/>
+			<dipvalue name="Hard" value="128"/>
+		</dipswitch>
+		<port tag=":P1">
+		</port>
+		<port tag=":P2">
+		</port>
+		<port tag=":SW1">
+		</port>
+		<port tag=":SW2">
+		</port>
+		<port tag=":SYSTEM">
+		</port>
+		<driver status="good" emulation="good" savestate="supported"/>
+	</machine>
+	<machine name="bombjackt" sourcefile="tecmo/bombjack.cpp" cloneof="bombjack" romof="bombjack">
+		<description>Bomb Jack (Tecfri, Spain)</description>
+		<year>1984</year>
+		<manufacturer>Tehkan (Tecfri license)</manufacturer>
+		<rom name="9.1j" size="16384" crc="4b59a3bb" sha1="dae45985d2575821c86757ead14b8313e922570d" region="maincpu" offset="0"/>
+		<rom name="12.1n" size="16384" crc="0a32506a" sha1="2fb3ce695caebbae3ca7dd9f3d34ac5b734d77ed" region="maincpu" offset="4000"/>
+		<rom name="13.1r" size="8192" crc="964ac5c5" sha1="8d235ae91aea1ae86411671c5aa050c146a52026" region="maincpu" offset="c000"/>
+		<rom name="1.6h" merge="01_h03t.3h" size="8192" crc="8407917d" sha1="318face9f7a7ab6c7eeac773995040425e780aaf" region="audiocpu" offset="0"/>
+		<rom name="3.1e" size="8192" crc="54e1dac1" sha1="3c5d8b932b2a87acf42e0b4632195776689c1154" region="fgtiles" offset="0"/>
+		<rom name="4.1h" size="8192" crc="05e428ab" sha1="0b2cae76aba8372482a4e315a9f49fd15cb94625" region="fgtiles" offset="2000"/>
+		<rom name="5.1k" size="8192" crc="f282f29a" sha1="521a110213d6ecdf54be0f50f41c3c266d65d84c" region="fgtiles" offset="4000"/>
+		<rom name="6.1l" merge="06_l08t.bin" size="8192" crc="51eebd89" sha1="515128a3971fcb97b60c5b6bdd2b03026aec1921" region="bgtiles" offset="0"/>
+		<rom name="7.1n" merge="07_n08t.bin" size="8192" crc="9dd98e9d" sha1="6db6006a6e20ff7c243d88293ca53681c4703ea5" region="bgtiles" offset="2000"/>
+		<rom name="8.1r" merge="08_r08t.bin" size="8192" crc="3155ee7d" sha1="e7897dca4c145f10b7d975b8ef0e4d8aa9354c25" region="bgtiles" offset="4000"/>
+		<rom name="2.5n" size="8192" crc="de796158" sha1="e004f10ada5c282f3b4208031e274190a54bf94f" region="bgmaps" offset="0"/>
+		<rom name="16.7m" merge="16_m07b.bin" size="8192" crc="94694097" sha1="de71bcd67f97d05527f2504fc8430be333fb9ec2" region="sprites" offset="0"/>
+		<rom name="15.7k" merge="15_l07b.bin" size="8192" crc="013f58f2" sha1="20c64593ab9fcb04cefbce0cd5d17ce3ff26441b" region="sprites" offset="2000"/>
+		<rom name="14.7j" merge="14_j07b.bin" size="8192" crc="101c858d" sha1="ed1746c15cdb04fae888601d940183d5c7702282" region="sprites" offset="4000"/>
+		<device_ref name="z80"/>
+		<device_ref name="watchdog"/>
+		<device_ref name="screen"/>
+		<device_ref name="gfxdecode"/>
+		<device_ref name="palette"/>
+		<device_ref name="z80"/>
+		<device_ref name="generic_latch_8"/>
+		<device_ref name="speaker"/>
+		<device_ref name="ay8910"/>
+		<device_ref name="ay8910"/>
+		<device_ref name="ay8910"/>
+		<chip type="cpu" tag="maincpu" name="Zilog Z80" clock="4000000"/>
+		<chip type="cpu" tag="audiocpu" name="Zilog Z80" clock="3000000"/>
+		<chip type="audio" tag="speaker" name="Speaker"/>
+		<chip type="audio" tag="psg1" name="AY-3-8910A PSG" clock="1500000"/>
+		<chip type="audio" tag="psg2" name="AY-3-8910A PSG" clock="1500000"/>
+		<chip type="audio" tag="psg3" name="AY-3-8910A PSG" clock="1500000"/>
+		<display tag="screen" type="raster" rotate="90" width="256" height="224" refresh="59.185606" pixclock="6000000" htotal="384" hbend="0" hbstart="256" vtotal="264" vbend="16" vbstart="240" />
+		<sound channels="1"/>
+		<input players="2" coins="2">
+			<control type="joy" player="1" buttons="1" ways="8"/>
+			<control type="joy" player="2" buttons="1" ways="8"/>
+		</input>
+		<dipswitch name="Coin A" tag="SW1" mask="3">
+			<diplocation name="SW1" number="1" inverted="yes"/>
+			<diplocation name="SW1" number="2" inverted="yes"/>
+			<dipvalue name="1 Coin/1 Credit" value="0" default="yes"/>
+			<dipvalue name="1 Coin/2 Credits" value="1"/>
+			<dipvalue name="1 Coin/3 Credits" value="2"/>
+			<dipvalue name="1 Coin/6 Credits" value="3"/>
+		</dipswitch>
+		<dipswitch name="Coin B" tag="SW1" mask="12">
+			<diplocation name="SW1" number="3" inverted="yes"/>
+			<diplocation name="SW1" number="4" inverted="yes"/>
+			<dipvalue name="2 Coins/1 Credit" value="4"/>
+			<dipvalue name="1 Coin/1 Credit" value="0" default="yes"/>
+			<dipvalue name="1 Coin/2 Credits" value="8"/>
+			<dipvalue name="1 Coin/3 Credits" value="12"/>
+		</dipswitch>
+		<dipswitch name="Lives" tag="SW1" mask="48">
+			<diplocation name="SW1" number="5" inverted="yes"/>
+			<diplocation name="SW1" number="6" inverted="yes"/>
+			<dipvalue name="2" value="48"/>
+			<dipvalue name="3" value="0" default="yes"/>
+			<dipvalue name="4" value="16"/>
+			<dipvalue name="5" value="32"/>
+		</dipswitch>
+		<dipswitch name="Cabinet" tag="SW1" mask="64">
+			<diplocation name="SW1" number="7" inverted="yes"/>
+			<dipvalue name="Upright" value="64" default="yes"/>
+			<dipvalue name="Cocktail" value="0"/>
+		</dipswitch>
+		<dipswitch name="Demo Sounds" tag="SW1" mask="128">
+			<diplocation name="SW1" number="8" inverted="yes"/>
+			<dipvalue name="Off" value="0"/>
+			<dipvalue name="On" value="128" default="yes"/>
+		</dipswitch>
+		<dipswitch name="Bonus Life (Unused)" tag="SW2" mask="7">
+			<diplocation name="SW2" number="1" inverted="yes"/>
+			<diplocation name="SW2" number="2" inverted="yes"/>
+			<diplocation name="SW2" number="3" inverted="yes"/>
+			<dipvalue name="Every 30k" value="2"/>
+			<dipvalue name="Every 100k" value="1"/>
+			<dipvalue name="50k, 100k and 300k" value="7"/>
+			<dipvalue name="50k and 100k" value="5"/>
+			<dipvalue name="50k only" value="3"/>
+			<dipvalue name="100k and 300k" value="6"/>
+			<dipvalue name="100k only" value="4"/>
+			<dipvalue name="None" value="0" default="yes"/>
+		</dipswitch>
+		<dipswitch name="Bird Speed" tag="SW2" mask="24">
+			<diplocation name="SW2" number="4" inverted="yes"/>
+			<diplocation name="SW2" number="5" inverted="yes"/>
+			<dipvalue name="Easy" value="0"/>
+			<dipvalue name="Medium" value="8"/>
+			<dipvalue name="Hard" value="16" default="yes"/>
+			<dipvalue name="Hardest" value="24"/>
+		</dipswitch>
+		<dipswitch name="Enemies Number &amp; Speed" tag="SW2" mask="96">
+			<diplocation name="SW2" number="6" inverted="yes"/>
+			<diplocation name="SW2" number="7" inverted="yes"/>
+			<dipvalue name="Easy" value="32"/>
+			<dipvalue name="Medium" value="0"/>
+			<dipvalue name="Hard" value="64" default="yes"/>
+			<dipvalue name="Hardest" value="96"/>
+		</dipswitch>
+		<dipswitch name="Special Coin" tag="SW2" mask="128">
+			<diplocation name="SW2" number="8" inverted="yes"/>
+			<dipvalue name="Easy" value="0" default="yes"/>
+			<dipvalue name="Hard" value="128"/>
+		</dipswitch>
+		<port tag=":P1">
+		</port>
+		<port tag=":P2">
+		</port>
+		<port tag=":SW1">
+		</port>
+		<port tag=":SW2">
+		</port>
+		<port tag=":SYSTEM">
+		</port>
+		<driver status="good" emulation="good" savestate="supported"/>
+	</machine>
 	<machine name="bootcamp" sourcefile="konami/combatsc.cpp" cloneof="combatsc" romof="combatsc">
 		<description>Boot Camp (set 1)</description>
 		<year>1987</year>

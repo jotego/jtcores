@@ -41,6 +41,8 @@ module jtframe_romrq_lcache #(parameter
     output [DW-1:0]     dout
 );
 
+// byte buses address half as many SDRAM words, so they can span the whole bank
+localparam AWW           = DW==8 ? AW-1 : AW;
 localparam CACHE_AW      = $clog2(CACHE_SIZE);
 localparam LINE_AW       = BURSTLEN == 64 ? 2 : (BURSTLEN == 32 ? 1 : 0);
 localparam LINE_INDEX_AW = CACHE_AW-1-LINE_AW;
@@ -70,7 +72,7 @@ wire [BURSTLEN-1:0] cache_data;
 wire [63:0]         pre_dout;
 wire [AW-1:0]       read_addr;
 
-assign addr_word  = offset + (DW == 8 ? {{(SDRAMW-AW){1'b0}},addr}>>1 : {{(SDRAMW-AW){1'b0}},addr});
+assign addr_word  = offset + { {SDRAMW-AWW{1'b0}}, addr[AW-1-:AWW] };
 assign line_addr  = LINE_AW == 0 ? addr_word :
                     LINE_AW == 1 ? {addr_word[SDRAMW-1:1],1'b0} :
                                    {addr_word[SDRAMW-1:2],2'b0};

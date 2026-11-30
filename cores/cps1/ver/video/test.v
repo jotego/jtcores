@@ -194,7 +194,6 @@ jtcps1_video UUT (
     .vram_dma_data  ( vram_dma_data ),
     .vram_dma_ok    ( vram_dma_ok   ),
     .vram_dma_cs    ( vram_dma_cs   ),
-    .vram_dma_clr   ( slot_clr[9]   ),
 
     // GFX ROM interface
     .rom1_addr  ( rom1_addr     ),

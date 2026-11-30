@@ -46,6 +46,9 @@ func Run(args Args) (e error) {
 	if e = bankOffset(&cfg, args.Core); e != nil {
 		return e
 	}
+	if e = cfg.make_region_map(); e != nil {
+		return e
+	}
 	// Checks
 	if e = cfg.check_sdram(); e != nil {
 		return e
@@ -605,6 +608,7 @@ func bankOffset(cfg *MemConfig, corename string) (e error) {
 	cfg.BalutEntries = len(mra_cfg.Header.Offset.Regions)
 	cfg.Lutsh = mra_cfg.Header.Offset.Bits
 	cfg.BalutReverse = mra_cfg.Header.Offset.Reverse
+	cfg.header_regions = mra_cfg.Header.Offset.Regions
 	return nil
 }
 

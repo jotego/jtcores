@@ -45,6 +45,7 @@ names=[
 [header]
 fill=0xff
 offset={ bits=10, regions=["audiocpu","qsound","gfx","firmware"], reverse=true }
+embed=["key"]
 data=[
     { offset=16, data="""
         32 ff 00 02 04 06 26 28 2a 2c 2e 00 00 30 02 04 08 30 """ },
@@ -76,6 +77,9 @@ data=[
     # Spinner games:
     { machine="pzloop2",  offset=40, data="fd" },
     { machine="ecofghtr", offset=40, data="fe" },
+]
+registers=[
+    { name="joymode", pos="40[1:0]", desc="0: 6 buttons, 1: Puzzle Loop 2, 2: Eco Fighter, 3: 4 buttons" },
 ]
 
 [rom]
@@ -111,7 +115,6 @@ regions=[
 ]
 
 order=[
-    "key",
     "maincpu",
     "audiocpu", "qsound",
     "gfx",

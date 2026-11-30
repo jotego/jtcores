@@ -139,6 +139,7 @@ modules/jtframe/ver/sdram/cache_mux/stress 267
 modules/jtframe/ver/sdram/dwnld_backpressure 0
 modules/jtframe/ver/sdram/dwnld_balut 1
 modules/jtframe/ver/sdram/dwnld_balut_xl 0
+modules/jtframe/ver/sdram/dwnld_regmap 0
 modules/jtframe/ver/sdram/ioctl_range 1
 modules/jtframe/ver/sdram/romrq_interface 2
 modules/jtframe/ver/sdram/romrq_lcache 0

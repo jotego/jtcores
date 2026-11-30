@@ -878,8 +878,8 @@ u_arcade_video(
     .RGB_in     ( game_rgb      ),
     .HBlank     ( ~base_lhbl    ),
     .VBlank     ( ~base_lvbl    ),
-    .HSync      ( hsize_hs      ),
-    .VSync      ( hsize_vs      ),
+    .HSync      ( base_hs       ), // delayed with base_lhbl and base_rgb
+    .VSync      ( base_vs       ),
 
     .CLK_VIDEO  ( scan2x_clk    ),
     .CE_PIXEL   ( scan2x_cen    ),
@@ -1201,8 +1201,8 @@ jtframe_board #(
     // output video with credits and debug informaiton
     .base_lhbl      ( base_lhbl         ),
     .base_lvbl      ( base_lvbl         ),
-    .base_hs        ( base_hs           ), // Disconnected 
-    .base_vs        ( base_vs           ), // Disconnected
+    .base_hs        ( base_hs           ),
+    .base_vs        ( base_vs           ),
     .base_rgb       ( base_rgb          ),
     // Debug
     .gfx_en         ( gfx_en          ),

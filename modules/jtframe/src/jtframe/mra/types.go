@@ -172,9 +172,13 @@ type HeaderCfg struct {
 	PCBs      []Selectable
 	// Offset in the ROM stream of each ROM region
 	Offset HeaderOffset
+	// Regions emitted right after the inline header bytes. They count as part of JTFRAME_HEADER
+	// and are not part of the region stream
+	Embed  []string
 	Frames []FrameCfg // indicates that the game draws a black frame around the active video
 	// Filled automatically
 	len  int
+	embedded int // bytes of embedded regions in this machine
 	node *XMLNode
 }
 
@@ -323,8 +327,13 @@ type Mame2MRA struct {
 		}
 		Nvram struct {
 			Selectable
-			length   int       // set internally
-			Defaults []RawData // Initial value for NVRAM
+			length   int        // set internally
+			Defaults []RawData  // Initial value for NVRAM
+			Patches  []struct { // Changes applied on top of the default
+				Selectable
+				Offset int
+				Data   string
+			}
 		}
 	}
 }
@@ -341,7 +350,7 @@ type DipswCfg struct {
 	Bitcnt   int // Total bit count (including all switches)
 	Defaults []struct {
 		Selectable
-		Value string // used big-endian order, comma separated
+		Value string // bytes in hex, comma separated, bits 7-0 first
 	}
 	Extra []struct {
 		Selectable

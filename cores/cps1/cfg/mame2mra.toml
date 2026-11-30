@@ -209,7 +209,20 @@ regions=[
 ]
 
 order = ["maincpu", "audiocpu","oki","gfx"]
-nvram = { machines=["pang3"] }
+nvram = { machines=["pang3"], defaults=[
+    { machine="pang3", data="""\
+        00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+        0B 00 00 40 00 00 00 00 00 00 00 00 00 00 00 00
+        00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+        00 00 00 00 00 00 00 00 05 95 0A 08 41 50 33 4E
+        00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+        0B 00 00 40 00 00 00 00 00 00 00 00 00 00 00 00
+        00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+        00 00 00 00 00 00 00 00 05 95 0A 08 41 50 33 4E""" },
+], patches=[
+    { setname="pang3j", offset=0x3A, data="00" },
+    { setname="pang3j", offset=0x7A, data="00" },
+] }
 
 [header]
 fill=0xff
@@ -285,4 +298,8 @@ data=[
     { data="32 80 0E 0C 0A 08 28 26 24 22 20 00 00 30 20 04 08 12 1C 20 64 31 33 00", offset=16, setnames=[ "wonder3" ] },
     # Special controls
     { machine="mpumpkin", offset=40, data="FE" },
+]
+registers=[
+    { name="pang3",   pos="39[7]",   desc="Pang! 3 ROM decryption" },
+    { name="joymode", pos="40[1:0]", desc="bit 0 low: dial enabled" },
 ]

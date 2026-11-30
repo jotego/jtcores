@@ -1,7 +1,9 @@
 package main
 
 import (
+	"fmt"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 )
@@ -45,24 +47,50 @@ func main() {
 	if err := os.WriteFile("jtcps1_main_iverilog.v", []byte(mainText), 0600); err != nil {
 		panic(err)
 	}
+	writeBank0()
+}
 
-	sdramPath := filepath.Join(os.Getenv("JTROOT"), "cores/cps1/hdl/jtcps1_sdram.v")
-	sdram, err := os.ReadFile(sdramPath)
+// bank0.vh: the mem.yaml parameters and the bank 0 instance of the wrapper that
+// jtframe mem generates for SiDi128, with the work RAM erase disabled
+func writeBank0() {
+	tmp, err := os.MkdirTemp("", "tas_dtack")
 	if err != nil {
 		panic(err)
 	}
-	sdramText := string(sdram)
-	moduleDecl := "module jtcps1_sdram #( parameter"
-	if strings.Count(sdramText, moduleDecl) != 1 {
-		panic("jtcps1_sdram module declaration workaround no longer matches")
+	defer os.RemoveAll(tmp)
+	cmd := exec.Command("jtframe", "mem", "cps1", "-t", "sidi128", "--local")
+	cmd.Dir = tmp
+	if out, err := cmd.CombinedOutput(); err != nil {
+		panic(fmt.Sprintf("jtframe mem failed: %v\n%s", err, out))
 	}
-	sdramText = strings.Replace(sdramText, moduleDecl, "module jtcps1_sdram_test #( parameter", 1)
-	const eraseParam = ".SLOT0_ERASE (  1            ),"
-	if strings.Count(sdramText, eraseParam) != 1 {
-		panic("jtcps1_sdram work-RAM erase parameter workaround no longer matches")
+	wrapper, err := os.ReadFile(filepath.Join(tmp, "jtcps1_game_sdram.v"))
+	if err != nil {
+		panic(err)
 	}
-	sdramText = strings.Replace(sdramText, eraseParam, ".SLOT0_ERASE (  0            ),", 1)
-	if err := os.WriteFile("jtcps1_sdram_test.v", []byte(sdramText), 0600); err != nil {
+	text := string(wrapper)
+	var params []string
+	for _, line := range strings.Split(text, "\n") {
+		if strings.HasPrefix(line, "parameter ") {
+			params = append(params, line)
+		}
+	}
+	start := strings.Index(text, "jtframe_ram1_")
+	if start < 0 {
+		panic("bank 0 instance not found in the generated wrapper")
+	}
+	end := strings.Index(text[start:], "\n);\n")
+	if end < 0 {
+		panic("end of the bank 0 instance not found in the generated wrapper")
+	}
+	bank0 := text[start : start+end+4]
+	const tagRAM = "    .TAG_RAM(1),\n"
+	if len(params) == 0 || !strings.Contains(bank0, ") u_bank0(") ||
+		strings.Count(bank0, tagRAM) != 1 || strings.Contains(bank0, "SLOT0_ERASE") {
+		panic("generated bank 0 instance no longer matches the SLOT0_ERASE(0) override")
+	}
+	bank0 = strings.Replace(bank0, tagRAM, tagRAM+"    .SLOT0_ERASE(0),\n", 1)
+	out := "// written by init.go from jtframe mem cps1 -t sidi128\n" + strings.Join(params, "\n") + "\n\n" + bank0
+	if err := os.WriteFile("bank0.vh", []byte(out), 0600); err != nil {
 		panic(err)
 	}
 }

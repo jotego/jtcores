@@ -33,14 +33,15 @@ module jtframe_sdram64_bank #(
 
     output              dbusy,      // DQ bus busy (read values only)
     output              dbusy64,    // DQ bus busy (the full four clock cycles)
-    output reg          dqm_busy,   // DQM lines are used
+    output              next_dqm,   // DQM lines are used in the next cycle
     output reg          wr_busy,    // output access to DQ bus
     input               all_dbusy,
     input               all_dbusy64,
     input               all_dqm,
     output              idle,
+    output              next_idle,
 
-    output reg          post_act, // cycles banned for activate (tRRD)
+    output              next_act, // next cycle banned for activate (tRRD)
     input               all_act,
 
     // row matching
@@ -94,7 +95,7 @@ initial begin
 end
 `endif
 */
-reg            actd, prechd;
+reg            actd, prechd, dqm_busy;
 wire [ROW-1:0] addr_row;
 reg  [STW-1:0] st, next_st, rot_st;
 reg            last_act;
@@ -113,7 +114,10 @@ assign ack      = st[READ],
        rdy      = (written && !AUTOPRECH) ? st[READ] : st[RDY],
        addr_row = AW==22 ? addr[AW-1:AW-ROW] : addr[AW-2:AW-1-ROW],
        rd_wr    = rd | wr,
-       idle     = st[0];
+       idle     = st[0],
+       next_idle= next_st[0],
+       next_dqm = next_st[READ] | (dqm_busy & ~st[RDY-2] & next_st[READ-1:0]==0),
+       next_act = do_act | last_act;
 
 always @(posedge clk) begin
     if( rst ) begin
@@ -131,8 +135,7 @@ always @(posedge clk) begin
         if(next_st[DST]) dok<=1;
         else if( st[RDY] || next_st[DST-1:0]!=0 ) dok <= 0;
 
-        if(next_st[READ]) dqm_busy<=1;
-        else if(st[RDY-2] || next_st[READ-1:0]!=0) dqm_busy<=0;
+        dqm_busy <= next_dqm;
 
     end
 end
@@ -145,7 +148,8 @@ always @(*) begin
         if(do_act  ) next_st = ONE<<ACT;
         if(do_read ) next_st = ONE<<READ;
     end
-    if( ( st[PRE_RD]  && bg && !all_dqm            ) ||
+    // same DQ bus checks as do_read
+    if( ( st[PRE_RD]  && bg && !all_dqm && !all_dbusy && (!all_dbusy64 || rd) ) ||
         ( st[PRE_ACT] && bg && !all_dqm && !all_act) ||
         ( !st[IDLE] && !st[PRE_ACT] && !st[PRE_RD] ) )
           next_st = rot_st;
@@ -161,12 +165,12 @@ always @(*) begin
     do_read  = 0;
     if( bg ) begin
         do_prech = !prechd && !row_match // not a good address
-                && (st[IDLE]&&rd_wr);
+                && (st[IDLE]&&rd_wr&&!help);
 
-        do_act  = ((st[IDLE] & rd_wr & prechd & ~actd) | st[PRE_ACT])
+        do_act  = ((st[IDLE] & rd_wr & ~help & prechd & ~actd) | st[PRE_ACT])
                    & ~all_act & ~all_dqm;
 
-        do_read = ((st[IDLE] & rd_wr & row_match) | st[PRE_RD]) &
+        do_read = ((st[IDLE] & rd_wr & ~help & row_match) | st[PRE_RD]) &
                     (~all_dbusy & (~all_dbusy64 | rd) & ~all_dqm);
     end
 end
@@ -216,13 +220,7 @@ always @(posedge clk) begin
         written  <= 0;
     end else begin
         st       <= next_st;
-        if( do_act ) begin
-            post_act <= 1;
-            last_act <= 1;
-        end else begin
-            last_act <= 0;
-            post_act <= last_act;
-        end
+        last_act <= do_act;
 
         if( do_act ) begin
             row     <= addr_row;

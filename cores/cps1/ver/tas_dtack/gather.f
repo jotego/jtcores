@@ -1,9 +1,8 @@
-$JTROOT/cores/cps1/hdl/jtcps1_sdram.v
+$JTROOT/cores/cps1/hdl/jtcps1_ram.v
 # cpu_timing_sdram
-+define+ROMCACHE
 +define+CPS_VRAM
 +define+JTFRAME_BA0_LEN=64
-$JTROOT/cores/cps1/hdl/jtcps1_prom_we.v
++define+CPS_OBJ_LATCH=1
 $JTROOT/cores/cps1/hdl/jtcps1_vram.v
 $JTFRAME/hdl/cpu/jtframe_68kdtack_cen.v
 $JTFRAME/hdl/cpu/jtframe_68kdma.v
@@ -13,11 +12,9 @@ $JTFRAME/hdl/jtframe_bcd_cnt.v
 $JTFRAME/hdl/keyboard/jt4701.v
 $JTROOT/modules/fx68k/hdl/verilator/fx68kAlu.sv
 $JTROOT/modules/fx68k/hdl/verilator/uaddrPla.sv
-$JTROOT/modules/jteeprom/hdl/jt9346_16b8b.v
-$JTROOT/modules/jteeprom/hdl/jt9346.v
 $JTFRAME/hdl/ram/jtframe_dual_ram16.v
 $JTFRAME/hdl/ram/jtframe_dual_ram.v
-$JTFRAME/hdl/sdram/jtframe_ram1_5slots.v
+$JTFRAME/hdl/sdram/jtframe_ram1_4slots.v
 $JTFRAME/hdl/sdram/jtframe_ram_rq.v
 $JTFRAME/hdl/sdram/jtframe_romrq.v
 $JTFRAME/hdl/sdram/jtframe_romrq_lcache.v
@@ -25,9 +22,6 @@ $JTFRAME/hdl/sdram/jtframe_romrq_bcache.v
 $JTFRAME/hdl/sdram/jtframe_romrq_xscache.v
 $JTFRAME/hdl/ram/jtframe_rpwp_ram.v
 $JTFRAME/hdl/sdram/jtframe_ramslot_ctrl.v
-$JTFRAME/hdl/sdram/jtframe_rom_1slot.v
-$JTFRAME/hdl/sdram/jtframe_rom_2slots.v
-$JTFRAME/hdl/sdram/jtframe_rom_4slots.v
 $JTFRAME/hdl/sdram/jtframe_sdram64.v
 $JTFRAME/hdl/sdram/jtframe_sdram64_latch.v
 $JTFRAME/hdl/sdram/jtframe_sdram64_init.v

@@ -53,20 +53,25 @@ func make_ROM(root *XMLNode, machine *MachineXML, cfg Mame2MRA, args Args) error
 	for _, r := range cfg.ROM.Order {
 		sorted_regs[r] = true
 	}
-	regions := collect_rom_regions(machine.Rom, cfg, machine)
+	regions, embed_count := split_embedded_regions(collect_rom_regions(machine.Rom, cfg, machine), cfg.Header.Embed)
 	cfg.Header.MakeNode(p)
+	cfg.Header.embedded = 0
 	pos := 0
 	reg_offsets := make(map[string]int)
 
 	var previous StartNode
 	for reg_k, reg := range regions {
+		if reg_k == embed_count { // embedded regions end here: the stream restarts at zero
+			cfg.Header.embedded = pos
+			pos = 0
+		}
 		reg_cfg := find_region_cfg(machine, reg, cfg)
 		if reg_cfg.Skip || reg_cfg.Name == "nvram" {
 			continue
 		}
 		// Warn about unsorted regions
 		_, sorted := sorted_regs[reg]
-		if !sorted {
+		if !sorted && reg_k >= embed_count {
 			fmt.Printf("\tunlisted region for sorting %s in %s\n", reg, machine.Name)
 		}
 		reg_roms, e := reg_cfg.extract_region(machine.Rom, cfg.ROM.Remove)
@@ -101,7 +106,7 @@ func make_ROM(root *XMLNode, machine *MachineXML, cfg Mame2MRA, args Args) error
 			continue
 		}
 
-		reg_offsets[reg] = pos
+		if reg_k >= embed_count { reg_offsets[reg] = pos }
 		for _, index := range reg_cfg.Sequence {
 			if index < 0 { return fmt.Errorf("region %s: negative ROM sequence index %d", reg, index) }
 		}
@@ -124,6 +129,7 @@ func make_ROM(root *XMLNode, machine *MachineXML, cfg Mame2MRA, args Args) error
 		}
 		fill_upto(&pos, start_pos+reg_cfg.Len, p)
 	}
+	if embed_count == len(regions) && embed_count > 0 { cfg.Header.embedded = pos; pos = 0 }
 	previous.add_length(pos)
 	make_devROM(p, machine, cfg, &pos)
 	p.AddComment(fmt.Sprintf("Total 0x%X bytes - %d kBytes", pos, pos>>10))
@@ -241,6 +247,21 @@ func add_unlisted_regions(machine_roms []MameROM, initial_regions []string) (reg
 		}
 	}
 	return regions
+}
+
+// Moves the regions to be embedded in the header to the front. The count is
+// of the ones present in the machine
+func split_embedded_regions(regions, embed []string) ([]string, int) {
+	if len(embed)==0 { return regions, 0 }
+	front := make([]string,0,len(regions))
+	for _, each := range embed {
+		if slices.Contains(regions,each) { front = append(front,each) }
+	}
+	rest := make([]string,0,len(regions))
+	for _, each := range regions {
+		if !slices.Contains(embed,each) { rest = append(rest,each) }
+	}
+	return append(front,rest...), len(front)
 }
 
 func collect_rom_regions(machine_roms []MameROM, cfg Mame2MRA, machine *MachineXML) []string {

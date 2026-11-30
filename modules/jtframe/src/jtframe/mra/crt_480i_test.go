@@ -127,9 +127,22 @@ patches=[{altversion="test", offset=0, data="FF"}]
 	if e := args.Convert(); e!=nil { t.Fatal(e) }
 	args.Alt=true
 	if e := args.Convert(); e!=nil { t.Fatal(e) }
-	for _, name := range []string{"Video (15kHz) (rev 2)","Video (15kHz) (rev 1)"} {
-		path := filepath.Join(root,"release/mra/_alternatives/_Video","(test)"+name+".mra")
-		if _, e := os.Stat(path); e!=nil { t.Fatal(e) }
+	for _, variant := range []struct{ name, setname string }{
+		{"Video (rev 2)", "video-test"},
+		{"Video (15kHz) (rev 2)", "video-test"},
+		{"Video (rev 1)", "video1-test"},
+		{"Video (15kHz) (rev 1)", "video1-test"},
+	} {
+		path := filepath.Join(root,"release/mra/_alternatives/_Video","(test)"+variant.name+".mra")
+		got, e := os.ReadFile(path)
+		if e!=nil { t.Fatal(e) }
+		for _, want := range []string{
+			"<name>"+variant.name+" (test)</name>",
+			"<setname>"+variant.setname+"</setname>",
+			"<patch offset=\"0x0\">FF</patch>",
+		} {
+			if !strings.Contains(string(got),want) { t.Fatalf("%s is missing %q",path,want) }
+		}
 	}
 	args.SkipMRA=true
 	args.Alt=false

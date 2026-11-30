@@ -15,6 +15,8 @@ set_time_format -unit ns -decimal_places 3
 create_clock -name {QSCK}  -period 41.666 -waveform { 20.8 41.666 } [get_ports {QSCK}]
 
 
+derive_pll_clocks -create_base_clocks
+
 #**************************************************************
 # Create Generated Clock
 #**************************************************************

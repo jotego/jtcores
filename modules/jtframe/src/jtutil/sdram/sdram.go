@@ -163,6 +163,12 @@ func extractSDRAM(memCfg *mem.MemConfig, core, game string) error {
 	}
 	regCnt := len(mraCfg.Header.Offset.Regions)
 	hinfo := mraCfg.Header.Offset
+	if err = memCfg.MakeRegionMap(hinfo.Regions); err != nil {
+		return err
+	}
+	if memCfg.Region_map.Enabled {
+		return extract_mapped(memCfg, hinfo, rom)
+	}
 	offsets, reg, err := bankOffset(regCnt, hinfo, rom)
 	if err != nil {
 		return err
@@ -563,13 +569,9 @@ func bankOffset(regCnt int, hinfo mra.HeaderOffset, rom []byte) ([]int, []string
 	}
 	// Final values from header (if defined).
 	for k := 1; k < len(hinfo.Regions); k++ {
-		idx := hinfo.Start + (k << 1)
-		if idx+1 >= len(rom) {
-			return nil, nil, fmt.Errorf("wrong header: offset index %d for %s is outside ROM length %X", idx, hinfo.Regions[k], len(rom))
-		}
-		pos := (int(rom[idx]) << 8) | int(rom[idx+1])
-		if hinfo.Reverse {
-			pos = (int(rom[idx+1]) << 8) | int(rom[idx])
+		pos, e := headerWord(rom, hinfo.Start+(k<<1), hinfo.Reverse, hinfo.Regions[k])
+		if e != nil {
+			return nil, nil, e
 		}
 		pos <<= hinfo.Bits
 		if pos+header > len(rom) {
@@ -588,6 +590,17 @@ func bankOffset(regCnt int, hinfo mra.HeaderOffset, rom []byte) ([]int, []string
 		fmt.Println()
 	}
 	return offsets, hinfo.Regions, nil
+}
+
+// 16-bit start of a header table entry
+func headerWord(rom []byte, idx int, reverse bool, name string) (int, error) {
+	if idx+1 >= len(rom) {
+		return 0, fmt.Errorf("wrong header: offset index %d for %s is outside ROM length %X", idx, name, len(rom))
+	}
+	if reverse {
+		return int(rom[idx+1])<<8 | int(rom[idx]), nil
+	}
+	return int(rom[idx])<<8 | int(rom[idx+1]), nil
 }
 
 func parseMemConfig(core string) (*mem.MemConfig, error) {

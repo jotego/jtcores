@@ -31,6 +31,14 @@ Interlaced analog MRA variants are configured through `[video].interleaved_MRAs`
 See [core_mod bit 18](core_mod.md#interlaced-analog-video) for the byte encoding
 and an example of the two generated NARC MRAs.
 
+Give ROM patches an `altversion` to generate a separate MRA with
+`jtframe mra --alt <core>`. Patches with the same `altversion` are grouped
+into one MRA under `mra/_alternatives`. The title, filename and output set
+name include the version. The source ROM ZIP names stay the same.
+Regular MRA and Pocket generation exclude these patches. The Patreon
+packager stages the Double Dragon Fast MRA directly in the MiSTer ZIP when
+the build includes `jtdd.rbf`.
+
 TOML elements (see full reference in mame2mra.go)
 
 ```
@@ -126,6 +134,14 @@ registers = [
 # the LUT parameters in jtframe_dwnld automatically
 offset = { start=0, bits=8, reverse=true, regions=["maincpu","gfx1"...]}
 
+# regions emitted right after the inline header bytes, before the region
+# stream. They count as part of JTFRAME_HEADER, so the inline bytes are
+# JTFRAME_HEADER minus the embedded length (an error if it is larger). If the
+# game lacks the region, the inline header fills JTFRAME_HEADER. Embedded
+# regions cannot be in [ROM] order nor in the offset table, and the offset table
+# is relative to the end of the header. The downloader sees them as header bytes.
+embed = ["key"]
+
 # if there are black bars on the side of the image
 # because of black tiles rendered by the software in some games, but not all
 # this can be removed by the framework. In some cases, the value will be taken
@@ -184,14 +200,26 @@ regions = [
 order = [ "maincpu", "soundcpu", "gfx1", "gfx2" ]
 # Default NVRAM contents, usually not needed
 nvram = {
-	machines=[ "supports nvram..." ] # NVRAM on all machines by default
+	machines=[ "supports nvram..." ] # NVRAM on all machines by default, clones included
 	# if a file with the machine or setname and .nvm extension exists in the
 	# cfg folder, its data will be set as the default NVRAM content
+	# Each set takes the best matching entry, whatever the order: an exact
+	# setname/setnames or a parent named in machine/machines beats a clone
+	# falling back to its parent's machine/machines entry, which beats an
+	# entry without selectors. Group sets sharing the same data in one entry
 	defaults=[
-		{ machine="...", setname="...", data="00 22 33..." },...
+		{ machine="...", setnames=["...","..."], data="00 22 33..." },...
+	]
+	# Every matching patch overwrites bytes of the chosen default. Use them
+	# for clones that differ in a few bytes instead of repeating the data
+	patches=[
+		{ setnames=["...","..."], offset=0x13, data="01 02" },...
 	]
 	# if a ROM region with the name "nvram" exists, and no default data
 	# was specified, it will be loaded here
+	# The NVRAM size is the release value of JTFRAME_IOCTL_RD: jtframe mra
+	# reads macros.def as a release build, so debug lines do not count.
+	# Defaults longer than that size are truncated with a warning
 }
 # split ROM regions in two halves. Each ROM file is split in two
 # and each half is merged independently

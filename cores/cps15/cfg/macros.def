@@ -3,7 +3,6 @@ include ../../cps1/cfg/common.def
 CPS15
 CORENAME=JTCPS15
 JTFRAME_RATE=59.64
-GAMETOP=jtcps15_game
 
 JTFRAME_HEADER=64
 # CPS1.5 games don't have DIP switches
@@ -13,10 +12,5 @@ JTFRAME_HEADER=64
 JTFRAME_OSD_TEST
 JTFRAME_DIPBASE=16
 
-
-# FIR filter gain currently broken
-# disabled for now
-NOFIR
-
-[sidi]
-JTFRAME_NOSTA
+[mist|sidi]
+-JTFRAME_NOSTA
