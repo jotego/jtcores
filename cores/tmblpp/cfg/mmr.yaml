@@ -1,0 +1,22 @@
+# SPDX-FileCopyrightText: 2026 Andrea Bogazzi
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Date: 30-11-2026
+
+- name: deco16
+  size: 16
+  dw: 16
+  read_only: true
+  regs:
+    - { name: control, dw: 16, at: "1,0" }
+    - { name: pf1_scrollx, dw: 16, at: "3,2" }
+    - { name: pf1_scrolly, dw: 16, at: "5,4" }
+    - { name: pf2_scrollx, dw: 16, at: "7,6" }
+    - { name: pf2_scrolly, dw: 16, at: "9,8" }
+    - { name: layer_enable, dw: 16, at: "11,10" }
+    - { name: layer_mode, dw: 16, at: "13,12" }
+    - { name: bank, dw: 16, at: "15,14" }
+- name: video_scene
+  size: 4
+  read_only: true
+  regs:
+    - { name: flash_visible, dw: 1, at: "0[0]" }

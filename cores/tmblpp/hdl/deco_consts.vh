@@ -1,0 +1,1 @@
+../../osman/hdl/deco_consts.vh

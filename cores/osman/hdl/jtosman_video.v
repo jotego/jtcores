@@ -173,23 +173,24 @@ jtcninja_decospr #(
     .SPRW    ( 9   ),
     .LASTSPR ( 319 )
 ) u_obj(
-    .rst       ( rst         ),
-    .clk       ( clk         ),
-    .pxl_cen   ( pxl_cen     ),
-    .flip      ( ~flip       ),
-    .pswap     ( 1'b1        ),
-    .HS        ( HS          ),
-    .LHBL      ( LHBL        ),
-    .LVBL      ( LVBL        ),
-    .vrender   ( vrender     ),
-    .hdump     ( hdump_obj   ),
-    .oram_addr ( obj_oaddr   ),
-    .oram_dout ( obj_odout   ),
-    .rom_cs    ( obj_cs      ),
-    .rom_addr  ( sprite_addr ),
-    .rom_data  ( obj_data    ),
-    .rom_ok    ( obj_ok      ),
-    .pxl       ( obj_pxl     )
+    .rst           ( rst         ),
+    .clk           ( clk         ),
+    .pxl_cen       ( pxl_cen     ),
+    .flip          ( ~flip       ),
+    .pswap         ( 1'b1        ),
+    .HS            ( HS          ),
+    .LHBL          ( LHBL        ),
+    .LVBL          ( LVBL        ),
+    .vrender       ( vrender     ),
+    .hdump         ( hdump_obj   ),
+    .flash_visible ( 1'b0        ),
+    .oram_addr     ( obj_oaddr   ),
+    .oram_dout     ( obj_odout   ),
+    .rom_cs        ( obj_cs      ),
+    .rom_addr      ( sprite_addr ),
+    .rom_data      ( obj_data    ),
+    .rom_ok        ( obj_ok      ),
+    .pxl           ( obj_pxl     )
 );
 
 // ---- rowscroll tables: mem.yaml BRAMs ----

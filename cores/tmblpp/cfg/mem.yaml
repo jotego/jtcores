@@ -1,0 +1,69 @@
+# SPDX-FileCopyrightText: 2026 Andrea Bogazzi
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Date: 30-11-2026
+
+params:
+  - name: PCM_OFFSET
+    value: "(`PCM_START-`JTFRAME_BA3_START)>>1"
+
+clocks:
+  clk:
+    - { freq: 3580000, outputs: [ cen_opm ] }
+    - { freq: 1073863.6, outputs: [ cen_oki_tumble ] }
+    - { freq: 1006875, outputs: [ cen_oki_burger ] }
+
+audio:
+  rsum: 20k
+  channels:
+    - { name: opm, module: jtikaopm, rsum: 40k }
+    - { name: pcm, module: jt6295, rsum: 20k }
+
+download:
+  post_addr: true
+
+sdram:
+  banks:
+    - buses:
+        - { name: main, addr_width: 19, data_width: 16 }
+    - buses:
+        - { name: gfx1, addr_width: 19, data_width: 16 }
+        - { name: gfx2, addr_width: 19, data_width: 16 }
+    - buses:
+        - { name: obj, addr_width: 20, data_width: 32 }
+    - buses:
+        - { name: snd, addr_width: 16, data_width: 8 }
+        - { name: oki, addr_width: 17, data_width: 8, offset: PCM_OFFSET }
+
+bram:
+  - { name: work, size: 16kB, data_width: 16, rw: true }
+  - { name: sndram, size: 8kB, data_width: 8, rw: true }
+  - name: pf1
+    size: 8kB
+    data_width: 16
+    simfile: { big_endian: true }
+    dual_port: { name: pf1cpu, din: cpu_dout, dout: pf1cpu_data, rw: true }
+  - name: pf2
+    size: 8kB
+    data_width: 16
+    simfile: { big_endian: true }
+    dual_port: { name: pf2cpu, din: cpu_dout, dout: pf2cpu_data, rw: true }
+  - name: rs1
+    size: 2kB
+    data_width: 16
+    simfile: { big_endian: true }
+    dual_port: { name: rs1cpu, din: cpu_dout, dout: rs1cpu_data, rw: true }
+  - name: rs2
+    size: 2kB
+    data_width: 16
+    simfile: { big_endian: true }
+    dual_port: { name: rs2cpu, din: cpu_dout, dout: rs2cpu_data, rw: true }
+  - name: oram
+    size: 2kB
+    data_width: 16
+    simfile: { big_endian: true }
+    dual_port: { name: oramcpu, din: cpu_dout, dout: oramcpu_data, rw: true }
+  - name: pal
+    size: 2kB
+    data_width: 16
+    simfile: { big_endian: true }
+    dual_port: { name: palcpu, din: cpu_dout, dout: palcpu_data, rw: true }

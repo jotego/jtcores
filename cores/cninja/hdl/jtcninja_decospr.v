@@ -28,7 +28,10 @@
 module jtcninja_decospr #(
     parameter CODEW   = 16,  // sprite tile-code width (16 -> up to 5MB, edrandy; osman 8MB gfx)
     parameter SPRW    = 8,   // sprite-slot index bits (256 slots=8; osman 320=9)
-    parameter LASTSPR = 255  // last sprite slot scanned
+    parameter LASTSPR = 255, // last sprite slot scanned
+    parameter [8:0] XBASE = 9'd240,
+    parameter [8:0] XFLIP_BASE = 9'd256,
+    parameter FIXED_FLASH = 0
 )(
     input             rst,
     input             clk,
@@ -41,6 +44,7 @@ module jtcninja_decospr #(
     input             LVBL,
     input      [ 8:0] vrender,
     input      [ 8:0] hdump,
+    input             flash_visible,
 
     // sprite RAM read port (2^SPRW slots x 4 words)
     output reg [SPRW+1:0] oram_addr,
@@ -106,7 +110,7 @@ always @* begin
 end
 
 // word2 fields, combinational (only sampled while wsel2==2)
-wire [ 8:0] xpos_w = 9'd240 - oram_dout[8:0];
+wire [ 8:0] xpos_w = XBASE - oram_dout[8:0];
 wire [ 4:0] pal_w  = oram_dout[13:9];
 wire [ 1:0] pri_w  = oram_dout[15:14];
 
@@ -119,7 +123,7 @@ wire            fifo_full  = wptr[FW-1:0]==rptr[FW-1:0] && wptr[FW]!=rptr[FW];
 wire [RECW-1:0] fifo_out   = fifo[rptr[FW-1:0]];
 wire [RECW-1:0] rec_in     = { xpos_w, id_eff, veff[3:0]^{4{vflip}}, hflip,
                                pal_w, pri_w, epri_r, wide_r, vsize };
-wire            push       = iss2 & ~hs_neg & wsel2==2'd2 & hit & (~flash_r | frame);
+wire            push       = iss2 & ~hs_neg & wsel2==2'd2 & hit & (~flash_r | (FIXED_FLASH ? flash_visible : frame));
 wire            pop        = ~fifo_empty & ~draw_busy;
 // A full FIFO stalls the issue: the address holds and a bubble goes into the
 // delay pipe, so the words already in flight still land in step.
@@ -201,7 +205,7 @@ wire [ 3:0] dp = d_hflip ? { draw_data[24], draw_data[16], draw_data[8], draw_da
 // 21-29% for any swap.
 wire [ 3:0] draw_pxl  = pswap ? { dp[1:0], dp[3:2] } : dp;
 wire [11:0] buf_wdata = { d_epri, d_pri, d_pal, draw_pxl };
-wire [ 8:0] buf_waflip= !flip ? buf_waddr : 9'h100 - buf_waddr;
+wire [ 8:0] buf_waflip= !flip ? buf_waddr : XFLIP_BASE - buf_waddr;
 
 always @(posedge clk, posedge rst) begin
     if( rst ) begin

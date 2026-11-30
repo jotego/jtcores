@@ -36,7 +36,8 @@ module jtcninja_deco16 #(
     parameter PXLW  = 8,     // output pixel = {colour[3:0], pixel[3:0]}
     parameter BANKW = 1,     // # bank bits above the 12-bit tile code (cninja=1; osman deco16ic bank_cb=2)
     parameter COLS  = 34,    // # of 8px columns drawn per line (cninja 256px+margin=34; osman 320px=42)
-    parameter HLAST = 375    // last hdump value of the line (wraps to 0 on the next pxl_cen)
+    parameter HLAST = 375,   // last hdump value of the line (wraps to 0 on the next pxl_cen)
+    parameter [9:0] SCREEN_WIDTH = 0
 )(
     input             rst,
     input             clk,
@@ -81,9 +82,6 @@ wire [ 9:0] hmask = tile16 ? (fullheight ? 10'h3ff : 10'h1ff)
                            : (fullheight ? 10'h1ff : 10'h0ff);
 wire [ 9:0] wmask = tile16 ? 10'h3ff : 10'h1ff;
 
-// Screen flip is vertical only here. The buffered renderer mirrored the write
-// address; with live output the source walk itself would have to run backwards.
-// flip is tied low in jtcninja_video (TODO: from the deco16ic control register).
 wire [ 8:0] vr    = flip ? 9'd255 - vdump : vdump;
 wire [ 9:0] src_y = (scrolly[9:0] + {1'b0,vr}) & hmask;
 
@@ -123,7 +121,9 @@ wire [11:0] idx16 = { trow[5], tcol[5], trow[4:0], tcol[4:0] };
 wire [11:0] idx8  = { trow[5:0], tcol[5:0] };
 wire [10:0] rs_a  = {1'b0, src_y >> rs_sh};
 wire [10:0] cs_a  = 11'h200 + {2'b0, ((src_x[8:0] >> cs_sh) & 9'h1ff)};
-wire [ 9:0] xnew  = (scrollx[9:0] + (rowscr ? rsram_data[9:0] : 10'd0)) & wmask;
+wire        reverse_x = flip && SCREEN_WIDTH != 0;
+wire [ 9:0] xnew = (scrollx[9:0] + (rowscr ? rsram_data[9:0] : 10'd0) +
+                    (reverse_x ? SCREEN_WIDTH-10'd1 : 10'd0)) & wmask;
 
 always @* begin
     rsram_addr = (st==XRD||st==XW1||st==XW2||st==XSET) ? rs_a : cs_a;
@@ -201,7 +201,7 @@ always @(posedge clk, posedge rst) begin
             fifo[wptr[FW-1:0]] <= { gfx, colour, tfx };
             wptr     <= wptr + 1'd1;
             colcnt   <= colcnt + 6'd1;
-            src_x    <= (src_x + 10'd8) & wmask;
+            src_x    <= (reverse_x ? src_x-10'd8 : src_x+10'd8) & wmask;
             st       <= (colcnt>=COLS-6'd1) ? IDLE : CRD;
         end
         default: st <= IDLE;
@@ -217,7 +217,8 @@ reg  [ 3:0] ccolour;
 reg         ctfx, cur_vld, cactive;
 reg  [ 2:0] pcnt;
 
-wire        pop  = ~fifo_empty & ( !cur_vld | (pxl_cen & cactive & pcnt==3'd7) );
+wire        last_pixel = reverse_x ? pcnt==3'd0 : pcnt==3'd7;
+wire        pop = !fifo_empty && (!cur_vld || (pxl_cen && cactive && last_pixel));
 // hdump updates on pxl_cen, so latch on the edge where it WRAPS to 0: pcnt and
 // hdump must reach their first-visible-pixel values at the same edge.
 wire        line_top = pxl_cen & hdump==HLAST[8:0];
@@ -245,7 +246,7 @@ always @(posedge clk, posedge rst) begin
             if( line_top ) begin
                 pcnt    <= xstart[2:0];    // skip the pixels left of screen X=0
                 cactive <= 1;
-            end else if( pxl_cen && cactive ) pcnt <= pcnt + 3'd1;
+            end else if( pxl_cen && cactive ) pcnt <= reverse_x ? pcnt-3'd1 : pcnt+3'd1;
             if( pop ) begin
                 { cgfx, ccolour, ctfx } <= fifo_out;
                 rptr    <= rptr + 1'd1;

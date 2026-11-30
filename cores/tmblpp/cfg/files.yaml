@@ -1,0 +1,18 @@
+# SPDX-FileCopyrightText: 2026 Andrea Bogazzi
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Date: 30-11-2026
+
+tmblpp:
+  - get: [ "*.v" ]
+cninja:
+  - get: [ jtcninja_deco16.v, jtcninja_decospr.v ]
+jtframe:
+  - from: cpu
+    get: [ jtframe_m68k.yaml, jtframe_68kdtack_cen.v ]
+  - from: video
+    get: [ jtframe_vtimer.v, jtframe_blank.v ]
+  - from: ram
+    get: [ jtframe_obj_buffer.v ]
+HUC6280:
+ikaopm:
+jt6295:

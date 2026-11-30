@@ -40599,6 +40599,123 @@
 		</port>
 		<driver status="good" emulation="good" savestate="supported"/>
 	</machine>
+	<machine name="chinatwn" sourcefile="dataeast/supbtime.cpp">
+		<description>China Town (Japan)</description>
+		<year>1991</year>
+		<manufacturer>Data East Corporation</manufacturer>
+		<rom name="gv_00-.f11" size="131072" crc="2ea7ea5d" sha1="3d0eb63f3af00bcf10ba7416dd26b366578006bf" region="maincpu" offset="0"/>
+		<rom name="gv_01-.f13" size="131072" crc="bcab03c7" sha1="cd6c1ad26a0867482565a0544ea1870012cabf34" region="maincpu" offset="1"/>
+		<rom name="gv_02-.f16" size="65536" crc="95151d84" sha1="9f49e49f966c3fc460773b187a110073eb595880" region="audiocpu" offset="0"/>
+		<rom name="mak-02.h2" size="524288" crc="745b2c50" sha1="557ac71da170a04caaab393dc43e46858ef8dd70" region="tiles" offset="0"/>
+		<rom name="mak-00.a2" size="524288" crc="18e8cc1b" sha1="afa79557222a94de7d9fde526ca45796f74fb3b2" region="sprites" offset="80000"/>
+		<rom name="mak-01.a4" size="524288" crc="d88ebda8" sha1="ec6eab95f3ca8ee946151c46c6570b0b0c508ffc" region="sprites" offset="0"/>
+		<rom name="gv_03-.j14" size="131072" crc="948faf92" sha1="2538c7d4fa7fe0bfdd5dccece8ee82e911cee63f" region="oki" offset="0"/>
+		<device_ref name="m68000"/>
+		<device_ref name="h6280"/>
+		<device_ref name="c6280"/>
+		<device_ref name="screen"/>
+		<device_ref name="gfxdecode"/>
+		<device_ref name="palette"/>
+		<device_ref name="deco16ic"/>
+		<device_ref name="decospr"/>
+		<device_ref name="speaker"/>
+		<device_ref name="generic_latch_8"/>
+		<device_ref name="ym2151"/>
+		<device_ref name="okim6295"/>
+		<chip type="cpu" tag="maincpu" name="Motorola MC68000" clock="10738636"/>
+		<chip type="cpu" tag="audiocpu" name="Hudson Soft HuC6280" clock="8055000"/>
+		<chip type="audio" tag="audiocpu" name="Hudson Soft HuC6280" clock="8055000"/>
+		<chip type="audio" tag="audiocpu:psg" name="Hudson Soft HuC6280 PSG" clock="4027500"/>
+		<chip type="audio" tag="mono" name="Speaker"/>
+		<chip type="audio" tag="ymsnd" name="YM2151 OPM" clock="3580000"/>
+		<chip type="audio" tag="oki" name="OKI MSM6295 ADPCM" clock="1006875"/>
+		<display tag="screen" type="raster" rotate="0" width="320" height="240" refresh="57.799650" pixclock="7000000" htotal="442" hbend="0" hbstart="320" vtotal="274" vbend="8" vbstart="248" />
+		<sound channels="1"/>
+		<input players="2" coins="2">
+			<control type="joy" player="1" buttons="2" ways="8"/>
+			<control type="joy" player="2" buttons="2" ways="8"/>
+		</input>
+		<dipswitch name="Unused" tag="DSW" mask="1">
+			<diplocation name="DSW1" number="8"/>
+			<dipvalue name="Off" value="1"/>
+			<dipvalue name="On" value="0" default="yes"/>
+		</dipswitch>
+		<dipswitch name="Flip Screen" tag="DSW" mask="2">
+			<diplocation name="DSW1" number="7"/>
+			<dipvalue name="Off" value="2" default="yes"/>
+			<dipvalue name="On" value="0"/>
+		</dipswitch>
+		<dipswitch name="Coin B" tag="DSW" mask="28">
+			<diplocation name="DSW1" number="6"/>
+			<diplocation name="DSW1" number="5"/>
+			<diplocation name="DSW1" number="4"/>
+			<dipvalue name="3 Coins/1 Credit" value="0"/>
+			<dipvalue name="2 Coins/1 Credit" value="16"/>
+			<dipvalue name="1 Coin/1 Credit" value="28" default="yes"/>
+			<dipvalue name="1 Coin/2 Credits" value="12"/>
+			<dipvalue name="1 Coin/3 Credits" value="20"/>
+			<dipvalue name="1 Coin/4 Credits" value="4"/>
+			<dipvalue name="1 Coin/5 Credits" value="24"/>
+			<dipvalue name="1 Coin/6 Credits" value="8"/>
+		</dipswitch>
+		<dipswitch name="Coin A" tag="DSW" mask="224">
+			<diplocation name="DSW1" number="3"/>
+			<diplocation name="DSW1" number="2"/>
+			<diplocation name="DSW1" number="1"/>
+			<dipvalue name="3 Coins/1 Credit" value="0"/>
+			<dipvalue name="2 Coins/1 Credit" value="128"/>
+			<dipvalue name="1 Coin/1 Credit" value="224" default="yes"/>
+			<dipvalue name="1 Coin/2 Credits" value="96"/>
+			<dipvalue name="1 Coin/3 Credits" value="160"/>
+			<dipvalue name="1 Coin/4 Credits" value="32"/>
+			<dipvalue name="1 Coin/5 Credits" value="192"/>
+			<dipvalue name="1 Coin/6 Credits" value="64"/>
+		</dipswitch>
+		<dipswitch name="Demo Sounds" tag="DSW" mask="256">
+			<diplocation name="DSW2" number="8"/>
+			<dipvalue name="Off" value="256"/>
+			<dipvalue name="On" value="0" default="yes"/>
+		</dipswitch>
+		<dipswitch name="Allow Continue" tag="DSW" mask="512">
+			<diplocation name="DSW2" number="7"/>
+			<dipvalue name="No" value="0"/>
+			<dipvalue name="Yes" value="512" default="yes"/>
+		</dipswitch>
+		<dipswitch name="Unknown" tag="DSW" mask="1024">
+			<diplocation name="DSW2" number="6"/>
+			<dipvalue name="Off" value="1024" default="yes"/>
+			<dipvalue name="On" value="0"/>
+		</dipswitch>
+		<dipswitch name="Unknown" tag="DSW" mask="2048">
+			<diplocation name="DSW2" number="5"/>
+			<dipvalue name="Off" value="2048" default="yes"/>
+			<dipvalue name="On" value="0"/>
+		</dipswitch>
+		<dipswitch name="Difficulty" tag="DSW" mask="12288">
+			<diplocation name="DSW2" number="4"/>
+			<diplocation name="DSW2" number="3"/>
+			<dipvalue name="Easy" value="4096"/>
+			<dipvalue name="Normal" value="12288" default="yes"/>
+			<dipvalue name="Hard" value="8192"/>
+			<dipvalue name="Hardest" value="0"/>
+		</dipswitch>
+		<dipswitch name="Time" tag="DSW" mask="49152">
+			<diplocation name="DSW2" number="4"/>
+			<diplocation name="DSW2" number="3"/>
+			<dipvalue name="1500" value="0"/>
+			<dipvalue name="2000" value="32768"/>
+			<dipvalue name="2500" value="49152" default="yes"/>
+			<dipvalue name="3000" value="16384"/>
+		</dipswitch>
+		<port tag=":DSW">
+		</port>
+		<port tag=":INPUTS">
+		</port>
+		<port tag=":SYSTEM">
+		</port>
+		<driver status="imperfect" emulation="good" savestate="supported"/>
+		<feature type="sound" overall="imperfect"/>
+	</machine>
 	<machine name="choko" sourcefile="capcom/cps2.cpp">
 		<description>Janpai Puzzle Choukou (Japan 010820)</description>
 		<year>2001</year>
@@ -239858,6 +239975,363 @@
 		</port>
 		<driver status="good" emulation="good" savestate="supported"/>
 	</machine>
+	<machine name="supbtime" sourcefile="dataeast/supbtime.cpp">
+		<description>Super Burger Time (World, set 1)</description>
+		<year>1990</year>
+		<manufacturer>Data East Corporation</manufacturer>
+		<rom name="gk03" size="131072" crc="aeaeed61" sha1="4bceb4475a642a36406395f1e84b16fa137f67a5" region="maincpu" offset="0"/>
+		<rom name="gk04" size="131072" crc="2bc5a4eb" sha1="721ec73c32af8b998babb6d7c9e526ced0c2389b" region="maincpu" offset="1"/>
+		<rom name="gc06.bin" size="65536" crc="e0e6c0f4" sha1="5a8b29752c58ea76d9c7961c5b0d8c94f35037af" region="audiocpu" offset="0"/>
+		<rom name="mae02.bin" size="524288" crc="a715cca0" sha1="0539bba39c60324d85599ac69ff78bb215deb511" region="tiles" offset="0"/>
+		<rom name="mae00.bin" size="524288" crc="30043094" sha1="5302cfd9bdaf90c4901fda75407379c4ce1cbdec" region="sprites" offset="80000"/>
+		<rom name="mae01.bin" size="524288" crc="434af3fb" sha1="1cfd30d14f03554e826576d6d32ce424f0df3748" region="sprites" offset="0"/>
+		<rom name="gc05.bin" size="131072" crc="2f2246ff" sha1="3fcceb6f5aa5f33187bcf4c59d88327f396fa80d" region="oki" offset="0"/>
+		<rom name="tg0.a11" size="260" crc="ac6aa74b" sha1="73c673243caa829d5f948bca529523e45e8dd64f" region="pals" offset="0"/>
+		<rom name="tg1.b15" size="260" crc="819c4522" sha1="cb59c42f265c9a7184c34fc6bbccee95b36d5c48" region="pals" offset="104"/>
+		<rom name="tg2.c12" size="260" crc="88f6d299" sha1="3a0a22a10e0ada659355a74c3c8dc1b9dce8db77" region="pals" offset="208"/>
+		<rom name="tg3.c13" size="260" crc="3d5f0e97" sha1="8794fd1205a149fd04dc2337ac70ce5ecb073de9" region="pals" offset="30c"/>
+		<rom name="tg4.c14" size="260" crc="e9ee3a67" sha1="5299f44f1141fcd57b0559b91ec7adb51b36c5c4" region="pals" offset="410"/>
+		<rom name="tg5.j1" size="260" crc="21d02af7" sha1="4b221a478cb3381e9551de770df7c491c5e59c90" region="pals" offset="514"/>
+		<device_ref name="m68000"/>
+		<device_ref name="h6280"/>
+		<device_ref name="c6280"/>
+		<device_ref name="screen"/>
+		<device_ref name="gfxdecode"/>
+		<device_ref name="palette"/>
+		<device_ref name="deco16ic"/>
+		<device_ref name="decospr"/>
+		<device_ref name="speaker"/>
+		<device_ref name="generic_latch_8"/>
+		<device_ref name="ym2151"/>
+		<device_ref name="okim6295"/>
+		<chip type="cpu" tag="maincpu" name="Motorola MC68000" clock="10738636"/>
+		<chip type="cpu" tag="audiocpu" name="Hudson Soft HuC6280" clock="8055000"/>
+		<chip type="audio" tag="audiocpu" name="Hudson Soft HuC6280" clock="8055000"/>
+		<chip type="audio" tag="audiocpu:psg" name="Hudson Soft HuC6280 PSG" clock="4027500"/>
+		<chip type="audio" tag="mono" name="Speaker"/>
+		<chip type="audio" tag="ymsnd" name="YM2151 OPM" clock="3580000"/>
+		<chip type="audio" tag="oki" name="OKI MSM6295 ADPCM" clock="1006875"/>
+		<display tag="screen" type="raster" rotate="0" width="320" height="240" refresh="57.799650" pixclock="7000000" htotal="442" hbend="0" hbstart="320" vtotal="274" vbend="8" vbstart="248" />
+		<sound channels="1"/>
+		<input players="2" coins="2">
+			<control type="joy" player="1" buttons="2" ways="8"/>
+			<control type="joy" player="2" buttons="2" ways="8"/>
+		</input>
+		<dipswitch name="Cabinet" tag="DSW" mask="1">
+			<diplocation name="DSW1" number="8"/>
+			<dipvalue name="Cocktail" value="1"/>
+			<dipvalue name="Upright" value="0" default="yes"/>
+		</dipswitch>
+		<dipswitch name="Flip Screen" tag="DSW" mask="2">
+			<diplocation name="DSW1" number="7"/>
+			<dipvalue name="Off" value="2" default="yes"/>
+			<dipvalue name="On" value="0"/>
+		</dipswitch>
+		<dipswitch name="Coin B" tag="DSW" mask="28">
+			<diplocation name="DSW1" number="6"/>
+			<diplocation name="DSW1" number="5"/>
+			<diplocation name="DSW1" number="4"/>
+			<dipvalue name="3 Coins/1 Credit" value="0"/>
+			<dipvalue name="2 Coins/1 Credit" value="16"/>
+			<dipvalue name="1 Coin/1 Credit" value="28" default="yes"/>
+			<dipvalue name="1 Coin/2 Credits" value="12"/>
+			<dipvalue name="1 Coin/3 Credits" value="20"/>
+			<dipvalue name="1 Coin/4 Credits" value="4"/>
+			<dipvalue name="1 Coin/5 Credits" value="24"/>
+			<dipvalue name="1 Coin/6 Credits" value="8"/>
+		</dipswitch>
+		<dipswitch name="Coin A" tag="DSW" mask="224">
+			<diplocation name="DSW1" number="3"/>
+			<diplocation name="DSW1" number="2"/>
+			<diplocation name="DSW1" number="1"/>
+			<dipvalue name="3 Coins/1 Credit" value="0"/>
+			<dipvalue name="2 Coins/1 Credit" value="128"/>
+			<dipvalue name="1 Coin/1 Credit" value="224" default="yes"/>
+			<dipvalue name="1 Coin/2 Credits" value="96"/>
+			<dipvalue name="1 Coin/3 Credits" value="160"/>
+			<dipvalue name="1 Coin/4 Credits" value="32"/>
+			<dipvalue name="1 Coin/5 Credits" value="192"/>
+			<dipvalue name="1 Coin/6 Credits" value="64"/>
+		</dipswitch>
+		<dipswitch name="Demo Sounds" tag="DSW" mask="256">
+			<diplocation name="DSW2" number="8"/>
+			<dipvalue name="Off" value="256"/>
+			<dipvalue name="On" value="0" default="yes"/>
+		</dipswitch>
+		<dipswitch name="Allow Continue" tag="DSW" mask="512">
+			<diplocation name="DSW2" number="7"/>
+			<dipvalue name="No" value="0"/>
+			<dipvalue name="Yes" value="512" default="yes"/>
+		</dipswitch>
+		<dipswitch name="Unused" tag="DSW" mask="1024">
+			<diplocation name="DSW2" number="6"/>
+			<dipvalue name="Off" value="1024" default="yes"/>
+			<dipvalue name="On" value="0"/>
+		</dipswitch>
+		<dipswitch name="Unused" tag="DSW" mask="2048">
+			<diplocation name="DSW2" number="5"/>
+			<dipvalue name="Off" value="2048" default="yes"/>
+			<dipvalue name="On" value="0"/>
+		</dipswitch>
+		<dipswitch name="Difficulty" tag="DSW" mask="12288">
+			<diplocation name="DSW2" number="4"/>
+			<diplocation name="DSW2" number="3"/>
+			<dipvalue name="Easy" value="4096"/>
+			<dipvalue name="Normal" value="12288" default="yes"/>
+			<dipvalue name="Hard" value="8192"/>
+			<dipvalue name="Hardest" value="0"/>
+		</dipswitch>
+		<dipswitch name="Lives" tag="DSW" mask="49152">
+			<diplocation name="DSW2" number="2"/>
+			<diplocation name="DSW2" number="1"/>
+			<dipvalue name="1" value="32768"/>
+			<dipvalue name="2" value="0"/>
+			<dipvalue name="3" value="49152" default="yes"/>
+			<dipvalue name="4" value="16384"/>
+		</dipswitch>
+		<port tag=":DSW">
+		</port>
+		<port tag=":INPUTS">
+		</port>
+		<port tag=":SYSTEM">
+		</port>
+		<driver status="imperfect" emulation="good" savestate="supported"/>
+		<feature type="sound" overall="imperfect"/>
+	</machine>
+	<machine name="supbtimea" sourcefile="dataeast/supbtime.cpp" cloneof="supbtime" romof="supbtime">
+		<description>Super Burger Time (World, set 2)</description>
+		<year>1990</year>
+		<manufacturer>Data East Corporation</manufacturer>
+		<rom name="3.11f" size="131072" crc="98b5f263" sha1="ee4b0d2fcdc95aba0e78d066bd6c4d553a902848" region="maincpu" offset="0"/>
+		<rom name="4.12f" size="131072" crc="937e68b9" sha1="4779e150518b9014c2154f33d38767c6a7447334" region="maincpu" offset="1"/>
+		<rom name="gc06.bin" merge="gc06.bin" size="65536" crc="e0e6c0f4" sha1="5a8b29752c58ea76d9c7961c5b0d8c94f35037af" region="audiocpu" offset="0"/>
+		<rom name="mae02.bin" merge="mae02.bin" size="524288" crc="a715cca0" sha1="0539bba39c60324d85599ac69ff78bb215deb511" region="tiles" offset="0"/>
+		<rom name="mae00.bin" merge="mae00.bin" size="524288" crc="30043094" sha1="5302cfd9bdaf90c4901fda75407379c4ce1cbdec" region="sprites" offset="80000"/>
+		<rom name="mae01.bin" merge="mae01.bin" size="524288" crc="434af3fb" sha1="1cfd30d14f03554e826576d6d32ce424f0df3748" region="sprites" offset="0"/>
+		<rom name="gc05.bin" merge="gc05.bin" size="131072" crc="2f2246ff" sha1="3fcceb6f5aa5f33187bcf4c59d88327f396fa80d" region="oki" offset="0"/>
+		<device_ref name="m68000"/>
+		<device_ref name="h6280"/>
+		<device_ref name="c6280"/>
+		<device_ref name="screen"/>
+		<device_ref name="gfxdecode"/>
+		<device_ref name="palette"/>
+		<device_ref name="deco16ic"/>
+		<device_ref name="decospr"/>
+		<device_ref name="speaker"/>
+		<device_ref name="generic_latch_8"/>
+		<device_ref name="ym2151"/>
+		<device_ref name="okim6295"/>
+		<chip type="cpu" tag="maincpu" name="Motorola MC68000" clock="10738636"/>
+		<chip type="cpu" tag="audiocpu" name="Hudson Soft HuC6280" clock="8055000"/>
+		<chip type="audio" tag="audiocpu" name="Hudson Soft HuC6280" clock="8055000"/>
+		<chip type="audio" tag="audiocpu:psg" name="Hudson Soft HuC6280 PSG" clock="4027500"/>
+		<chip type="audio" tag="mono" name="Speaker"/>
+		<chip type="audio" tag="ymsnd" name="YM2151 OPM" clock="3580000"/>
+		<chip type="audio" tag="oki" name="OKI MSM6295 ADPCM" clock="1006875"/>
+		<display tag="screen" type="raster" rotate="0" width="320" height="240" refresh="57.799650" pixclock="7000000" htotal="442" hbend="0" hbstart="320" vtotal="274" vbend="8" vbstart="248" />
+		<sound channels="1"/>
+		<input players="2" coins="2">
+			<control type="joy" player="1" buttons="2" ways="8"/>
+			<control type="joy" player="2" buttons="2" ways="8"/>
+		</input>
+		<dipswitch name="Cabinet" tag="DSW" mask="1">
+			<diplocation name="DSW1" number="8"/>
+			<dipvalue name="Cocktail" value="1"/>
+			<dipvalue name="Upright" value="0" default="yes"/>
+		</dipswitch>
+		<dipswitch name="Flip Screen" tag="DSW" mask="2">
+			<diplocation name="DSW1" number="7"/>
+			<dipvalue name="Off" value="2" default="yes"/>
+			<dipvalue name="On" value="0"/>
+		</dipswitch>
+		<dipswitch name="Coin B" tag="DSW" mask="28">
+			<diplocation name="DSW1" number="6"/>
+			<diplocation name="DSW1" number="5"/>
+			<diplocation name="DSW1" number="4"/>
+			<dipvalue name="3 Coins/1 Credit" value="0"/>
+			<dipvalue name="2 Coins/1 Credit" value="16"/>
+			<dipvalue name="1 Coin/1 Credit" value="28" default="yes"/>
+			<dipvalue name="1 Coin/2 Credits" value="12"/>
+			<dipvalue name="1 Coin/3 Credits" value="20"/>
+			<dipvalue name="1 Coin/4 Credits" value="4"/>
+			<dipvalue name="1 Coin/5 Credits" value="24"/>
+			<dipvalue name="1 Coin/6 Credits" value="8"/>
+		</dipswitch>
+		<dipswitch name="Coin A" tag="DSW" mask="224">
+			<diplocation name="DSW1" number="3"/>
+			<diplocation name="DSW1" number="2"/>
+			<diplocation name="DSW1" number="1"/>
+			<dipvalue name="3 Coins/1 Credit" value="0"/>
+			<dipvalue name="2 Coins/1 Credit" value="128"/>
+			<dipvalue name="1 Coin/1 Credit" value="224" default="yes"/>
+			<dipvalue name="1 Coin/2 Credits" value="96"/>
+			<dipvalue name="1 Coin/3 Credits" value="160"/>
+			<dipvalue name="1 Coin/4 Credits" value="32"/>
+			<dipvalue name="1 Coin/5 Credits" value="192"/>
+			<dipvalue name="1 Coin/6 Credits" value="64"/>
+		</dipswitch>
+		<dipswitch name="Demo Sounds" tag="DSW" mask="256">
+			<diplocation name="DSW2" number="8"/>
+			<dipvalue name="Off" value="256"/>
+			<dipvalue name="On" value="0" default="yes"/>
+		</dipswitch>
+		<dipswitch name="Allow Continue" tag="DSW" mask="512">
+			<diplocation name="DSW2" number="7"/>
+			<dipvalue name="No" value="0"/>
+			<dipvalue name="Yes" value="512" default="yes"/>
+		</dipswitch>
+		<dipswitch name="Unused" tag="DSW" mask="1024">
+			<diplocation name="DSW2" number="6"/>
+			<dipvalue name="Off" value="1024" default="yes"/>
+			<dipvalue name="On" value="0"/>
+		</dipswitch>
+		<dipswitch name="Unused" tag="DSW" mask="2048">
+			<diplocation name="DSW2" number="5"/>
+			<dipvalue name="Off" value="2048" default="yes"/>
+			<dipvalue name="On" value="0"/>
+		</dipswitch>
+		<dipswitch name="Difficulty" tag="DSW" mask="12288">
+			<diplocation name="DSW2" number="4"/>
+			<diplocation name="DSW2" number="3"/>
+			<dipvalue name="Easy" value="4096"/>
+			<dipvalue name="Normal" value="12288" default="yes"/>
+			<dipvalue name="Hard" value="8192"/>
+			<dipvalue name="Hardest" value="0"/>
+		</dipswitch>
+		<dipswitch name="Lives" tag="DSW" mask="49152">
+			<diplocation name="DSW2" number="2"/>
+			<diplocation name="DSW2" number="1"/>
+			<dipvalue name="1" value="32768"/>
+			<dipvalue name="2" value="0"/>
+			<dipvalue name="3" value="49152" default="yes"/>
+			<dipvalue name="4" value="16384"/>
+		</dipswitch>
+		<port tag=":DSW">
+		</port>
+		<port tag=":INPUTS">
+		</port>
+		<port tag=":SYSTEM">
+		</port>
+		<driver status="imperfect" emulation="good" savestate="supported"/>
+		<feature type="sound" overall="imperfect"/>
+	</machine>
+	<machine name="supbtimej" sourcefile="dataeast/supbtime.cpp" cloneof="supbtime" romof="supbtime">
+		<description>Super Burger Time (Japan)</description>
+		<year>1990</year>
+		<manufacturer>Data East Corporation</manufacturer>
+		<rom name="gc03.bin" size="131072" crc="b5621f6a" sha1="2dfd361e81dc4805bc248cc293d94131162df2d2" region="maincpu" offset="0"/>
+		<rom name="gc04.bin" size="131072" crc="551b2a0c" sha1="8a6dde2d64029b8e7f7c9b88bd05633b69417dc1" region="maincpu" offset="1"/>
+		<rom name="gc06.bin" merge="gc06.bin" size="65536" crc="e0e6c0f4" sha1="5a8b29752c58ea76d9c7961c5b0d8c94f35037af" region="audiocpu" offset="0"/>
+		<rom name="mae02.bin" merge="mae02.bin" size="524288" crc="a715cca0" sha1="0539bba39c60324d85599ac69ff78bb215deb511" region="tiles" offset="0"/>
+		<rom name="mae00.bin" merge="mae00.bin" size="524288" crc="30043094" sha1="5302cfd9bdaf90c4901fda75407379c4ce1cbdec" region="sprites" offset="80000"/>
+		<rom name="mae01.bin" merge="mae01.bin" size="524288" crc="434af3fb" sha1="1cfd30d14f03554e826576d6d32ce424f0df3748" region="sprites" offset="0"/>
+		<rom name="gc05.bin" merge="gc05.bin" size="131072" crc="2f2246ff" sha1="3fcceb6f5aa5f33187bcf4c59d88327f396fa80d" region="oki" offset="0"/>
+		<device_ref name="m68000"/>
+		<device_ref name="h6280"/>
+		<device_ref name="c6280"/>
+		<device_ref name="screen"/>
+		<device_ref name="gfxdecode"/>
+		<device_ref name="palette"/>
+		<device_ref name="deco16ic"/>
+		<device_ref name="decospr"/>
+		<device_ref name="speaker"/>
+		<device_ref name="generic_latch_8"/>
+		<device_ref name="ym2151"/>
+		<device_ref name="okim6295"/>
+		<chip type="cpu" tag="maincpu" name="Motorola MC68000" clock="10738636"/>
+		<chip type="cpu" tag="audiocpu" name="Hudson Soft HuC6280" clock="8055000"/>
+		<chip type="audio" tag="audiocpu" name="Hudson Soft HuC6280" clock="8055000"/>
+		<chip type="audio" tag="audiocpu:psg" name="Hudson Soft HuC6280 PSG" clock="4027500"/>
+		<chip type="audio" tag="mono" name="Speaker"/>
+		<chip type="audio" tag="ymsnd" name="YM2151 OPM" clock="3580000"/>
+		<chip type="audio" tag="oki" name="OKI MSM6295 ADPCM" clock="1006875"/>
+		<display tag="screen" type="raster" rotate="0" width="320" height="240" refresh="57.799650" pixclock="7000000" htotal="442" hbend="0" hbstart="320" vtotal="274" vbend="8" vbstart="248" />
+		<sound channels="1"/>
+		<input players="2" coins="2">
+			<control type="joy" player="1" buttons="2" ways="8"/>
+			<control type="joy" player="2" buttons="2" ways="8"/>
+		</input>
+		<dipswitch name="Cabinet" tag="DSW" mask="1">
+			<diplocation name="DSW1" number="8"/>
+			<dipvalue name="Cocktail" value="1"/>
+			<dipvalue name="Upright" value="0" default="yes"/>
+		</dipswitch>
+		<dipswitch name="Flip Screen" tag="DSW" mask="2">
+			<diplocation name="DSW1" number="7"/>
+			<dipvalue name="Off" value="2" default="yes"/>
+			<dipvalue name="On" value="0"/>
+		</dipswitch>
+		<dipswitch name="Coin B" tag="DSW" mask="28">
+			<diplocation name="DSW1" number="6"/>
+			<diplocation name="DSW1" number="5"/>
+			<diplocation name="DSW1" number="4"/>
+			<dipvalue name="3 Coins/1 Credit" value="0"/>
+			<dipvalue name="2 Coins/1 Credit" value="16"/>
+			<dipvalue name="1 Coin/1 Credit" value="28" default="yes"/>
+			<dipvalue name="1 Coin/2 Credits" value="12"/>
+			<dipvalue name="1 Coin/3 Credits" value="20"/>
+			<dipvalue name="1 Coin/4 Credits" value="4"/>
+			<dipvalue name="1 Coin/5 Credits" value="24"/>
+			<dipvalue name="1 Coin/6 Credits" value="8"/>
+		</dipswitch>
+		<dipswitch name="Coin A" tag="DSW" mask="224">
+			<diplocation name="DSW1" number="3"/>
+			<diplocation name="DSW1" number="2"/>
+			<diplocation name="DSW1" number="1"/>
+			<dipvalue name="3 Coins/1 Credit" value="0"/>
+			<dipvalue name="2 Coins/1 Credit" value="128"/>
+			<dipvalue name="1 Coin/1 Credit" value="224" default="yes"/>
+			<dipvalue name="1 Coin/2 Credits" value="96"/>
+			<dipvalue name="1 Coin/3 Credits" value="160"/>
+			<dipvalue name="1 Coin/4 Credits" value="32"/>
+			<dipvalue name="1 Coin/5 Credits" value="192"/>
+			<dipvalue name="1 Coin/6 Credits" value="64"/>
+		</dipswitch>
+		<dipswitch name="Demo Sounds" tag="DSW" mask="256">
+			<diplocation name="DSW2" number="8"/>
+			<dipvalue name="Off" value="256"/>
+			<dipvalue name="On" value="0" default="yes"/>
+		</dipswitch>
+		<dipswitch name="Allow Continue" tag="DSW" mask="512">
+			<diplocation name="DSW2" number="7"/>
+			<dipvalue name="No" value="0"/>
+			<dipvalue name="Yes" value="512" default="yes"/>
+		</dipswitch>
+		<dipswitch name="Unused" tag="DSW" mask="1024">
+			<diplocation name="DSW2" number="6"/>
+			<dipvalue name="Off" value="1024" default="yes"/>
+			<dipvalue name="On" value="0"/>
+		</dipswitch>
+		<dipswitch name="Unused" tag="DSW" mask="2048">
+			<diplocation name="DSW2" number="5"/>
+			<dipvalue name="Off" value="2048" default="yes"/>
+			<dipvalue name="On" value="0"/>
+		</dipswitch>
+		<dipswitch name="Difficulty" tag="DSW" mask="12288">
+			<diplocation name="DSW2" number="4"/>
+			<diplocation name="DSW2" number="3"/>
+			<dipvalue name="Easy" value="4096"/>
+			<dipvalue name="Normal" value="12288" default="yes"/>
+			<dipvalue name="Hard" value="8192"/>
+			<dipvalue name="Hardest" value="0"/>
+		</dipswitch>
+		<dipswitch name="Lives" tag="DSW" mask="49152">
+			<diplocation name="DSW2" number="2"/>
+			<diplocation name="DSW2" number="1"/>
+			<dipvalue name="1" value="32768"/>
+			<dipvalue name="2" value="0"/>
+			<dipvalue name="3" value="49152" default="yes"/>
+			<dipvalue name="4" value="16384"/>
+		</dipswitch>
+		<port tag=":DSW">
+		</port>
+		<port tag=":INPUTS">
+		</port>
+		<port tag=":SYSTEM">
+		</port>
+		<driver status="imperfect" emulation="good" savestate="supported"/>
+		<feature type="sound" overall="imperfect"/>
+	</machine>
 	<machine name="superman" sourcefile="taito/taito_x.cpp">
 		<description>Superman (World)</description>
 		<year>1988</year>
@@ -261151,6 +261625,240 @@
 		<port tag=":UNUSED">
 		</port>
 		<driver status="good" emulation="good" savestate="unsupported"/>
+	</machine>
+	<machine name="tumblep" sourcefile="dataeast/supbtime.cpp">
+		<description>Tumble Pop (World)</description>
+		<year>1991</year>
+		<manufacturer>Data East Corporation</manufacturer>
+		<rom name="hl00-1.f12" size="262144" crc="fd697c1b" sha1="1a3dee4c7383f2bc2d73037e80f8f5d8297e7433" region="maincpu" offset="0"/>
+		<rom name="hl01-1.f13" size="262144" crc="d5a62a3f" sha1="7249563993fa8e1f19ddae51306d4a576b5cb206" region="maincpu" offset="1"/>
+		<rom name="hl02-.f16" size="65536" crc="a5cab888" sha1="622f6adb01e31b8f3adbaed2b9900b54c5922c57" region="audiocpu" offset="0"/>
+		<rom name="map-02.rom" size="524288" crc="dfceaa26" sha1="83e391ff39efda71e5fa368ac68ba7d6134bac21" region="tiles" offset="0"/>
+		<rom name="map-01.rom" size="524288" crc="e81ffa09" sha1="01ada9557ead91eb76cf00db118d6c432104a398" region="sprites" offset="0"/>
+		<rom name="map-00.rom" size="524288" crc="8c879cfe" sha1="a53ef7811f14a8b105749b1cf29fe8a3a33bab5e" region="sprites" offset="80000"/>
+		<rom name="hl03-.j15" size="131072" crc="01b81da0" sha1="914802f3206dc59a720af9d57eb2285bc8ba822b" region="oki" offset="0"/>
+		<device_ref name="m68000"/>
+		<device_ref name="h6280"/>
+		<device_ref name="c6280"/>
+		<device_ref name="screen"/>
+		<device_ref name="gfxdecode"/>
+		<device_ref name="palette"/>
+		<device_ref name="deco16ic"/>
+		<device_ref name="decospr"/>
+		<device_ref name="speaker"/>
+		<device_ref name="generic_latch_8"/>
+		<device_ref name="ym2151"/>
+		<device_ref name="okim6295"/>
+		<chip type="cpu" tag="maincpu" name="Motorola MC68000" clock="10738636"/>
+		<chip type="cpu" tag="audiocpu" name="Hudson Soft HuC6280" clock="8055000"/>
+		<chip type="audio" tag="audiocpu" name="Hudson Soft HuC6280" clock="8055000"/>
+		<chip type="audio" tag="audiocpu:psg" name="Hudson Soft HuC6280 PSG" clock="4027500"/>
+		<chip type="audio" tag="mono" name="Speaker"/>
+		<chip type="audio" tag="ymsnd" name="YM2151 OPM" clock="3580000"/>
+		<chip type="audio" tag="oki" name="OKI MSM6295 ADPCM" clock="1073863"/>
+		<display tag="screen" type="raster" rotate="0" width="320" height="240" refresh="57.799650" pixclock="7000000" htotal="442" hbend="0" hbstart="320" vtotal="274" vbend="8" vbstart="248" />
+		<sound channels="1"/>
+		<input players="2" coins="2">
+			<control type="joy" player="1" buttons="2" ways="8"/>
+			<control type="joy" player="2" buttons="2" ways="8"/>
+		</input>
+		<dipswitch name="Start Price" tag="DSW" mask="1">
+			<diplocation name="DSW1" number="8"/>
+			<dipvalue name="1 Coin" value="1" default="yes"/>
+			<dipvalue name="2 Coins" value="0"/>
+		</dipswitch>
+		<dipswitch name="Flip Screen" tag="DSW" mask="2">
+			<diplocation name="DSW1" number="7"/>
+			<dipvalue name="Off" value="2" default="yes"/>
+			<dipvalue name="On" value="0"/>
+		</dipswitch>
+		<dipswitch name="Coin B" tag="DSW" mask="28">
+			<diplocation name="DSW1" number="6"/>
+			<diplocation name="DSW1" number="5"/>
+			<diplocation name="DSW1" number="4"/>
+			<dipvalue name="3 Coins/1 Credit" value="0"/>
+			<dipvalue name="2 Coins/1 Credit" value="16"/>
+			<dipvalue name="1 Coin/1 Credit" value="28" default="yes"/>
+			<dipvalue name="1 Coin/2 Credits" value="12"/>
+			<dipvalue name="1 Coin/3 Credits" value="20"/>
+			<dipvalue name="1 Coin/4 Credits" value="4"/>
+			<dipvalue name="1 Coin/5 Credits" value="24"/>
+			<dipvalue name="1 Coin/6 Credits" value="8"/>
+		</dipswitch>
+		<dipswitch name="Coin A" tag="DSW" mask="224">
+			<diplocation name="DSW1" number="3"/>
+			<diplocation name="DSW1" number="2"/>
+			<diplocation name="DSW1" number="1"/>
+			<dipvalue name="3 Coins/1 Credit" value="0"/>
+			<dipvalue name="2 Coins/1 Credit" value="128"/>
+			<dipvalue name="1 Coin/1 Credit" value="224" default="yes"/>
+			<dipvalue name="1 Coin/2 Credits" value="96"/>
+			<dipvalue name="1 Coin/3 Credits" value="160"/>
+			<dipvalue name="1 Coin/4 Credits" value="32"/>
+			<dipvalue name="1 Coin/5 Credits" value="192"/>
+			<dipvalue name="1 Coin/6 Credits" value="64"/>
+		</dipswitch>
+		<dipswitch name="Demo Sounds" tag="DSW" mask="256">
+			<diplocation name="DSW2" number="8"/>
+			<dipvalue name="Off" value="256"/>
+			<dipvalue name="On" value="0" default="yes"/>
+		</dipswitch>
+		<dipswitch name="Allow Continue" tag="DSW" mask="512">
+			<diplocation name="DSW2" number="7"/>
+			<dipvalue name="No" value="0"/>
+			<dipvalue name="Yes" value="512" default="yes"/>
+		</dipswitch>
+		<dipswitch name="Unused" tag="DSW" mask="1024">
+			<diplocation name="DSW2" number="6"/>
+			<dipvalue name="Off" value="1024" default="yes"/>
+			<dipvalue name="On" value="0"/>
+		</dipswitch>
+		<dipswitch name="Unused" tag="DSW" mask="2048">
+			<diplocation name="DSW2" number="5"/>
+			<dipvalue name="Off" value="2048" default="yes"/>
+			<dipvalue name="On" value="0"/>
+		</dipswitch>
+		<dipswitch name="Difficulty" tag="DSW" mask="12288">
+			<diplocation name="DSW2" number="4"/>
+			<diplocation name="DSW2" number="3"/>
+			<dipvalue name="Easy" value="4096"/>
+			<dipvalue name="Normal" value="12288" default="yes"/>
+			<dipvalue name="Hard" value="8192"/>
+			<dipvalue name="Hardest" value="0"/>
+		</dipswitch>
+		<dipswitch name="Lives" tag="DSW" mask="49152">
+			<diplocation name="DSW2" number="2"/>
+			<diplocation name="DSW2" number="1"/>
+			<dipvalue name="1" value="32768"/>
+			<dipvalue name="2" value="0"/>
+			<dipvalue name="3" value="49152" default="yes"/>
+			<dipvalue name="4" value="16384"/>
+		</dipswitch>
+		<port tag=":DSW">
+		</port>
+		<port tag=":INPUTS">
+		</port>
+		<port tag=":SYSTEM">
+		</port>
+		<driver status="imperfect" emulation="good" savestate="supported"/>
+		<feature type="sound" overall="imperfect"/>
+	</machine>
+	<machine name="tumblepj" sourcefile="dataeast/supbtime.cpp" cloneof="tumblep" romof="tumblep">
+		<description>Tumble Pop (Japan)</description>
+		<year>1991</year>
+		<manufacturer>Data East Corporation</manufacturer>
+		<rom name="hk00-1.f12" size="262144" crc="2d3e4d3d" sha1="0acc8b93bd49395904dff11c582bdbaccdbd3eef" region="maincpu" offset="0"/>
+		<rom name="hk01-1.f13" size="262144" crc="56912a00" sha1="0545f6bff2a0aa2f36adda0f9d73b165387abc3a" region="maincpu" offset="1"/>
+		<rom name="hl02-.f16" merge="hl02-.f16" size="65536" crc="a5cab888" sha1="622f6adb01e31b8f3adbaed2b9900b54c5922c57" region="audiocpu" offset="0"/>
+		<rom name="map-02.rom" merge="map-02.rom" size="524288" crc="dfceaa26" sha1="83e391ff39efda71e5fa368ac68ba7d6134bac21" region="tiles" offset="0"/>
+		<rom name="map-01.rom" merge="map-01.rom" size="524288" crc="e81ffa09" sha1="01ada9557ead91eb76cf00db118d6c432104a398" region="sprites" offset="0"/>
+		<rom name="map-00.rom" merge="map-00.rom" size="524288" crc="8c879cfe" sha1="a53ef7811f14a8b105749b1cf29fe8a3a33bab5e" region="sprites" offset="80000"/>
+		<rom name="hl03-.j15" merge="hl03-.j15" size="131072" crc="01b81da0" sha1="914802f3206dc59a720af9d57eb2285bc8ba822b" region="oki" offset="0"/>
+		<device_ref name="m68000"/>
+		<device_ref name="h6280"/>
+		<device_ref name="c6280"/>
+		<device_ref name="screen"/>
+		<device_ref name="gfxdecode"/>
+		<device_ref name="palette"/>
+		<device_ref name="deco16ic"/>
+		<device_ref name="decospr"/>
+		<device_ref name="speaker"/>
+		<device_ref name="generic_latch_8"/>
+		<device_ref name="ym2151"/>
+		<device_ref name="okim6295"/>
+		<chip type="cpu" tag="maincpu" name="Motorola MC68000" clock="10738636"/>
+		<chip type="cpu" tag="audiocpu" name="Hudson Soft HuC6280" clock="8055000"/>
+		<chip type="audio" tag="audiocpu" name="Hudson Soft HuC6280" clock="8055000"/>
+		<chip type="audio" tag="audiocpu:psg" name="Hudson Soft HuC6280 PSG" clock="4027500"/>
+		<chip type="audio" tag="mono" name="Speaker"/>
+		<chip type="audio" tag="ymsnd" name="YM2151 OPM" clock="3580000"/>
+		<chip type="audio" tag="oki" name="OKI MSM6295 ADPCM" clock="1073863"/>
+		<display tag="screen" type="raster" rotate="0" width="320" height="240" refresh="57.799650" pixclock="7000000" htotal="442" hbend="0" hbstart="320" vtotal="274" vbend="8" vbstart="248" />
+		<sound channels="1"/>
+		<input players="2" coins="2">
+			<control type="joy" player="1" buttons="2" ways="8"/>
+			<control type="joy" player="2" buttons="2" ways="8"/>
+		</input>
+		<dipswitch name="Start Price" tag="DSW" mask="1">
+			<diplocation name="DSW1" number="8"/>
+			<dipvalue name="1 Coin" value="1" default="yes"/>
+			<dipvalue name="2 Coins" value="0"/>
+		</dipswitch>
+		<dipswitch name="Flip Screen" tag="DSW" mask="2">
+			<diplocation name="DSW1" number="7"/>
+			<dipvalue name="Off" value="2" default="yes"/>
+			<dipvalue name="On" value="0"/>
+		</dipswitch>
+		<dipswitch name="Coin B" tag="DSW" mask="28">
+			<diplocation name="DSW1" number="6"/>
+			<diplocation name="DSW1" number="5"/>
+			<diplocation name="DSW1" number="4"/>
+			<dipvalue name="3 Coins/1 Credit" value="0"/>
+			<dipvalue name="2 Coins/1 Credit" value="16"/>
+			<dipvalue name="1 Coin/1 Credit" value="28" default="yes"/>
+			<dipvalue name="1 Coin/2 Credits" value="12"/>
+			<dipvalue name="1 Coin/3 Credits" value="20"/>
+			<dipvalue name="1 Coin/4 Credits" value="4"/>
+			<dipvalue name="1 Coin/5 Credits" value="24"/>
+			<dipvalue name="1 Coin/6 Credits" value="8"/>
+		</dipswitch>
+		<dipswitch name="Coin A" tag="DSW" mask="224">
+			<diplocation name="DSW1" number="3"/>
+			<diplocation name="DSW1" number="2"/>
+			<diplocation name="DSW1" number="1"/>
+			<dipvalue name="3 Coins/1 Credit" value="0"/>
+			<dipvalue name="2 Coins/1 Credit" value="128"/>
+			<dipvalue name="1 Coin/1 Credit" value="224" default="yes"/>
+			<dipvalue name="1 Coin/2 Credits" value="96"/>
+			<dipvalue name="1 Coin/3 Credits" value="160"/>
+			<dipvalue name="1 Coin/4 Credits" value="32"/>
+			<dipvalue name="1 Coin/5 Credits" value="192"/>
+			<dipvalue name="1 Coin/6 Credits" value="64"/>
+		</dipswitch>
+		<dipswitch name="Demo Sounds" tag="DSW" mask="256">
+			<diplocation name="DSW2" number="8"/>
+			<dipvalue name="Off" value="256"/>
+			<dipvalue name="On" value="0" default="yes"/>
+		</dipswitch>
+		<dipswitch name="Allow Continue" tag="DSW" mask="512">
+			<diplocation name="DSW2" number="7"/>
+			<dipvalue name="No" value="0"/>
+			<dipvalue name="Yes" value="512" default="yes"/>
+		</dipswitch>
+		<dipswitch name="Unused" tag="DSW" mask="1024">
+			<diplocation name="DSW2" number="6"/>
+			<dipvalue name="Off" value="1024" default="yes"/>
+			<dipvalue name="On" value="0"/>
+		</dipswitch>
+		<dipswitch name="Unused" tag="DSW" mask="2048">
+			<diplocation name="DSW2" number="5"/>
+			<dipvalue name="Off" value="2048" default="yes"/>
+			<dipvalue name="On" value="0"/>
+		</dipswitch>
+		<dipswitch name="Difficulty" tag="DSW" mask="12288">
+			<diplocation name="DSW2" number="4"/>
+			<diplocation name="DSW2" number="3"/>
+			<dipvalue name="Easy" value="4096"/>
+			<dipvalue name="Normal" value="12288" default="yes"/>
+			<dipvalue name="Hard" value="8192"/>
+			<dipvalue name="Hardest" value="0"/>
+		</dipswitch>
+		<dipswitch name="Lives" tag="DSW" mask="49152">
+			<diplocation name="DSW2" number="2"/>
+			<diplocation name="DSW2" number="1"/>
+			<dipvalue name="1" value="32768"/>
+			<dipvalue name="2" value="0"/>
+			<dipvalue name="3" value="49152" default="yes"/>
+			<dipvalue name="4" value="16384"/>
+		</dipswitch>
+		<port tag=":DSW">
+		</port>
+		<port tag=":INPUTS">
+		</port>
+		<port tag=":SYSTEM">
+		</port>
+		<driver status="imperfect" emulation="good" savestate="supported"/>
+		<feature type="sound" overall="imperfect"/>
 	</machine>
 	<machine name="turbofrc" sourcefile="vsystem/pspikes.cpp">
 		<description>Turbo Force (World, set 1)</description>

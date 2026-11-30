@@ -52,25 +52,26 @@ jtframe_bram_dma #(.AW(10)) u_dma(
 );
 
 jtcninja_decospr u_spr(
-    .rst      ( rst      ),
-    .clk      ( clk      ),
-    .pxl_cen  ( pxl_cen  ),
-    .flip     ( flip     ),
+    .rst           ( rst         ),
+    .clk           ( clk         ),
+    .pxl_cen       ( pxl_cen     ),
+    .flip          ( flip        ),
     // Only darkseal's seallayout swaps the plane order. cninja and cbuster both
     // use MAME's tilelayout (dp straight) - cbuster verified at 98% vs screen.png.
-    .pswap    ( dseal ),
-    .HS       ( HS       ),
-    .LHBL     ( LHBL     ),
-    .LVBL     ( LVBL     ),
-    .vrender  ( vrender  ),
-    .hdump    ( hdump    ),
-    .oram_addr( oram_addr),
-    .oram_dout( oram_dout),
-    .rom_cs   ( rom_cs   ),
-    .rom_addr ( rom_addr ),
-    .rom_data ( rom_data ),
-    .rom_ok   ( rom_ok   ),
-    .pxl      ( pxl      )
+    .pswap         ( dseal       ),
+    .HS            ( HS          ),
+    .LHBL          ( LHBL        ),
+    .LVBL          ( LVBL        ),
+    .vrender       ( vrender     ),
+    .hdump         ( hdump       ),
+    .flash_visible ( 1'b0        ),
+    .oram_addr     ( oram_addr   ),
+    .oram_dout     ( oram_dout   ),
+    .rom_cs        ( rom_cs      ),
+    .rom_addr      ( rom_addr    ),
+    .rom_data      ( rom_data    ),
+    .rom_ok        ( rom_ok      ),
+    .pxl           ( pxl         )
 );
 
 endmodule

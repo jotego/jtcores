@@ -1,0 +1,41 @@
+# SPDX-FileCopyrightText: 2026 Andrea Bogazzi
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Date: 30-11-2026
+
+[global]
+author=["Andrea Bogazzi"]
+
+[parse]
+sourcefile=["supbtime.cpp"]
+mustbe.machines=["tumblep", "supbtime", "chinatwn"]
+skip.bootlegs=true
+
+[header]
+registers=[
+    { name="board", pos="0[1:0]", values=[
+        { machine="supbtime", value=1 },
+        { machine="chinatwn", value=2 },
+    ] },
+]
+
+[buttons]
+names=[
+    { machine="tumblep", names="Vacuum,Jump" },
+    { machine="supbtime", names="Attack,Jump" },
+    { machine="chinatwn", names="Select / Match,Button 2" },
+]
+
+[dipsw]
+bitcnt=16
+base=16
+
+[ROM]
+regions=[
+    { name="maincpu", width=16, reverse=true },
+    { name="tiles", start="JTFRAME_BA1_START" },
+    { name="sprites", start="JTFRAME_BA2_START" },
+    { name="audiocpu", start="JTFRAME_BA3_START" },
+    { name="oki", start="PCM_START" },
+    { name="pals", skip=true },
+]
+order=["maincpu", "tiles", "sprites", "audiocpu", "oki"]

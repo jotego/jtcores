@@ -1,0 +1,102 @@
+#!/bin/bash
+# SPDX-FileCopyrightText: 2026 Andrea Bogazzi
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Date: 30-11-2026
+
+set -euo pipefail
+
+setdir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)
+setname=${setdir##*/}
+mame=${MAME_BINARY:-/Users/andreabogazzi/Emus/mame0276-arm64/mame}
+rompath=${MAME_ROMPATH:-$HOME/.mame/roms-local}
+output="$setdir/scenes"
+manual=0
+replace=0
+frames=()
+
+usage() {
+    cat <<'HELP'
+Usage: mamedump.sh [--output DIR] [--replace] [FRAME ...]
+       mamedump.sh [--output DIR] [--replace] --manual
+Default frames: 300 through 6000 in steps of 300.
+Press backslash (\) for manual capture.
+MAME_BINARY selects the MAME 0.282 executable. MAME_ROMPATH selects the ROM directory.
+HELP
+}
+
+while (( $# )); do
+    case "$1" in
+        -h|--help) usage; exit 0 ;;
+        --manual) manual=1; shift ;;
+        --replace) replace=1; shift ;;
+        --output) output=${2:?Missing output directory}; shift 2 ;;
+        *)
+            [[ "$1" =~ ^[0-9]{1,7}$ ]] && (( 10#$1 > 0 )) || { usage >&2; exit 2; }
+            frames+=("$((10#$1))")
+            shift ;;
+    esac
+done
+if (( manual && ${#frames[@]} )); then
+    usage >&2
+    exit 2
+fi
+
+[[ -x "$mame" ]] || { echo "Set MAME_BINARY to your MAME 0.282 executable" >&2; exit 1; }
+version=$("$mame" -help)
+version=${version%%$'\n'*}
+[[ "$version" == "MAME v0.282 "* ]] || { echo "Expected MAME 0.282, got $version" >&2; exit 1; }
+
+core=$(cd -- "$setdir/../.." && pwd -P)
+mem_hash=$(shasum -a 256 "$core/cfg/mem.yaml")
+mmr_hash=$(shasum -a 256 "$core/cfg/mmr.yaml")
+if [[ ${mem_hash%% *} != fe5b2073e5d2151c232a96a340592ab7a16bcd8bb7dd393940dce99b17901953 ||
+      ${mmr_hash%% *} != a58edd39ab0b899673033655e3fec3db8d01c94b0f6b270c5cfd37bc83ab504e ]]; then
+    echo "The capture layout changed in cfg/mem.yaml or cfg/mmr.yaml" >&2
+    exit 1
+fi
+
+mkdir -p "$output" "$setdir/scratch/mamedump"
+output=$(cd -- "$output" && pwd -P)
+work=$(mktemp -d "$setdir/scratch/mamedump/run.XXXXXX")
+settings="$work/settings"
+mkdir "$settings"
+export MAMEDUMP_OUTPUT="$output" MAMEDUMP_WORK="$work" MAMEDUMP_REPLACE="$replace"
+unset MAMEDUMP_FRAMES
+printf '%s\n%s\n' "$version" "$mame" >"$work/session.log"
+
+args=("$setname" -rompath "$rompath" -noreadconfig -inipath "$settings" -homepath "$settings"
+    -cfg_directory "$settings" -nvram_directory "$settings" -snapshot_directory "$settings"
+    -video soft -window -skip_gameinfo -snapview native -nosnapbilinear -noautoframeskip -frameskip 0
+    -autoboot_script "$setdir/mamedump.lua" -autoboot_delay 0)
+if (( manual )); then
+    printf 'Press backslash to capture scenes in %s\n' "$output"
+    exec "$mame" "${args[@]}"
+fi
+
+if (( ${#frames[@]} == 0 )); then
+    for ((frame=300; frame<=6000; frame+=300)); do frames+=("$frame"); done
+fi
+selected=$(printf '%s\n' "${frames[@]}" | sort -nu)
+for frame in $selected; do
+    if [[ -e "$output/$frame" && "$replace" == 0 ]]; then
+        echo "Scene already exists: $output/$frame. Use --replace to capture it again." >&2
+        exit 1
+    fi
+done
+last=${selected##*$'\n'}
+export MAMEDUMP_FRAMES="$selected" SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy
+printf '%s\n' "$selected" >"$work/frames.txt"
+if ! "$mame" "${args[@]}" -sound none -nothrottle -seconds_to_run "$((last/57+8))" >"$work/mame.log" 2>&1; then
+    echo "MAME failed. See $work/mame.log" >&2
+    exit 1
+fi
+for frame in $selected; do
+    scene="$output/$frame"
+    if ! grep -q "MAMEDUMP_OK frame=$frame bytes=24576 mmr=20" "$work/mame.log" ||
+        [[ ! -s "$scene/screen.png" || ! -f "$scene/dump.bin" || ! -f "$scene/mmr.bin" ||
+           $(wc -c < "$scene/dump.bin") -ne 24576 || $(wc -c < "$scene/mmr.bin") -ne 20 ]]; then
+        echo "Capture failed at frame $frame. See $work/mame.log" >&2
+        exit 1
+    fi
+    printf 'Captured %s\n' "$scene"
+done
