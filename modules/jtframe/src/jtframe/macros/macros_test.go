@@ -57,6 +57,24 @@ func Test_make_clocks_pll7000_sdram96(t *testing.T) {
 	}
 }
 
+func Test_make_clocks_pll6048(t *testing.T) {
+	MakeFromMap(map[string]string{
+		"JTFRAME_PLL": "jtframe_pll6048",
+	})
+	if mclk := make_clocks("MISTER"); mclk != 48379624 {
+		t.Fatalf("Bad JTFRAME_MCLK for jtframe_pll6048 on MiSTer. Got %d", mclk)
+	}
+	MakeFromMap(map[string]string{
+		"JTFRAME_PLL": "jtframe_pll6048",
+	})
+	if mclk := make_clocks("MIST"); mclk != 48384000 {
+		t.Fatalf("Bad JTFRAME_MCLK for jtframe_pll6048 on MiST. Got %d", mclk)
+	}
+	if !IsSet("JTFRAME_PLL6048") {
+		t.Fatal("Expected JTFRAME_PLL6048 macro to be set")
+	}
+}
+
 func Test_uses_sdram_cache(t *testing.T) {
 	root := t.TempDir()
 	t.Setenv("JTROOT", root)

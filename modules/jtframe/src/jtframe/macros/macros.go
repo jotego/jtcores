@@ -431,6 +431,13 @@ func make_clocks(target string) (mclk int) {
 		pll = strings.ToUpper(pll)
 		switch pll {
 		case "JTFRAME_PLL7159": freq = 7159090
+		case "JTFRAME_PLL6048":
+			switch target {
+			case "MISTER":
+				freq = 6047453 // ideally 6.048000
+			default:
+				freq = 6048000
+			}
 		case "JTFRAME_PLL6144":
 			switch target {
 			case "MISTER":

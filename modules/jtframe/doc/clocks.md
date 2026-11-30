@@ -90,11 +90,12 @@ Games can move these frequencies by replacing the PLL (using the **JTFRAME_PLL**
 JTFRAME_PLL     | PCB crystal |   Base clock    | Pixel clocks  | Used on
 ----------------|-------------|-----------------|---------------|-------------
 jtframe_pll6000 |             |   48/96         | 8 and 6 MHz   | Most JT cores. Used by default
+jtframe_pll6048 | 12.09600    |   48.384        | 6.048         | JTBOMBJACK
 jtframe_pll6144 | 18.43200    |   49.152        | 6.144         | JTKICKER, JTTWIN16, JTFROUND, JTSHOUSE, JTTWIN16, JTVIGIL
 jtframe_pll6293 | 25.1748     |   50.3496       | 6.2937        | JTS16, JTOUTRUN, JTSHANON
 jtframe_pll6671 | 26.68600    |   ~53.37        | ~6.67         | JTRASTAN
 
-These final frequencies have a slight error with respect to the PCB. For 6.144 and 6.2937MHz, it could be solved by adding one more PLL stage for an external clock of 27MHz. For 6.671MHz, there is no fractional solution in two stages for either a 27 or a 50MHz input clock.
+These final frequencies have a slight error with respect to the PCB. jtframe_pll6048 is exact on the 27MHz targets (MiST, SiDi, SiDi128, Pocket); MiSTer's 50MHz input gives 48.3796MHz (-90ppm). For 6.144 and 6.2937MHz, it could be solved by adding one more PLL stage for an external clock of 27MHz. For 6.671MHz, there is no fractional solution in two stages for either a 27 or a 50MHz input clock.
 
 In order to test all clocks and all SDRAM settings quickly, run:
 
