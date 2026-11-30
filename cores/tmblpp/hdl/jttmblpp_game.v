@@ -16,6 +16,9 @@ wire pf2_enabled, preLHBL, preLVBL;
 wire tile1_cs, tile2_cs, tile1_ok, tile2_ok;
 wire [19:2] tile1_addr, tile2_addr;
 wire [31:0] tile1_data, tile2_data;
+wire [10:0] tile1_key_addr, tile2_key_addr, tile1_phys, tile2_phys;
+wire [ 3:0] tile1_xor, tile2_xor;
+wire [ 2:0] tile1_swap, tile2_swap;
 
 wire tumble = board == 2'd0;
 
@@ -166,32 +169,52 @@ jttmblpp_video u_video(
     .VS            ( VS            )
 );
 
+jttmblpp_tile_keys u_keys(
+    .clk       ( clk            ),
+    .logical1  ( tile1_key_addr ),
+    .logical2  ( tile2_key_addr ),
+    .physical1 ( tile1_phys     ),
+    .physical2 ( tile2_phys     ),
+    .xor1      ( tile1_xor      ),
+    .xor2      ( tile2_xor      ),
+    .swap1     ( tile1_swap     ),
+    .swap2     ( tile2_swap     )
+);
+
 jttmblpp_tile_rom u_tile1_rom(
-    .rst       ( rst              ),
-    .clk       ( clk              ),
-    .encrypted ( tumble           ),
-    .cs        ( tile1_cs         ),
-    .addr      ( tile1_addr[18:2] ),
-    .data      ( tile1_data       ),
-    .ok        ( tile1_ok         ),
-    .sdr_cs    ( gfx1_cs          ),
-    .sdr_addr  ( gfx1_addr        ),
-    .sdr_data  ( gfx1_data        ),
-    .sdr_ok    ( gfx1_ok          )
+    .rst           ( rst                ),
+    .clk           ( clk                ),
+    .encrypted     ( tumble             ),
+    .cs            ( tile1_cs           ),
+    .addr          ( tile1_addr[18:2]   ),
+    .key_addr      ( tile1_key_addr     ),
+    .physical_addr ( tile1_phys         ),
+    .xor_key       ( tile1_xor          ),
+    .swap_key      ( tile1_swap         ),
+    .data          ( tile1_data         ),
+    .ok            ( tile1_ok           ),
+    .sdr_cs        ( gfx1_cs            ),
+    .sdr_addr      ( gfx1_addr          ),
+    .sdr_data      ( gfx1_data          ),
+    .sdr_ok        ( gfx1_ok            )
 );
 
 jttmblpp_tile_rom u_tile2_rom(
-    .rst       ( rst              ),
-    .clk       ( clk              ),
-    .encrypted ( tumble           ),
-    .cs        ( tile2_cs         ),
-    .addr      ( tile2_addr[18:2] ),
-    .data      ( tile2_data       ),
-    .ok        ( tile2_ok         ),
-    .sdr_cs    ( gfx2_cs          ),
-    .sdr_addr  ( gfx2_addr        ),
-    .sdr_data  ( gfx2_data        ),
-    .sdr_ok    ( gfx2_ok          )
+    .rst           ( rst                ),
+    .clk           ( clk                ),
+    .encrypted     ( tumble             ),
+    .cs            ( tile2_cs           ),
+    .addr          ( tile2_addr[18:2]   ),
+    .key_addr      ( tile2_key_addr     ),
+    .physical_addr ( tile2_phys         ),
+    .xor_key       ( tile2_xor          ),
+    .swap_key      ( tile2_swap         ),
+    .data          ( tile2_data         ),
+    .ok            ( tile2_ok           ),
+    .sdr_cs        ( gfx2_cs            ),
+    .sdr_addr      ( gfx2_addr          ),
+    .sdr_data      ( gfx2_data          ),
+    .sdr_ok        ( gfx2_ok            )
 );
 
 jttmblpp_colmix u_colmix(

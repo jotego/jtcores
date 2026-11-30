@@ -47,6 +47,7 @@ docker run --rm --pull=never \
         export ROM=/jtcores/rom MRA=/jtcores/release/mra
         export PATH="$JTFRAME/bin:$PATH:."
         args=()
+        if [[ "$TMBLPP_TARGET" == mister ]]; then args+=(-u JTFRAME_180SHIFT); fi
         if [[ -n "$TMBLPP_CAB" ]]; then args+=("$TMBLPP_CAB"); fi
         jtsim -setname "$TMBLPP_SET" -skipROM "-$TMBLPP_TARGET" -load -video "$TMBLPP_FRAMES" "${args[@]}"
     ' > "$run/sim.log" 2>&1

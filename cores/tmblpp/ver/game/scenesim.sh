@@ -72,6 +72,7 @@ trap cleanup EXIT
 
 jtframe mem tmblpp --target "$target" --local >build/scene-mem.log 2>&1
 args=(-setname "$setname" -skipROM "-$target" -batch -d NOMAIN -d NOSOUND -d SIMSCENE -video 3)
+if [[ "$target" == mister ]]; then args+=(-u JTFRAME_180SHIFT); fi
 export TMBLPP_SCENE_DUMP="$PWD/scenes/${scenes[0]}/dump.bin"
 if ! jtsim "${args[@]}" -load >build/scene-download.log 2>&1; then
     echo "ROM download failed. See $run/build/scene-download.log" >&2
