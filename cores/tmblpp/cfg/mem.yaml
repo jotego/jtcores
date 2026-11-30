@@ -18,9 +18,6 @@ audio:
     - { name: opm, module: jtikaopm, rsum: 40k }
     - { name: pcm, module: jt6295, rsum: 20k }
 
-download:
-  post_addr: true
-
 sdram:
   banks:
     - buses:

@@ -43,9 +43,6 @@ assign oki_cs = 1'b0;
 `else
 assign oki_cs = 1'b1;
 `endif
-assign post_addr = prog_ba == 2'd2 ?
-    {prog_addr[$bits(prog_addr)-1:19], prog_addr[17:0], prog_addr[18]} : prog_addr;
-
 jttmblpp_header u_header(
     .clk       ( clk            ),
     .header    ( header         ),

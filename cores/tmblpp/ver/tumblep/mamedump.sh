@@ -49,7 +49,7 @@ version=${version%%$'\n'*}
 core=$(cd -- "$setdir/../.." && pwd -P)
 mem_hash=$(shasum -a 256 "$core/cfg/mem.yaml")
 mmr_hash=$(shasum -a 256 "$core/cfg/mmr.yaml")
-if [[ ${mem_hash%% *} != fe5b2073e5d2151c232a96a340592ab7a16bcd8bb7dd393940dce99b17901953 ||
+if [[ ${mem_hash%% *} != e0f5425c793c13e097e597b787984a7825af3267d5850ad1545b1b31ec0de96d ||
       ${mmr_hash%% *} != a58edd39ab0b899673033655e3fec3db8d01c94b0f6b270c5cfd37bc83ab504e ]]; then
     echo "The capture layout changed in cfg/mem.yaml or cfg/mmr.yaml" >&2
     exit 1

@@ -33,7 +33,18 @@ base=16
 regions=[
     { name="maincpu", width=16, reverse=true },
     { name="tiles", start="JTFRAME_BA1_START" },
-    { name="sprites", start="JTFRAME_BA2_START" },
+    { name="sprites", machine="tumblep", start="JTFRAME_BA2_START", width=32, parts=[
+        { name="map-01.rom", crc="e81ffa09", map="0021" },
+        { name="map-00.rom", crc="8c879cfe", map="2100" },
+    ] },
+    { name="sprites", machine="supbtime", start="JTFRAME_BA2_START", width=32, parts=[
+        { name="mae01.bin", crc="434af3fb", map="0021" },
+        { name="mae00.bin", crc="30043094", map="2100" },
+    ] },
+    { name="sprites", machine="chinatwn", start="JTFRAME_BA2_START", width=32, parts=[
+        { name="mak-01.a4", crc="d88ebda8", map="0021" },
+        { name="mak-00.a2", crc="18e8cc1b", map="2100" },
+    ] },
     { name="audiocpu", start="JTFRAME_BA3_START" },
     { name="oki", start="PCM_START" },
     { name="pals", skip=true },
