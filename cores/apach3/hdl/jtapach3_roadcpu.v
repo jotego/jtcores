@@ -24,7 +24,8 @@ wire mreq_n, iorq_n, m1_n, rd_n, wr_n, rfsh_n, busak_n;
 wire cpu_mem = !mreq_n && rfsh_n && busak_n;
 wire ram_cs = cpu_mem && addr <= 16'h1fff;
 wire road_cs = cpu_mem && addr[15];
-reg irq, old_vblank, started;
+reg started;
+wire irq;
 
 assign z80ram_addr     = addr[12:0];
 assign z80ram_din      = dout;
@@ -34,17 +35,21 @@ assign road_x_ram_din  = {{4{addr[11]}},addr[11:0]};
 assign road_x_ram_we   = {2{!rst && started && sub_reset_n && road_cs && !wr_n && cen}};
 
 always @(posedge clk) begin
-    if (rst) begin
-        irq <= 0;
-        old_vblank <= 0;
-        started <= 0;
-    end else begin
-        old_vblank <= vblank;
-        if (!sub_reset_n) started <= 1;
-        if (vblank && !old_vblank) irq <= 1;
-        if (!m1_n && !iorq_n) irq <= 0;
-    end
+    if (rst) started <= 0;
+    else if (!sub_reset_n) started <= 1;
 end
+
+jtframe_ff u_vblank_irq(
+    .clk     ( clk              ),
+    .rst     ( rst              ),
+    .cen     ( 1'b1             ),
+    .din     ( 1'b1             ),
+    .q       ( irq              ),
+    .qn      (                  ),
+    .set     ( 1'b0             ),
+    .clr     ( !m1_n && !iorq_n ),
+    .sigedge ( vblank           )
+);
 
 jtframe_z80 u_cpu (
     .rst_n   ( ~rst && started && sub_reset_n        ),

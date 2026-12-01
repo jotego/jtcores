@@ -5,6 +5,7 @@
 apach3:
   - get: [ "*.v", timing.sdc ]
 jtframe:
+  - get: [ jtframe_ff.v ]
   - from: cpu
     get: [ jtframe_v20.yaml, jtframe_m68k.yaml, jtframe_z80.yaml ]
   - from: video

@@ -73,7 +73,8 @@ initial begin
     end
 end
 `endif
-reg write_seen, irq, old_vblank;
+reg write_seen;
+wire irq;
 wire commit = !rst && bus_cycle && !rw && !write_seen && !bus_busy;
 
 assign slave_rom_addr    = addr[18:1];
@@ -109,8 +110,6 @@ end
 always @(posedge clk) begin
     if (rst) begin
         write_seen <= 0;
-        irq <= 0;
-        old_vblank <= 0;
         z80_halt <= 0;
         rotate_data <= 0;
         rotate_we <= 0;
@@ -120,10 +119,7 @@ always @(posedge clk) begin
         road_z <= 0;
 `endif
     end else begin
-        old_vblank <= vblank;
         rotate_we <= 0;
-        if (vblank && !old_vblank) irq <= 1;
-        if (iack && cpu_cen) irq <= 0;
         if (!bus_cycle) write_seen <= 0;
         else if (commit) begin
             write_seen <= 1;
@@ -136,6 +132,18 @@ always @(posedge clk) begin
         end
     end
 end
+
+jtframe_ff u_vblank_irq(
+    .clk     ( clk             ),
+    .rst     ( rst             ),
+    .cen     ( 1'b1            ),
+    .din     ( 1'b1            ),
+    .q       ( irq             ),
+    .qn      (                 ),
+    .set     ( 1'b0            ),
+    .clr     ( iack && cpu_cen ),
+    .sigedge ( vblank          )
+);
 
 jtframe_68kdtack_cen #(
     .W        ( 15 ),
