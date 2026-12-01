@@ -169,7 +169,8 @@ wire [15:0] sbyte  = {la[15:2], half, 1'b0} - 16'h4000; // shareram at 0x...4000
 wire        bwr    = st==WAIT && cnt==0 && fwr;         // BRAM write pulse
 wire [ 1:0] blanes = ~h_dsn;
 wire [ 7:0] net_b0, net_b1;
-reg         irq2_ff, irq1_ff, irq0_ff;
+reg         irq2_ff, irq0_ff;
+wire        irq1_ff;
 integer     j;
 
 always @* begin
@@ -391,28 +392,37 @@ end
 
 // interrupt generation: level FFs cleared by sysreg writes at 0x40/44/48
 wire irq_ack = st==WAIT && tgt==T_SYS && fwr && !half && la[6:4]==3'b100;
-reg  hs_l, lvbl_l, rst_irqn_l;
+reg  hs_l, lvbl_l;
 reg  [2:0] vbl_line;
+
+jtframe_ff u_raster_irq(
+    .clk     ( clk                      ),
+    .rst     ( rst                      ),
+    .cen     ( 1'b1                     ),
+    .din     ( 1'b1                     ),
+    .q       ( irq1_ff                  ),
+    .qn      (                          ),
+    .set     ( 1'b0                     ),
+    .clr     ( irq_ack && la[3:2]==2'd1 ),
+    .sigedge ( ~raster_irqn             )
+);
 
 always @(posedge clk) begin
     if( rst ) begin
-        irq0_ff <= 0; irq1_ff <= 0; irq2_ff <= 0;
-        hs_l <= 0; lvbl_l <= 1; rst_irqn_l <= 1;
+        irq0_ff <= 0; irq2_ff <= 0;
+        hs_l <= 0; lvbl_l <= 1;
         vbl_line <= 7;
     end else begin
         hs_l       <= hs;
         lvbl_l     <= lvbl;
-        rst_irqn_l <= raster_irqn;
         if( lvbl_l && !lvbl ) vbl_line <= 0;                // vblank starts
         if( hs && !hs_l && vbl_line!=7 ) begin
             vbl_line <= vbl_line + 3'd1;
             if( vbl_line==3'd0 ) irq2_ff <= 1;              // MAME: line max_y+1
             if( vbl_line==3'd2 ) begin irq0_ff <= 1; vbl_line <= 7; end // max_y+3
         end
-        if( rst_irqn_l && !raster_irqn ) irq1_ff <= 1;
         if( irq_ack ) case( la[3:2] )                        // sysreg 10-13
             2'd0: irq0_ff <= 0;
-            2'd1: irq1_ff <= 0;
             2'd2: irq2_ff <= 0;
             default:;   // IRQ3 unused
         endcase

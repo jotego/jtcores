@@ -31,7 +31,7 @@ module jtsysfl_ctrl(
     output     [ 7:0] accel,
     output     [ 7:0] brake,
     output     [ 7:0] wheel,
-    output reg        gear      // shifter toggle (MAME PORT_TOGGLE)
+    output            gear      // shifter toggle (MAME PORT_TOGGLE)
 );
 
 reg  [7:0] accel_d, brake_d, wheel_d;   // digital ramp
@@ -65,7 +65,6 @@ assign brake = brake_a > 8'd16 ? brake_a : brake_d;
 assign wheel = wl_act ? wheel_a : wheel_d;
 
 wire frame, gas, stop, left, right, shift;
-reg  shift_l;
 
 assign gas   = ~joystick[4];
 assign stop  = ~joystick[5];
@@ -81,16 +80,23 @@ jtframe_edge_pulse #(.NEGEDGE(1)) u_frame(
     .pulse  ( frame )
 );
 
+jtframe_ff u_gear(
+    .clk     ( clk   ),
+    .rst     ( rst   ),
+    .cen     ( 1'b1  ),
+    .din     ( ~gear ),
+    .q       ( gear  ),
+    .qn      (       ),
+    .set     ( 1'b0  ),
+    .clr     ( 1'b0  ),
+    .sigedge ( shift )
+);
+
 always @(posedge clk) begin
     if( rst ) begin
         accel_d <= 0;
         brake_d <= 0;
         wheel_d <= 8'h80;
-        gear  <= 0;
-        shift_l <= 0;
-    end else begin
-        shift_l <= shift;
-        if( shift && !shift_l ) gear <= ~gear;
     end
     if( !rst && frame ) begin
         if( gas )

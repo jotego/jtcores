@@ -32,6 +32,7 @@ sysfl:
       - jt960_muldiv.sv
       - jt960_rcache.sv
 jtframe:
+  - get: [ jtframe_ff.v ]
   - from: clocking
     get:
       - jtframe_crossclk_cen.v
