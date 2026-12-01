@@ -163,3 +163,26 @@ nvram = { defaults=[
     { machine="xmcota",   data="00 00 01 00 00 00 00 02 00 00 00 00 00 00 00 00 03 03 01 03 00 00 00 00 00 00 00 00 00 00 00 00 09 94 04 17 10 93 ff 01 4d 58 4e 45 20 20 20 20 00 00 01 00 00 00 00 02 00 00 00 00 00 00 00 00 03 03 01 03 00 00 00 00 00 00 00 00 00 00 00 00 09 94 04 17 10 93 ff 01 4d 58 4e 45 20 20 20 20 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00" },
     { machine="xmvsf",    data="00 00 01 00 00 00 00 02 00 00 00 00 00 00 00 00 01 01 00 01 00 00 00 04 00 00 00 00 00 00 00 00 10 96 08 04 04 96 ff 01 56 58 20 53 20 20 20 20 00 00 01 00 00 00 00 02 00 00 00 00 00 00 00 00 01 01 00 01 00 00 00 04 00 00 00 00 00 00 00 00 10 96 08 04 04 96 ff 01 56 58 20 53 20 20 20 20 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00" },
 ] }
+
+[Audio]
+volume = [
+    { setname="avsp", value=0xAF },
+    { setname="choko", value=0xFF },
+    { setname="csclub", value=0xFF },
+    { setname="ddsom", value=0xFF },
+    { setname="dimahoo", value=0x5F },
+    { setname="jyangoku", value=0xE9 },
+    { setname="megaman2", value=0xFF },
+    { setname="mpang", value=0x4E },
+    { setname="msh", value=0xFF },
+    { setname="nwarr", value=0xB1 },
+    { setname="progear", value=0xFF },
+    { setname="qndream", value=0xFF },
+    { setname="ringdest", value=0x5C },
+    { setname="sgemf", value=0xD7 },
+    { setname="spf2t", value=0x35 },
+    { setname="vhunt2", value=0xFF },
+    { setname="vsav", value=0xFF },
+    { setname="vsav2", value=0xFF },
+    { setname="xmvsf", value=0x58 },
+]

@@ -68,3 +68,8 @@ nvram={ Defaults=[
 		ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff
 	"""},
 ]}
+
+[Audio]
+volume = [
+    { setname="prmrsocr", value=0x4B },
+]

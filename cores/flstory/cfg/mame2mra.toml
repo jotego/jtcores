@@ -5,6 +5,10 @@ author=["jotego"]
 volume = [
 	{ machine="nycaptor", value=0xFF },
 	{ machine="cyclshtg", value=0xFF },
+    { setname="flstory", value=0xFF },
+    { setname="onna34ro", value=0x4E },
+    { setname="rumba", value=0xFF },
+    { setname="victnine", value=0xBB },
 ]
 
 [buttons]

@@ -56,3 +56,11 @@ order = [
     "maincpu", "audiocpu", "adpcma", "gfx1", "adpcmb",
     "cchip_bios", "cchip_eprom"
 ]
+
+[Audio]
+volume = [
+    { setname="gigandes", value=0x63 },
+    { setname="kyustrkr", value=0xBD },
+    { setname="superman", value=0xEC },
+    { setname="twinhawk", value=0x27 },
+]

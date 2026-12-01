@@ -11,8 +11,8 @@ mustbe.machines=[
 
 [Audio]
 volume = [
-    { machine="hippodrm", value=0xFF },
-    { machine="robocop", value=0xFF },
+    { machine="hippodrm", value=0x51 },
+    { machine="robocop", value=0x5C },
 ]
 
 [buttons]

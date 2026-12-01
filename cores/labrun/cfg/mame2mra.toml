@@ -20,3 +20,8 @@ regions=[
 order=[
     "maincpu","gfx","proms"
 ]
+
+[Audio]
+volume = [
+    { setname="tricktrp", value=0xFF },
+]

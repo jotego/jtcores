@@ -22,3 +22,8 @@ regions=[
     { name="k053244", start="JTFRAME_BA3_START", width=32, rename="obj" },
 ]
 order=["maincpu","audiocpu","pcm","psac","obj"]
+
+[Audio]
+volume = [
+    { setname="rollerg", value=0x4A },
+]

@@ -150,3 +150,11 @@ nvram = { defaults=[
     { setname="tmnt24pu",                                                                                           offset=0x07, data="45" },
     { setname="tmnt2a",                                                                                             offset=0x01, data="BC FC 43 90 63 41 44" },
 ] }
+
+[Audio]
+volume = [
+    { setname="blswhstl", value=0x31 },
+    { setname="glfgreat", value=0xB3 },
+    { setname="lgtnfght", value=0xA7 },
+    { setname="ssriders", value=0x56 },
+]

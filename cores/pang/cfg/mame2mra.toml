@@ -24,11 +24,12 @@ debug = {machines=[
 
 [Audio]
 volume = [
-    { machine="block", value=0xF3 },
+    { machine="block", value=0x37 },
     { machine="cworld", value=0x70 },
-    { machine="dokaben", value=0x4B },
-    { machine="pang", value=0x9A },
+    { machine="dokaben", value=0x80 },
+    { machine="pang", value=0x67 },
     { machine="spang", value=0x65 },
+    { setname="dokaben2", value=0x48 },
 ]
 
 [header]

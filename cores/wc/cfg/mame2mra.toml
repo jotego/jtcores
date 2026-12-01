@@ -51,3 +51,8 @@ regions = [
 
 order=["maincpu","sub","audiocpu","adpcm",
 	"gfx1","gfx3","gfx2"]
+
+[Audio]
+volume = [
+    { setname="gridiron", value=0xA5 },
+]

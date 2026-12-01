@@ -28,3 +28,8 @@ regions = [
 order = [
     "maincpu", "subcpu", "audiocpu", "vlm", "gfx1", "gfx2", "proms"
 ]
+
+[Audio]
+volume = [
+    { setname="ddribble", value=0xA5 },
+]

@@ -145,3 +145,12 @@ nvram = { defaults=[
     { setname="punisherh",                offset=0x03, data="08" },
     { setnames=["punisheru","slammastu"], offset=0x03, data="01" },
 ] }
+
+[Audio]
+volume = [
+    { setname="mbombrd", value=0xFF },
+    { setname="punisher", value=0xFF },
+    { setname="slammast", value=0xAB },
+    { setname="wof", value=0xC0 },
+    { setname="wofch", value=0xB1 },
+]

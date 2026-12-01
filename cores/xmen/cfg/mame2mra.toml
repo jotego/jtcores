@@ -80,3 +80,7 @@ nvram = { defaults=[
     { setname="xmenua",                                                                      offset=0x18, data="43" },
 ] }
 
+[Audio]
+volume = [
+    { setname="xmen", value=0xFF },
+]

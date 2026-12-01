@@ -15,9 +15,9 @@ skip.setnames=[
 
 [Audio]
 volume = [
-    { machine="1942", value=0x98 },
+    { machine="1942", value=0x3F },
     { machine="higemaru", value=0x75 },
-    { machine="vulgus", value=0xB6 },
+    { machine="vulgus", value=0x37 },
 ]
 
 [dipsw]

@@ -32,3 +32,8 @@ regions = [
 order = [
     "maincpu", "audiocpu", "dsp", "chars", "bg_tiles", "fg_tiles", "obj", "proms"
 ]
+
+[Audio]
+volume = [
+    { setname="twincobr", value=0x63 },
+]

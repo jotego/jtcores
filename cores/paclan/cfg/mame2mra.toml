@@ -24,3 +24,8 @@ order=["maincpu", "mcusub",
 	"fg_chars","bg_chars","sprites",
        "mcu","proms"
 ]
+
+[Audio]
+volume = [
+    { setname="pacland", value=0xFF },
+]

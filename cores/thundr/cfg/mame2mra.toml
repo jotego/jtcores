@@ -153,3 +153,14 @@ order=["cpu1","bankeddata","mcu2",
        "sprites","mcusub",
        "mcu","proms"
 ]
+
+[Audio]
+volume = [
+    { setname="aliensec", value=0xFF },
+    { setname="genpeitd", value=0x5D },
+    { setname="hopmappy", value=0xFF },
+    { setname="metrocrs", value=0xFF },
+    { setname="roishtar", value=0xFF },
+    { setname="rthunder", value=0xFC },
+    { setname="skykiddx", value=0xFF },
+]

@@ -303,3 +303,30 @@ registers=[
     { name="pang3",   pos="39[7]",   desc="Pang! 3 ROM decryption" },
     { name="joymode", pos="40[1:0]", desc="bit 0 low: dial enabled" },
 ]
+
+[Audio]
+volume = [
+    { setname="1941", value=0x24 },
+    { setname="cawing", value=0x51 },
+    { setname="cworld2j", value=0x4E },
+    { setname="dynwar", value=0x50 },
+    { setname="ffight", value=0x40 },
+    { setname="gulunpa", value=0xCD },
+    { setname="knights", value=0xFF },
+    { setname="kod", value=0x52 },
+    { setname="megaman", value=0xA3 },
+    { setname="mercs", value=0x53 },
+    { setname="mpumpkin", value=0xCD },
+    { setname="msword", value=0x20 },
+    { setname="mtwins", value=0x46 },
+    { setname="nemo", value=0x45 },
+    { setname="qad", value=0xFA },
+    { setname="sf2", value=0x42 },
+    { setname="sf2ce", value=0x46 },
+    { setname="sf2hf", value=0x42 },
+    { setname="sfzch", value=0x61 },
+    { setname="strider", value=0x56 },
+    { setname="unsquad", value=0x4C },
+    { setname="varth", value=0x5E },
+    { setname="willow", value=0x5F },
+]

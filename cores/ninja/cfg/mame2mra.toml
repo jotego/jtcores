@@ -20,7 +20,8 @@ mustbe.machines=[
 [Audio]
 volume = [
     { machine="baddudesl", value=0xFF },
-    { machine="hbarrel", value=0xFF },
+    { machine="hbarrel", value=0x79 },
+    { setname="baddudes", value=0xAD },
 ]
 
 [buttons]

@@ -42,3 +42,8 @@ regions = [
 ]
 
 order=["maincpu","sub","x1snd","tiles","sprites"]
+
+[Audio]
+volume = [
+    { setname="calibr50", value=0xFF },
+]

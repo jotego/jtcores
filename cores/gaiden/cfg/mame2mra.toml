@@ -54,3 +54,9 @@ regions = [
 
 order = [ "maincpu", "audiocpu", "oki",
 	"txtiles","sprites","bgtiles", "fgtiles" ]
+
+[Audio]
+volume = [
+    { setname="stratof", value=0xAF },
+    { setname="wildfang", value=0xFF },
+]

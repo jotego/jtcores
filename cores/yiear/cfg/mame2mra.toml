@@ -26,4 +26,7 @@ order = [
     "maincpu", "tiles", "sprites", "vlm", "proms"
 ]
 
-
+[Audio]
+volume = [
+    { setname="yiear", value=0x58 },
+]

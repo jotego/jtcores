@@ -12,12 +12,12 @@ debug = { machine="kabukiz" }
 
 [Audio]
 volume = [
-    { machine="arknoid2", value=0x93 },
-    { machine="chukatai", value=0x40 },
+    { machine="arknoid2", value=0x5E },
+    { machine="chukatai", value=0xB1 },
     { machine="drtoppel", value=0x66 },
-    { machine="extrmatn", value=0x71 },
-    { machine="insectx", value=0xAD },
-    { machine="kageki", value=0x86 },
+    { machine="extrmatn", value=0x42 },
+    { machine="insectx", value=0x56 },
+    { machine="kageki", value=0x1F },
     { machine="tnzs", value=0xFF },
     { machine="kabukiz", value=0xFF },
 ]

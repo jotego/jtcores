@@ -123,3 +123,9 @@ order=[
     "sprites", "bigsprites", "scalelut",
     "proms", "namco", "mcu51", "mcu52", "mcu53", "mcu54"
 ]
+
+[Audio]
+volume = [
+    { setname="polepos", value=0x22 },
+    { setname="polepos2", value=0x24 },
+]

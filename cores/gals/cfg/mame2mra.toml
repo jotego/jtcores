@@ -51,3 +51,8 @@ order=[
 blanks = [
     { setname="galpanic", region="maincpu", offset=0x40000, len=0x40000 },
 ]
+
+[Audio]
+volume = [
+    { setname="galpanic", value=0xFF },
+]

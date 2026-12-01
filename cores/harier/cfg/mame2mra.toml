@@ -7,7 +7,11 @@ main_setnames=["sharrier"]
 skip={ bootlegs=true, machines=["shangon"] }
 
 [audio]
-volume = [ { machine="sharrier", value = 160 } ]
+volume = [
+    { machine="sharrier", value=0x63 },
+    { setname="enduror", value=0x52 },
+    { setname="hangon", value=0xE4 },
+]
 
 [buttons]
 Names = [

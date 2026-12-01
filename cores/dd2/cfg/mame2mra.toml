@@ -33,7 +33,7 @@ skip.setnames=[
 
 [Audio]
 volume = [
-    { machine="ddragon2", value=0xFF },
+    { machine="ddragon2", value=0x65 },
 ]
 
 [buttons]
