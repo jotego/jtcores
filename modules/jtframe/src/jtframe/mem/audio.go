@@ -172,7 +172,7 @@ func make_sallen_key(outpath string, ch *AudioCh, fs float64) error {
 	if fc<1000 || fc>24000 {
 		fmt.Fprintf(os.Stderr,"WARNING: audio channel %s Sallen-Key cutoff %.0f Hz is outside 1-24 kHz; check component values\n",ch.Name,fc)
 	}
-	const taps=68 // jtframe_fir KMAX; 2*taps clocks fit a 192 kHz sample at 48 MHz
+	const taps=68 // jtframe_fir takes up to 127
 	coeff := make([]float64,taps)
 	k := 2*fs
 	d0 := a2*k*k+a1*k+1
@@ -233,13 +233,16 @@ func make_fir( core, outpath string, ch *AudioCh, fs float64 ) {
 			fmt.Printf("Cannot parse float number in file %s\n",ch.Fir)
 			os.Exit(1)
 		}
-		c *= scale
-		coeff[cnt] = int(c)
-		cnt+=1
-		if cnt>127 {
-			fmt.Printf("Too many coefficients for FIR filter. Max is 127\n")
+		if cnt==127 {
+			fmt.Printf("Too many coefficients in FIR file %s. jtframe_fir takes up to 127\n",ch.Fir)
 			os.Exit(1)
 		}
+		if c < -1 || c >= 1 {
+			fmt.Printf("FIR coefficient %g in %s does not fit in Q15\n",c,ch.Fir)
+			os.Exit(1)
+		}
+		coeff[cnt] = int(c*scale)
+		cnt+=1
 	}
 	f.Close()
 	// Save the file

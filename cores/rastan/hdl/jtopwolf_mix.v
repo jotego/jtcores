@@ -28,8 +28,8 @@ wire signed [15:0] va_amp, vb_amp, va_mix, vb_mix;
 wire signed [15:0] pre_l, pre_r;
 wire               va_peak, vb_peak, pre_l_peak, pre_r_peak;
 
-assign va16 = {va[11],va,va[11-:3]}; // compensate for -6 dB attenuation in vb
-assign vb16 = {vb,vb[11-:4]};
+assign va16 = {va[11],va,va[11-:3]};
+assign vb16 = {vb[11],vb,vb[11-:3]};
 
 always @(posedge clk) begin
     peak <= |{va_peak, vb_peak, pre_l_peak, pre_r_peak};
