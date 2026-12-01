@@ -1,0 +1,125 @@
+[global]
+author=["jotego"]
+# The 51XX/52XX/53XX/54XX MCU programs are MAME device ROMs, not part of the
+# game zip files
+zip.alt="namco51.zip|namco52.zip|namco53.zip|namco54.zip"
+
+[parse]
+sourcefile=[ "polepos.cpp" ]
+
+[parse.skip]
+# Different hardware:
+#   topracern  no MB884x customs: direct I/O ports and a DAC for the explosions
+#   polepos2bi, polepos2bs, grally: extra Z80 with a TMS5220 instead of the 52XX
+setnames=[ "topracern", "polepos2bi", "polepos2bs", "grally" ]
+
+[buttons]
+names=[
+    { machine="polepos",  names="Gas,Brake,Gear" },
+    { machine="polepos2", names="Gas,Brake,Gear" },
+]
+
+[dipsw]
+extra=[
+    { name="Gear Indicator", bits="22", options="Off,On" },
+    # read by sub1 at 7FFE, see the ROM patches below and hdl/jtpole_stick.v
+    { name="Steering", bits="21", options="Analog stick,Spinner" },
+]
+
+[header]
+info="""
+Byte 0 configures the hardware variant.
+  bit 0  pp2   Pole Position II ROM set: 8 kB alpha and view ROMs (tile code
+               bit 8), sub2 ROM at 4000-5FFF, bigsprites at 6000 and E000,
+               four speech ROMs. The speech ROMs arrive in MAME's region
+               order, so the 52XX reads them linearly in all sets.
+  bit 1  ic25  IC25 multiplier read by sub1 at 4000-5FFF (polepos2, polepos2a).
+               polepos2b runs a patched sub1 ROM there instead.
+"""
+registers=[
+    { name="pp2",  pos="0[0]", desc="Pole Position II ROM set",     values=[{ machine="polepos2", value=1 }] },
+    { name="ic25", pos="0[1]", desc="IC25 multiplier on sub1 4000", values=[{ setnames=["polepos2","polepos2a"], value=1 }] },
+]
+
+[ROM]
+# Every region is padded to its Pole Position II size so that all sets share
+# the offsets defined in macros.def
+regions=[
+    { name="maincpu", len=0x4000 },
+    { name="sub1", start="SUB1_START", width=16, reverse=true, len=0x8000 },
+    # polepos2b replaces IC25 with a 4 kB ROM on D15-8 at 4000-5FFF (cpu-4k.rom,
+    # removed from sub1 below). IC25 drives its result on both bytes, so the
+    # ROM byte goes on both halves too
+    { name="sub1", setname="polepos2b", start="SUB1_START", width=16, reverse=true },
+    { name="sub1ext", setname="polepos2b", len=0x4000, files=[{ name="cpu-4k.rom", crc="97a496b3", size=0x1000 }], parts=[
+        { name="cpu-4k.rom", crc="97a496b3", map="01" }, { name="cpu-4k.rom", crc="97a496b3", map="10" } ] },
+    { name="sub2", start="SUB2_START", width=16, reverse=true, len=0x8000 },
+    { name="engine", start="JTFRAME_BA1_START", len=0x4000 },
+    { name="52xx",   start="PCM_START", len=0x8000 },
+    # PP1 alpha and view ROMs are 4 kB: mirror them as the 2732 socket does
+    { name="chars", start="JTFRAME_BA2_START", rom_len=0x2000 },
+    { name="tiles", start="VIEW_START",        rom_len=0x2000 },
+    { name="road",  start="ROAD_START",  len=0x5000 },
+    # Sprites: 16-bit words of {planes 2-3 byte, planes 0-1 byte}
+    { name="sprites",    start="JTFRAME_BA3_START", frac={ bytes=1, parts=2 } },
+    { name="bigsprites", start="OBJBIG_START", machine="polepos",  sequence=[0,3,1,4,2,5],     frac={ bytes=1, parts=2 } },
+    { name="bigsprites", start="OBJBIG_START", machine="polepos2", sequence=[0,4,1,5,2,6,3,7], frac={ bytes=1, parts=2 } },
+    { name="scalelut", start="ZOOM_START" },
+    # PROMs, in the order of the PROM BRAMs in mem.yaml
+    { name="proms", start="JTFRAME_PROM_START" },
+    { name="mcu51", files=[{ name="51xx.bin", crc="c2f57ef8", size=0x400 }] },
+    { name="mcu52", files=[{ name="52xx.bin", crc="3257d11e", size=0x400 }] },
+    { name="mcu53", files=[{ name="53xx.bin", crc="b326fecb", size=0x400 }] },
+    { name="mcu54", files=[{ name="54xx.bin", crc="ee7357e0", size=0x400 }] },
+    { name="user1",    skip=true }, # sync chain PROM, replaced by jtframe_vtimer
+    { name="cpu_pals", skip=true },
+]
+
+remove=[ "cpu-4k.rom" ] # polepos2b, loaded through sub1ext
+
+# Stick steering (not on the PCB). Once per frame, sub1 computes the car
+# heading (825C) adding the change of the wheel count. The patch replaces
+# the first instruction of that code (ld r1,%825C; ld r0,r1) with a jump to
+# 7F00, past the ROM data in all sets. There, sub1 reads the word at 7FFE
+# (hdl/jtpole_stick.v): with bit 15 set (Steering DIP switch on Spinner, or
+# the FFFF of the empty ROM socket on hardware without that word) it runs
+# the two replaced instructions and jumps back; with bit 15 clear it takes
+# the low byte, sign extended, as the new heading and jumps to the clamp and
+# store code, 0xC8 bytes after the patched instruction:
+#   A:    jp 7F00            5E08 7F00
+#         .word A765         keeps the ROM checksum: sub1 adds the even and
+#                            the odd bytes of 0000-3FFF separately at reset
+#   7F00: ld r2,%7FFE        6102 7FFE
+#         test r2            8D24
+#         jr pl,7F12         ED05
+#         ld r1,%825C        6101 825C
+#         ld r0,r1           A110
+#         jp A+6             5E08 A+6
+#   7F12: extsb r2           B120
+#         jp A+C8            5E08 A+C8
+# Offsets are 0x4000 (SUB1_START) plus the sub1 address, words byte-swapped
+patches=[
+    # polepos: heading routine at 24EA
+    { setname="polepos", offset=0x064EA, data="08 5e 00 7f 65 a7" },
+    { setname="polepos", offset=0x0BF00, data="02 61 fe 7f 24 8d 05 ed 01 61 5c 82 10 a1 08 5e f0 24 20 b1 08 5e b2 25" },
+    # poleposa1/poleposa1n/poleposa2: heading routine at 24EE
+    { setnames=["poleposa1","poleposa1n","poleposa2"], offset=0x064EE, data="08 5e 00 7f 65 a7" },
+    { setnames=["poleposa1","poleposa1n","poleposa2"], offset=0x0BF00, data="02 61 fe 7f 24 8d 05 ed 01 61 5c 82 10 a1 08 5e f4 24 20 b1 08 5e b6 25" },
+    # poleposj/ppspeed/topracer/topracera: heading routine at 24C0
+    { setnames=["poleposj","ppspeed","topracer","topracera"], offset=0x064C0, data="08 5e 00 7f 65 a7" },
+    { setnames=["poleposj","ppspeed","topracer","topracera"], offset=0x0BF00, data="02 61 fe 7f 24 8d 05 ed 01 61 5c 82 10 a1 08 5e c6 24 20 b1 08 5e 88 25" },
+    # polepos2: heading routine at 2B76
+    { setname="polepos2", offset=0x06B76, data="08 5e 00 7f 65 a7" },
+    { setname="polepos2", offset=0x0BF00, data="02 61 fe 7f 24 8d 05 ed 01 61 5c 82 10 a1 08 5e 7c 2b 20 b1 08 5e 3e 2c" },
+    # polepos2a/polepos2b: heading routine at 2B84
+    { setnames=["polepos2a","polepos2b"], offset=0x06B84, data="08 5e 00 7f 65 a7" },
+    { setnames=["polepos2a","polepos2b"], offset=0x0BF00, data="02 61 fe 7f 24 8d 05 ed 01 61 5c 82 10 a1 08 5e 8a 2b 20 b1 08 5e 4c 2c" },
+]
+
+order=[
+    "maincpu", "sub1", "sub1ext", "sub2",
+    "engine", "52xx",
+    "chars", "tiles", "road",
+    "sprites", "bigsprites", "scalelut",
+    "proms", "namco", "mcu51", "mcu52", "mcu53", "mcu54"
+]

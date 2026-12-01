@@ -10,8 +10,14 @@ skip.setnames=[ "gradius", "rf2" ]
  
 [buttons]
 names=[
-    { setname="konamigt", names="Accelerator,Brake,Gear Shift", map="ABY" },
+    { setname="konamigt", names="Accelerator,Brake,-,Gear Shift", map="AB-Y" },
     { names="Option,Fire,Bomb", map="YBA" },
+]
+
+[dipsw]
+extra=[
+    # not on the PCB, see hdl/jtnemsis_game.v
+    { setnames=["konamigt"], name="Gear Indicator", bits="24", options="On,Off" },
 ]
 
 [header]

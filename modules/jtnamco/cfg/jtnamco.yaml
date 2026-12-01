@@ -1,0 +1,18 @@
+# SPDX-FileCopyrightText: 2026 Jose Tejada Gomez
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# Namco 06XX interface and the 51XX/52XX/53XX/54XX MCU customs. A core lists
+# it as:
+# jtnamco:
+#   - get:
+#     - jtnamco.yaml
+jtnamco:
+  - get:
+    - jtcus06.v
+    - jtcus51.v
+    - jtcus52.v
+    - jtcus53.v
+    - jtcus54.v
+jtmb88:
+  - get:
+    - jtmb88.yaml

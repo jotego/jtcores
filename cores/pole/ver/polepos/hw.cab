@@ -1,0 +1,31 @@
+# Pole Position on MiSTer (debug build): attract, coin and drive, then show
+# the debug pages. Each 2b1 press adds 1 to the debug page.
+# Page 0x24/0x25: longest sub1/sub2 NVI handler, x256 CPU clocks (frame = 198)
+# Page 0x26/0x27: lost NVIs of sub1/sub2 (pending or disabled at VBLANK). Page 0x60: sprite line overruns.
+capture 300
+700
+12 coin
+200
+12 coin
+100
+loop
+	60 b1
+	30 b1 right
+	30 b1 left
+repeat 40
+loop
+	1 2b1
+	1
+repeat 36
+130
+loop
+	1 2b1
+	1
+	130
+repeat 3
+loop
+	1 2b1
+	1
+repeat 57
+130
+=6700

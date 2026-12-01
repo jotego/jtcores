@@ -1,7 +1,10 @@
 # [*]
 CORENAME=JTNEMSIS
 
-JTFRAME_BUTTONS=3
+JTFRAME_BUTTONS=4
+# Konami GT gear shifter on button 4, a two-position lever (OSD Toggle/Hold).
+# Nemesis does not read button 4
+JTFRAME_LEVER=4
 JTFRAME_DIAL
 JTFRAME_DIALEMU_LEFT=0
 JTFRAME_NOMULTIWAY

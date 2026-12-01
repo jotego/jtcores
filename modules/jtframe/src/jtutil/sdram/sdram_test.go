@@ -807,3 +807,42 @@ func chdir(t *testing.T, dir string) func() {
 		}
 	}
 }
+
+func TestDumpBRAMROMsSplitsBanksAndBytes(t *testing.T) {
+	dir := t.TempDir()
+	restore := chdir(t, dir)
+	defer restore()
+	macros.MakeFromMap(map[string]string{
+		"JTFRAME_HEADER":    "2",
+		"JTFRAME_BA3_START": "0x10",
+	})
+	rom := make([]byte, 0x30)
+	for k := range rom {
+		rom[k] = byte(k)
+	}
+	cfg := &mem.MemConfig{
+		Params: []mem.Param{{Name: "BIG", Value: "(3<<22)+((20-`JTFRAME_BA3_START)>>1)"}},
+	}
+	cfg.BRAM = make([]mem.BRAMBus, 2)
+	cfg.BRAM[0].Name, cfg.BRAM[0].Addr_width, cfg.BRAM[0].Data_width = "big", 2, 16
+	cfg.BRAM[0].ROM.Offset = "BIG"
+	cfg.BRAM[1].Name, cfg.BRAM[1].Addr_width, cfg.BRAM[1].Data_width = "low", 3, 8
+	cfg.BRAM[1].ROM.Offset = "1"
+	offsets := []int{0, 0x30, 0x30, 0x12, 0x30}
+	if err := dumpBRAMROMs(cfg, rom, offsets); err != nil {
+		t.Fatalf("dumpBRAMROMs returned error: %v", err)
+	}
+	for name, want := range map[string][]byte{
+		"big_lo.bin": {0x16, 0x18},
+		"big_hi.bin": {0x17, 0x19},
+		"low.bin":    {4, 5, 6, 7, 8, 9, 10, 11},
+	} {
+		got, err := os.ReadFile(name)
+		if err != nil {
+			t.Fatalf("failed reading %s: %v", name, err)
+		}
+		if !bytes.Equal(got, want) {
+			t.Fatalf("%s mismatch: got=%v want=%v", name, got, want)
+		}
+	}
+}

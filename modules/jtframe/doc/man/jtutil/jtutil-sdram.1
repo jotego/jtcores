@@ -30,6 +30,21 @@ utility will create a file for each ROM region after bank 3, so the core can
 directly load these files in simulation. You can also force the PROM load in
 simulation for these cores by setting the SIM_LOAD_PROM macro.
 .PP
+Every BRAM in
+\fBmem.yaml\fR
+with
+\fBrom.offset\fR
+gets the file that
+\fBjtframe_bram_rom\fR
+loads in simulation:
+\fIname\fR.bin
+for 8-bit data, or
+\fIname\fR_lo.bin
+and
+\fIname\fR_hi.bin
+(even and odd bytes) for 16-bit data. The offset is evaluated as
+{prog_ba,prog_addr} of the download, with prog_addr counting 16-bit words.
+.PP
 The result will only be correct for cores that do not transform download data
 on the fly.
 .PP

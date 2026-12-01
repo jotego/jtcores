@@ -1,0 +1,10 @@
+# JTFRAME_LEVER check (20 frames, about a minute): button 3 is pressed twice.
+# game_test turns it into the gear lever, so with jtsim lever.cab -w the
+# game's joystick1[6] (and jtpole_cus gear_n) must go low at frame 6 and back
+# high at frame 13, while the button itself is only held for three frames
+4
+3 b3
+4
+3 b3
+4
+=20

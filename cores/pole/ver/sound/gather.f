@@ -1,0 +1,14 @@
+$JTROOT/cores/pole/hdl/jtpole_sound.v
+$JTROOT/cores/pole/hdl/jtpole_wsg.v
+$JTROOT/cores/pole/hdl/jtpole_eng.v
+$JTROOT/cores/pole/hdl/jtpole_snd_ana.v
+$JTROOT/cores/pole/hdl/jtpole_sndcoef.v
+$JTROOT/cores/pole/hdl/jtpole_sndlut.v
+$JTROOT/cores/pole/hdl/jtpole_sndcus.v
+$JTROOT/modules/jtnamco/hdl/jtcus06.v
+$JTROOT/modules/jtnamco/hdl/jtcus52.v
+$JTROOT/modules/jtnamco/hdl/jtcus54.v
+$JTROOT/modules/jtmb88/hdl/jtmb88.v
+$JTFRAME/hdl/jt7497.v
+$JTFRAME/hdl/sound/jtframe_dcrm.v
+$JTFRAME/hdl/ram/jtframe_prom.v

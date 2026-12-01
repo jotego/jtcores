@@ -42,6 +42,7 @@ jtframe:
       - jtframe_paddle.v
       - jtframe_mouse.v
       - jtframe_dial.v
+      - jtframe_lever.v
       - jtframe_beta_lock.v
       - jtframe_ps2key_decoder.v
       - jt4701.v

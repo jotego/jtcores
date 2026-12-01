@@ -76,8 +76,8 @@ module jtnemsis_main
     output reg [ 4:0] green,
     output reg [ 4:0] blue,
 
-    input  [ 6:0] joystick1,
-    input  [ 6:0] joystick2,
+    input  [ 7:0] joystick1,
+    input  [ 7:0] joystick2,
     input         konamigt,
     input  [ 6:0] steering,
     input  [ 1:0] coin,
@@ -208,18 +208,8 @@ assign input_mux_c = konamigt ? 8'b0 :
 assign input_mux_d = dipsw[23:16];
 assign gt_controls_n = !(konamigt && !excs_n && rnw && cpu_addr[15:1] == 15'd0);
 
-// Clear the gear during reset while continuing to sample the button.
-jtframe_ff u_gt_gear(
-    .rst     ( 1'b0               ),
-    .clk     ( clk                ),
-    .cen     ( 1'b1               ),
-    .sigedge ( ~joystick1[6]      ),
-    .din     ( gt_gear ^ konamigt ),
-    .set     ( 1'b0               ),
-    .clr     ( rst                ),
-    .q       ( gt_gear            ),
-    .qn      (                    )
-);
+// Button 4 is the JTFRAME_LEVER gear shifter: high at rest (low gear)
+assign gt_gear = konamigt & ~joystick1[7]; // 0 low gear, 1 high gear
 
 assign input_mux_sel = cpu_addr[2:1];
 

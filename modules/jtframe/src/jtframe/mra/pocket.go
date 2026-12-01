@@ -394,6 +394,7 @@ func pocket_def_dipsw(mra_dips string) int {
 func pocket_dip_interact(machine *MachineXML, cfg Mame2MRA, def_dipsw, def_bits int, dipcnt *int, i *Interact )  {
 	maxdip := DIP_LIMIT
 	if machine.Display.Rotate!=0 { maxdip-- } // vertical games use one more option to choose the screen orientation
+	if macros.IsSet("JTFRAME_LEVER") { maxdip-- } // the Gear button option takes one more entry
 	pocket_mame_dips ( machine,cfg,def_dipsw,def_bits,dipcnt,maxdip,i )
 	pocket_extra_dips( machine,cfg,def_dipsw,dipcnt,maxdip,i )
 }
@@ -641,6 +642,10 @@ func pocket_nvram(machine *MachineXML, cfg Mame2MRA, corename string) {
 	}
 }
 
+// Interact id of the JTFRAME_LEVER option. Like the Default entry (1015), it
+// does not take a positional id, so adding the lever does not shift DIP ids
+const POCKET_LEVER_ID = 1014
+
 func pocket_parse_dips(machine *MachineXML, cfg Mame2MRA, def_dipsw string, clone bool, coremod int) (i Interact) {
 	i = Interact{
 		setname: machine.Name,
@@ -725,6 +730,23 @@ func pocket_parse_dips(machine *MachineXML, cfg Mame2MRA, def_dipsw string, clon
 		}
 		i.Variables = append(i.Variables, o)
 		dipcnt++
+	}
+	if macros.IsSet("JTFRAME_LEVER") {
+		o := OSDVariable{
+			Name:       "Gear button",
+			Id:         POCKET_LEVER_ID, // fixed, so DIP switch ids do not move
+			Type:       "list",
+			Enabled:    true,
+			Persist:    true,
+			Address:    "0xfb000004",
+			Mask:       fmt.Sprintf("0x%X", ^(uint32(1) << (62-32))), // bit defined in $JTFRAME/doc/osd.md
+			Defaultval: 0,
+			Options: []NameValue{
+				{Name: "Toggle", Value: "0x0"},        // see jtframe_lever
+				{Name: "Hold",   Value: "0x40000000"},
+			},
+		}
+		i.Variables = append(i.Variables, o)
 	}
 	if macros.IsSet("JTFRAME_LIGHTGUN") && ((coremod&0x2)!=0) {
 		o := OSDVariable{

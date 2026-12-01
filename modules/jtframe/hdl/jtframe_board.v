@@ -537,6 +537,7 @@ jtframe_inputs #(
     .dial_raw_en    ( dial_raw_en     ),
     .dial_reverse   ( dial_reverse    ),
     .sensty         ( sensty          ),
+    .lever_hold     ( status[62]      ), // JTFRAME_LEVER, see doc/osd.md
 
     .soft_rst       ( soft_rst        ),
 

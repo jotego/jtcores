@@ -1,0 +1,12 @@
+$JTROOT/cores/pole/hdl/jtpole_cus.v
+$JTROOT/cores/pole/hdl/jtpole_sndcus.v
+$JTROOT/cores/pole/hdl/jtpole_adc.v
+$JTROOT/cores/pole/hdl/jtpole_steer.v
+$JTROOT/cores/pole/hdl/jtpole_pedal.v
+$JTROOT/modules/jtnamco/hdl/jtcus06.v
+$JTROOT/modules/jtnamco/hdl/jtcus51.v
+$JTROOT/modules/jtnamco/hdl/jtcus52.v
+$JTROOT/modules/jtnamco/hdl/jtcus53.v
+$JTROOT/modules/jtnamco/hdl/jtcus54.v
+$JTROOT/modules/jtmb88/hdl/jtmb88.v
+$JTFRAME/hdl/ram/jtframe_prom.v

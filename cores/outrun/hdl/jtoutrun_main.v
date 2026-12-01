@@ -53,7 +53,6 @@ module jtoutrun_main(
     input       [ 1:0] cab_1p,
     input       [ 1:0] coin,
     input              service,
-    input              gear_toggle,
     input              gear_show,
     output      [19:1] addr,
     // ROM access
@@ -118,18 +117,9 @@ wire        cpu_RnW, dec_ok;
 wire        vram_ok_dly;
 
 reg  [ 7:0] cab_dout, cab_ctrl;
-reg         gear_hi, gear_l;
+`ifndef SHANON
 wire        gear;
-
-assign gear = gear_toggle ? gear_hi : joystick1[6];
-
-always @(posedge clk) begin
-    gear_l <= joystick1[6];
-    if( rst || !gear_toggle )
-        gear_hi <= 0;
-    else if( gear_l && !joystick1[6] )
-        gear_hi <= ~gear_hi;
-end
+`endif
 wire [ 7:0] active, sys_inputs, st_mapper,
             ppi_dout, ppia_dout, ppib_dout, ppic_dout;
 wire [ 2:0] cpu_ipln, mix_ipln;
@@ -152,6 +142,10 @@ assign flip      = 0;
 assign addr      = A[19:1];
 assign mix_ipln  = { cpu_ipln[2], line_intn, 1'b1 };
 assign creset    = cpu_rst | ~cpu_oresetn;
+`ifndef SHANON
+// Button 3 is the JTFRAME_LEVER gear shifter: high at rest (low gear)
+assign gear      = ~joystick1[6]; // 0 low gear, 1 high gear
+`endif
 
 jts16b_mapper u_mapper(
     .rst        ( rst            ),
