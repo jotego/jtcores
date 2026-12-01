@@ -31,7 +31,7 @@ module jtcrshrc_main(
     output reg    [ 7:0] roz_bank,
 
     output reg    [ 7:0] snd_latch,
-    output reg           snd_wr,
+    output               snd_wr,
     input                snd_pending,
 
     input         [ 3:0] cab_1p, coin,
@@ -110,17 +110,19 @@ always @* begin
     endcase
 end
 
+wire snd_req = io_cs && A[7:1]==7'h04 && lo_we;
+
 always @(posedge clk) begin
     if( rst ) begin
         gfxctrl   <= 0;
         flip      <= 0;
         snd_latch <= 0;
-        snd_wr    <= 0;
         roz_we    <= 0;
         roz_addr  <= 0;
         roz_bank  <= 0;
     end else begin
-        snd_wr <= 0;
+        if( snd_req ) snd_latch <= main_dout[7:0];
+
         roz_we <= 0;
         if( cpu_bus && A==23'h7fe000 && lo_we ) roz_bank <= main_dout[7:0];
         if( io_cs && !cpu_rnw ) begin
@@ -129,7 +131,6 @@ always @(posedge clk) begin
                     gfxctrl <= main_dout[7:0] & 8'hdf;
                     flip    <= main_dout[5];
                 end
-                7'h04: if( lo_we ) begin snd_latch <= main_dout[7:0]; snd_wr <= 1; end
                 default:;
             endcase
             if( A[7:5]==3'b001 ) begin
@@ -162,6 +163,14 @@ jtframe_okdly #(
     .cs     ( rom_cs     ),
     .ok     ( rom_ok     ),
     .ok_dly ( rom_ok_dly )
+);
+
+jtframe_edge_pulse u_snd_wr(
+    .rst   ( rst     ),
+    .clk   ( clk     ),
+    .cen   ( 1'b1    ),
+    .sigin ( snd_req ),
+    .pulse ( snd_wr  )
 );
 
 fx68k u_cpu(
@@ -271,6 +280,7 @@ end
 
 
 `else
+assign snd_wr     = 1'b0;
 assign main_addr  = 0;
 assign rom_addr   = 0;
 assign main_dout  = 0;
@@ -312,7 +322,8 @@ always @* begin
 end
 
 initial begin
-    snd_latch = 0; snd_wr = 0; roz_we = 0; roz_addr = 0;
+    snd_latch = 0;
+    roz_we = 0; roz_addr = 0;
 end
 `endif
 
