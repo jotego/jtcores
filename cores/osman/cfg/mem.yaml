@@ -14,10 +14,6 @@ clocks:
     - freq: 2M
       outputs: [ cen_oki2b, cen_oki1 ]
 
-download:
-  post_addr: true            # tiles ROM_CONTINUE placement + sprite plane-pack
-  post_data: true            # TODO drop if unused (deco156/deco56 are decrypt-at-fetch, not download)
-
 audio:
   rsum: 20k
   rsum_feedback_res: true
@@ -117,23 +113,19 @@ sdram:
           data_width: 32
           cache_size: 4kB
           transform: true
-    # BA1 — tiles gfx (2 MB region), deco56-ENCRYPTED, 16-bit port. jtosman_gfxdec decrypts at fetch
-    # and does 2 reads/word (the two plane-pairs, 0x80000 decwords apart) -> 32-bit for jtframe_deco16.
-    # pf1 + pf2 each get their own 16-bit reader into the same tiles region.
-    # deco16ic draws BOTH sizes per pf -> 4 readers of the same tiles region: 16x16 (a) + 8x8 (c/d).
     - buses:
-        - name: gfx1a        # pf1 16x16 (via gfxdec)
+        - name: gfx1a
           addr_width: 21
-          data_width: 16
-        - name: gfx1b        # pf2 16x16 (via gfxdec)
+          data_width: 32
+        - name: gfx1b
           addr_width: 21
-          data_width: 16
-        - name: gfx1c        # pf1 8x8 (via gfxdec)
+          data_width: 32
+        - name: gfx1c
           addr_width: 21
-          data_width: 16
-        - name: gfx1d        # pf2 8x8 (via gfxdec)
+          data_width: 32
+        - name: gfx1d
           addr_width: 21
-          data_width: 16
+          data_width: 32
     # BA2 — OKI samples (both 8-bit).
     - buses:
         - name: oki1         # sfx 512 KB slot (256 KB simpl156, 512 KB banked hvysmsh)

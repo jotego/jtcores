@@ -64,7 +64,7 @@ assign rs2rw_addr  = cpu_addr[12:2];
 assign rs2rw_we    = {2{rowscr_cs &  cpu_addr[14] & ~cpu_rnw}} & ~dsn;
 
 // ---- header: one-hot family bits (cninja pattern); the decode lives in HDL ----
-wire jm, cr, md, mdp, cn, hv, wc;
+wire jm, cr, md, mdp, hv, wc;
 wire oki1_bank;
 jtosman_header u_header(
     .clk       ( clk            ),
@@ -76,30 +76,15 @@ jtosman_header u_header(
     .cr        ( cr             ),
     .md        ( md             ),
     .mdp       ( mdp            ),
-    .cn        ( cn             ),
+    .cn        (                ),
     .hv        ( hv             ),
     .wc        ( wc             )
 );
 // Per-family behaviour, derived - no game tables in the MRA:
-wire tile1mb = jm|cr|md|mdp;        // 1MB plain tile region (else 2MB w/ ROM_CONTINUE swap)
 wire mus2m   = jm|cr|md|mdp|hv;     // music OKI at 28/14 = 2 MHz (Mitchell = 1 MHz)
 wire sfxbank = hv;                  // 512KB banked sfx OKI
 wire pal888  = hv;                  // xBGR888 32-bit palette
 
-// ---- ROM download remap. prog_addr = 16-bit-WORD address, per-bank. ----
-// BA1 tiles: mcf-00 is a 2 MB ROM with ROM_CONTINUE (b0->0, b1->0x100000, b2->0x80000, b3->0x180000).
-// mame2mra loads it in file order (b0,b1,b2,b3); undo the ROM_CONTINUE by swapping the two middle
-// 0x80000-byte blocks == swap word-address bits [19] and [18]. deco56 decrypt then sees MAME's
-// post-load region layout, so the address table + the RGN_FRAC(1,2) plane split at +0x80000 line up.
-// BA3 sprites: 8 MB RGN_FRAC(1,2) — FRAC0 (first 4 MB) = planes 2,3; FRAC1 (2nd 4 MB) = planes 0,1.
-// decospr wants a 32-bit word byte-p=plane-p, so interleave the halves: rotate the FRAC bit
-// (prog_addr[21]) down to the 32-bit-word low/high select (bit 0). FRAC1->low16 (planes 0,1),
-// FRAC0->high16 (planes 2,3). Region fills the 8 MB slot -> no fold-back.
-// okimusic address descramble (init_simpl156) is applied on the read side in jtosman_snd, not here.
-// The header downloads before any bank data, so its values are valid here.
-// BA1: the 2MB-tile boards (tile1mb=0: Mitchell + hvysmsh) hold tiles in one mask ROM
-// with ROM_CONTINUE quarters -> undo by swapping word bits 19/18; 1MB boards load plain.
-// BA3: sprite FRAC half interleave; the half bit (sprbit) moves with region size.
 // Main-bus cache transform (mem.yaml transform: true): the cache fills by the
 // ARM word address; apply the deco156 address scramble on the way to the SDRAM,
 // as the real 156 does on its external bus. pre/post are bank-local 16-bit-word
@@ -112,23 +97,6 @@ jtosman_deco156 u_axform(
     .dec      (                     )
 );
 assign main_post_addr = { 6'd0, xf_dec, main_pre_addr[0] };
-
-always @* begin
-    post_addr = prog_addr;
-    post_data = prog_data;    if( prog_ba==2'd1 && !tile1mb && !wc ) begin
-        post_addr[19] = prog_addr[18];
-        post_addr[18] = prog_addr[19];
-    end
-    // sprite FRAC half bit by region size: 1MB (joemacr) bit18, 2MB (chainrec
-    // family + charlien) bit19, 8MB (Mitchell + hvysmsh) bit21
-    if( prog_ba==2'd3 )
-        post_addr = jm          ? { prog_addr[21:19], prog_addr[17:0], ~prog_addr[18] } :
-                    (cr|md|mdp|cn|wc) ? { prog_addr[21:20], prog_addr[18:0], ~prog_addr[19] } :
-                                   { prog_addr[20:0], ~prog_addr[21] };
-    // Heavy Smash populates only the first 2MB of each 4MB plane half.
-    // MRA padding is FF; the empty MAME ROM-region slots are zero-filled.
-    if( prog_ba==2'd3 && hv && prog_addr[20] ) post_data = 8'd0;
-end
 
 /* verilator tracing_off */
 jtosman_main u_main(
@@ -264,7 +232,6 @@ jtosman_video u_video(
     .pxl_cen    ( pxl_cen   ),
     .gfx_en     ( gfx_en    ),
     .flip       ( flip      ),
-    .tile1mb    ( tile1mb   ),
     .wc         ( wc        ),
     .pal888     ( pal888    ),
     // CPU interface

@@ -179,7 +179,7 @@ jtdeco56 #(
     .dout2     ( tile2_plain    )
 );
 
-jttmblpp_tile_rom u_tile1_rom(
+jtdeco56_rom u_tile1_rom(
     .rst            ( rst                ),
     .clk            ( clk                ),
     .encrypted      ( tumble             ),
@@ -196,7 +196,7 @@ jttmblpp_tile_rom u_tile1_rom(
     .sdr_ok         ( gfx1_ok            )
 );
 
-jttmblpp_tile_rom u_tile2_rom(
+jtdeco56_rom u_tile2_rom(
     .rst            ( rst                ),
     .clk            ( clk                ),
     .encrypted      ( tumble             ),

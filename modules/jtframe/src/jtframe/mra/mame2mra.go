@@ -864,7 +864,7 @@ func make_devROM(root *XMLNode, machine *MachineXML, cfg Mame2MRA, pos *int) {
 	for _, dev := range machine.Devices {
 		if strings.Contains(dev.Name, "fd1089") {
 			reg_cfg := find_region_cfg(machine, "fd1089", cfg)
-			if delta := fill_upto(pos, reg_cfg.start, root); delta < 0 {
+			if delta := fill_upto(pos, reg_cfg.start, root, defaultROMFill); delta < 0 {
 				fmt.Printf(
 					"\tstart offset overcome by 0x%X while adding FD1089 LUT\n", -delta)
 			}

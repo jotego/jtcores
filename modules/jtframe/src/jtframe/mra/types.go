@@ -101,6 +101,7 @@ type RegCfg struct {
 	Start string // Matches a macro in macros.def that should be an integer value
 	start         int // Private translation of the Start value
 	Width, Len    int
+	Fill          *uint8
 	Rom_len       int
 	Reverse, Skip bool
 	// Mirror will duplicate the part entries until the region length is filled

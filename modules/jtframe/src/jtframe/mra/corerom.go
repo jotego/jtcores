@@ -80,7 +80,7 @@ func make_ROM(root *XMLNode, machine *MachineXML, cfg Mame2MRA, args Args) error
 		}
 		// Do not skip empty regions, in case they have a minimum length to fill
 		// Proceed with the ROM listing
-		if delta := fill_upto(&pos, reg_cfg.start, p); delta < 0 {
+		if delta := fill_upto(&pos, reg_cfg.start, p, defaultROMFill); delta < 0 {
 			if len(reg_roms) != 0 {
 				fixed_start := reg_cfg.start - delta
 				fmt.Printf(
@@ -98,7 +98,7 @@ func make_ROM(root *XMLNode, machine *MachineXML, cfg Mame2MRA, args Args) error
 		// Skip regions with "nodump" ROMs
 		if is_rom_dump_missing(reg_roms) {
 			if parse_custom(reg_cfg, p, machine, &pos, args) {
-				fill_upto(&pos, start_pos+reg_cfg.Len, p)
+				fill_upto(&pos, start_pos+reg_cfg.Len, p, reg_cfg.fillByte())
 			} else {
 				p.AddComment(fmt.Sprintf("Skipping region %s because there is no dump known",
 					reg_cfg.EffName()))
@@ -127,7 +127,7 @@ func make_ROM(root *XMLNode, machine *MachineXML, cfg Mame2MRA, args Args) error
 		} else {
 			pos += parts.copy_into(p)
 		}
-		fill_upto(&pos, start_pos+reg_cfg.Len, p)
+		fill_upto(&pos, start_pos+reg_cfg.Len, p, reg_cfg.fillByte())
 	}
 	if embed_count == len(regions) && embed_count > 0 { cfg.Header.embedded = pos; pos = 0 }
 	previous.add_length(pos)
@@ -370,7 +370,7 @@ func make_frac(parent *XMLNode, reg_cfg *RegCfg, reg_roms []MameROM) int {
 				if reg_cfg.Len/frac_groups > exp_size {
 					exp_size = reg_cfg.Len / frac_groups
 				}
-				fill_upto(&dumped, group_start+exp_size*cnt, parent)
+				fill_upto(&dumped, group_start+exp_size*cnt, parent, reg_cfg.fillByte())
 			}
 			n = parent.AddNode("interleave").AddIntAttr("output", output_bytes*8)
 			group_size = 0
@@ -450,7 +450,16 @@ func add_rom(parent *XMLNode, rom MameROM) *XMLNode {
 	return n
 }
 
-func fill_upto(pos *int, fillto int, parent *XMLNode) int {
+const defaultROMFill byte = 0xff
+
+func (reg_cfg *RegCfg) fillByte() byte {
+	if reg_cfg.Fill == nil {
+		return defaultROMFill
+	}
+	return *reg_cfg.Fill
+}
+
+func fill_upto(pos *int, fillto int, parent *XMLNode, fill byte) int {
 	if fillto == 0 {
 		return 0
 	}
@@ -459,8 +468,8 @@ func fill_upto(pos *int, fillto int, parent *XMLNode) int {
 		return delta
 	}
 	// fmt.Printf("fill_upto: at %x, upto %x, delta=%x\n", *pos, fillto, delta)
-	parent.AddNode("part", " FF").AddAttr("repeat", fmt.Sprintf("0x%X", fillto-*pos))
-	*pos += delta
+	parent.AddNode("part", fmt.Sprintf(" %02X", fill)).AddAttr("repeat", fmt.Sprintf("0x%X", delta))
+	*pos = fillto
 	return delta
 }
 
@@ -748,12 +757,13 @@ func parse_singleton(reg_roms []MameROM, reg_cfg *RegCfg, p *XMLNode) int {
 func parse_straight_dump(split_offset, split_minlen int, reg string, reg_roms []MameROM, reg_cfg *RegCfg, p *XMLNode, machine *MachineXML, cfg Mame2MRA, pos *int) {
 	reg_pos := 0
 	start_pos := *pos
+	fill := reg_cfg.fillByte()
 	for _, r := range reg_roms {
 		offset := r.Offset
 		if reg_cfg.No_offset || ((offset &^ 0xf) == 0) {
 			offset = 0
 		} else {
-			if delta := fill_upto(pos, ((offset&-2)-reg_pos)+*pos, p); delta < 0 {
+			if delta := fill_upto(pos, ((offset&-2)-reg_pos)+*pos, p, fill); delta < 0 {
 				log.Printf("Warning: ROM start overcome at 0x%X (expected 0x%X - delta=%X)\n",
 					*pos, ((offset&-2)-reg_pos)+*pos, delta)
 				log.Printf("\t while parsing region %s (%s)\n", reg_cfg.Name, machine.Name)
@@ -780,7 +790,7 @@ func parse_straight_dump(split_offset, split_minlen int, reg string, reg_roms []
 			rom_len = r.Size >> 1
 			m.AddAttr("length", fmt.Sprintf("0x%X", rom_len))
 			*pos += rom_len
-			fill_upto(pos, *pos+split_minlen-rom_len, p)
+			fill_upto(pos, *pos+split_minlen-rom_len, p, fill)
 			// second half
 			if get_reverse(reg_cfg, r.Name) {
 				pp := p.AddNode("interleave").AddAttr("output", "16")
@@ -817,11 +827,11 @@ func parse_straight_dump(split_offset, split_minlen int, reg string, reg_roms []
 			*pos += r.Size
 		}
 		if reg_cfg.Rom_len > r.Size {
-			fill_upto(pos, reg_cfg.Rom_len+rom_pos, p)
+			fill_upto(pos, reg_cfg.Rom_len+rom_pos, p, fill)
 		}
 		reg_pos = *pos - start_pos
 		if blank_len := is_blank(reg_pos, reg, machine, cfg); blank_len > 0 {
-			fill_upto(pos, *pos+blank_len, p)
+			fill_upto(pos, *pos+blank_len, p, fill)
 			p.AddComment(fmt.Sprintf("Blank ends at 0x%X", *pos))
 		}
 		reg_pos = *pos - start_pos
@@ -1151,6 +1161,7 @@ func interleave_group(reg string,
 	reg_pos := 0
 	n := p
 	deficit := 0
+	fill := reg_cfg.fillByte()
 
 	for k := 0; k < len(reg_roms); {
 		r := reg_roms[k]
@@ -1159,7 +1170,7 @@ func interleave_group(reg string,
 		if r.group != 0 {
 			// make interleave node at the expected position
 			if deficit > 0 {
-				fill_upto(pos, *pos+deficit, p)
+				fill_upto(pos, *pos+deficit, p, fill)
 			}
 			reg_pos = *pos - start_pos
 			offset := r.Offset
@@ -1167,7 +1178,7 @@ func interleave_group(reg string,
 				offset = r.split_offset
 			}
 			// p.AddNode(fmt.Sprintf("Fill offset at reg_pos=%X",reg_pos) ).comment=true
-			fill_upto(pos, ((offset&-2)-reg_pos)+*pos, p)
+			fill_upto(pos, ((offset&-2)-reg_pos)+*pos, p, fill)
 			deficit = 0
 			n = p.AddNode("interleave").AddAttr("output", fmt.Sprintf("%d", reg_cfg.Width))
 			if Verbose {
@@ -1212,7 +1223,7 @@ func interleave_group(reg string,
 			}
 			reg_pos = *pos - start_pos
 			if blank_len := is_blank(reg_pos, reg, machine, cfg); blank_len > 0 {
-				fill_upto(pos, *pos+blank_len, p)
+				fill_upto(pos, *pos+blank_len, p, fill)
 				p.AddComment(fmt.Sprintf("Blank ends at 0x%X", *pos))
 			}
 		}

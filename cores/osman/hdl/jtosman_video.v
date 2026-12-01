@@ -6,8 +6,6 @@
     + colmix (xBGR555). Palette / pf name / sprite / rowscroll RAM are BRAM here.
     The DE156 ARM addresses these 16-bit devices at 32-bit (4-byte) spacing, so the
     CPU index is cpu_addr[N:2].
-    TODO: deco56 tile decrypt (jtosman_gfxdec) + tiles ROM_CONTINUE/plane MRA — the
-    gfx is fed raw for now (tiles show layout/scroll but wrong pixels), and sprites.
 */
 module jtosman_video(
     input             rst,
@@ -16,7 +14,6 @@ module jtosman_video(
     input             pxl_cen,
     input    [ 3:0]   gfx_en,
     input             flip,
-    input             tile1mb,  // header: 1MB tile region for the decrypt fetch
     input             pal888,   // header: xBGR888 32-bit palette (hvysmsh)
     input             wc,
 
@@ -40,22 +37,21 @@ module jtosman_video(
     output   [10:0]   pf2_rsa,
     input    [15:0]   rs2_dout,
 
-    // tile gfx ROM (BA1, 16-bit, deco56-encrypted; jtosman_gfxdec decrypts at fetch)
     output            gfx1a_cs,
-    output   [20:1]   gfx1a_addr,
-    input    [15:0]   gfx1a_data,
+    output   [20:2]   gfx1a_addr,
+    input    [31:0]   gfx1a_data,
     input             gfx1a_ok,
     output            gfx1b_cs,
-    output   [20:1]   gfx1b_addr,
-    input    [15:0]   gfx1b_data,
+    output   [20:2]   gfx1b_addr,
+    input    [31:0]   gfx1b_data,
     input             gfx1b_ok,
     output            gfx1c_cs,
-    output   [20:1]   gfx1c_addr,
-    input    [15:0]   gfx1c_data,
+    output   [20:2]   gfx1c_addr,
+    input    [31:0]   gfx1c_data,
     input             gfx1c_ok,
     output            gfx1d_cs,
-    output   [20:1]   gfx1d_addr,
-    input    [15:0]   gfx1d_data,
+    output   [20:2]   gfx1d_addr,
+    input    [31:0]   gfx1d_data,
     input             gfx1d_ok,
 
     // sprite gfx ROM (BA3)
@@ -208,9 +204,11 @@ wire        pf1a_gok, pf1b_gok, pf2a_gok, pf2b_gok;
 
 wire [10:0] pf1a_key, pf1b_key, pf2a_key, pf2b_key;
 wire [10:0] pf1a_phys, pf1b_phys, pf2a_phys, pf2b_phys;
-wire [15:0] pf1a_plain, pf1b_plain, pf2a_plain, pf2b_plain;
+wire [31:0] pf1a_plain, pf1b_plain, pf2a_plain, pf2b_plain;
 
-jtdeco56 u_pf1_deco56(
+jtdeco56 #(
+    .WORDS ( 2 )
+) u_pf1_deco56(
     .clk       ( clk         ),
     .logical1  ( pf1a_key    ),
     .logical2  ( pf1b_key    ),
@@ -222,7 +220,9 @@ jtdeco56 u_pf1_deco56(
     .dout2     ( pf1b_plain  )
 );
 
-jtdeco56 u_pf2_deco56(
+jtdeco56 #(
+    .WORDS ( 2 )
+) u_pf2_deco56(
     .clk       ( clk         ),
     .logical1  ( pf2a_key    ),
     .logical2  ( pf2b_key    ),
@@ -243,20 +243,22 @@ jtcninja_deco16 #(.BANKW(2),.COLS(42),.HLAST(HLAST-9'd1)) u_pf1a_eng(
     .ram_addr(pf1a_va),.ram_data(pf1a_vq),
     .rom_cs(pf1a_gcs),.rom_addr(pf1a_roma),.rom_data(pf1a_gdata),.rom_ok(pf1a_gok),.pxl(pf1a_pxl)
 );
-jtosman_gfxdec u_pf1a_dec(
+jtdeco56_rom #(
+    .AW ( 19 )
+) u_pf1a_dec(
     .rst            ( rst          ),
     .clk            ( clk          ),
-    .wc             ( wc           ),
-    .tile1mb        ( tile1mb      ),
-    .rom_cs         ( pf1a_gcs     ),
-    .rom_addr       ( pf1a_roma    ),
-    .rom_data       ( pf1a_gdata   ),
-    .rom_ok         ( pf1a_gok     ),
+    .encrypted      ( 1'b1         ),
+    .cs             ( pf1a_gcs     ),
+    .addr           ( pf1a_roma    ),
     .sdr_cs         ( gfx1a_cs     ),
     .sdr_addr       ( gfx1a_addr   ),
+    .sdr_data       ( gfx1a_data   ),
     .key_addr       ( pf1a_key     ),
     .physical_addr  ( pf1a_phys    ),
     .decrypted_data ( pf1a_plain   ),
+    .data           ( pf1a_gdata   ),
+    .ok             ( pf1a_gok     ),
     .sdr_ok         ( gfx1a_ok     )
 );
 // pf1 8x8
@@ -268,20 +270,22 @@ jtcninja_deco16 #(.BANKW(2),.COLS(42),.HLAST(HLAST-9'd1)) u_pf1b_eng(
     .ram_addr(pf1b_va),.ram_data(pf1b_vq),
     .rom_cs(pf1b_gcs),.rom_addr(pf1b_roma),.rom_data(pf1b_gdata),.rom_ok(pf1b_gok),.pxl(pf1b_pxl)
 );
-jtosman_gfxdec u_pf1b_dec(
+jtdeco56_rom #(
+    .AW ( 19 )
+) u_pf1b_dec(
     .rst            ( rst          ),
     .clk            ( clk          ),
-    .wc             ( wc           ),
-    .tile1mb        ( tile1mb      ),
-    .rom_cs         ( pf1b_gcs     ),
-    .rom_addr       ( pf1b_roma    ),
-    .rom_data       ( pf1b_gdata   ),
-    .rom_ok         ( pf1b_gok     ),
+    .encrypted      ( 1'b1         ),
+    .cs             ( pf1b_gcs     ),
+    .addr           ( pf1b_roma    ),
     .sdr_cs         ( gfx1c_cs     ),
     .sdr_addr       ( gfx1c_addr   ),
+    .sdr_data       ( gfx1c_data   ),
     .key_addr       ( pf1b_key     ),
     .physical_addr  ( pf1b_phys    ),
     .decrypted_data ( pf1b_plain   ),
+    .data           ( pf1b_gdata   ),
+    .ok             ( pf1b_gok     ),
     .sdr_ok         ( gfx1c_ok     )
 );
 // pf2 16x16
@@ -293,20 +297,22 @@ jtcninja_deco16 #(.BANKW(2),.COLS(42),.HLAST(HLAST-9'd1)) u_pf2a_eng(
     .ram_addr(pf2a_va),.ram_data(pf2a_vq),
     .rom_cs(pf2a_gcs),.rom_addr(pf2a_roma),.rom_data(pf2a_gdata),.rom_ok(pf2a_gok),.pxl(pf2a_pxl)
 );
-jtosman_gfxdec u_pf2a_dec(
+jtdeco56_rom #(
+    .AW ( 19 )
+) u_pf2a_dec(
     .rst            ( rst          ),
     .clk            ( clk          ),
-    .wc             ( wc           ),
-    .tile1mb        ( tile1mb      ),
-    .rom_cs         ( pf2a_gcs     ),
-    .rom_addr       ( pf2a_roma    ),
-    .rom_data       ( pf2a_gdata   ),
-    .rom_ok         ( pf2a_gok     ),
+    .encrypted      ( 1'b1         ),
+    .cs             ( pf2a_gcs     ),
+    .addr           ( pf2a_roma    ),
     .sdr_cs         ( gfx1b_cs     ),
     .sdr_addr       ( gfx1b_addr   ),
+    .sdr_data       ( gfx1b_data   ),
     .key_addr       ( pf2a_key     ),
     .physical_addr  ( pf2a_phys    ),
     .decrypted_data ( pf2a_plain   ),
+    .data           ( pf2a_gdata   ),
+    .ok             ( pf2a_gok     ),
     .sdr_ok         ( gfx1b_ok     )
 );
 // pf2 8x8
@@ -318,20 +324,22 @@ jtcninja_deco16 #(.BANKW(2),.COLS(42),.HLAST(HLAST-9'd1)) u_pf2b_eng(
     .ram_addr(pf2b_va),.ram_data(pf2b_vq),
     .rom_cs(pf2b_gcs),.rom_addr(pf2b_roma),.rom_data(pf2b_gdata),.rom_ok(pf2b_gok),.pxl(pf2b_pxl)
 );
-jtosman_gfxdec u_pf2b_dec(
+jtdeco56_rom #(
+    .AW ( 19 )
+) u_pf2b_dec(
     .rst            ( rst          ),
     .clk            ( clk          ),
-    .wc             ( wc           ),
-    .tile1mb        ( tile1mb      ),
-    .rom_cs         ( pf2b_gcs     ),
-    .rom_addr       ( pf2b_roma    ),
-    .rom_data       ( pf2b_gdata   ),
-    .rom_ok         ( pf2b_gok     ),
+    .encrypted      ( 1'b1         ),
+    .cs             ( pf2b_gcs     ),
+    .addr           ( pf2b_roma    ),
     .sdr_cs         ( gfx1d_cs     ),
     .sdr_addr       ( gfx1d_addr   ),
+    .sdr_data       ( gfx1d_data   ),
     .key_addr       ( pf2b_key     ),
     .physical_addr  ( pf2b_phys    ),
     .decrypted_data ( pf2b_plain   ),
+    .data           ( pf2b_gdata   ),
+    .ok             ( pf2b_gok     ),
     .sdr_ok         ( gfx1d_ok     )
 );
 

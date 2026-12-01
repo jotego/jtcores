@@ -87,21 +87,84 @@ regions = [
         { name="4f.bin", crc="e211f67a", map="0012" },
         { name="2f.bin", crc="ac06633d", map="1200" },
     ]},
-    # ---- tiles (deco56-encrypted, decrypt-at-fetch). RAW load for now — boot doesn't fetch gfx.
-    # TODO(video step): ROM_CONTINUE reorder (blk0->0,blk1->0x100000,blk2->0x080000,blk3->0x180000)
-    # + 4bpp RGN_FRAC(1,2) plane split, byte-checked (never hand-derive).
-    { name="tiles",    start="JTFRAME_BA1_START", No_offset=true },
-    # ---- sprites (8 MB, 4bpp RGN_FRAC(1,2), NOT encrypted). MAME loads mcf-01..04 reversed
-    # (@0x600000/0x400000/0x200000/0x000000). Plane-pair pack for jtframe_decospr = TODO byte-check
-    # (cninja darkseal/supbtime pattern: load straight + game.v plane-pair rotate, OR width=32 parts).
-    { name="sprites",  start="JTFRAME_BA3_START", No_offset=true },
-    # Chain Reaction uses ROM_LOAD16_BYTE pairs (u3/u4 and u5/u6), unlike
-    # the contiguous sprite mask ROMs used by the other simpl156 games.
-    # Preserve MAME's even/odd byte lanes before HDL packs the plane halves.
-    { name="sprites", setname="chainrec", start="JTFRAME_BA3_START", width=16, No_offset=false },
-    # Heavy Smash has 2MB ROMs at 0 and 4MB in an 8MB plane-split region.
-    # Keep the intervening/trailing holes: compacting them loses bitplanes.
-    { name="sprites", machine="hvysmsh", start="JTFRAME_BA3_START", No_offset=false, len=0x800000 },
+    { name="tiles", setnames=["candance", "osman"], start="JTFRAME_BA1_START", width=32, parts=[
+        { name="mcf-00.9a", crc="247712dc", map="0021", length=0x80000 },
+        { name="mcf-00.9a", crc="247712dc", map="2100", length=0x80000, offset=0x80000 },
+        { name="mcf-00.9a", crc="247712dc", map="0021", length=0x80000, offset=0x100000 },
+        { name="mcf-00.9a", crc="247712dc", map="2100", length=0x80000, offset=0x180000 },
+    ] },
+    { name="sprites", setnames=["candance", "osman"], start="JTFRAME_BA3_START", width=32, parts=[
+        { name="mcf-02.14a", crc="21251b33", map="0021", length=0x200000 },
+        { name="mcf-04.14h", crc="4fa55577", map="2100", length=0x200000 },
+        { name="mcf-01.13a", crc="83881e25", map="0021", length=0x200000 },
+        { name="mcf-03.14d", crc="faf1d51d", map="2100", length=0x200000 },
+    ] },
+    { name="tiles", setnames=["chainrec", "magdrop", "magdropp"], start="JTFRAME_BA1_START", width=32, len=0x200000, mirror=true, parts=[
+        { name="mcc-00", crc="646b03ec", map="0021", length=0x80000 },
+        { name="mcc-00", crc="646b03ec", map="2100", length=0x80000, offset=0x80000 },
+    ] },
+    { name="sprites", setnames=["chainrec"], start="JTFRAME_BA3_START", width=32, parts=[
+        { name="u3", crc="92659721", map="0100", length=0x80000 },
+        { name="u4", crc="e304eb32", map="1000", length=0x80000 },
+        { name="u5", crc="1b6f01ea", map="0001", length=0x80000 },
+        { name="u6", crc="531a56f2", map="0010", length=0x80000 },
+    ] },
+    { name="tiles", setnames=["charlien"], start="JTFRAME_BA1_START", width=32, parts=[
+        { name="mbr-00.9a", crc="ecf2c7f0", map="0021", length=0x80000 },
+        { name="mbr-00.9a", crc="ecf2c7f0", map="2100", length=0x80000, offset=0x80000 },
+        { name="mbr-00.9a", crc="ecf2c7f0", map="0021", length=0x80000, offset=0x100000 },
+        { name="mbr-00.9a", crc="ecf2c7f0", map="2100", length=0x80000, offset=0x180000 },
+    ] },
+    { name="sprites", setnames=["charlien"], start="JTFRAME_BA3_START", width=32, parts=[
+        { name="mbr-01.14a", crc="46c90215", map="0021", length=0x100000 },
+        { name="mbr-03.14h", crc="c448a68a", map="2100", length=0x100000 },
+    ] },
+    { name="tiles", setnames=["gangonta", "prtytime"], start="JTFRAME_BA1_START", width=32, parts=[
+        { name="mcb-00.9a", crc="c48a4f2b", map="0021", length=0x80000 },
+        { name="mcb-00.9a", crc="c48a4f2b", map="2100", length=0x80000, offset=0x80000 },
+        { name="mcb-00.9a", crc="c48a4f2b", map="0021", length=0x80000, offset=0x100000 },
+        { name="mcb-00.9a", crc="c48a4f2b", map="2100", length=0x80000, offset=0x180000 },
+    ] },
+    { name="sprites", setnames=["gangonta", "prtytime"], start="JTFRAME_BA3_START", width=32, parts=[
+        { name="mcb-02.14a", crc="423cfb38", map="0021", length=0x200000 },
+        { name="mcb-05.14h", crc="81540cfb", map="2100", length=0x200000 },
+        { name="mcb-01.13a", crc="06f40a57", map="0021", length=0x200000 },
+        { name="mcb-03.14d", crc="0aef73af", map="2100", length=0x200000 },
+    ] },
+    { name="tiles", setnames=["hvysmsh", "hvysmsha", "hvysmshj"], start="JTFRAME_BA1_START", width=32, parts=[
+        { name="mbg-00.9a", crc="7d94eb16", map="0021", length=0x80000 },
+        { name="mbg-00.9a", crc="7d94eb16", map="2100", length=0x80000, offset=0x80000 },
+        { name="mbg-00.9a", crc="7d94eb16", map="0021", length=0x80000, offset=0x100000 },
+        { name="mbg-00.9a", crc="7d94eb16", map="2100", length=0x80000, offset=0x180000 },
+    ] },
+    { name="sprites", setnames=["hvysmsh", "hvysmsha", "hvysmshj"], start="JTFRAME_BA3_START", width=32, len=0x800000, fill=0x00, parts=[
+        { name="mbg-01.10a", crc="bcd7fb29", map="0021", length=0x200000 },
+        { name="mbg-02.11a", crc="0cc16440", map="2100", length=0x200000 },
+    ] },
+    { name="tiles", setnames=["joemacr"], start="JTFRAME_BA1_START", width=32, len=0x200000, mirror=true, parts=[
+        { name="01.u8l", crc="4da4a2c1", map="0021", length=0x80000 },
+        { name="02.u8h", crc="642c08db", map="2100", length=0x80000 },
+    ] },
+    { name="sprites", setnames=["joemacr", "joemacra"], start="JTFRAME_BA3_START", width=32, parts=[
+        { name="mbn01", crc="a3a37353", map="0021", length=0x80000 },
+        { name="mbn02", crc="aa2230c5", map="2100", length=0x80000 },
+    ] },
+    { name="tiles", setnames=["joemacra"], start="JTFRAME_BA1_START", width=32, len=0x200000, mirror=true, parts=[
+        { name="mbn00", crc="11b2dac7", map="0021", length=0x80000 },
+        { name="mbn00", crc="11b2dac7", map="2100", length=0x80000, offset=0x80000 },
+    ] },
+    { name="sprites", setnames=["magdrop", "magdropp"], start="JTFRAME_BA3_START", width=32, parts=[
+        { name="mcc-01.a13", crc="13d88745", map="0021", length=0x100000 },
+        { name="mcc-02.a14", crc="d0f97126", map="2100", length=0x100000 },
+    ] },
+    { name="tiles", setnames=["wcvol95", "wcvol95j", "wcvol95x"], start="JTFRAME_BA1_START", width=32, len=0x200000, mirror=true, parts=[
+        { name="mbx-00.9a", crc="a0b24204", map="0021", length=0x40000 },
+        { name="mbx-00.9a", crc="a0b24204", map="2100", length=0x40000, offset=0x40000 },
+    ] },
+    { name="sprites", setnames=["wcvol95", "wcvol95j", "wcvol95x"], start="JTFRAME_BA3_START", width=32, parts=[
+        { name="mbx-01.12a", crc="73deb3f1", map="0021", length=0x100000 },
+        { name="mbx-02.13a", crc="3204d324", map="2100", length=0x100000 },
+    ] },
     { name="okisfx",   rename="oki1", start="PCM1_START", No_offset=true },   # OKI #1 SFX 256 KB (512 KB slot)
     { name="okimusic", rename="oki2", start="PCM2_START", No_offset=true },   # raw 2 MB; bank/address descramble on reads
     # hvysmsh names its OKI regions oki1/oki2 directly. Music is loaded raw here;

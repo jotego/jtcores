@@ -181,6 +181,8 @@ dial = [
 regions = [
 	{ name=maincpu, machine=optional, start="MACRONAME_START", width=16, len=0x10000,
 		reverse=true, no_offset=true, overrules=[ { names="...", reverse=false }, ... ] },
+	# Override the FF padding inside a region. Gaps between regions still use FF.
+	{ name=sprites, len=0x800000, fill=0x00 },
 	{ name==soundcpu, sequence=[2,1,0,0], no_offset=true } # inverts the order and repeats the first ROM
 	# With rom_len set, sequence values >= file count select fixed-size chunks:
 	# index + chunk*file_count selects chunk N of that file.
