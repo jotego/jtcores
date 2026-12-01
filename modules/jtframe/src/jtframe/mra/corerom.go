@@ -308,15 +308,15 @@ func sdram_bank_comment(root *XMLNode, pos int, macros map[string]string) {
 
 func make_patches(root *XMLNode, machine *MachineXML, cfg Mame2MRA, args Args) {
 	header := macros.GetInt("JTFRAME_HEADER")
-	warned := false
+	comment := fmt.Sprintf("Adding %d bytes to the patch offset to make up for the MRA header", header)
+	warned := root.GetNode(comment) != nil
 	for _, each := range cfg.ROM.Patches {
 		if each.Match(machine) == 0 || patch_is_skipped(each.Altversion, args.cur_alt_version) {
 			continue
 		}
 		if header != 0 && !warned {
 			warned = true
-			root.AddComment(fmt.Sprintf("Adding %d bytes to the patch offset to make up for the MRA header",
-				header))
+			root.AddComment(comment)
 		}
 		// apply the patch
 		root.AddNode("patch", each.Data).AddAttr("offset", fmt.Sprintf("0x%X", each.Offset+header))

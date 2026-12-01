@@ -559,7 +559,7 @@ func pocket_clear() {
 	pck_mappers   = make([]InputMap,0)
 }
 
-func pocket_add(machine *MachineXML, cfg Mame2MRA, args Args, def_dipsw string, coremod int, mra *XMLNode) {
+func pocket_add(machine *MachineXML, cfg Mame2MRA, args Args, def_dipsw string, coremod int, mra *XMLNode, rom_md5 string) {
 	meta.Core.Cores[0].Name = cfg.rbf
 	meta.Core.Cores[0].Filename = strings.ToLower(cfg.rbf) + ".rbf_r"
 	// Do not require input files for cores with no ROM set associated
@@ -572,10 +572,17 @@ func pocket_add(machine *MachineXML, cfg Mame2MRA, args Args, def_dipsw string, 
 	if pck_instances == nil {
 		pck_instances = make([]CoreInstMeta, 0)
 	}
+	setname := get_setname_from_mra(mra)
+	desc := machine.Description
+	clone := machine.Cloneof!="" && !slices.Contains(cfg.Parse.Main_setnames,machine.Name)
+	if args.cur_alt_version != "" {
+		desc += " (" + args.cur_alt_version + ")"
+		clone = true
+	}
 	inst_meta := CoreInstMeta{
-		name: machine.Name,
-		desc: machine.Description,
-		clone: machine.Cloneof!="" && !slices.Contains(cfg.Parse.Main_setnames,machine.Name),
+		name: setname,
+		desc: desc,
+		clone: clone,
 		inst: CoreInstance{
 			Magic: APF_Version,
 			Variant_select: VariantSelect{
@@ -585,8 +592,8 @@ func pocket_add(machine *MachineXML, cfg Mame2MRA, args Args, def_dipsw string, 
 			Data_slots: []InstSlot{
 				{
 					Id:       1,
-					Filename: machine.Name + ".rom",
-					Md5:	  find_md5(mra, "0"),
+					Filename: setname + ".rom",
+					Md5:      rom_md5,
 				},
 			},
 			Memory_writes: []MemWrite{
@@ -604,7 +611,7 @@ func pocket_add(machine *MachineXML, cfg Mame2MRA, args Args, def_dipsw string, 
 	if macros.IsInt("JTFRAME_IOCTL_RD") {
 		inst_meta.inst.Data_slots = append( inst_meta.inst.Data_slots, InstSlot{
 			Id: 2,
-			Filename: machine.Name + ".sav",
+			Filename: setname + ".sav",
 		})
 	}
 	if betas.IsBetaFor( cfg.rbf[2:], "pocket" ) {
@@ -616,18 +623,22 @@ func pocket_add(machine *MachineXML, cfg Mame2MRA, args Args, def_dipsw string, 
 	}
 	pck_instances = append(pck_instances, inst_meta )
 	// New interact
-	pck_interacts = append(pck_interacts, pocket_parse_dips(machine, cfg, def_dipsw, inst_meta.clone, coremod))
+	interact := pocket_parse_dips(machine, cfg, def_dipsw, clone, coremod)
+	interact.desc, interact.setname = desc, setname
+	pck_interacts = append(pck_interacts, interact)
 	// New controller
-	pck_mappers = append(pck_mappers, pocket_parse_inputs(machine, cfg))
-	pocket_nvram(machine, cfg, args.Core)
+	mapper := pocket_parse_inputs(machine, cfg)
+	mapper.desc, mapper.clone = desc, clone
+	pck_mappers = append(pck_mappers, mapper)
+	pocket_nvram(machine, cfg, args.Core, setname)
 }
 
 // Creates a .nvm file if there are default values for the NVRAM
-func pocket_nvram(machine *MachineXML, cfg Mame2MRA, corename string) {
+func pocket_nvram(machine *MachineXML, cfg Mame2MRA, corename, setname string) {
 	if cfg.ROM.Nvram.length == 0 { return }
 	save := func( data []byte ) {
 		os.MkdirAll(pck_dir.saves,0775)
-		fname := filepath.Join(pck_dir.saves,machine.Name+".sav")
+		fname := filepath.Join(pck_dir.saves,setname+".sav")
 		common.Must(os.WriteFile(fname, nvram_fit(data, machine, cfg),0664))
 	}
 	// Is there a .nvm file in the cfg folder matching the machine name?

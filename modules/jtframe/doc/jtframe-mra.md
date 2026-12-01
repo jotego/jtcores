@@ -31,13 +31,13 @@ Interlaced analog MRA variants are configured through `[video].interleaved_MRAs`
 See [core_mod bit 18](core_mod.md#interlaced-analog-video) for the byte encoding
 and an example of the two generated NARC MRAs.
 
-Give ROM patches an `altversion` to generate a separate MRA with
-`jtframe mra --alt <core>`. Patches with the same `altversion` are grouped
-into one MRA under `mra/_alternatives`. The title, filename and output set
-name include the version. The source ROM ZIP names stay the same.
-Regular MRA and Pocket generation exclude these patches. The Patreon
-packager stages the Double Dragon Fast MRA directly in the MiSTer ZIP when
-the build includes `jtdd.rbf`.
+`jtframe mra` generates a separate MRA for each `altversion` of the selected
+sets. Patches with the same `altversion` are grouped into one MRA under
+`mra/_alternatives`. The title, filename and output set name include the
+version. The source ROM ZIP names stay the same.
+The ROM and checksum options also apply to these variants.
+Regular sets exclude patches tagged with an `altversion`. Pocket lists these
+variants under `_alternatives` and loads each variant's own patched `.rom`.
 
 TOML elements (see full reference in mame2mra.go)
 
