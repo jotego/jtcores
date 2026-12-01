@@ -30,7 +30,7 @@ module jtf1gpr2_main(
     output reg    [ 7:0] roz_bank,
 
     output reg    [ 7:0] snd_latch,
-    output reg           snd_wr,
+    output               snd_wr,
     input                snd_pending,
 
     input         [ 3:0] cab_1p, coin,
@@ -100,6 +100,8 @@ always @* begin
     endcase
 end
 
+wire snd_req = io_cs && A[7:1]==7'h04 && lo_we;
+
 always @(posedge clk) begin
     if( rst ) begin
         gfxctrl   <= 0;
@@ -107,12 +109,12 @@ always @(posedge clk) begin
         fg_scrx   <= 0;
         fg_scry   <= 0;
         snd_latch <= 0;
-        snd_wr    <= 0;
         roz_we    <= 0;
         roz_addr  <= 0;
         roz_bank  <= 0;
     end else begin
-        snd_wr <= 0;
+        if( snd_req ) snd_latch <= main_dout[7:0];
+
         roz_we <= 0;
         if( io_cs && !cpu_rnw ) begin
             case( A[7:1] )
@@ -123,7 +125,6 @@ always @(posedge clk) begin
                         flip    <= main_dout[5];
                     end
                 end
-                7'h04: if( lo_we ) begin snd_latch <= main_dout[7:0]; snd_wr <= 1; end
                 7'h22: begin
                     if( hi_we ) fg_scrx[8]   <= main_dout[8];
                     if( lo_we ) fg_scrx[7:0] <= main_dout[7:0];
@@ -163,6 +164,14 @@ jtframe_okdly #(.W(1)) u_romok(
     .cs     ( rom_cs        ),
     .ok     ( rom_ok        ),
     .ok_dly ( rom_ok_dly    )
+);
+
+jtframe_edge_pulse u_snd_wr(
+    .rst   ( rst     ),
+    .clk   ( clk     ),
+    .cen   ( 1'b1    ),
+    .sigin ( snd_req ),
+    .pulse ( snd_wr  )
 );
 
 fx68k u_cpu(
@@ -239,6 +248,7 @@ jtframe_68kdtack_cen #(
 
 
 `else
+assign snd_wr     = 1'b0;
 assign main_addr  = 0;
 assign main_dout  = 0;
 assign main_rnw   = 1;
@@ -285,7 +295,8 @@ always @* begin
 end
 
 initial begin
-    snd_latch = 0; snd_wr = 0; roz_we = 0; roz_addr = 0;
+    snd_latch = 0;
+    roz_we = 0; roz_addr = 0;
 end
 `endif
 
