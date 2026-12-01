@@ -1,8 +1,8 @@
 # Additional cores
 
-This branch includes extra arcade cores that are not present in the repository's `master` branch. The table lists the game families configured for each core, with representative MAME set names. Regional and revision variants may also be configured. Inclusion does not imply that a core currently builds or that every game has been verified.
+This branch includes extra arcade cores that are not present in the repository's `master` branch. The table uses one row per MAME game family within each core and groups representative parent and clone sets on that row. Regional and revision variants may also be configured. Inclusion does not imply that a core currently builds or that every game has been verified.
 
-| Core | MAME set | Game title |
+| Core | MAME sets | Game titles |
 | --- | --- | --- |
 | `apach3` | `apache3` | Apache 3 |
 | `chkpop` | `chaknpop` | Chack'n Pop |
@@ -20,9 +20,7 @@ This branch includes extra arcade cores that are not present in the repository's
 | `nnjema` | `galivan` | Cosmo Police Galivan |
 | `nnjema` | `dangar` | Ufo Robo Dangar |
 | `osman` | `osman` | Osman / Cannon Dancer |
-| `osman` | `chainrec` | Chain Reaction |
-| `osman` | `magdrop` | Magical Drop |
-| `osman` | `magdropp` | Magical Drop Plus 1 |
+| `osman` | `chainrec`, `magdrop`, `magdropp` | Chain Reaction / Magical Drop / Magical Drop Plus 1 |
 | `osman` | `charlien` | Charlie Ninja |
 | `osman` | `joemacr` | Joe & Mac Returns |
 | `osman` | `prtytime` | Party Time: Gonta the Diver II |
@@ -35,8 +33,7 @@ This branch includes extra arcade cores that are not present in the repository's
 | `roundu` | `roundup5` | Round Up 5: Super Delta Force |
 | `shdfrc` | `shadfrce` | Shadow Force |
 | `svolle` | `svolley` | Super Volleyball |
-| `svolle` | `rabiolep` | Rabio Lepus |
-| `svolle` | `rpunch` | Rabbit Punch |
+| `svolle` | `rabiolep`, `rpunch` | Rabio Lepus / Rabbit Punch |
 | `sysfl` | `speedrcr` | Speed Racer |
 | `sysfl` | `finalapr` | Final Lap R |
 | `tmblpp` | `tumblep` | Tumble Pop |
