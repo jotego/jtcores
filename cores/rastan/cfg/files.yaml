@@ -11,7 +11,6 @@ rastan:
     - jtrastan_tilemap.v
     - jtrastan_obj.v
     - jtrastan_snd.v
-    - jtrastan_mix.v
     - jtopwolf_mix.v
     - jtrastan_pc060.v
     - jt060dca.v
