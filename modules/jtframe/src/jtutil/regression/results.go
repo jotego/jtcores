@@ -85,12 +85,21 @@ func (r *runner) finalize(j *job, dir string) (Outcome, string, error) {
 			differ++
 		}
 	}
-	if differ == 0 && len(refs) == len(pngs) {
+	audio, audio_new, e := audio_verdict(filepath.Join(game, "ref", audio_crc_name), filepath.Join(dir, audio_crc_name),
+		j.cab.Capture, j.cab.LastFrame()); if e != nil { return "", "", e }
+	if differ == 0 && len(refs) == len(pngs) && audio == "" {
 		return Pass, "", r.publish_slot(game, "", "")
+	}
+	if differ == 0 && len(refs) == len(pngs) && audio_new {
+		if e = r.adopt_audio(game, dir); e != nil { return "", "", e }
+		return Pass, "audio adopted", r.publish_slot(game, "", "")
 	}
 	msg := fmt.Sprintf("%d/%d frames differ", differ, len(pngs))
 	if len(refs) != len(pngs) {
 		msg += fmt.Sprintf(", ref has %d frames", len(refs))
+	}
+	if audio != "" && !audio_new {
+		msg += ", " + audio
 	}
 	for name, log := range j.logs {
 		e = os.WriteFile(filepath.Join(dir, name), log, 0640); if e != nil { return "", "", e }

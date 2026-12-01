@@ -145,6 +145,9 @@ func (r *runner) attempt(b Board, j *job, folder, dir string) error {
 	if len(got) != len(frames) {
 		return fmt.Errorf("%d PNGs, expected %d", len(got), len(frames))
 	}
+	if e = reduce_audio(r.ctx, dir, j.cab.LastFrame()); e != nil {
+		return fmt.Errorf("audio: %w", e)
+	}
 	return nil
 }
 

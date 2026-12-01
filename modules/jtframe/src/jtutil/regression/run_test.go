@@ -25,6 +25,7 @@ type fake_lab struct {
 	mu    sync.Mutex
 	fail  map[string]int   // capture errors left per setname
 	color map[string]uint8 // frame colour per setname
+	audio map[string]int16 // audio level per setname, no audio when absent
 	dead  map[string]bool  // boards whose Main is not running
 	hang  map[string]bool  // boards whose deploy never ends
 	loads []string
@@ -89,7 +90,11 @@ func (b *fake_board) Fetch(ctx context.Context, id, dir string) error {
 	cab, e := ReadCab(filepath.Join(b.release, "cab", id+".cab")); if e != nil { return e }
 	b.lab.mu.Lock()
 	shade := b.lab.color[id]
+	level, audio := b.lab.audio[id]
 	b.lab.mu.Unlock()
+	if audio {
+		if e = fake_audio(dir, cab.LastFrame(), level); e != nil { return e }
+	}
 	img := image.NewRGBA(image.Rect(0, 0, 4, 4))
 	img.Set(1, 1, color.RGBA{shade, 0, 0, 255})
 	for _, frame := range cab.CaptureFrames() {
@@ -142,7 +147,7 @@ func fake_run(t *testing.T, lab *fake_lab, boards ...string) (Options, *bytes.Bu
 }
 
 func new_lab() *fake_lab {
-	return &fake_lab{fail: map[string]int{}, color: map[string]uint8{}, dead: map[string]bool{}, hang: map[string]bool{}, clean: map[string]int{}}
+	return &fake_lab{fail: map[string]int{}, color: map[string]uint8{}, audio: map[string]int16{}, dead: map[string]bool{}, hang: map[string]bool{}, clean: map[string]int{}}
 }
 
 func run_games(t *testing.T, opts Options, out *bytes.Buffer) *progress {

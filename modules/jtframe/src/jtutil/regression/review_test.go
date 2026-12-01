@@ -162,3 +162,32 @@ func TestReviewPagesAndActions(t *testing.T) {
 		t.Errorf("core page after the actions: %s", body)
 	}
 }
+
+func TestReviewAudio(t *testing.T) {
+	root := t.TempDir()
+	game := filepath.Join(root, "circus", "circusc")
+	red := color.RGBA{255, 0, 0, 255}
+	for _, slot := range []string{"ref", "fail"} {
+		write_test_png(t, filepath.Join(game, slot, "frame_00000002.png"), red)
+		os.WriteFile(filepath.Join(game, slot, "audio.flac"), []byte("fLaC"), 0640)
+	}
+	os.WriteFile(filepath.Join(game, "ref", audio_crc_name), []byte("1 3 00000001\n2 3 00000002\n3 3 00000003\n"), 0640)
+	os.WriteFile(filepath.Join(game, "fail", audio_crc_name), []byte("1 3 00000009\n2 3 00000002\n3 3 00000004\n"), 0640)
+	server := httptest.NewServer(review_handler(root))
+	defer server.Close()
+	res, e := http.Get(server.URL + "/core/circus"); if e != nil { t.Fatal(e) }
+	page, _ := io.ReadAll(res.Body)
+	res.Body.Close()
+	for _, want := range []string{"0/1 frames differ · audio 1/2 frames differ",
+		`ref <audio controls preload="none" src="/file/circus/circusc/ref/audio.flac">`,
+		`capture <audio controls preload="none" src="/file/circus/circusc/fail/audio.flac">`} {
+		if !strings.Contains(string(page), want) {
+			t.Errorf("the page lacks %q", want)
+		}
+	}
+	res, e = http.Get(server.URL + "/file/circus/circusc/fail/audio.flac"); if e != nil { t.Fatal(e) }
+	res.Body.Close()
+	if res.Header.Get("Content-Type") != "audio/flac" {
+		t.Errorf("FLAC served as %q", res.Header.Get("Content-Type"))
+	}
+}

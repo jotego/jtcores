@@ -62,7 +62,7 @@ wire [127:0] uio_cab_caps, uio_cap_caps, uio_cap_result;
 wire [255:0] uio_snapshot;
 wire uio_snapshot_valid;
 jtframe_mister_uio transport(.rst(rst | uio_extra_rst), .clk(clk), .io_enable(EXT_BUS[34] && !EXT_BUS[35]), .io_strobe(EXT_BUS[33]), .host_word(EXT_BUS[31:16]),
-    .cab_caps(uio_cab_caps), .cap_caps(uio_cap_caps), .cap_result(uio_cap_result), .cab_snapshot(uio_snapshot),
+    .cab_caps(uio_cab_caps), .cap_caps(uio_cap_caps), .cap_result(uio_cap_result), .aud_status(128'd0), .cab_snapshot(uio_snapshot),
     .cab_snapshot_valid(uio_snapshot_valid),
     .response_enable(response_enable), .response_word(response_word), .start(uio_start), .finish(uio_finish), .active(uio_active), .command(uio_command),
     .words(uio_words), .payload(uio_payload), .bad_word(uio_bad_word), .bad_index(uio_bad_index));
