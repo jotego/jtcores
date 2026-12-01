@@ -81,7 +81,12 @@ gameplay with stock Main remains a requirement.
 
 A game takes part when `cores/<core>/ver/<setname>/reg.cab` exists.
 `modules/jtframe/devops/reg-cabs.sh` copies those files to `release/cab/<setname>.cab`;
-compile-all runs it, so its zip carries them. The CAB grammar is that of
+compile-all runs it, so its zip carries them. Only main sets can have one: the
+regression reads the MRA files at the top of `release/mra`, and `jtframe mra`
+puts the other sets in `_alternatives`. A main set has no `cloneof` in
+`doc/mame.xml` or is listed in `main_setnames` of `mame2mra.toml`.
+`reg-cabs.sh --check` fails on any other set, and the `framework` pull-request
+check runs it on Gitea and GitHub. The CAB grammar is that of
 `jtsim` (see `modules/jtframe/verilator/cabinet.cpp`); the Go reader in
 `regression/cab.go` shares its golden vectors. A regression CAB starts with
 `capture N` and the hardware captures frames N, N+100, ... up to the last CAB
