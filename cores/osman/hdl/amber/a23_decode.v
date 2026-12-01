@@ -69,6 +69,7 @@ output reg  [31:0]          o_read_data,
 output reg  [4:0]           o_read_data_alignment,  // 2 LSBs of read address used for calculating shift in LDRB ops
 
 output reg  [31:0]          o_imm32,
+output reg  [4:0]           o_mtrans_da_delta,
 output reg  [4:0]           o_imm_shift_amount,
 output reg                  o_shift_imm_zero,
 output reg  [3:0]           o_condition,             // 4'he = al
@@ -1550,6 +1551,7 @@ always @ ( posedge i_clk )
       o_read_data <= 1'd0;
       o_read_data_alignment <= 1'd0;  // 2 LSBs of read address used for calculating shift in LDRB ops
       o_imm32 <= 32'd0;
+      o_mtrans_da_delta <= 5'd0;
       o_imm_shift_amount <= 5'd0;
       o_shift_imm_zero <= 1'd0;
       o_condition <= 4'he;             // 4'he = al
@@ -1601,6 +1603,7 @@ always @ ( posedge i_clk )
         o_status_bits_irq_mask      <= status_bits_irq_mask_nxt;
         o_status_bits_firq_mask     <= status_bits_firq_mask_nxt;
         o_imm32                     <= imm32_nxt;
+        o_mtrans_da_delta           <= 5'd1 - mtrans_num_registers;
         o_imm_shift_amount          <= imm_shift_amount_nxt;
         o_shift_imm_zero            <= shift_imm_zero_nxt;
         

@@ -31,6 +31,7 @@ integer runs=0;
 integer words=88, expected_writes=7;
 reg [2047:0] program_file;
 reg [31:0] check_pc, check_alu, check_rn, check_address;
+reg [4:0] check_mtrans_count, check_mtrans_delta;
 reg check_execute, check_abort, check_data, check_pc_wen;
 reg [1:0] check_pc_sel;
 reg [3:0] check_sel;
@@ -113,9 +114,10 @@ always @(posedge clk) begin
     audit_step=!cpu.fetch_stall;
     audit_reset=rst;
     if(!rst) begin
+        if(u_cpu_cen.restart) last_cen=-100;
         if(ce) begin
             if(last_cen>=0 && audit_cycle-last_cen!=CPU_DIV)
-                $fatal(1,"FAIL: CPU enable spacing");
+                $fatal(1,"FAIL: CPU enable spacing %0d, expected %0d",audit_cycle-last_cen,CPU_DIV);
             last_cen=audit_cycle;
         end
         if(cpu.u_execute.fetch_stall!==cpu.fetch_stall)
@@ -153,6 +155,7 @@ initial begin
     force cpu.u_execute.pc_wen=check_pc_wen;
     force cpu.u_execute.i_pc_sel=check_pc_sel;
     force cpu.u_execute.i_address_sel=check_sel;
+    force cpu.u_execute.i_mtrans_da_delta=check_mtrans_delta;
     boundary[0]=0; boundary[1]=1; boundary[2]=3; boundary[3]=4;
     boundary[4]=32'h03fffffb; boundary[5]=32'h03fffffc;
     boundary[6]=32'h03fffffd; boundary[7]=32'h03fffffe;
@@ -172,6 +175,8 @@ initial begin
         end
         if(check_iteration<128)
             check_alu=(32'hffffffff >> check_iteration[6:2]) + {30'd0,check_iteration[1:0]};
+        check_mtrans_count=5'(check_iteration % 17);
+        check_mtrans_delta=5'd1-check_mtrans_count;
         for(check_index=0;check_index<256;check_index=check_index+1) begin
             check_sel=check_index[3:0];
             check_execute=check_index[4];
@@ -180,8 +185,9 @@ initial begin
             check_pc_wen=check_index[7];
             check_pc_sel=check_index[7] ? 2'd1 : 2'd0;
             #1;
-            if(cpu.u_execute.alu_plus4 !== check_alu+32'd4)
-                $fatal(1,"ALU address increment mismatch input=%h",check_alu);
+            if(check_execute && check_sel==4'd6 &&
+               cpu.u_execute.o_address_nxt !== check_rn-{25'd0,check_mtrans_count,2'b00}+32'd4)
+                $fatal(1,"MTRANS decrement-after mismatch base=%h count=%d",check_rn,check_mtrans_count);
             if(cpu.u_execute.adex_nxt !== ((|cpu.u_execute.o_address_nxt[31:26]) && !check_data))
                 $fatal(1,"address exception mismatch address=%h select=%h",check_pc,check_sel);
             adex_checks=adex_checks+1;
@@ -197,6 +203,7 @@ initial begin
     release cpu.u_execute.pc_wen;
     release cpu.u_execute.i_pc_sel;
     release cpu.u_execute.i_address_sel;
+    release cpu.u_execute.i_mtrans_da_delta;
     $display("Checked %0d address exception equivalence cases",adex_checks);
     for(shift_pattern=0;shift_pattern<128;shift_pattern=shift_pattern+1) begin
         case(shift_pattern)

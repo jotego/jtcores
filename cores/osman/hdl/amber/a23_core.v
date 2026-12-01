@@ -67,6 +67,7 @@ module a23_core
 wire      [31:0]          execute_address;
 wire                      execute_address_valid;
 wire      [31:0]          execute_address_nxt;  // un-registered version of execute_address to the cache rams
+wire      [4:0]           mtrans_da_delta;
 wire      [31:0]          write_data;
 wire                      write_enable;
 wire      [31:0]          read_data;
@@ -225,6 +226,7 @@ a23_decode u_decode (
     .o_status_bits_irq_mask             ( status_bits_irq_mask              ),  
     .o_status_bits_firq_mask            ( status_bits_firq_mask             ),  
     .o_imm32                            ( imm32                             ),
+    .o_mtrans_da_delta                  ( mtrans_da_delta                   ),
     .o_imm_shift_amount                 ( imm_shift_amount                  ),
     .o_shift_imm_zero                   ( shift_imm_zero                    ),
     .o_condition                        ( condition                         ),
@@ -308,7 +310,8 @@ a23_execute u_execute (
     .i_status_bits_mode                 ( status_bits_mode                  ),   
     .i_status_bits_irq_mask             ( status_bits_irq_mask              ),   
     .i_status_bits_firq_mask            ( status_bits_firq_mask             ),   
-    .i_imm32                            ( imm32                             ),   
+    .i_imm32                            ( imm32                             ),
+    .i_mtrans_da_delta                  ( mtrans_da_delta                   ),
     .i_imm_shift_amount                 ( imm_shift_amount                  ),   
     .i_shift_imm_zero                   ( shift_imm_zero                    ),   
     .i_condition                        ( condition                         ),   

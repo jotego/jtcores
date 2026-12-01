@@ -30,7 +30,8 @@ wire [ 2:0] cpu_bs;
 wire        cpu_rd_n, cpu_wr_n, cpu_ube_n, cpu_ready;
 
 jtframe_v30 #(
-    .HEXDIR       ( HEXDIR       )
+    .HEXDIR       ( HEXDIR ),
+    .STROBED_ADDR ( 1'b1   )
 ) u_cpu (
     .rst          ( rst          ),
     .clk          ( clk          ),

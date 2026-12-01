@@ -85,6 +85,7 @@ input      [1:0]            i_status_bits_mode,
 input                       i_status_bits_irq_mask,
 input                       i_status_bits_firq_mask,
 input      [31:0]           i_imm32,
+input      [4:0]            i_mtrans_da_delta,
 input      [4:0]            i_imm_shift_amount,
 input                       i_shift_imm_zero,
 input      [3:0]            i_condition,
@@ -138,7 +139,7 @@ wire [3:0]          byte_enable_nxt;
 wire [31:0]         pc_plus4;
 wire [31:0]         pc_minus4;
 wire [31:0]         address_plus4;
-wire [31:0]         alu_plus4;
+wire [31:0]         mtrans_da_addr;
 wire [31:0]         rn_plus4;
 wire [31:0]         alu_out;
 wire [3:0]          alu_flags;
@@ -270,7 +271,7 @@ assign status_bits_firq_mask_nxt = i_status_bits_sel == 3'd0 ? i_status_bits_fir
 assign pc_plus4      = pc        + 32'd4;
 assign pc_minus4     = pc        - 32'd4;
 assign address_plus4 = o_address + 32'd4;
-assign alu_plus4     = alu_out   + 32'd4;
+assign mtrans_da_addr = rn + {{25{i_mtrans_da_delta[4]}}, i_mtrans_da_delta, 2'b00};
 assign rn_plus4      = rn        + 32'd4;
 
 // ========================================================
@@ -344,7 +345,7 @@ assign o_address_nxt = (!execute)              ? (i_fetch_abort ? pc : pc_plus4 
                        (i_address_sel == 4'd3) ? pc                    :
                        (i_address_sel == 4'd4) ? rn                    :
                        (i_address_sel == 4'd5) ? address_plus4         :  // MTRANS address incrementer
-                       (i_address_sel == 4'd6) ? alu_plus4             :  // MTRANS decrement after
+                       (i_address_sel == 4'd6) ? mtrans_da_addr       :  // MTRANS decrement after
                                                  rn_plus4              ;  // MTRANS increment before
 
 // Data accesses use 32-bit address space, but instruction
@@ -365,7 +366,7 @@ always @* begin
         4'd3: adex_address = |pc[31:26];
         4'd4: adex_address = |rn[31:26];
         4'd5: adex_address = address_plus4_high(o_address);
-        4'd6: adex_address = address_plus4_high(alu_out);
+        4'd6: adex_address = |mtrans_da_addr[31:26];
         default: adex_address = address_plus4_high(rn);
     endcase
 end

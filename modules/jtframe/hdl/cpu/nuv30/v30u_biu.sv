@@ -173,6 +173,7 @@ module v30u_biu (
 `endif
     // --- THE DE-MUXED BUS (always present) --- see THE DE-MUXED BUS below
     output     [19:0] addr_o,      // the owning cycle's linear address
+    output     [19:0] transfer_addr_o, // valid with RDn or WRn asserted
     output     [15:0] data_o,      // the owning cycle's write word
     output      [3:0] status_o,    // {md8080, psw_ie, seg} -- the PS nibble
     output            ube_n,
@@ -1231,6 +1232,8 @@ assign addr_o = bus_vfp_pub ? eu_addr
               : cur_inta    ? 20'h0
               : display     ? display_addr
                             : r_cur_addr;      // halt / T1 / the data phase
+
+assign transfer_addr_o = r_cur_noaddr ? 20'd0 : r_cur_addr;
 
 // `data_o` -- THE WRITE WORD OF THE CYCLE THAT OWNS THE BUS, in bus byte order
 // (swapped on an odd address, above).  MEANINGFUL whenever the owning cycle is

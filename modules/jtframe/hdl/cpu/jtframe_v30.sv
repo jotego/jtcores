@@ -3,7 +3,8 @@
  * Date: 18-10-2026 */
 
 module jtframe_v30 #(
-    parameter string HEXDIR = ""
+    parameter string HEXDIR = "",
+    parameter bit STROBED_ADDR = 0
 )(
     input             rst,
     input             clk,
@@ -26,7 +27,8 @@ module jtframe_v30 #(
 
 // cenb must occur between consecutive cen pulses, without overlap.
 v30_core #(
-    .HEXDIR ( HEXDIR )
+    .HEXDIR       ( HEXDIR       ),
+    .STROBED_ADDR ( STROBED_ADDR )
 ) u_cpu (
     .CLK          ( clk                                  ),
     .CE           ( cen                                  ),

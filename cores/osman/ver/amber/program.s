@@ -17,9 +17,9 @@ _start:
     mov r2, #0x22
     mov r3, #0x33
     mov r4, #0x44
-    add r0, r0, #8
-    stmia r0!, {r1-r4}
-    sub r0, r0, #16
+    add r0, r0, #20
+    stmda r0!, {r1-r4}
+    add r0, r0, #4
     mov r1, #0
     mov r2, #0
     mov r3, #0

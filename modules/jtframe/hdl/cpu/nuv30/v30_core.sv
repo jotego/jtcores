@@ -94,10 +94,11 @@
 
 module v30_core #(
 `ifdef JTV30_SYNTHESIS
-    parameter string HEXDIR = "rtl/ucore/"
+    parameter string HEXDIR = "rtl/ucore/",
 `else
-    parameter string HEXDIR = "hdl/rtl/ucore/"
+    parameter string HEXDIR = "hdl/rtl/ucore/",
 `endif
+    parameter bit STROBED_ADDR = 0
 ) (
     input             CLK,
     input             CE,        // clock-enable: advance core state this clk
@@ -348,6 +349,9 @@ wire [19:0] ad_o;
 wire        ad_oe_addr, ad_oe_ps, ad_oe_data;
 `endif
 
+wire [19:0] pin_addr, transfer_addr;
+assign ADDR_O = STROBED_ADDR ? transfer_addr : pin_addr;
+
 v30u_biu u_biu (
     .clk        (CLK),
     .ce         (CE),
@@ -365,7 +369,8 @@ v30u_biu u_biu (
 `else
     .ad_i       (DATA_I),
 `endif
-    .addr_o     (ADDR_O),
+    .addr_o          ( pin_addr      ),
+    .transfer_addr_o ( transfer_addr ),
     .data_o     (DATA_O),
     .status_o   (STATUS_O),
     .ube_n      (UBE_N),

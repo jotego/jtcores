@@ -122,7 +122,7 @@ wire [31:0] wb_adr, wb_wdat;
 reg  [31:0] wb_rdat;
 wire [ 3:0] wb_sel;
 wire        wb_we, wb_cyc, wb_stb, wb_tga;
-reg         wb_ack;
+wire        wb_ack;
 
 wire        acc = wb_cyc & wb_stb;
 wire        wr  = acc &  wb_we;
@@ -286,27 +286,28 @@ always @(posedge clk) begin
     else      bram_rdy <= acc & is_bram & ~bram_rdy;
 end
 
-// ---- read-data mux + Wishbone ack ----
+assign wb_ack = acc && (!is_rom || wb_we || rom_ok) &&
+                       (!is_bram || wb_we || bram_rdy) &&
+                       (!is_ymz || !wb_sel[0] || ymz_ready);
+
+// ---- read-data mux ----
 always @* begin
-    wb_rdat = 32'hffff_ffff;   // data-bus pull-ups
-    wb_ack  = 1'b0;
+    wb_rdat = 32'hffff_ffff;
     if( acc ) begin
-        if( is_rom )      begin wb_rdat = rom_dec;                 wb_ack = wr | (rom_cs & rom_ok); end // ROM writes ack+discard (MAME rom() drops them; hvysmsh does one)
-        else if( is_mram )begin wb_rdat = {(hv|wc) ? mramh_dout : 16'hffff, mram_q}; wb_ack = wr | bram_rdy; end
-        else if( is_sram )begin wb_rdat = sram_q;                  wb_ack = wr | bram_rdy;  end
-        else if( is_pal ) begin wb_rdat = {16'hffff, pal_dout};    wb_ack = wr | bram_rdy;  end
-        else if( is_oram )begin wb_rdat = {16'hffff, oram_dout};   wb_ack = wr | bram_rdy;  end
-        else if( is_pfram|is_pfctl|is_rowscr ) begin wb_rdat = {16'hffff, pf_dout}; wb_ack = wr | bram_rdy; end
-        else if( is_in0 ) begin wb_rdat = {16'hffff, in0};         wb_ack = 1'b1; end
-        else if( is_io )  begin wb_rdat = wc ? wc_in : hvio ? hv_in
-                                               : {16'hffff, in1};  wb_ack = 1'b1; end   // R:IN1 / INPUTS
+        if( is_rom )      wb_rdat = rom_dec;
+        else if( is_mram ) wb_rdat = {(hv|wc) ? mramh_dout : 16'hffff, mram_q};
+        else if( is_sram ) wb_rdat = sram_q;
+        else if( is_pal )  wb_rdat = {16'hffff, pal_dout};
+        else if( is_oram ) wb_rdat = {16'hffff, oram_dout};
+        else if( is_pfram|is_pfctl|is_rowscr ) wb_rdat = {16'hffff, pf_dout};
+        else if( is_in0 )   wb_rdat = {16'hffff, in0};
+        else if( is_io )    wb_rdat = wc ? wc_in : hvio ? hv_in : {16'hffff, in1};
         // OKI status read (okim6295 read): {4'hf, per-channel busy}. The music sequencer polls
         // this to know when a phrase is done; a hardcoded 0 makes it re-trigger forever (noise).
-        else if( is_okisfx ) begin wb_rdat = {24'hff_ffff, oki1_dout}; wb_ack = 1'b1; end
-        else if( is_okimus ) begin wb_rdat = {24'hff_ffff, oki2_dout}; wb_ack = 1'b1; end
-        else if( is_ymz ) begin wb_rdat = {24'hff_ffff, ymz_dout}; wb_ack = !wb_sel[0] || ymz_ready; end
-        else if( is_dmachk ) begin wb_rdat = {28'd0, is_obj_dma && obj_busy, 3'd0}; wb_ack = 1'b1; end
-        else              begin wb_rdat = 32'hffff_ffff;           wb_ack = 1'b1; end
+        else if( is_okisfx ) wb_rdat = {24'hff_ffff, oki1_dout};
+        else if( is_okimus ) wb_rdat = {24'hff_ffff, oki2_dout};
+        else if( is_ymz )    wb_rdat = {24'hff_ffff, ymz_dout};
+        else if( is_dmachk ) wb_rdat = {28'd0, is_obj_dma && obj_busy, 3'd0};
     end
 end
 
