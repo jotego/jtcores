@@ -5,10 +5,13 @@ package regression
 
 import (
 	"bytes"
+	"context"
+	"encoding/binary"
 	"image"
 	"image/color"
 	"image/png"
 	"io"
+	"math"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -207,5 +210,59 @@ func TestReviewAudio(t *testing.T) {
 	res.Body.Close()
 	if res.Header.Get("Content-Type") != "audio/flac" {
 		t.Errorf("FLAC served as %q", res.Header.Get("Content-Type"))
+	}
+}
+
+func TestReviewLevels(t *testing.T) {
+	need_ffmpeg(t)
+	root := t.TempDir()
+	red := color.RGBA{255, 0, 0, 255}
+	game := filepath.Join(root, "circus", "circusc")
+	for _, slot := range []string{"ref", "fail"} {
+		write_game_png(t, filepath.Join(game, slot, "frame_00000002.png"), red)
+		os.WriteFile(filepath.Join(game, slot, "audio.flac"), []byte("fLaC"), 0640)
+	}
+	os.WriteFile(filepath.Join(game, "ref", audio_crc_name), []byte("# frames 2-3: -21.0 LUFS, 74% audible, peak -2.4 dBFS\n2 3 00000001\n3 3 00000002\n"), 0640)
+	os.WriteFile(filepath.Join(game, "fail", audio_crc_name), []byte("# frames 2-3: -15.0 LUFS, 80% audible, peak -0.1 dBFS\n2 3 00000001\n3 3 00000002\n"), 0640)
+	// a reference from before the loudness line: a 1 kHz sine at -12 dBFS in both channels reads -12 LUFS
+	old := filepath.Join(root, "circus", "old")
+	var pcm []byte
+	for i := 0; i < 2*audio_rate; i++ {
+		v := uint16(int16(0.25 * 32767 * math.Sin(2*math.Pi*1000*float64(i)/audio_rate)))
+		pcm = binary.LittleEndian.AppendUint16(binary.LittleEndian.AppendUint16(pcm, v), v)
+	}
+	write_game_png(t, filepath.Join(old, "ref", "frame_00000002.png"), red)
+	write_game_png(t, filepath.Join(old, "fail", "frame_00000002.png"), red)
+	if e := write_flac(context.Background(), pcm, filepath.Join(old, "ref", "audio.flac")); e != nil { t.Fatal(e) }
+	os.WriteFile(filepath.Join(old, "ref", audio_crc_name), []byte("2 3 00000001\n"), 0640)
+	os.WriteFile(filepath.Join(old, "fail", "audio.flac"), []byte("fLaC"), 0640)
+	os.WriteFile(filepath.Join(old, "fail", audio_crc_name), []byte("# frames 2-3: -12.0 LUFS, 100% audible, peak -12.0 dBFS\n2 3 00000001\n"), 0640)
+	fresh := filepath.Join(root, "circus", "fresh")
+	write_game_png(t, filepath.Join(fresh, "new", "frame_00000002.png"), red)
+	os.WriteFile(filepath.Join(fresh, "new", "audio.flac"), []byte("fLaC"), 0640)
+	os.WriteFile(filepath.Join(fresh, "new", audio_crc_name), []byte("# frames 2-3: no audible block, 0% audible\n2 3 00000001\n"), 0640)
+
+	if l, ok := slot_level(filepath.Join(old, "ref")); !ok || math.Abs(l.LUFS+12) > 0.1 || math.Abs(l.Peak+12) > 0.2 || l.Audible != 1 {
+		t.Errorf("level measured from audio.flac: %+v %v", l, ok)
+	}
+	server := httptest.NewServer(review_handler(root))
+	defer server.Close()
+	res, e := http.Get(server.URL + "/core/circus"); if e != nil { t.Fatal(e) }
+	page, _ := io.ReadAll(res.Body)
+	res.Body.Close()
+	for _, want := range []string{
+		"<tr><td>ref</td><td>-21.0 LUFS</td><td>-2.4 dBFS</td><td>74%</td></tr>",
+		"<tr><td>capture</td><td>-15.0 LUFS</td><td>-0.1 dBFS</td><td>80%</td></tr>",
+		`<tr><td>change</td><td class="changed">&#43;6.0 dB</td><td>&#43;2.3 dB</td><td>-</td></tr>`,
+		"<tr><td>ref</td><td>-12.0 LUFS</td>",
+		`<tr><td>change</td><td>&#43;0.0 dB</td>`,
+		"<tr><td>capture</td><td>silent</td><td>-</td><td>0%</td></tr>",
+	} {
+		if !strings.Contains(string(page), want) {
+			t.Errorf("the page lacks %q", want)
+		}
+	}
+	if strings.Count(string(page), "<tr><td>change</td>") != 2 {
+		t.Error("a new game without a reference has a change row")
 	}
 }

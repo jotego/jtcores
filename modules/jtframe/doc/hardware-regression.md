@@ -238,7 +238,9 @@ but `ref/` has no audio yet, the audio is added to `ref/`, the game passes with
 failure when `ref/` has audio. A core whose audio is not repeatable fails on
 the next run; its sound clock enables must then restart with the reset (see
 [Audio capture](#audio-capture)). The review page plays both FLAC files of a
-failed game.
+failed game and shows a table of their loudness, peak and audible share, with
+the change in dB; a loudness change over 0.5 dB is shown in red. References
+from before the loudness line in `audio.crc` are measured from `audio.flac`.
 
 A capture that shows too little of the game proves nothing, so the whole game
 fails and its capture goes to `fail/` for review, whether or not `ref/` exists:

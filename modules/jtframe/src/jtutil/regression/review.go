@@ -42,6 +42,7 @@ type review_game struct {
 	AudioDiffer     int      // fail/ only: frames whose audio differs from ref
 	AudioTotal      int
 	Reject          string // why the capture shows too little of the game
+	Levels          []review_level
 }
 
 type review_frame struct {
@@ -311,6 +312,9 @@ func review_read_game(game, core, set, slot string) (review_game, error) {
 	g.Log = review_log_tail(filepath.Join(game, "log"), 4)
 	_, e = os.Stat(filepath.Join(game, slot, "audio.flac"))
 	g.Audio = e == nil
+	if g.Audio {
+		g.Levels = review_levels(game, slot)
+	}
 	_, e = os.Stat(filepath.Join(game, "ref", "audio.flac"))
 	g.RefAudio = e == nil
 	if slot == "fail" && len(g.Frames) > 0 && g.Frames[0].Frame > 0 {
@@ -403,6 +407,7 @@ td:first-child,th:first-child { text-align:left; }
 .frame img { display:block; image-rendering:pixelated; height:auto; }
 .frame.differs { outline:2px solid var(--bad); padding:2px; }
 .trio { display:flex; gap:2px; }
+.levels { font-size:12px; margin:4px 0 8px; } .levels td.changed { color:var(--bad); font-weight:bold; }
 pre { font-size:12px; color:var(--muted); margin:4px 0; white-space:pre-wrap; }
 button { font:inherit; padding:3px 12px; cursor:pointer; }
 .bar { position:fixed; bottom:0; left:0; right:0; background:var(--card); border-top:1px solid var(--line); padding:10px 16px; display:flex; gap:16px; align-items:center; flex-wrap:wrap; }
@@ -447,7 +452,10 @@ var review_core_tmpl = template.Must(template.New("core").Parse(`<!doctype html>
 <button onclick="post('/reject','{{$core}}',['{{.Set}}'])">reject</button></h2>
 {{if .Log}}<pre>{{range .Log}}{{.}}
 {{end}}</pre>{{end}}
-{{$g := .}}{{if .Audio}}<p class="audio">{{if and (eq .Slot "fail") .RefAudio}}ref <audio controls preload="none" src="/file/{{$core}}/{{.Set}}/ref/audio.flac"></audio> {{end}}capture <audio controls preload="none" src="/file/{{$core}}/{{.Set}}/{{.Slot}}/audio.flac"></audio></p>{{end}}
+{{$g := .}}{{if .Audio}}<p class="audio">{{if and (eq .Slot "fail") .RefAudio}}ref <audio controls preload="none" src="/file/{{$core}}/{{.Set}}/ref/audio.flac"></audio> {{end}}capture <audio controls preload="none" src="/file/{{$core}}/{{.Set}}/{{.Slot}}/audio.flac"></audio></p>
+{{if .Levels}}<table class="levels"><tr><th></th><th>loudness</th><th>peak</th><th>audible</th></tr>
+{{range .Levels}}<tr><td>{{.Name}}</td><td{{if .Changed}} class="changed"{{end}}>{{.Loudness}}</td><td>{{.Peak}}</td><td>{{.Audible}}</td></tr>
+{{end}}</table>{{end}}{{end}}
 <div class="frames">{{range .Frames}}{{if .Differs}}<div class="frame differs"><div class="trio">
 <a href="/file/{{$core}}/{{$g.Set}}/ref/{{.Name}}" target="_blank"><img loading="lazy" width="{{.W}}" height="{{.H}}" src="/file/{{$core}}/{{$g.Set}}/ref/{{.Name}}" title="ref"></a>
 <a href="/file/{{$core}}/{{$g.Set}}/fail/{{.Name}}" target="_blank"><img loading="lazy" width="{{.W}}" height="{{.H}}" src="/file/{{$core}}/{{$g.Set}}/fail/{{.Name}}" title="capture"></a>
