@@ -171,6 +171,9 @@ jtutil regression --poll            # newest successful compile-all build
 jtutil regression --core <core,...> # cores from the working tree
 ```
 
+A regression only needs the MiSTer files. `gh workflow run compile-all.yaml -R jotego/jtcores -f targets=mister`
+builds just those, which is quicker than a full compile-all. Its zip has the same name and lacks the other platforms.
+
 `--commit` takes any commit name that git resolves and unpacks `release/mister`,
 `release/cab` and the top-level MRA files of the compile-all zip named after
 its 7-character short hash. `--poll` asks `gh` for the latest successful
