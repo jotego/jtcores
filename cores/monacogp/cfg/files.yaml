@@ -49,3 +49,6 @@ jtframe/target/mister:
   - when: [ MISTER ]
     get:
       - pll5369.qip
+
+jtframe:
+  - get: [ jtframe_ff.v ]

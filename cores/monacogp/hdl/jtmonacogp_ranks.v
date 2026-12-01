@@ -42,32 +42,43 @@ module jtmonacogp_ranks #(
     input             pro,            // 1: Pro Monaco GP board
     input      [15:0] p,              // the score {P-4 .. P-1}
     input             trs,            // T.R.S (I, 65 Q)
-    output reg [79:0] q,              // {5TH, 4TH, 3RD, 2ND, 1ST}, each {-4 .. -1}
-    output reg [15:0] srs,            // SUPER RACER SCORE {S4 .. S1}
-    output reg        srs_flag        // FLAG (57.12): TODAY'S HIGH SCORE 10000PT. lamp
+    output     [79:0] q,              // {5TH, 4TH, 3RD, 2ND, 1ST}, each {-4 .. -1}
+    output     [15:0] srs,            // SUPER RACER SCORE {S4 .. S1}
+    output            srs_flag        // FLAG (57.12): TODAY'S HIGH SCORE 10000PT. lamp
 );
-    reg [4:0] ck_l;
-    reg       srs_cp_l;
-    integer k;
     // the 7485 chain, units (44) to thousands (67): 67.5 = A>B
     function cmp(input [15:0] a, b);
         cmp = SRS_GE != 0 ? a >= b : a > b;
     endfunction
     wire srs_cp = trs & cmp(p, srs);                    // 66.8
-    always @(posedge clk) begin
-        if (rst) begin
-            q <= 0; ck_l <= 0; srs <= 0; srs_flag <= 0; srs_cp_l <= 0;
-        end else begin
-            ck_l <= ck;
-            if (latch_cl && !pro) q <= 0;               // 11D 1 -> 2, 3 -> 4: /MR low
-            else for (k = 0; k < 5; k = k + 1)
-                if (ck[k] && !ck_l[k]) q[16*k +: 16] <= d;
-            srs_cp_l <= srs_cp;
-            if (!pro || latch_cl) begin                 // 43, 49, 57 /MR
-                srs <= 0; srs_flag <= 0;
-            end else if (srs_cp && !srs_cp_l) begin
-                srs <= p; srs_flag <= 1'b1;
-            end
-        end
-    end
+    genvar k;
+    generate for (k = 0; k < 5; k = k + 1) begin : gen_rank
+        jtframe_ff #(
+            .W ( 16 )
+        ) u_rank(
+            .rst     ( rst                    ),
+            .clk     ( clk                    ),
+            .cen     ( 1'b1                   ),
+            .din     ( d                      ),
+            .q       ( q[16*k +: 16]          ),
+            .qn      (                        ),
+            .set     ( 16'd0                  ),
+            .clr     ( {16{latch_cl && !pro}} ),
+            .sigedge ( {16{ck[k]}}            )
+        );
+    end endgenerate
+
+    jtframe_ff #(
+        .W ( 17 )
+    ) u_super_racer(
+        .rst     ( rst                    ),
+        .clk     ( clk                    ),
+        .cen     ( 1'b1                   ),
+        .din     ( {1'b1,p}               ),
+        .q       ( {srs_flag,srs}         ),
+        .qn      (                        ),
+        .set     ( 17'd0                  ),
+        .clr     ( {17{!pro || latch_cl}} ),
+        .sigedge ( {17{srs_cp}}           )
+    );
 endmodule
