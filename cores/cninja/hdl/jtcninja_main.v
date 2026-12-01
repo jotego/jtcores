@@ -168,24 +168,27 @@ always @(posedge clk) cpu_din <= din_mux;
 wire bus_cs   = rom_cs;
 wire bus_busy = rom_cs & ~(ok_dly & rom_ok);
 
-jtframe_68kdtack_cen #(.W(8)) u_dtack(
-    .rst        ( rst       ),
-    .clk        ( clk       ),
-    .cpu_cen    ( cpu_cen   ),
-    .cpu_cenb   ( cpu_cenb  ),
-    .bus_cs     ( bus_cs    ),
-    .bus_busy   ( bus_busy  ),
-    .bus_legit  ( 1'b0      ),
-    .bus_ack    ( 1'b0      ),
-    .ASn        ( ASn       ),
-    .DSn        ({UDSn,LDSn}),
-    .num        ( 7'd1      ), // 12 MHz
-    .den        ( 8'd4      ),
-    .DTACKn     ( DTACKn    ),
-    .wait2      ( 1'b0      ),
-    .wait3      ( 1'b0      ),
-    .fave       (           ),
-    .fworst     (           )
+jtframe_68kdtack_cen #(
+    .W ( 8 )
+) u_dtack(
+    .rst        ( rst         ),
+    .clk        ( clk         ),
+    .cpu_cen    ( cpu_cen     ),
+    .cpu_cenb   ( cpu_cenb    ),
+    .bus_cs     ( bus_cs      ),
+    .bus_busy   ( bus_busy    ),
+    .bus_legit  ( 1'b0        ),
+    .bus_ack    ( 1'b0        ),
+    .RnW        ( RnW         ),
+    .BGACKn     ( 1'b1        ),
+    .ASn        ( ASn         ),
+    .DSn        ( {UDSn,LDSn} ),
+    .num        ( 7'd1        ), // 12 MHz
+    .den        ( 8'd4        ),
+    .DTACKn     ( DTACKn      ),
+    .waitn      ( 2'd0        ),
+    .fave       (             ),
+    .fworst     (             )
 );
 
 jtframe_m68k u_cpu(

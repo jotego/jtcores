@@ -4,11 +4,11 @@
 module jtframe_68kdtack_cen #(parameter W=5, RECOVERY=1)(
     input rst, clk,
     output cpu_cen, cpu_cenb,
-    input bus_cs, bus_busy, bus_legit, bus_ack, ASn,
+    input bus_cs, bus_busy, bus_legit, bus_ack, RnW, BGACKn, ASn,
     input [1:0] DSn,
     input [W-2:0] num,
     input [W-1:0] den,
-    input wait2, wait3,
+    input [1:0] waitn,
     output DTACKn,
     output [15:0] fave, fworst
 );

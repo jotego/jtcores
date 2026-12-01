@@ -69,7 +69,7 @@ assign rom_addr   = A[23:20]==4'h3 ? {2'b01,A[19:1]} :
 assign main_rnw   = cpu_rnw;
 assign main_dsn   = { cpu_uds_n, cpu_lds_n };
 
-assign cpu_bus = ~cpu_as_n && (cpu_rnw || main_dsn!=2'b11);
+assign cpu_bus = ~cpu_as_n && main_dsn!=2'b11;
 assign hi_we   = ~cpu_rnw & ~cpu_uds_n;
 assign lo_we   = ~cpu_rnw & ~cpu_lds_n;
 
@@ -224,13 +224,14 @@ jtframe_68kdtack_cen #(
     .bus_busy  ( bus_busy                             ),
     .bus_legit ( spr_busy && (sprcg_cs || sprvram_cs) ),
     .bus_ack   ( 1'b0                                 ),
+    .RnW       ( cpu_rnw                              ),
+    .BGACKn    ( 1'b1                                 ),
     .ASn       ( cpu_as_n                             ),
     .DSn       ( main_dsn                             ),
     .num       ( CEN_NUM                              ),
     .den       ( CEN_DEN                              ),
     .DTACKn    ( dtack_n                              ),
-    .wait2     ( 1'b0                                 ),
-    .wait3     ( 1'b0                                 ),
+    .waitn     ( 2'd0                                 ),
     .fave      (                                      ),
     .fworst    (                                      )
 );

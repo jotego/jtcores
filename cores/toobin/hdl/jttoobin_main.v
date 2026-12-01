@@ -160,19 +160,28 @@ always @* begin
 end
 
 // register latches (LS273-style; harmless during boot, consumed by video later)
-wire wr = ~RnW;
+wire wr    = !BUSn && !RnW;
+wire hi_wr = wr && !UDSn;
+wire lo_wr = wr && !LDSn;
 always @(posedge clk) begin
     if( rst ) begin
         xscroll<=0; yscroll<=0; slip<=0; intensity<=0;
         snd_cmd<=0; snd_cmdwr<=0; snd_rstn<=1;
     end else begin
         snd_cmdwr <= 0;
-        if( hscr_cs  & wr ) xscroll   <= cpu_dout;
-        if( vscr_cs  & wr ) yscroll   <= cpu_dout;
-        if( slip_cs  & wr ) slip      <= cpu_dout;
-        if( z300_cs & A[7:6]==2'b00 & wr ) intensity <= ~cpu_dout[4:0]; // /ZLATCH intensity
-        if( audwr_cs & wr & ~LDSn ) begin snd_cmd <= cpu_dout[7:0]; snd_cmdwr <= 1; end
-        if( sreset_cs& wr ) snd_rstn  <= cpu_dout[0];
+        if( hi_wr ) begin
+            if( hscr_cs ) xscroll[15:8] <= cpu_dout[15:8];
+            if( vscr_cs ) yscroll[15:8] <= cpu_dout[15:8];
+            if( slip_cs ) slip[15:8]    <= cpu_dout[15:8];
+        end
+        if( lo_wr ) begin
+            if( hscr_cs ) xscroll[7:0] <= cpu_dout[7:0];
+            if( vscr_cs ) yscroll[7:0] <= cpu_dout[7:0];
+            if( slip_cs ) slip[7:0]    <= cpu_dout[7:0];
+            if( z300_cs && A[7:6]==2'b00 ) intensity <= ~cpu_dout[4:0];
+            if( audwr_cs ) begin snd_cmd <= cpu_dout[7:0]; snd_cmdwr <= 1; end
+            if( sreset_cs ) snd_rstn <= cpu_dout[0];
+        end
     end
 end
 
@@ -184,7 +193,10 @@ reg  [8:0] vdump_q;
 reg        scanline_irq;
 always @(posedge clk) begin
     if( rst ) intline_reg <= 0;
-    else if( intline_cs & wr ) intline_reg <= cpu_dout[8:0];
+    else if( intline_cs ) begin
+        if( hi_wr ) intline_reg[8]   <= cpu_dout[8];
+        if( lo_wr ) intline_reg[7:0] <= cpu_dout[7:0];
+    end
 end
 always @(posedge clk) begin
     vdump_q <= vdump;
@@ -272,7 +284,10 @@ end
 final begin if(main_tr!=0)$fclose(main_tr); if(data_tr!=0)$fclose(data_tr); end
 `endif
 
-jtframe_68kdtack_cen #(.W(6),.RECOVERY(1)) u_dtack(
+jtframe_68kdtack_cen #(
+    .W        ( 6 ),
+    .RECOVERY ( 1 )
+) u_dtack(
     .rst        ( rst       ),
     .clk        ( clk       ),
     .cpu_cen    ( cpu_cen   ),
@@ -281,13 +296,14 @@ jtframe_68kdtack_cen #(.W(6),.RECOVERY(1)) u_dtack(
     .bus_busy   ( bus_busy  ),
     .bus_legit  ( 1'b0      ),
     .bus_ack    ( 1'b0      ),
+    .RnW        ( RnW       ),
+    .BGACKn     ( 1'b1      ),
     .ASn        ( ASn       ),
-    .DSn        ({UDSn,LDSn}),
+    .DSn        ( cpu_dsn   ),
     .num        ( 5'd1      ),   // 48/6 = 8 MHz
     .den        ( 6'd6      ),
     .DTACKn     ( dtackn    ),
-    .wait2      ( 1'b0      ),
-    .wait3      ( 1'b0      ),
+    .waitn      ( 2'd0      ),
     .fave       ( fave      ),
     .fworst     (           )
 );

@@ -101,9 +101,7 @@ assign main_addr = A[19:1];
 assign main_rnw  = cpu_rnw;
 assign main_dsn  = { cpu_uds_n, cpu_lds_n };
 
-// DSn delimits writes; reads start as soon as /AS falls so the data is
-// ready in time for /DTACK
-assign cpu_bus   = ~cpu_as_n && (cpu_rnw || main_dsn!=2'b11);
+assign cpu_bus   = ~cpu_as_n && main_dsn!=2'b11;
 assign hi_we     = ~cpu_rnw & ~cpu_uds_n;
 assign lo_we     = ~cpu_rnw & ~cpu_lds_n;
 
@@ -369,7 +367,10 @@ jtframe_virq u_virq(
     .custom_n   (           )
 );
 
-jtframe_68kdtack_cen #(.W(8),.MFREQ(`JTFRAME_MCLK/2000)) u_dtack(
+jtframe_68kdtack_cen #(
+    .W     ( 8                  ),
+    .MFREQ ( `JTFRAME_MCLK/2000 )
+) u_dtack(
     .rst        ( rst       ),
     .clk        ( clk       ),
     .cpu_cen    ( cen10     ),
@@ -378,14 +379,14 @@ jtframe_68kdtack_cen #(.W(8),.MFREQ(`JTFRAME_MCLK/2000)) u_dtack(
     .bus_busy   ( bus_busy  ),
     .bus_legit  ( 1'b0      ),
     .bus_ack    ( 1'b0      ),
+    .RnW        ( cpu_rnw   ),
+    .BGACKn     ( 1'b1      ),
     .ASn        ( cpu_as_n  ),
     .DSn        ( main_dsn  ),
     .num        ( CEN_NUM   ),
     .den        ( CEN_DEN   ),
     .DTACKn     ( dtack_n   ),
-    .wait2      ( 1'b0      ),
-    .wait3      ( 1'b0      ),
-    // unused
+    .waitn      ( 2'd0      ),
     .fave       (           ),
     .fworst     (           )
 );

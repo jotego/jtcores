@@ -90,13 +90,25 @@ assign pal_we   = dsn_we & {2{pal_cs && pal_local}};
 always @(posedge clk, posedge rst) begin
     if( rst ) begin
         scrx0 <= 0; scry0 <= 0; scrx1 <= 0; scry1 <= 0; flip <= 0;
-    end else if( scr_cs && !RnW && !LDSn ) begin
+    end else if( scr_cs && !RnW ) begin
         case( A[3:1] )
-            3'd0: scrx0 <= cpu_dout[8:0];
-            3'd1: scry0 <= cpu_dout[8:0];
-            3'd2: scrx1 <= cpu_dout[8:0];
-            3'd3: scry1 <= cpu_dout[8:0];
-            3'd5: flip  <= cpu_dout[0];
+            3'd0: begin
+                if( !UDSn ) scrx0[8]   <= cpu_dout[8];
+                if( !LDSn ) scrx0[7:0] <= cpu_dout[7:0];
+            end
+            3'd1: begin
+                if( !UDSn ) scry0[8]   <= cpu_dout[8];
+                if( !LDSn ) scry0[7:0] <= cpu_dout[7:0];
+            end
+            3'd2: begin
+                if( !UDSn ) scrx1[8]   <= cpu_dout[8];
+                if( !LDSn ) scrx1[7:0] <= cpu_dout[7:0];
+            end
+            3'd3: begin
+                if( !UDSn ) scry1[8]   <= cpu_dout[8];
+                if( !LDSn ) scry1[7:0] <= cpu_dout[7:0];
+            end
+            3'd5: if( !LDSn ) flip <= cpu_dout[0];
             default:;
         endcase
     end
@@ -141,7 +153,10 @@ always @(posedge clk, posedge rst) begin
                     video_en <= cpu_dout[3];
                     ras_en   <= cpu_dout[2];
                 end
-                5'd4: if( !LDSn ) ras_sl <= cpu_dout[8:0];
+                5'd4: begin
+                    if( !UDSn ) ras_sl[8]   <= cpu_dout[8];
+                    if( !LDSn ) ras_sl[7:0] <= cpu_dout[7:0];
+                end
                 5'd6: begin
                     if( !UDSn ) begin snd_latch <= cpu_dout[15:8]; snd_on <= 1; end
                     if( !LDSn ) brt <= cpu_dout[7:0];

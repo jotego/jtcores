@@ -238,26 +238,27 @@ fx68k u_cpu(
 );
 
 jtframe_68kdtack_cen #(
-    .W          ( 12            ),
-    .MFREQ      ( 53365         )
+    .W     ( 12    ),
+    .MFREQ ( 53365 )
 ) u_dtack(
-    .rst        ( rst           ),
-    .clk        ( clk           ),
-    .cpu_cen    ( cen           ),
-    .cpu_cenb   ( cenb          ),
+    .rst        ( rst               ),
+    .clk        ( clk               ),
+    .cpu_cen    ( cen               ),
+    .cpu_cenb   ( cenb              ),
     .bus_cs     ( rom_cs || work_cs ),
-    .bus_busy   ( !ready        ),
-    .bus_legit  ( 1'b0          ),
-    .bus_ack    ( 1'b0          ),
-    .ASn        ( asn           ),
-    .DSn        ( dsn           ),
-    .num        ( 11'd416       ),
-    .den        ( 12'd2775      ),
-    .wait2      ( 1'b0          ),
-    .wait3      ( 1'b0          ),
-    .DTACKn     ( dtackn        ),
-    .fave       (               ),
-    .fworst     (               )
+    .bus_busy   ( !ready            ),
+    .bus_legit  ( 1'b0              ),
+    .bus_ack    ( 1'b0              ),
+    .RnW        ( rnw               ),
+    .BGACKn     ( 1'b1              ),
+    .ASn        ( asn               ),
+    .DSn        ( dsn               ),
+    .num        ( 11'd416           ),
+    .den        ( 12'd2775          ),
+    .waitn      ( 2'd0              ),
+    .DTACKn     ( dtackn            ),
+    .fave       (                   ),
+    .fworst     (                   )
 );
 `else
 assign a = 0;
