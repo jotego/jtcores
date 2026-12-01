@@ -12,6 +12,7 @@ nnjema:
     - jtnnjema_1414.v
     - jtnnjema_video_mmr.v
 jtframe:
+  - get: [ jtframe_ff.v ]
   - from: ram
     get:
       - jtframe_dual_ram.v

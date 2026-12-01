@@ -63,11 +63,10 @@ wire [ 7:0] cpu_din;
 reg  [ 7:0] cab_dout, gfxbank;
 wire        mreq_n, iorq_n, rd_n, wr_n, m1_n, rfsh_n;
 wire        cen_eff;
-reg         int_n;
+wire        int_n, irq_pending;
 reg         ram_cs, oram_cs, io_rd, io_wr;
 reg  [ 1:0] bank;
 wire [ 7:0] ram_dout;
-reg         LVBLl;
 
 wire iorq  = !iorq_n && m1_n;
 wire iowr  = iorq && !wr_n;
@@ -124,17 +123,19 @@ always @(posedge clk) begin
     vb_ack   <= m4_en && iowr && A[7:0]==8'h87;
 end
 
-// vblank interrupt, cleared by IO write (47/87)
-always @(posedge clk) begin
-    if( rst ) begin
-        int_n <= 1;
-        LVBLl <= 0;
-    end else begin
-        LVBLl <= LVBL;
-        if( LVBLl && !LVBL && dip_pause ) int_n <= 0;
-        if( iowr && A[7:0]==(m4_en ? 8'h87 : 8'h47) ) int_n <= 1;
-    end
-end
+jtframe_ff #(
+    .EDGE_RESET ( 1'b1 )
+) u_vblank_irq(
+    .clk     ( clk                                     ),
+    .rst     ( rst                                     ),
+    .cen     ( 1'b1                                    ),
+    .din     ( dip_pause || irq_pending                ),
+    .q       ( irq_pending                             ),
+    .qn      ( int_n                                   ),
+    .set     ( 1'b0                                    ),
+    .clr     ( iowr && A[7:0]==(m4_en ? 8'h87 : 8'h47) ),
+    .sigedge ( ~LVBL                                   )
+);
 
 // cabinet inputs, active low
 always @(posedge clk) begin
