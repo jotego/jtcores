@@ -71,7 +71,7 @@ module jttoobin_main(
 
     // JSA-I sound comm (stubbed until the sound CPU lands)
     output reg    [ 7:0] snd_cmd,
-    output reg           snd_cmdwr,
+    output               snd_cmdwr,
     output reg           snd_rstn,
     input         [ 7:0] snd_resp,
     input                snd_rdy,
@@ -163,12 +163,20 @@ end
 wire wr    = !BUSn && !RnW;
 wire hi_wr = wr && !UDSn;
 wire lo_wr = wr && !LDSn;
+
+jtframe_edge_pulse u_snd_cmdwr(
+    .rst   ( rst               ),
+    .clk   ( clk               ),
+    .cen   ( 1'b1              ),
+    .sigin ( audwr_cs && lo_wr ),
+    .pulse ( snd_cmdwr         )
+);
+
 always @(posedge clk) begin
     if( rst ) begin
         xscroll<=0; yscroll<=0; slip<=0; intensity<=0;
-        snd_cmd<=0; snd_cmdwr<=0; snd_rstn<=1;
+        snd_cmd<=0; snd_rstn<=1;
     end else begin
-        snd_cmdwr <= 0;
         if( hi_wr ) begin
             if( hscr_cs ) xscroll[15:8] <= cpu_dout[15:8];
             if( vscr_cs ) yscroll[15:8] <= cpu_dout[15:8];
@@ -179,7 +187,7 @@ always @(posedge clk) begin
             if( vscr_cs ) yscroll[7:0] <= cpu_dout[7:0];
             if( slip_cs ) slip[7:0]    <= cpu_dout[7:0];
             if( z300_cs && A[7:6]==2'b00 ) intensity <= ~cpu_dout[4:0];
-            if( audwr_cs ) begin snd_cmd <= cpu_dout[7:0]; snd_cmdwr <= 1; end
+            if( audwr_cs ) snd_cmd <= cpu_dout[7:0];
             if( sreset_cs ) snd_rstn <= cpu_dout[0];
         end
     end
@@ -336,13 +344,14 @@ jtframe_m68k u_cpu(
     .IPLn       ( IPLn        )
 );
 `else
+    assign snd_cmdwr = 1'b0;
     initial rom_cs = 0;
     assign rom_addr=0, cpu_addr=0, cpu_dsn=3, cpu_dout=0, cpu_rnw=1,
            ram_we=0, pf_we=0, al_we=0, mob_we=0, pal_we=0, nvram_we=0, st_dout=0;
     initial begin
         eeprom_cs=0; pf_cs=0; al_cs=0; mob_cs=0; cram_cs=0;
         xscroll=0; yscroll=0; slip=0; intensity=0;
-        snd_cmd=0; snd_cmdwr=0; snd_rstn=1;
+        snd_cmd=0; snd_rstn=1;
     end
 `endif
 endmodule
