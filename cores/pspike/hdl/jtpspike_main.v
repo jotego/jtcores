@@ -53,7 +53,7 @@ module jtpspike_main(
     // sound interface
     output               gga_cs, gga_we, gga_addr,
     output reg    [ 7:0] snd_latch,
-    output reg           snd_wr,
+    output               snd_wr,
     input                snd_pending,
 
     // cabinet
@@ -252,6 +252,12 @@ always @* begin
 end
 
 // video and sound registers
+// 0ff00e / 0fe00e use UDS, 0ff007 / fff007 use LDS.
+wire snd_req = io_cs && ~|A[11:5] &&
+               (karatblz ? A[4:1]==4'd3 && lo_we :
+                !two     ? A[3:1]==3'd3 && lo_we :
+                           A[4:1]==4'd7 && hi_we);
+
 always @(posedge clk) begin
     if( rst ) begin
         gfxbank0  <= 0;
@@ -266,9 +272,9 @@ always @(posedge clk) begin
         scrx0     <= 0;
         scry1     <= 0;
         snd_latch <= 0;
-        snd_wr    <= 0;
     end else begin
-        snd_wr <= 0;
+        if( snd_req ) snd_latch <= (!karatblz && two) ? main_dout[15:8] : main_dout[7:0];
+
         if( io_cs && ~|A[11:5] ) begin
             if( karatblz ) case( A[4:1] )
                 // 0ff000 flip (bit 7)      0ff002 gfxbank: bit0 -> bank0, bit3 -> bank1
@@ -277,10 +283,6 @@ always @(posedge clk) begin
                 4'd1: if( hi_we ) begin
                     bankw[0][3:0] <= { 3'd0, main_dout[ 8] };
                     bankw[0][7:4] <= { 3'd0, main_dout[11] };
-                end
-                4'd3: if( lo_we ) begin
-                    snd_latch <= main_dout[7:0];
-                    snd_wr    <= 1;
                 end
                 4'd5: if( hi_we ) scry  <= main_dout[8:0];
                 4'd6: if( hi_we ) scrx1 <= main_dout[8:0];
@@ -293,10 +295,6 @@ always @(posedge clk) begin
                                   { main_dout[7], main_dout[4:2], main_dout[1:0] };
                 3'd1: if( lo_we ) { gfxbank0, gfxbank1 } <= main_dout[7:0]; // fff003
                 3'd2: if( hi_we ) scry <= main_dout[8:0];                   // fff004
-                3'd3: if( lo_we ) begin                                     // fff007
-                    snd_latch <= main_dout[7:0];
-                    snd_wr    <= 1;
-                end
                 default:;
             endcase else case( A[4:1] )
                 4'd0: if( lo_we ) flip  <= main_dout[7];    // 0ff001
@@ -305,18 +303,19 @@ always @(posedge clk) begin
                 4'd3: if( hi_we ) scry1 <= main_dout[8:0];  // 0ff006
                 4'd4: if( hi_we ) bankw[0] <= main_dout;    // 0ff008 banks 0-3
                 4'd5: if( hi_we ) bankw[1] <= main_dout;    // 0ff00a banks 4-7
-                // 0ff00e / 0fe00e is an EVEN byte: high byte of the word, so
-                // UDS and main_dout[15:8]. karatblz and pspikes latch on an
-                // ODD byte (0ff007 / fff007) and use LDS instead.
-                4'd7: if( hi_we ) begin
-                    snd_latch <= main_dout[15:8];
-                    snd_wr    <= 1;
-                end
                 default:;
             endcase
         end
     end
 end
+
+jtframe_edge_pulse u_snd_wr(
+    .rst   ( rst     ),
+    .clk   ( clk     ),
+    .cen   ( 1'b1    ),
+    .sigin ( snd_req ),
+    .pulse ( snd_wr  )
+);
 
 fx68k u_cpu(
     .clk        ( clk       ),
@@ -392,6 +391,7 @@ jtframe_68kdtack_cen #(
 );
 
 `else
+assign snd_wr     = 1'b0;
 // Scene replay. The CPU is out of the picture, so hold the bus idle with
 // cpu_rnw high and every write enable low, and take the video configuration
 // from the registers MAME captured - they live in 68000 registers, not RAM,
@@ -427,7 +427,8 @@ initial begin
     flip      = 0; scry     = 0;
     scrx1     = 0; scry1    = 0;
     bankw[0]  = 0; bankw[1] = 0;
-    snd_latch = 0; snd_wr   = 0;
+    snd_latch = 0;
+
     for( k=0; k<12; k=k+1 ) rb[k] = 8'h0;
     fregs = $fopen("regs.bin","rb");
     if( fregs == 0 ) begin
