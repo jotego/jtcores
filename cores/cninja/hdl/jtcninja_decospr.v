@@ -31,7 +31,8 @@ module jtcninja_decospr #(
     parameter LASTSPR = 255, // last sprite slot scanned
     parameter [8:0] XBASE = 9'd240,
     parameter [8:0] XFLIP_BASE = 9'd256,
-    parameter FIXED_FLASH = 0
+    parameter FIXED_FLASH = 0,
+    parameter [8:0] XVIS_END = 9'd255
 )(
     input             rst,
     input             clk,
@@ -113,6 +114,12 @@ end
 wire [ 8:0] xpos_w = XBASE - oram_dout[8:0];
 wire [ 4:0] pal_w  = oram_dout[13:9];
 wire [ 1:0] pri_w  = oram_dout[15:14];
+wire [ 8:0] x_min  = flip ? XFLIP_BASE-XVIS_END-9'd15 : -9'd15;
+wire [ 8:0] x_max  = wide_r ? (flip ? XFLIP_BASE+9'd16 : XVIS_END+9'd16)
+                           : (flip ? XFLIP_BASE       : XVIS_END);
+wire        x_low  = xpos_w>=x_min;
+wire        x_high = xpos_w<=x_max;
+wire        x_hit  = x_min>x_max ? x_low | x_high : x_low & x_high;
 
 // ---------- candidate FIFO: decouples the scan from the gfx fetch ----------
 reg  [RECW-1:0] fifo[0:(1<<FW)-1];
@@ -124,7 +131,8 @@ wire            fifo_full  = wptr[FW-1:0]==rptr[FW-1:0] && wptr[FW]!=rptr[FW];
 wire [RECW-1:0] fifo_out   = fifo[rptr[FW-1:0]];
 wire [RECW-1:0] rec_in     = { xpos_w, id_eff, veff[3:0]^{4{vflip}}, hflip,
                                pal_w, pri_w, epri_r, wide_r, vsize };
-wire            push       = iss2 & ~hs_neg & wsel2==2'd2 & hit & (~flash_r | (FIXED_FLASH ? flash_visible : frame));
+wire            push       = iss2 & ~hs_neg & wsel2==2'd2 & hit & x_hit &
+                             (~flash_r | (FIXED_FLASH ? flash_visible : frame));
 wire            pop        = ~fifo_empty & ~draw_busy & ~hs_neg & ~discard_fetch;
 // A full FIFO stalls the issue: the address holds and a bubble goes into the
 // delay pipe, so the words already in flight still land in step.
@@ -197,6 +205,9 @@ reg  [ 8:0] buf_waddr;
 reg         buf_we, rom_good;
 reg         fresh;       // rom_ok deasserted since this fetch was issued
 wire        rom_ready  = rom_cs && fresh && rom_good && rom_ok;
+wire        take_word  = draw_busy && !buf_we && !discard_fetch && rom_ready && draw_cnt==0;
+wire        empty_word = take_word && rom_data==0;
+wire        word_done  = empty_word || (buf_we && draw_cnt==0);
 wire        fetch_next = buf_we && !half && (!d_wide || col) && !rom_cs && !fifo_empty && !hs_neg;
 wire [CODEW+6:2] first_addr = { f_tile, ~f_hflip, f_row };
 // plane decode: {p3,p2,p1,p0} (MSB-first / hflip LSB-first); pswap exchanges the
@@ -257,8 +268,12 @@ always @(posedge clk, posedge rst) begin
             prefetch  <= 0;
             buf_waddr <= f_xpos;
         end
-        if( draw_busy && !buf_we && !discard_fetch && rom_ready && draw_cnt==0 ) begin
-            draw_data <= rom_data; buf_we <= 1; draw_cnt <= 7;
+        if( take_word ) begin
+            if( !empty_word ) begin
+                draw_data <= rom_data;
+                buf_we    <= 1;
+                draw_cnt  <= 7;
+            end
             // PREFETCH the 2nd half as soon as the 1st is captured (overlap SDRAM
             // latency with the 8px shift).
             if( half ) begin rom_addr[6] <= ~rom_addr[6]; rom_good <= 0; fresh <= 0; end
@@ -267,19 +282,24 @@ always @(posedge clk, posedge rst) begin
         if( buf_we ) begin
             draw_data <= d_hflip ? draw_data>>1 : draw_data<<1;
             draw_cnt  <= draw_cnt - 1'd1;
-            buf_waddr <= buf_waddr + 9'd1;
-            if( draw_cnt==0 ) begin
-                buf_we <= 0;
-                if( half ) begin                                 // 1st half shifted; 2nd
-                    half <= 0; draw_cnt <= 0;                    // half already fetching
-                end else if( d_wide && !col ) begin              // -> wing column @xpos-16
-                    col <= 1; half <= 1;
-                    rom_addr <= { d_tile-{{(CODEW-4){1'b0}},mult2}, ~d_hflip, d_row };
-                    buf_waddr<= d_xpos - 9'd16;
-                    rom_cs <= 1; rom_good <= 0; fresh <= 0; draw_cnt <= 0;
-                end else begin                                   // sprite done
-                    draw_busy <= 0;
-                end
+        end
+        if( buf_we || empty_word )
+            buf_waddr <= buf_waddr + (buf_we ? 9'd1 : 9'd8);
+        if( word_done ) begin
+            buf_we   <= 0;
+            draw_cnt <= 0;
+            if( half ) begin
+                half <= 0;
+            end else if( d_wide && !col ) begin
+                col       <= 1;
+                half      <= 1;
+                rom_addr  <= { d_tile-{{(CODEW-4){1'b0}},mult2}, ~d_hflip, d_row };
+                buf_waddr <= d_xpos - 9'd16;
+                rom_cs    <= 1;
+                rom_good  <= 0;
+                fresh     <= 0;
+            end else begin
+                draw_busy <= 0;
             end
         end
     end

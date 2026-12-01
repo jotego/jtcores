@@ -75,29 +75,11 @@ bram:
     addr_width: 12
     data_width: 16
     simfile: {}
-    addr: obj_oaddr
+    addr: objram_addr
     dual_port:
       name: oramrw
       din: cpu_dout
       dout: oramrw_dout
-      rw: true
-  - name: rs1                # pf1 rowscroll table
-    addr_width: 12
-    data_width: 16
-    simfile: {}
-    addr: pf1_rsa
-    dual_port:
-      name: rs1rw
-      din: cpu_dout
-      rw: true
-  - name: rs2                # pf2 rowscroll table
-    addr_width: 12
-    data_width: 16
-    simfile: {}
-    addr: pf2_rsa
-    dual_port:
-      name: rs2rw
-      din: cpu_dout
       rw: true
 
 sdram:
@@ -114,16 +96,10 @@ sdram:
           cache_size: 4kB
           transform: true
     - buses:
-        - name: gfx1a
+        - name: gfx1
           addr_width: 21
           data_width: 32
-        - name: gfx1b
-          addr_width: 21
-          data_width: 32
-        - name: gfx1c
-          addr_width: 21
-          data_width: 32
-        - name: gfx1d
+        - name: gfx2
           addr_width: 21
           data_width: 32
     # BA2 — OKI samples (both 8-bit).

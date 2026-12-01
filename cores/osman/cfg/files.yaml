@@ -50,8 +50,10 @@ osman:
 # Data East video silicon, reused straight from cninja (same deco16ic / decospr chips):
 cninja:
   - get:
+    - jtcninja_deco16ic.v
     - jtcninja_deco16.v      # deco16ic single-PF renderer; instantiate 2x (pf1+pf2)
     - jtcninja_decospr.v     # chip-52 sprite engine (parametrize addr width for Osman's 8MB)
+    - jtdeco_sprram.v
 
 jtframe:
   - from: sdram
@@ -63,7 +65,6 @@ jtframe:
       - jtframe_dual_ram.v
       - jtframe_dual_ram16.v
       - jtframe_obj_buffer.v
-      - jtframe_bram_dma.v
   - from: video
     get:
       - jtframe_vtimer.v

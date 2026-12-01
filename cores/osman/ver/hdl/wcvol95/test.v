@@ -7,6 +7,9 @@ reg clk=0, rst=1, wc=1, hv=0, lvbl=1;
 reg [31:0] bus_addr=0, bus_data=0;
 reg [3:0] bus_sel=15;
 reg bus_we=0, bus_active=0;
+reg obj_busy=0;
+wire obj_copy;
+integer obj_requests=0;
 wire ymz_cs, ymz_wr, ymz_rd, ymz_addr, ready;
 wire [7:0] ymz_din, ymz_dout;
 wire rom_cs, overrun;
@@ -25,6 +28,7 @@ reg [11:0] obj=0;
 wire [9:0] pal_addr;
 wire [7:0] red, green, blue;
 always #5 clk=~clk;
+always @(posedge clk) if(obj_copy) obj_requests=obj_requests+1;
 
 jtosman_main main(
     .rst        ( rst          ),
@@ -62,7 +66,8 @@ jtosman_main main(
     .pal_cs     (              ),
     .oram_cs    (              ),
     .rowscr_cs  (              ),
-    .obj_copy   (              ),
+    .obj_copy   ( obj_copy     ),
+    .obj_busy   ( obj_busy     ),
     .pf_dout    ( 16'd0        ),
     .pal_dout   ( 16'd0        ),
     .oram_dout  ( 16'd0        ),
@@ -115,10 +120,8 @@ jtosman_colmix mixer(
     .pxl_cen    ( 1'b1        ),
     .LHBL       ( 1'b1        ),
     .LVBL       ( 1'b1        ),
-    .pf1a_pxl   ( pf1         ),
-    .pf1b_pxl   ( 8'd0        ),
-    .pf2a_pxl   ( pf2         ),
-    .pf2b_pxl   ( 8'd0        ),
+    .pf1_pxl    ( pf1         ),
+    .pf2_pxl    ( pf2         ),
     .obj_pxl    ( obj         ),
     .pal_addr   ( pal_addr    ),
     .pal_data   ( 16'h7c1f    ),
@@ -259,9 +262,25 @@ initial begin
     if(value!==32'hffff5678) $fatal(1,"Mitchell work RAM unchanged");
     read_bus(24'h140000,value);
     if(value!==32'hffffff5a) $fatal(1,"Mitchell OKI unchanged");
+    write_bus(24'h1d0010,1,1);
     hv=1;
     read_bus(24'h100000,value);
     if(value!==32'h12345678) $fatal(1,"Heavy Smash work RAM unchanged");
+    write_bus(24'h1d0000,1,1);
+    write_bus(24'h1d0020,1,1);
+    write_bus(24'h1d0010,1,2);
+    write_bus(24'h1d0010,0,1);
+    if(obj_requests!=0) $fatal(1,"unexpected sprite DMA trigger");
+    write_bus(24'h1d0010,1,1);
+    if(obj_requests!=1) $fatal(1,"missing sprite DMA trigger");
+    obj_busy=1;
+    read_bus(24'h1d0010,value);
+    if(value!==32'd8) $fatal(1,"sprite DMA busy bit");
+    read_bus(24'h1d0020,value);
+    if(value!==32'd0) $fatal(1,"secondary DMA status");
+    obj_busy=0;
+    read_bus(24'h1d0010,value);
+    if(value!==32'd0) $fatal(1,"sprite DMA complete status");
     $display("PASS WCVol95: %0d dword decode checks, CPU/YMZ/EEPROM/video integration",checks);
     $finish;
 end

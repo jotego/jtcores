@@ -58,6 +58,7 @@ module jtosman_main(
     output reg        oram_cs,
     output reg        rowscr_cs,
     output            obj_copy,
+    input             obj_busy,
     input    [15:0]   pf_dout,
     input    [15:0]   pal_dout,
     input    [15:0]   oram_dout,
@@ -164,6 +165,7 @@ wire is_sram   = !wc && page==8'h20 &&  wb_adr[12];
 wire is_ymz    = wc && wb_adr[23:3]==21'h34000;
 wire is_wcee   = wc && wb_adr[23:2]==22'h54000;
 wire is_dmachk = hvio & page==8'h1d;            // hvysmsh 1D0010-1D002F nopr: DMA-complete flags, IRQ handler spins on bit3 unless 0
+wire is_obj_dma = hvio && wb_adr[23:2]==22'h74004;
 
 wire is_video  = is_pfctl | is_pfram | is_rowscr | is_pal | is_oram;
 wire is_bram   = is_mram | is_sram | is_video;  // 1-cycle BRAM read latency
@@ -249,7 +251,7 @@ assign cpu_dout = wb_wdat[15:0];
 assign cpu_dhi  = wb_wdat[31:16];
 assign cpu_rnw  = ~wb_we;
 assign dsn      = ~wb_sel[1:0];
-assign obj_copy = 1'b0;   // TODO: sprite DMA trigger (simpl156 copies spriteram each frame)
+assign obj_copy = is_obj_dma && wr && wb_sel[0] && wb_wdat[0];
 
 // ---- IRQ latch (HOLD_LINE semantics): assert on vblank rising edge, clear when the
 //      ARM takes it (fetches the IRQ vector 0x18). One IRQ per frame, matching MAME's
@@ -294,7 +296,7 @@ always @* begin
         else if( is_sram )begin wb_rdat = sram_q;                  wb_ack = wr | bram_rdy;  end
         else if( is_pal ) begin wb_rdat = {16'hffff, pal_dout};    wb_ack = wr | bram_rdy;  end
         else if( is_oram )begin wb_rdat = {16'hffff, oram_dout};   wb_ack = wr | bram_rdy;  end
-        else if( is_pfram|is_pfctl ) begin wb_rdat = {16'hffff, pf_dout}; wb_ack = wr | bram_rdy; end
+        else if( is_pfram|is_pfctl|is_rowscr ) begin wb_rdat = {16'hffff, pf_dout}; wb_ack = wr | bram_rdy; end
         else if( is_in0 ) begin wb_rdat = {16'hffff, in0};         wb_ack = 1'b1; end
         else if( is_io )  begin wb_rdat = wc ? wc_in : hvio ? hv_in
                                                : {16'hffff, in1};  wb_ack = 1'b1; end   // R:IN1 / INPUTS
@@ -303,8 +305,8 @@ always @* begin
         else if( is_okisfx ) begin wb_rdat = {24'hff_ffff, oki1_dout}; wb_ack = 1'b1; end
         else if( is_okimus ) begin wb_rdat = {24'hff_ffff, oki2_dout}; wb_ack = 1'b1; end
         else if( is_ymz ) begin wb_rdat = {24'hff_ffff, ymz_dout}; wb_ack = !wb_sel[0] || ymz_ready; end
-        else if( is_dmachk ) begin wb_rdat = 32'd0;                    wb_ack = 1'b1; end
-        else              begin wb_rdat = 32'hffff_ffff;           wb_ack = 1'b1; end   // rowscroll/ctrl/unmapped
+        else if( is_dmachk ) begin wb_rdat = {28'd0, is_obj_dma && obj_busy, 3'd0}; wb_ack = 1'b1; end
+        else              begin wb_rdat = 32'hffff_ffff;           wb_ack = 1'b1; end
     end
 end
 

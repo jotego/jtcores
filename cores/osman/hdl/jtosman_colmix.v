@@ -13,10 +13,7 @@ module jtosman_colmix(
     input             pxl_cen,
     input             LHBL,
     input             LVBL,
-    // deco16ic draws BOTH sizes per playfield: pf?a = 16x16, pf?b = 8x8 (same name RAM,
-    // gfx bank 0/1). col_bank: pf1 -> pen 0x000+, pf2 -> pen 0x100+.
-    input      [ 7:0] pf1a_pxl, pf1b_pxl,   // pf1 16x16 / 8x8   {colour[3:0],pixel[3:0]}
-    input      [ 7:0] pf2a_pxl, pf2b_pxl,   // pf2 16x16 / 8x8
+    input      [ 7:0] pf1_pxl, pf2_pxl,
     input      [11:0] obj_pxl,     // {epri,pri[1:0],colour[4:0],pixel[3:0]} base 0x200
 
     output reg [ 9:0] pal_addr,    // palette read (RAM in jtosman_video), 1024 colours
@@ -30,10 +27,8 @@ module jtosman_colmix(
     output     [ 7:0] blue
 );
 
-wire pf1a_op = pf1a_pxl[3:0]!=4'd0;
-wire pf1b_op = pf1b_pxl[3:0]!=4'd0;
-wire pf2a_op = pf2a_pxl[3:0]!=4'd0;
-wire pf2b_op = pf2b_pxl[3:0]!=4'd0;
+wire pf1_op = pf1_pxl[3:0]!=4'd0;
+wire pf2_op = pf2_pxl[3:0]!=4'd0;
 wire obj_op  = obj_pxl[3:0]!=4'd0;
 
 // Sprite priority. simpl156 draws pf2 into the priority bitmap with value 2, pf1 with 4;
@@ -47,25 +42,19 @@ wire obj_front = obj_op & (obj_pri==2'd0);   // front of everything
 wire obj_mid   = obj_op & (obj_pri==2'd1);   // between pf1 and pf2
 wire obj_back  = obj_op &  obj_pri[1];        // pri 2/3: behind both, above backdrop
 
-// front->back: obj(0) > pf1_16 > pf1_8 > obj(1) > pf2_16 > pf2_8 > obj(2/3) > backdrop(0x100).
 wire [9:0] simpl_idx = obj_front ? {1'b1, obj_pxl[8:0]}  :   // 0x200 + colour*16 + pixel
-                     pf1a_op ? {2'b00, pf1a_pxl}     :   // pf1 pen 0x000-0x0FF
-                     pf1b_op ? {2'b00, pf1b_pxl}     :
+                     pf1_op  ? {2'b00, pf1_pxl}      :   // pf1 pen 0x000-0x0FF
                      obj_mid ? {1'b1, obj_pxl[8:0]}  :   // sprites between pf1 and pf2
-                     pf2a_op ? {2'b01, pf2a_pxl}     :   // pf2 pen 0x100-0x1FF
-                     pf2b_op ? {2'b01, pf2b_pxl}     :
+                     pf2_op  ? {2'b01, pf2_pxl}      :   // pf2 pen 0x100-0x1FF
                      obj_back ? {1'b1, obj_pxl[8:0]} :   // sprites behind both playfields
                                10'h100;                   // backdrop pen 256
 
 // jtosman_game derives pal888 directly from the hv header bit: it selects the
 // Heavy Smash board. MAME deco156/hvysmsh screen_update draws PF1 last, regardless
 // of the sprite's word2[15:14]. PF2 is opaque, including each colour bank's pen 0.
-// jtosman_video gates the unused 8x8/16x16 input to zero before this mixer.
-wire [7:0] pf2_selected = pf2a_pxl | pf2b_pxl;
-wire [9:0] hv_idx = pf1a_op ? {2'b00, pf1a_pxl} :
-                   pf1b_op ? {2'b00, pf1b_pxl} :
+wire [9:0] hv_idx = pf1_op ? {2'b00, pf1_pxl} :
                    obj_op  ? {1'b1, obj_pxl[8:0]} :
-                             {2'b01, pf2_selected};
+                             {2'b01, pf2_pxl};
 wire [9:0] pal_idx = (pal888|wc) ? hv_idx : simpl_idx;
 
 always @(posedge clk) if(pxl_cen) pal_addr <= pal_idx;

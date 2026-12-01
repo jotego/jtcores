@@ -20,13 +20,15 @@ regions = %w[pf1 pf2 rs1 rs2 oram].each_with_index.to_h do |name, j|
   [name, (0...4096).map { |i| (i*13+j*41) & 255 }.pack('C*')]
 end
 full = ctrl + palette + regions.values.join
+preloads = regions.reject { |name, _| name == 'rs1' || name == 'rs2' }
+preloads['rs'] = regions['rs1'] + regions['rs2']
 File.binwrite('rest.bin', full)
 File.binwrite('nvram.bin', 'stale')
 run(loader)
 assert_file('rest.bin', full)
 assert_file('pal.bin', palette.bytes.each_slice(4).flat_map { |b| b[0,2] }.pack('C*'))
 assert_file('palh.bin', palette.bytes.each_slice(4).flat_map { |b| b[2,2] }.pack('C*'))
-regions.each { |name, bytes| assert_file("#{name}.bin", bytes) }
+preloads.each { |name, bytes| assert_file("#{name}.bin", bytes) }
 raise 'scene retained NVRAM' if File.exist?('nvram.bin')
 # Loading a legacy scene after a 32-bit scene must clear the high half.
 legacy = ctrl + palette[0,2048] + regions.values.join
@@ -34,7 +36,7 @@ File.binwrite('rest.bin', legacy)
 run(loader)
 assert_file('pal.bin', palette[0,2048])
 assert_file('palh.bin', "\0"*2048)
-regions.each { |name, bytes| assert_file("#{name}.bin", bytes) }
+preloads.each { |name, bytes| assert_file("#{name}.bin", bytes) }
 seed = (0...128).map { |i| i^0xa5 }.pack('C*')
 File.binwrite('rest.bin', seed)
 run(loader)
@@ -42,7 +44,7 @@ assert_file('nvram.bin', seed)
 File.binwrite('nvram.seed', seed)
 run(loader, '--delete')
 assert_file('nvram.bin', seed)
-%w[pal palh pf1 pf2 rs1 rs2 oram].each do |name|
+%w[pal palh pf1 pf2 rs oram].each do |name|
   raise "stale #{name}" if File.exist?("#{name}.bin")
 end
 File.delete('nvram.seed')

@@ -4,12 +4,12 @@ Scene replay restores video state and renders it with the CPU and sound disabled
 It is separate from a full boot simulation, which exercises CPU execution,
 ROM loading and EEPROM initialization.
 
-`cfg/mem.yaml` declares the palette, sprite and rowscroll RAM preload files.
-`cfg/mmr.yaml` declares the 16-byte DECO16IC control block; its generated
-`jtdeco16ic_mmr` loads the first 16 bytes of `rest.bin` with `SEEK=0`.
-`jtosman_video` selects `pf1.bin` and `pf2.bin` under `SIMSCENE`.
-The core-specific `ver/game/rest2bin.sh` splits a captured video dump into those
-files. The shared `jtsim` and generated `dump2bin.sh` need no changes.
+`cfg/mem.yaml` declares the palette and sprite RAM preload files.
+`cfg/mmr.yaml` imports the shared 16-byte DECO16IC control block from Cninja.
+The generated `jtdeco16ic_mmr` loads the first 16 bytes of `rest.bin` with
+`SEEK=0`. Under `SIMSCENE`, the shared chip loads `pf1.bin`, `pf2.bin`, and
+`rs.bin`. The core-specific `ver/game/rest2bin.sh` puts both scroll tables
+into `rs.bin` in playfield order.
 
 All dump fields are little-endian. These are video formats, **not** the BRAM
 upload format or an EEPROM image:
@@ -69,5 +69,5 @@ sprites, then transparent PF1. MAME leaves the tile priority bitmap at zero,
 so the sprite priority bits do not move sprites behind PF2 or in front of PF1.
 The mixer uses the Heavy Smash header selection (`pal888`, derived from `hv`)
 for this order and preserves simpl156's priority masks for the other games.
-`ver/colmix/run.sh` verifies both board rules, both tile sizes and transparent
-pixels against those MAME draw orders.
+`ver/colmix/run.sh` verifies sprite priority and transparent pixels against
+those MAME draw orders.

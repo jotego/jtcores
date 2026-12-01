@@ -24,8 +24,6 @@ clocks:
     - { freq:  3580000, outputs: [ cen_opm ] }   # xtal/9
     # both OKIs on one /2 sequence: xtal/16 then xtal/32
     - { freq:  2013750, gate: [ oki1, oki2 ], outputs: [ cen_oki2, cen_oki1 ] }
-download:
-  post_addr: true
 audio:
   rsum: 20k
   channels:
@@ -48,8 +46,6 @@ audio:
 sdram:
   banks:
     # ---- BA0 : sprite gfx + sound program ----
-    # The download packs the RGN_FRAC(1,2) plane pairs into 32-bit chunky
-    # {pl3,pl2,pl1,pl0} words, so 8px come out of ONE dw32 read.
     # objrom != obj_addr to avoid clashing with the engine wire in game.v.
     - buses:
       - name: objrom
@@ -106,13 +102,8 @@ bram:
   - name: objram
     data_width: 16
     addr_width: 11        # bytes -> AW=10
-    addr: dma_addr
+    addr: objram_addr
     dual_port: { name: objcpu, din: main_dout, dout: obj_dout, we: objcpu_we, rw: true }
-  - name: oram
-    data_width: 16
-    addr_width: 11
-    simfile: { big_endian: true }
-    dual_port: { name: dma, din: objram_dout, we: dma_we, rw: true }
   - name: work
     data_width: 16
     addr_width: 14        # bytes -> 8192 words

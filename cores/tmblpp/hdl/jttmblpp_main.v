@@ -17,7 +17,8 @@ module jttmblpp_main(
     output     [ 1:0] we,
     output            rom_cs, work_cs, sprite_cs, pal_cs,
     output            ctl_cs, pf1_cs, pf2_cs, rs1_cs, rs2_cs,
-    output            snd_we,
+    output            snd_we, obj_copy,
+    input             obj_busy,
     input      [15:0] rom_data, work_data, sprite_data, pal_data,
     input      [15:0] ctl_data, pf1_data, pf2_data, rs1_data, rs2_data,
     input             rom_ok, work_ok
@@ -38,12 +39,14 @@ wire cabinet_cs = addr == 23'h0c0000;
 wire dips_cs = addr == 23'h0c0001;
 wire system_cs = addr == 23'h0c0004;
 wire ack_cs = addr == 23'h0c0005;
+wire obj_dma_cs = addr == 23'h0c0006;
+wire sprite_wait = sprite_cs && write_cycle && obj_busy;
 `ifdef TMBLPP_WORK_SDRAM
-wire mem_cs = rom_cs || work_cs;
-wire mem_ok = work_cs ? work_ok : rom_ok;
+wire mem_cs = rom_cs || work_cs || sprite_wait;
+wire mem_ok = !sprite_wait && (work_cs ? work_ok : rom_ok);
 `else
-wire mem_cs = rom_cs;
-wire mem_ok = rom_ok;
+wire mem_cs = rom_cs || sprite_wait;
+wire mem_ok = !sprite_wait && rom_ok;
 `endif
 
 reg write_l, lvbl_l, irq, ok_l;
@@ -58,8 +61,9 @@ assign pf1_cs    = access && addr[23:13] == 11'h190 && (!tumble || !addr[12]);
 assign pf2_cs    = access && addr[23:13] == 11'h191 && (!tumble || !addr[12]);
 assign rs1_cs    = access && addr[23:11] == 13'h0680 && (!tumble || write_cycle);
 assign rs2_cs    = access && addr[23:11] == 13'h0684 && (!tumble || write_cycle);
-assign we = {2{write_cycle}} & ~{UDSn, LDSn};
+assign we = {2{write_cycle && !sprite_wait}} & ~{UDSn, LDSn};
 assign snd_we = write_cycle && !write_l && !LDSn && addr == {latch_page, 15'b0};
+assign obj_copy = write_cycle && !LDSn && obj_dma_cs && dout[0];
 
 always @(posedge clk) begin
     if (rst) begin
@@ -92,6 +96,7 @@ always @(posedge clk) begin
         cabinet_cs:din <= {start[1], 1'b1, joystick2, start[0], 1'b1, joystick1};
         dips_cs:   din <= dips;
         system_cs: din <= {12'hfff, ~LVBL, service, coin};
+        obj_dma_cs:din <= 16'd0;
         default:   din <= 16'hffff;
     endcase
 end

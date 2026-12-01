@@ -14,6 +14,13 @@
 REST=rest.bin
 EXPECTED=51264      # 0xC840
 
+if [[ ${1:-} == --delete ]]; then
+    for image in pal.bin t0p1.bin t0p2.bin t1p1.bin t1p2.bin rs0.bin rs1.bin oram.bin; do
+        if [[ ! -L "$image" ]]; then rm -f -- "$image"; fi
+    done
+    exit 0
+fi
+
 [ -e "$REST" ] || { echo "rest2bin: $REST not found" >&2; exit 1; }
 SZ=$(wc -c < "$REST")
 if [ "$SZ" -ne "$EXPECTED" ]; then

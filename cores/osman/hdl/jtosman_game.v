@@ -32,6 +32,9 @@ wire [ 1:0] dsn;
 
 // ---- video chip-selects + read-back ----
 wire        pf_cs, pfram_cs, pal_cs, oram_cs, rowscr_cs, obj_copy;
+wire        obj_busy;
+wire [10:0] obj_oaddr;
+wire [15:0] obj_video_data;
 wire [15:0] pf_dout;
 wire [ 8:0] vdump;
 wire        flip;
@@ -58,10 +61,21 @@ assign palhrw_addr = cpu_addr[11:2];
 assign palhrw_we   = {2{pal_cs    & ~cpu_rnw & pal888}};      // full dword writes only (hvysmsh)
 assign oramrw_addr = cpu_addr[12:2];
 assign oramrw_we   = {2{oram_cs   & ~cpu_rnw}} & ~dsn;
-assign rs1rw_addr  = cpu_addr[12:2];
-assign rs1rw_we    = {2{rowscr_cs & ~cpu_addr[14] & ~cpu_rnw}} & ~dsn;
-assign rs2rw_addr  = cpu_addr[12:2];
-assign rs2rw_we    = {2{rowscr_cs &  cpu_addr[14] & ~cpu_rnw}} & ~dsn;
+jtdeco_sprram #(
+    .AW     ( 11 ),
+    .ENDIAN ( 0  )
+) u_sprram(
+    .rst        ( rst            ),
+    .clk        ( clk            ),
+    .cen        ( 1'b1           ),
+    .buffered   ( hv             ),
+    .start      ( obj_copy       ),
+    .busy       ( obj_busy       ),
+    .ram_addr   ( objram_addr    ),
+    .ram_data   ( oram_dout      ),
+    .video_addr ( obj_oaddr      ),
+    .video_data ( obj_video_data )
+);
 
 // ---- header: one-hot family bits (cninja pattern); the decode lives in HDL ----
 wire jm, cr, md, mdp, hv, wc;
@@ -139,6 +153,7 @@ jtosman_main u_main(
     .oram_cs    ( oram_cs   ),
     .rowscr_cs  ( rowscr_cs ),
     .obj_copy   ( obj_copy  ),
+    .obj_busy   ( obj_busy  ),
     .pf_dout    ( pf_dout   ),
     .pal_dout   ( palrw_dout  ),
     .oram_dout  ( oramrw_dout ),
@@ -226,64 +241,52 @@ jtosman_ymz u_ymz(
 
 /* verilator tracing_off */
 jtosman_video u_video(
-    .rst        ( rst       ),
-    .clk        ( clk       ),
-    .pxl2_cen   ( pxl2_cen  ),
-    .pxl_cen    ( pxl_cen   ),
-    .gfx_en     ( gfx_en    ),
-    .flip       ( flip      ),
-    .wc         ( wc        ),
-    .pal888     ( pal888    ),
+    .rst       ( rst       ),
+    .clk       ( clk       ),
+    .pxl2_cen  ( pxl2_cen  ),
+    .pxl_cen   ( pxl_cen   ),
+    .gfx_en    ( gfx_en    ),
+    .flip      ( flip      ),
+    .wc        ( wc        ),
+    .pal888    ( pal888    ),
     // CPU interface
-    .cpu_addr   ( cpu_addr  ),
-    .cpu_dout   ( cpu_dout  ),
-    .cpu_rnw    ( cpu_rnw   ),
-    .dsn        ( dsn       ),
-    .pf_cs      ( pf_cs     ),
-    .pfram_cs   ( pfram_cs  ),
-    .obj_copy   ( obj_copy  ),
-    .pf_dout    ( pf_dout   ),
+    .cpu_addr  ( cpu_addr  ),
+    .cpu_dout  ( cpu_dout  ),
+    .cpu_rnw   ( cpu_rnw   ),
+    .dsn       ( dsn       ),
+    .pf_cs     ( pf_cs     ),
+    .pfram_cs  ( pfram_cs  ),
+    .rowscr_cs ( rowscr_cs ),
+    .pf_dout   ( pf_dout   ),
     // board BRAMs (mem.yaml): engine-side read buses
-    .pal_rd     ( pal_rd    ),
-    .pal_dout   ( pal_dout  ),
-    .palh_dout  ( palh_dout ),
-    .obj_oaddr  ( obj_oaddr ),
-    .oram_dout  ( oram_dout ),
-    .pf1_rsa    ( pf1_rsa   ),
-    .rs1_dout   ( rs1_dout  ),
-    .pf2_rsa    ( pf2_rsa   ),
-    .rs2_dout   ( rs2_dout  ),
+    .pal_rd    ( pal_rd    ),
+    .pal_dout  ( pal_dout  ),
+    .palh_dout ( palh_dout ),
+    .obj_oaddr ( obj_oaddr ),
+    .oram_dout ( obj_video_data ),
     // tile gfx ROM (BA1, deco56 decrypt-at-fetch)
-    .gfx1a_cs   ( gfx1a_cs  ),
-    .gfx1a_addr ( gfx1a_addr),
-    .gfx1a_data ( gfx1a_data),
-    .gfx1a_ok   ( gfx1a_ok  ),
-    .gfx1b_cs   ( gfx1b_cs  ),
-    .gfx1b_addr ( gfx1b_addr),
-    .gfx1b_data ( gfx1b_data),
-    .gfx1b_ok   ( gfx1b_ok  ),
-    .gfx1c_cs   ( gfx1c_cs  ),
-    .gfx1c_addr ( gfx1c_addr),
-    .gfx1c_data ( gfx1c_data),
-    .gfx1c_ok   ( gfx1c_ok  ),
-    .gfx1d_cs   ( gfx1d_cs  ),
-    .gfx1d_addr ( gfx1d_addr),
-    .gfx1d_data ( gfx1d_data),
-    .gfx1d_ok   ( gfx1d_ok  ),
+    .gfx1_cs   ( gfx1_cs   ),
+    .gfx1_addr ( gfx1_addr ),
+    .gfx1_data ( gfx1_data ),
+    .gfx1_ok   ( gfx1_ok   ),
+    .gfx2_cs   ( gfx2_cs   ),
+    .gfx2_addr ( gfx2_addr ),
+    .gfx2_data ( gfx2_data ),
+    .gfx2_ok   ( gfx2_ok   ),
     // sprite gfx ROM (BA3)
-    .obj_cs     ( obj_cs    ),
-    .obj_addr   ( obj_addr  ),
-    .obj_data   ( obj_data  ),
-    .obj_ok     ( obj_ok    ),
+    .obj_cs    ( obj_cs    ),
+    .obj_addr  ( obj_addr  ),
+    .obj_data  ( obj_data  ),
+    .obj_ok    ( obj_ok    ),
     // timing / output
-    .vdump      ( vdump     ),
-    .HS         ( HS        ),
-    .VS         ( VS        ),
-    .LHBL       ( LHBL      ),
-    .LVBL       ( LVBL      ),
-    .red        ( red       ),
-    .green      ( green     ),
-    .blue       ( blue      )
+    .vdump     ( vdump     ),
+    .HS        ( HS        ),
+    .VS        ( VS        ),
+    .LHBL      ( LHBL      ),
+    .LVBL      ( LVBL      ),
+    .red       ( red       ),
+    .green     ( green     ),
+    .blue      ( blue      )
 );
 
 endmodule

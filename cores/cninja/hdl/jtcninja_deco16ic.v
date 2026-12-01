@@ -7,11 +7,6 @@
         m_pf1_data     0x2000 bytes -> u_pf1 (AW=12)
         m_pf2_data     0x2000 bytes -> u_pf2
         m_pf12_control 0x10   bytes -> u_mmr (jtdeco16ic_mmr, cfg/mmr.yaml)
-    The row/column scroll table (the driver's m_pf_rowscroll, reached through
-    pf_update) is held here as ONE BRAM shared by both playfields: the renderers
-    only address [9:0], so bit 10 selects the playfield's half when the driver
-    passes two distinct pointers (rs_split). Boards that pass the same pointer
-    to both playfields, like darkseal, leave it low.
 
     MMRSEEK / SIMFILE* only matter for NOMAIN scene replay: with the CPU tied
     off nothing writes this state, so it is restored from the captured scene.
@@ -33,6 +28,10 @@ module jtcninja_deco16ic #(
               MMRFILE  = "rest.bin",
               COLS     = 34,
               HLAST    = 375,
+              PFAW     = 12,
+              RSAW     = 10,
+              BANKW    = 1,
+              ENDIAN   = 1,
     parameter [9:0] SCREEN_WIDTH = 0
 )(
     input             rst,
@@ -47,7 +46,7 @@ module jtcninja_deco16ic #(
 
     // CPU side. The board decodes the selects and passes a word offset, the
     // same shape as deco16ic::pf1_data_w(offset)/pf_control_w(offset).
-    input      [11:0] cpu_addr,
+    input  [PFAW-1:0] cpu_addr,
     input      [15:0] cpu_dout,
     input      [ 1:0] pf1_we,
     input      [ 1:0] pf2_we,
@@ -73,7 +72,7 @@ module jtcninja_deco16ic #(
     // playfield; rs_split says whether those are two distinct tables (the
     // playfield then selects the half) or the same one, as on darkseal.
     input             rs_split,
-    input      [10:0] rs_addr,
+    input      [RSAW:0] rs_addr,
     input      [ 1:0] rs_we,
     output     [15:0] rs_dout,
 
@@ -81,11 +80,11 @@ module jtcninja_deco16ic #(
     output     [ 7:0] pf2_pxl,
 
     output            pf1_romcs,
-    output     [19:2] pf1_roma,
+    output [BANKW+18:2] pf1_roma,
     input      [31:0] pf1_romdata,
     input             pf1_romok,
     output            pf2_romcs,
-    output     [19:2] pf2_roma,
+    output [BANKW+18:2] pf2_roma,
     input      [31:0] pf2_romdata,
     input             pf2_romok,
 
@@ -145,104 +144,206 @@ jtdeco16ic_mmr #(
 );
 
 // ---- m_pf1_data / m_pf2_data ----
-wire [11:0] pf1_vaddr, pf2_vaddr;
+wire [11:0] tile_addr;
 wire [15:0] pf1_vq, pf2_vq;
 
-jtframe_dual_ram16 #(.AW(12), .ENDIAN(1), .SIMFILE(SIMFILE1)) u_pf1(
-    .clk0(clk), .addr0(cpu_addr),  .data0(cpu_dout), .we0(pf1_we), .q0(pf1_dout),
-    .clk1(clk), .addr1(pf1_vaddr), .data1(16'd0),    .we1(2'b0),   .q1(pf1_vq)
+jtframe_dual_ram16 #(
+    .AW      ( PFAW     ),
+    .ENDIAN  ( ENDIAN   ),
+    .SIMFILE ( SIMFILE1 )
+) u_pf1(
+    .clk0  ( clk                 ),
+    .addr0 ( cpu_addr            ),
+    .data0 ( cpu_dout            ),
+    .we0   ( pf1_we              ),
+    .q0    ( pf1_dout            ),
+    .clk1  ( clk                 ),
+    .addr1 ( tile_addr[PFAW-1:0] ),
+    .data1 ( 16'd0               ),
+    .we1   ( 2'b0                ),
+    .q1    ( pf1_vq              )
 );
 
-jtframe_dual_ram16 #(.AW(12), .ENDIAN(1), .SIMFILE(SIMFILE2)) u_pf2(
-    .clk0(clk), .addr0(cpu_addr),  .data0(cpu_dout), .we0(pf2_we), .q0(pf2_dout),
-    .clk1(clk), .addr1(pf2_vaddr), .data1(16'd0),    .we1(2'b0),   .q1(pf2_vq)
+jtframe_dual_ram16 #(
+    .AW      ( PFAW     ),
+    .ENDIAN  ( ENDIAN   ),
+    .SIMFILE ( SIMFILE2 )
+) u_pf2(
+    .clk0  ( clk                 ),
+    .addr0 ( cpu_addr            ),
+    .data0 ( cpu_dout            ),
+    .we0   ( pf2_we              ),
+    .q0    ( pf2_dout            ),
+    .clk1  ( clk                 ),
+    .addr1 ( tile_addr[PFAW-1:0] ),
+    .data1 ( 16'd0               ),
+    .we1   ( 2'b0                ),
+    .q1    ( pf2_vq              )
 );
 
-// ---- row/column scroll table ----
-// One physical BRAM shared by both renderers. They read through a single port
-// that alternates every clock; each has its own hold register. The renderers
-// hold rsram_addr for four cycles, so whichever phase comes first is captured
-// in time (see the XW*/CW* wait states in jtcninja_deco16).
-wire [10:0] pf1_rsaddr, pf2_rsaddr;
+wire [RSAW:0] rs_rda;
 wire [15:0] rs_q;
-reg  [15:0] rs_hold1, rs_hold2;
-reg         rs_ph, rs_ph_l;
 
-always @(posedge clk) begin
-    rs_ph   <= ~rs_ph;
-    rs_ph_l <=  rs_ph;                  // phase that produced the current rs_q
-    if( !rs_ph_l ) rs_hold1 <= rs_q; else rs_hold2 <= rs_q;
+jtframe_dual_ram16 #(
+    .AW      ( RSAW+1  ),
+    .ENDIAN  ( ENDIAN  ),
+    .SIMFILE ( SIMFILRS )
+) u_rs(
+    .clk0  ( clk      ),
+    .addr0 ( rs_addr  ),
+    .data0 ( cpu_dout ),
+    .we0   ( rs_we    ),
+    .q0    ( rs_dout  ),
+    .clk1  ( clk      ),
+    .addr1 ( rs_rda   ),
+    .data1 ( 16'd0    ),
+    .we1   ( 2'b0     ),
+    .q1    ( rs_q     )
+);
+
+reg         slot, hs_l;
+wire        line_start = hs_l & ~hs;
+wire        reverse_x  = flip && SCREEN_WIDTH != 0;
+wire [ 8:0] vr         = flip ? 9'd255 - vdump : vdump;
+wire [ 9:0] xoffset    = scrollx_offset[9:0] + (reverse_x ? SCREEN_WIDTH-10'd1 : 10'd0);
+
+wire        pf1_row, pf2_row, pf1_col, pf2_col;
+wire [ 9:0] pf1_x, pf2_x;
+wire        issue_row = slot ? pf2_row : pf1_row;
+wire        issue_col = slot ? pf2_col : pf1_col;
+wire [ 9:0] scrolly   = slot ? pf2_scrolly[9:0] : pf1_scrolly[9:0];
+
+reg         scroll_addr_valid, scroll_addr_row;
+reg  [ 9:0] base_y;
+wire [ 6:0] scroll_style = slot ? pf1_ctrl0[6:0] : pf2_ctrl0[6:0];
+wire [ 7:5] scroll_mode  = slot ? pf1_ctrl1[7:5] : pf2_ctrl1[7:5];
+wire [ 9:0] scroll_x     = slot ? pf1_scrollx[9:0] : pf2_scrollx[9:0];
+wire [ 9:0] column_x     = slot ? pf1_x : pf2_x;
+wire        tile16       = ~scroll_mode[7];
+wire [ 9:0] ymask        = {fullheight & tile16, fullheight | tile16, 8'hff};
+wire [ 9:0] row_index    = (base_y & ymask) >> scroll_style[6:3];
+wire [ 5:0] col_index    = column_x[8:3] >> scroll_style[2:0];
+wire [10:0] scroll_index = scroll_addr_row ? {1'b0, row_index} : {5'h8, col_index};
+
+assign rs_rda = {~slot & rs_split, scroll_index[RSAW-1:0]};
+
+reg         scroll_data_valid, scroll_data_row, scroll_en;
+reg  [ 9:0] scroll_base;
+wire [ 9:0] map_coord = scroll_base + (scroll_en ? rs_q[9:0] : 10'd0);
+wire        row_ready = scroll_data_valid && scroll_data_row;
+
+reg         tile_addr_valid;
+reg  [ 9:0] map_y;
+wire [ 5:0] tcol = tile16 ? column_x[9:4] : column_x[8:3];
+wire [ 5:0] trow = tile16 ? map_y[9:4] : map_y[8:3];
+wire        top_row = fullheight & trow[5];
+
+assign tile_addr = tile16 ? {top_row, tcol[5], trow[4:0], tcol[4:0]} :
+                            {top_row, trow[4:0], tcol};
+
+reg             tile_data_valid, tile_size16, left_half;
+reg      [ 3:0] subrow;
+wire     [15:0] tile_data = slot ? pf2_vq : pf1_vq;
+wire     [ 1:0] flip_en   = slot ? pf2_ctrl1[1:0] : pf1_ctrl1[1:0];
+wire [BANKW-1:0] bank     = slot ? pf2_bank[BANKW-1:0] : pf1_bank[BANKW-1:0];
+wire            rowmajor = slot ? pf2_rowmajor : pf1_rowmajor;
+wire            tfx      = tile_data[15] & flip_en[0];
+wire            tfy      = tile_data[15] & flip_en[1];
+wire     [ 3:0] rom_row  = subrow ^ {4{tfy}};
+wire            rom_half = left_half ^ tfx;
+wire     [ 4:0] word16   = rowmajor ? {rom_row, rom_half} : {rom_half, rom_row};
+wire     [ 4:0] attr     = {tile_data[15] & ~|flip_en, tile_data[14:12], tfx};
+wire [BANKW+18:2] roma   = tile_size16 ? {bank, tile_data[11:0], word16} :
+                                                {2'b0, bank, tile_data[11:0], rom_row[2:0]};
+
+always @(posedge clk, posedge rst) begin
+    if( rst ) begin
+        slot              <= 0;
+        hs_l              <= 0;
+        scroll_addr_valid <= 0;
+        scroll_data_valid <= 0;
+        tile_addr_valid   <= 0;
+        tile_data_valid   <= 0;
+    end else begin
+        slot              <= ~slot;
+        hs_l              <= hs;
+        scroll_addr_valid <= !line_start && (issue_row || issue_col);
+        scroll_data_valid <= !line_start && scroll_addr_valid;
+        tile_addr_valid   <= !line_start && scroll_data_valid && !scroll_data_row;
+        tile_data_valid   <= !line_start && tile_addr_valid;
+    end
 end
 
-// bit 10 picks the playfield's half when the two tables are distinct
-wire [10:0] rs_rda = rs_ph ? { rs_split, pf2_rsaddr[9:0] } : { 1'b0, pf1_rsaddr[9:0] };
+always @(posedge clk) begin
+    scroll_addr_row <= issue_row;
+    base_y          <= scrolly + {1'b0, vr};
+    scroll_data_row <= scroll_addr_row;
+    scroll_en       <= scroll_addr_row ? scroll_mode[6] : scroll_mode[5];
+    scroll_base     <= scroll_addr_row ? scroll_x + xoffset : base_y;
+    map_y           <= map_coord;
+    tile_size16     <= tile16;
+    subrow          <= map_y[3:0];
+    left_half       <= ~column_x[3];
+end
 
-jtframe_dual_ram16 #(.AW(11), .ENDIAN(1), .SIMFILE(SIMFILRS)) u_rs(
-    .clk0(clk), .addr0(rs_addr), .data0(cpu_dout), .we0(rs_we), .q0(rs_dout),
-    .clk1(clk), .addr1(rs_rda),  .data1(16'd0),    .we1(2'b0),  .q1(rs_q)
-);
-
-// ---- the two playfield renderers ----
 jtcninja_deco16 #(
-    .COLS         ( COLS         ),
-    .HLAST        ( HLAST        ),
-    .SCREEN_WIDTH ( SCREEN_WIDTH )
+    .BANKW ( BANKW ),
+    .COLS  ( COLS  ),
+    .HLAST ( HLAST )
 ) u_pf1_gen(
-    .rst        ( rst                          ),
-    .clk        ( clk                          ),
-    .pxl_cen    ( pxl_cen                      ),
-    .hs         ( hs                           ),
-    .vdump      ( vdump                        ),
-    .hdump      ( hdump                        ),
-    .flip       ( flip                         ),
-    .fullheight ( fullheight                   ),
-    .scrollx    ( pf1_scrollx + scrollx_offset ),
-    .scrolly    ( pf1_scrolly                  ),
-    .control0   ( pf1_ctrl0                    ),
-    .control1   ( pf1_ctrl1                    ),
-    .bank       ( pf1_bank                     ),
-    .pswap      ( pf1_pswap                    ),
-    .rowmajor   ( pf1_rowmajor                 ),
-    .ram_addr   ( pf1_vaddr                    ),
-    .ram_data   ( pf1_vq                       ),
-    .rsram_addr ( pf1_rsaddr                   ),
-    .rsram_data ( rs_hold1                     ),
-    .rom_cs     ( pf1_romcs                    ),
-    .rom_addr   ( pf1_roma                     ),
-    .rom_data   ( pf1_romdata                  ),
-    .rom_ok     ( pf1_romok                    ),
-    .pxl        ( pf1_pxl                      )
+    .rst        ( rst                    ),
+    .clk        ( clk                    ),
+    .pxl_cen    ( pxl_cen                ),
+    .hdump      ( hdump                  ),
+    .line_start ( line_start             ),
+    .reverse_x  ( reverse_x              ),
+    .en         ( pf1_ctrl0[7]           ),
+    .pswap      ( pf1_pswap              ),
+    .tile16     ( ~pf1_ctrl1[7]          ),
+    .slot       ( ~slot                  ),
+    .want_row   ( pf1_row                ),
+    .want_col   ( pf1_col                ),
+    .src_x      ( pf1_x                  ),
+    .row_ready  ( row_ready & ~slot      ),
+    .row_x      ( map_coord              ),
+    .tile_ready ( tile_data_valid & ~slot ),
+    .tile_attr  ( attr                   ),
+    .tile_roma  ( roma                   ),
+    .rom_cs     ( pf1_romcs              ),
+    .rom_addr   ( pf1_roma               ),
+    .rom_data   ( pf1_romdata            ),
+    .rom_ok     ( pf1_romok              ),
+    .pxl        ( pf1_pxl                )
 );
 
 jtcninja_deco16 #(
-    .COLS         ( COLS         ),
-    .HLAST        ( HLAST        ),
-    .SCREEN_WIDTH ( SCREEN_WIDTH )
+    .BANKW ( BANKW ),
+    .COLS  ( COLS  ),
+    .HLAST ( HLAST )
 ) u_pf2_gen(
-    .rst        ( rst                          ),
-    .clk        ( clk                          ),
-    .pxl_cen    ( pxl_cen                      ),
-    .hs         ( hs                           ),
-    .vdump      ( vdump                        ),
-    .hdump      ( hdump                        ),
-    .flip       ( flip                         ),
-    .fullheight ( fullheight                   ),
-    .scrollx    ( pf2_scrollx + scrollx_offset ),
-    .scrolly    ( pf2_scrolly                  ),
-    .control0   ( pf2_ctrl0                    ),
-    .control1   ( pf2_ctrl1                    ),
-    .bank       ( pf2_bank                     ),
-    .pswap      ( pf2_pswap                    ),
-    .rowmajor   ( pf2_rowmajor                 ),
-    .ram_addr   ( pf2_vaddr                    ),
-    .ram_data   ( pf2_vq                       ),
-    .rsram_addr ( pf2_rsaddr                   ),
-    .rsram_data ( rs_hold2                     ),
-    .rom_cs     ( pf2_romcs                    ),
-    .rom_addr   ( pf2_roma                     ),
-    .rom_data   ( pf2_romdata                  ),
-    .rom_ok     ( pf2_romok                    ),
-    .pxl        ( pf2_pxl                      )
+    .rst        ( rst                    ),
+    .clk        ( clk                    ),
+    .pxl_cen    ( pxl_cen                ),
+    .hdump      ( hdump                  ),
+    .line_start ( line_start             ),
+    .reverse_x  ( reverse_x              ),
+    .en         ( pf2_ctrl0[7]           ),
+    .pswap      ( pf2_pswap              ),
+    .tile16     ( ~pf2_ctrl1[7]          ),
+    .slot       ( slot                   ),
+    .want_row   ( pf2_row                ),
+    .want_col   ( pf2_col                ),
+    .src_x      ( pf2_x                  ),
+    .row_ready  ( row_ready & slot       ),
+    .row_x      ( map_coord              ),
+    .tile_ready ( tile_data_valid & slot ),
+    .tile_attr  ( attr                   ),
+    .tile_roma  ( roma                   ),
+    .rom_cs     ( pf2_romcs              ),
+    .rom_addr   ( pf2_roma               ),
+    .rom_data   ( pf2_romdata            ),
+    .rom_ok     ( pf2_romok              ),
+    .pxl        ( pf2_pxl                )
 );
 
 endmodule

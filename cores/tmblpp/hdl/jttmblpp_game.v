@@ -10,6 +10,9 @@ wire [ 1:0] board, cpu_we;
 wire [23:1] cpu_addr;
 wire [15:0] ctl_data, pf1cpu_data, pf2cpu_data, rscpu_data;
 wire oram_cs, pal_cs, ctl_cs, pf1_cs, pf2_cs, rs1_cs, rs2_cs, latch_we;
+wire obj_copy, obj_busy;
+wire [ 9:0] oram_addr;
+wire [15:0] oram_dout;
 `ifndef TMBLPP_WORK_SDRAM
 wire work_cs;
 wire work_ok = 1'b1;
@@ -78,6 +81,8 @@ jttmblpp_main u_main(
     .rs1_cs      ( rs1_cs       ),
     .rs2_cs      ( rs2_cs       ),
     .snd_we      ( latch_we     ),
+    .obj_copy    ( obj_copy     ),
+    .obj_busy    ( obj_busy     ),
     .rom_data    ( main_data    ),
     .work_data   ( work_data    ),
     .sprite_data ( oramcpu_data ),
@@ -95,7 +100,21 @@ assign cpu_addr = 0;
 assign cpu_dout = 0;
 assign cpu_we   = 0;
 assign { main_cs, work_cs, oram_cs, pal_cs, ctl_cs, pf1_cs, pf2_cs, rs1_cs, rs2_cs, latch_we } = 0;
+assign obj_copy = 1'b0;
 `endif
+
+jtdeco_sprram u_sprram(
+    .rst        ( rst         ),
+    .clk        ( clk         ),
+    .cen        ( 1'b1        ),
+    .buffered   ( 1'b1        ),
+    .start      ( obj_copy    ),
+    .busy       ( obj_busy    ),
+    .ram_addr   ( objram_addr ),
+    .ram_data   ( objram_dout ),
+    .video_addr ( oram_addr   ),
+    .video_data ( oram_dout   )
+);
 
 `ifndef NOSOUND
 jttmblpp_snd u_snd(

@@ -27,7 +27,6 @@ module jtcninja_video(
     input             dseal,
     input             cbust,
     input             vapor,
-    input             cninja,
     input             cbpri,        // cbuster TC-4 layer priority (m_pri)
     input      [15:0] vprio0,       // vaportra m_priority[0]: playfield draw order
     input      [15:0] vprio1,       // vaportra m_priority[1]: sprite-behind-fg threshold
@@ -40,13 +39,8 @@ module jtcninja_video(
     input             pf1_cs,
     output     [15:0] pf0_dout,
     output     [15:0] pf1_dout,
-    input             obj_copy,
-    // sprite RAM lives in mem.yaml (bram: objram + oram); the engine reads the
-    // display buffer and drives the DMA sweep that refreshes it
     output     [10:1] oram_addr,
     input      [15:0] oram_dout,
-    output     [10:1] dma_addr,
-    output     [ 1:0] dma_we,
     input             pal_cs,
     output     [12:1] palrw_addr,
     output     [ 1:0] palrw_we,
@@ -234,11 +228,6 @@ wire        rs1_we = rs_t1p1_we | rs_t1p2_we;
 // ---------------------------------------------------------------------------
 // The two tile generators
 // ---------------------------------------------------------------------------
-// gfx packing, per playfield (a download property, see game.v post_addr):
-// tiles laid out row-major only for cninja; the 8x8 char layer is never
-// row-major (no L/R half). pswap follows the RGN_FRAC plane-pair order.
-wire rowmajor = cninja;
-
 wire [15:0] tg0_bank, tg1_bank;
 // deco16ic bank callback (driver-provided in MAME). cninja's tilegen1 needs it
 // because its tiles2 ROM is 1MB (13-bit codes): cninja_bank_callback sets the
@@ -259,12 +248,8 @@ wire [ 7:0] tg0_iodin, tg1_iodin, tg0_st, tg1_st;
 assign ioctl_din = ioctl_addr[4] ? tg1_iodin : tg0_iodin;
 assign st_dout   = debug_bus[4]  ? tg1_st    : tg0_st;
 
-jtcninja_deco16ic #(
-    .SIMFILE1 ( SF_T0P1 ),
-    .SIMFILE2 ( SF_T0P2 ),
-    .SIMFILRS ( SF_RS0  ),
-    .MMRSEEK  ( MMR_TG0 )
-) u_tg0(
+jtcninja_deco16ic #(.SIMFILE1(SF_T0P1), .SIMFILE2(SF_T0P2), .SIMFILRS(SF_RS0),
+                   .MMRSEEK(MMR_TG0)) u_tg0(
     .rst            ( rst                            ),
     .clk            ( clk                            ),
     .pxl_cen        ( pxl_cen                        ),
@@ -272,7 +257,7 @@ jtcninja_deco16ic #(
     .vdump          ( vdump                          ),
     .hdump          ( hdump_rd                       ),
     .flip           ( flip                           ),
-    .fullheight     ( dseal                          ), // darkseal tg0 = DECO_64x64
+    .fullheight     ( dseal                          ),  // darkseal tg0 = DECO_64x64
     .scrollx_offset ( 16'd0                          ),
     .cpu_addr       ( tile_wa                        ),
     .cpu_dout       ( cpu_dout                       ),
@@ -292,7 +277,7 @@ jtcninja_deco16ic #(
     .pf1_pswap      ( dseal | vapor                  ),
     .pf2_pswap      ( dseal | vapor                  ),
     .pf1_rowmajor   ( 1'b0                           ),
-    .pf2_rowmajor   ( rowmajor                       ),
+    .pf2_rowmajor   ( 1'b0                           ),
     .pf1_bank       ( vapor ? tg0_bank[ 6: 4] : 3'd0 ),
     .pf2_bank       ( vapor ? tg0_bank[14:12] : 3'd0 ),
     .rs_split       ( ~dseal                         ),
@@ -315,12 +300,8 @@ jtcninja_deco16ic #(
     .st_dout        ( tg0_st                         )
 );
 
-jtcninja_deco16ic #(
-    .SIMFILE1 ( SF_T1P1 ),
-    .SIMFILE2 ( SF_T1P2 ),
-    .SIMFILRS ( SF_RS1  ),
-    .MMRSEEK  ( MMR_TG1 )
-) u_tg1(
+jtcninja_deco16ic #(.SIMFILE1(SF_T1P1), .SIMFILE2(SF_T1P2), .SIMFILRS(SF_RS1),
+                   .MMRSEEK(MMR_TG1)) u_tg1(
     .rst            ( rst                                         ),
     .clk            ( clk                                         ),
     .pxl_cen        ( pxl_cen                                     ),
@@ -346,8 +327,8 @@ jtcninja_deco16ic #(
     .bank_ctl       ( tg1_bank                                    ),
     .pf1_pswap      ( dseal | vapor                               ),
     .pf2_pswap      ( dseal | vapor                               ),
-    .pf1_rowmajor   ( rowmajor                                    ),
-    .pf2_rowmajor   ( rowmajor                                    ),
+    .pf1_rowmajor   ( 1'b0                                        ),
+    .pf2_rowmajor   ( 1'b0                                        ),
     .pf1_bank       ( vapor ? tg1_bank[ 6: 4] : {2'd0, t1p1_bank} ),
     .pf2_bank       ( vapor ? tg1_bank[14:12] : {2'd0, t1p2_bank} ),
     .rs_split       ( ~dseal                                      ),
@@ -409,8 +390,7 @@ assign t0p2_romok   = dseal ? char_ok   : scr1_ok;
 // cninja / cbuster / darkseal use decospr (DECO 52). vaportra uses the MXC-06
 // instead (vaportra.cpp: "same as Bad Dudes") - a different chip with a different
 // sprite word format, vendored from cores/cop as jtcninja_mxc06 with the dec0
-// seallayout plane order. Both scan the same display buffer and share the obj ROM
-// bus; jtcninja_obj stays instantiated either way because it owns the DMA sweep.
+// seallayout plane order.
 wire [11:0] obj_pxl, cn_pxl;
 wire [ 9:0] cn_oaddr, vp_oaddr;
 wire        cn_romcs, vp_romcs;
@@ -424,13 +404,25 @@ assign obj_addr  = vapor ? { 3'd0, vp_roma } : cn_roma;
 // colmix adds vaportra's 0x100 sprite base itself, so pass the raw pen
 assign obj_pxl   = vapor ? { 4'd0, vp_pxl } : cn_pxl;
 
-jtcninja_obj u_obj_eng(
-    .rst(rst), .clk(clk), .pxl_cen(pxl_cen), .flip(flip), .dseal(dseal), .cbust(cbust),
-    .HS(HS), .LHBL(pre_LHBL), .LVBL(pre_LVBL), .vrender(vrender), .hdump(hdump_rd),
-    .obj_copy(obj_copy), .oram_addr(cn_oaddr), .oram_dout(oram_dout),
-    .dma_addr(dma_addr), .dma_we(dma_we),
-    .rom_cs(cn_romcs), .rom_addr(cn_roma), .rom_data(obj_data), .rom_ok(obj_ok),
-    .pxl(cn_pxl)
+jtcninja_decospr u_obj_eng(
+    .rst           ( rst      ),
+    .clk           ( clk      ),
+    .pxl_cen       ( pxl_cen  ),
+    .flip          ( flip     ),
+    .pswap         ( dseal    ),
+    .HS            ( HS       ),
+    .LHBL          ( pre_LHBL ),
+    .LVBL          ( pre_LVBL ),
+    .vrender       ( vrender  ),
+    .hdump         ( hdump_rd ),
+    .flash_visible ( 1'b0     ),
+    .oram_addr     ( cn_oaddr ),
+    .oram_dout     ( oram_dout),
+    .rom_cs        ( cn_romcs ),
+    .rom_addr      ( cn_roma  ),
+    .rom_data      ( obj_data ),
+    .rom_ok        ( obj_ok   ),
+    .pxl           ( cn_pxl   )
 );
 
 jtcninja_mxc06 u_obj_mxc(

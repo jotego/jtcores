@@ -38,6 +38,8 @@ wire [15:0] pf0_dout, pf1_dout;
 
 // Sprites (decospr)
 wire        objram_cs, obj_copy;
+wire [ 9:0] oram_addr;
+wire [15:0] oram_dout;
 // Sprite gfx ROM: the engine drives one logical 32-bit bus (obj_*), fanned out
 // to the two parallel 1MB banks obj1 (BA0, planes 0,1) + obj2 (BA1, planes 2,3).
 wire [22:2] obj_addr;
@@ -105,90 +107,10 @@ assign debug_view = 8'd0;
 // no ioctl_din output and scenes are captured from MAME, not from hardware.
 wire [7:0] vid_iodin;
 
-// Sprite gfx: ONE interleaved 2MB bank (BA0), read as a single dw32 (8px/read).
-// The download remap (below) packs the RGN_FRAC(1,2) plane-pairs into 32-bit
-// {pl3,pl2,pl1,pl0} words, so no 2-bank parallel fetch / recombine.
 assign objrom_addr = obj_addr;       // engine 32-bit word index -> dw32 port [22:2]
 assign objrom_cs   = obj_cs;
 assign obj_data    = objrom_data;
 assign obj_ok      = objrom_ok;
-
-
-// ROM download remap (BA3 = char/tiles1/tiles2). NOTE: post_addr/prog_addr are
-// 16-bit-WORD addresses (jtframe_dwnld: prog_addr=(part_addr-BA_START)>>1; the
-// byte lane comes from prog_mask, so a remap can only move whole words). BA3 word
-// layout:  char 0x00000-0x10000 | tiles1 0x10000-0x50000 | tiles2 0x50000-0xD0000
-// The deco16ic 4bpp tiles are RGN_FRAC(1,2): planes 0,1 in the first ROM half and
-// planes 2,3 in the second. Rotating each region's word offset left by 1 (moving
-// the half-select MSB to the LSB) interleaves the halves so one 32-bit read packs
-// {plane1,plane0} and {plane3,plane2}. tiles2 also needs the MAME ROM_CONTINUE
-// de-interleave (mame2mra emits mag-00|mag-01 naive; the real region swaps the
-// middle 256kB blocks = word bits 17<->18), folded into the rotate. Verified
-// end-to-end against the MAME gfxdecode (0 px mismatch).
-//
-// Sprites are NOT remapped here: they load as ONE contiguous 2MB region at the
-// blob start, and the jtframe_dwnld boundary at JTFRAME_BA1_START splits the
-// RGN_FRAC(1,2) plane pairs into BA0 (planes 0,1) + BA1 (planes 2,3) for free.
-// The sprite engine then reads both banks in parallel (obj1/obj2 combine below).
-// BA3 gfx bounds. Every game has the same BA3 layout - chars at GFX1_START then
-// tiles1 (512kB) at GFX2_START - so these are constants off the macros, not the
-// per-game header bytes they used to be. Word addresses, hence >>1.
-localparam [21:0] gT1 = (`GFX2_START-`GFX1_START)>>1,      // chars end / tiles1 base
-                  gT2 = gT1 + 22'h40000;                   // tiles1 end (512kB)
-wire [19:0] t1w = prog_addr[19:0] - gT1[19:0];   // tiles1-relative word
-// BA0 holds the sound program above the 2MB sprite slot: (SND_START-0)>>1.
-// It must download raw, so the sprite plane-pair rotate below stops here.
-localparam [21:0] SNDW = 22'h100000;
-always @* begin
-    post_addr = prog_addr;                                   // identity (proms)
-    // Sprites (BA0): interleave the RGN_FRAC(1,2) plane-pairs into 32-bit chunky.
-    // Rotate the plane-pair-select word bit (the FRAC half: planes 0,1 in the low
-    // half of the region, 2,3 in the high half) down to the LSB so {pl1,pl0} and
-    // {pl3,pl2} land at the two halves of one dw32 word. cninja sprites = 2MB -> bit
-    // 19; darkseal 1MB -> bit 18; cbuster is already chunky -> identity.
-    // cninja sprites are now packed chunky in the MRA (frac/parts, maps 0021/2100)
-    // so they load identity; cbuster sprites are already chunky. Only darkseal/
-    // vaportra still pack the RGN_FRAC(1,2) 1MB plane-pair here (TODO: MRA parts).
-    // Those sprites are 1MB in the 2MB BA0 slot. Keep prog_addr[20:19]
-    // (was 3'b0) so the 1MB of 0xFF padding stays in the high half instead of
-    // folding the rotate back onto the real sprite data and erasing it (white
-    // squares). bit 18 = the RGN_FRAC(1,2) plane-pair split for the 1MB region.
-    // All three maincpu data-line descrambles (cbuster, darkseal, vaportra) live
-    // on the READ path in jtcninja_main: they permute bits inside a byte, which
-    // the byte-serial download cannot express for cbuster (no byte lane) and the
-    // MRA cannot express at all.
-    // cbuster's tiles are RGN_FRAC(1,1) byte-per-plane = ALREADY chunky
-    // {p3,p2,p1,p0} with word-in-tile=half*16+row, so they load with IDENTITY
-    // post_addr. The RGN_FRAC(1,2) plane-interleave rotate below is cninja/darkseal
-    // ONLY - applying it to cbuster scrambles the tiles into flat (colored-square)
-    // garbage. Gate it off for cbust.
-    // cninja BA3 (char + tiles1) is now MRA chunky (frac/parts) -> identity.
-    // darkseal/vaportra still pack RGN_FRAC(1,2) here in the download.
-    // BA1 = tiles2, read by both tilegen1 playfields (scr2 + scr3 slots).
-    // Same RGN_FRAC + ROM_CONTINUE rotate, now relative to BA1 (tiles2 at offset 0):
-    // gfx_romcont = +ROM_CONTINUE word bit17<->18 swap (1MB cninja) else plain rotate.
-    // cninja tiles2 copy1 is now MRA chunky (frac/parts) -> identity. darkseal
-    // still packs RGN_FRAC(1,2) here (single ROM, no ROM_CONTINUE).
-    // vaportra tiles2 is 1MB RGN_FRAC(1,2) (vtmaa02|vtmaa01) -> frac bit is 18;
-    // move it to the LSB (no padding bit to keep, the 1MB fills the slot).
-    // ROW-MAJOR (cninja only, TEST): the MRA-chunky tiles are half-major (L 8px
-    // col x16 rows, then R). Move the L/R half-select word bit (prog_addr[5]) down
-    // to the dw32-word LSB (bit 1) so a row's two halves are ADJACENT dw32 words ->
-    // the 2nd read is a 64-bit cache hit. deco16 roma16 swaps rhalf<->rsubrw to match.
-    // vaportra tiles1 is the one gfx region still packed here: the MRA form that
-    // reproduces this rotate byte-for-byte has not been pinned down yet, and the
-    // other seven regions (darkseal x4, vaportra sprites/tiles2/chars) are MRA
-    // chunky and verified identical. RGN_FRAC(1,2) half at word bit 17.
-    if( prog_ba==2'd3 && vapor && prog_addr >= gT1 && prog_addr < gT2 )
-        post_addr = gT1 + { 4'd0, t1w[16:0], t1w[17] };
-    if( cninja ) begin
-        if( prog_ba==2'd1 ||                                        // tiles2 (BA1)
-            (prog_ba==2'd3 && prog_addr >= gT1 && prog_addr < gT2) )// tiles1 (BA3)
-            post_addr = { prog_addr[20:6], prog_addr[4:1], prog_addr[5], prog_addr[0] };
-    end
-    // vaportra: gfx are MRA-chunky AND half-major (no row-major rotate) -> identity
-    // download for all banks (video.v sets rowmajor=0 for vapor to match).
-end
 
 // ---------------------------------------------------------------------------
 // Board select: one boolean per game, latched from the MRA header by the
@@ -368,6 +290,19 @@ jtcninja_snd u_snd(
     .pcm2       ( pcm2      )
 );
 
+jtdeco_sprram u_sprram(
+    .rst        ( rst         ),
+    .clk        ( clk         ),
+    .cen        ( pxl_cen     ),
+    .buffered   ( 1'b1        ),
+    .start      ( obj_copy    ),
+    .busy       (             ),
+    .ram_addr   ( objram_addr ),
+    .ram_data   ( objram_dout ),
+    .video_addr ( oram_addr   ),
+    .video_data ( oram_dout   )
+);
+
 /* verilator tracing_off */
 jtcninja_video u_video(
     .rst        ( rst       ),
@@ -379,7 +314,6 @@ jtcninja_video u_video(
     .dseal      ( dseal     ),
     .cbust      ( cbust     ),
     .vapor      ( vapor     ),
-    .cninja     ( cninja    ),
     .cbpri      ( cb_pri    ),
     .vprio0     ( vprio0    ),
     .vprio1     ( vprio1    ),
@@ -393,11 +327,8 @@ jtcninja_video u_video(
     .pf1_cs     ( pf1_cs    ),
     .pf0_dout   ( pf0_dout  ),
     .pf1_dout   ( pf1_dout  ),
-    .obj_copy   ( obj_copy  ),
     .oram_addr  ( oram_addr ),
     .oram_dout  ( oram_dout ),
-    .dma_addr   ( dma_addr  ),
-    .dma_we     ( dma_we    ),
     .pal_cs     ( pal_cs     ),
     .palrw_addr ( palrw_addr ),
     .palrw_we   ( palrw_we   ),

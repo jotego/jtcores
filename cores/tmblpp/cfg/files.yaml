@@ -5,7 +5,7 @@
 tmblpp:
   - get: [ "*.v" ]
 cninja:
-  - get: [ jtcninja_deco16ic.v, jtcninja_deco16.v, jtcninja_decospr.v ]
+  - get: [ jtcninja_deco16ic.v, jtcninja_deco16.v, jtcninja_decospr.v, jtdeco_sprram.v ]
 osman:
   - get: [ jtdeco56.v, jtdeco56_rom.v ]
 jtframe:

@@ -37,10 +37,10 @@ sdram:
 bram:
   - { name: work, size: 16kB, data_width: 16, rw: true, dout: work_data, unless: [ TMBLPP_WORK_SDRAM ] }
   - { name: sndram, size: 8kB, data_width: 8, rw: true }
-  - name: oram
+  - name: objram
     size: 2kB
     data_width: 16
-    simfile: { big_endian: true }
+    addr: objram_addr
     dual_port: { name: oramcpu, din: cpu_dout, dout: oramcpu_data, rw: true }
   - name: pal
     size: 2kB

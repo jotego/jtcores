@@ -148,7 +148,8 @@ jtcninja_decospr #(
     .CODEW       ( 13          ),
     .XBASE       ( 9'd304      ),
     .XFLIP_BASE  ( 9'd319      ),
-    .FIXED_FLASH ( FIXED_FLASH )
+    .FIXED_FLASH ( FIXED_FLASH ),
+    .XVIS_END    ( 9'd319      )
 ) u_sprites(
     .rst           ( rst           ),
     .clk           ( clk           ),

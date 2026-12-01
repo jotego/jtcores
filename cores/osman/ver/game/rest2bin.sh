@@ -4,7 +4,7 @@ export LC_ALL=C
 
 if [[ ${1:-} == --delete ]]; then
     # The direct EEPROM port is outside mem.yaml's BRAM dump sections.
-    rm -f nvram.bin pal.bin palh.bin pf1.bin pf2.bin rs1.bin rs2.bin oram.bin
+    rm -f nvram.bin pal.bin palh.bin pf1.bin pf2.bin rs.bin oram.bin
     if [[ -f nvram.seed ]]; then cp nvram.seed nvram.bin; fi
     exit 0
 fi
@@ -26,8 +26,7 @@ case "$SIZE" in
         dd if=/dev/zero of=palh.bin bs=2048 count=1 2>/dev/null
         split pf1.bin  $((0x0810)) $((0x1000))
         split pf2.bin  $((0x1810)) $((0x1000))
-        split rs1.bin  $((0x2810)) $((0x1000))
-        split rs2.bin  $((0x3810)) $((0x1000))
+        split rs.bin   $((0x2810)) $((0x2000))
         split oram.bin $((0x4810)) $((0x1000))
         ;;
     $((0x6010)))
@@ -45,8 +44,7 @@ case "$SIZE" in
             } }'
         split pf1.bin  $((0x1010)) $((0x1000))
         split pf2.bin  $((0x2010)) $((0x1000))
-        split rs1.bin  $((0x3010)) $((0x1000))
-        split rs2.bin  $((0x4010)) $((0x1000))
+        split rs.bin   $((0x3010)) $((0x2000))
         split oram.bin $((0x5010)) $((0x1000))
         ;;
     *) echo "rest2bin: $SIZE bytes; expected 128-byte EEPROM, 0x5810-byte scene or 0x6010-byte Heavy Smash scene" >&2; exit 1;;

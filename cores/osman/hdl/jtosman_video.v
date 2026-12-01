@@ -1,9 +1,6 @@
 /*  This file is part of JTCORES. GPLv3. See jtosman_game.v header.
     Author: Andrea Bogazzi.
 
-    Osman video. Data East Simple 156: one DECO16IC tilegen (pf1+pf2, via 2x
-    jtcninja_deco16 imported from cninja) + chip-52 sprites (jtcninja_decospr, TODO)
-    + colmix (xBGR555). Palette / pf name / sprite / rowscroll RAM are BRAM here.
     The DE156 ARM addresses these 16-bit devices at 32-bit (4-byte) spacing, so the
     CPU index is cpu_addr[N:2].
 */
@@ -24,7 +21,7 @@ module jtosman_video(
     input    [ 1:0]   dsn,
     input             pf_cs,
     input             pfram_cs,
-    input             obj_copy,
+    input             rowscr_cs,
     output   [15:0]   pf_dout,
     // board BRAMs live in mem.yaml; the engines only drive the read buses
     output   [ 9:0]   pal_rd,
@@ -32,27 +29,14 @@ module jtosman_video(
     input    [15:0]   palh_dout,    // high half (B of xBGR888)
     output   [10:0]   obj_oaddr,
     input    [15:0]   oram_dout,
-    output   [10:0]   pf1_rsa,
-    input    [15:0]   rs1_dout,
-    output   [10:0]   pf2_rsa,
-    input    [15:0]   rs2_dout,
-
-    output            gfx1a_cs,
-    output   [20:2]   gfx1a_addr,
-    input    [31:0]   gfx1a_data,
-    input             gfx1a_ok,
-    output            gfx1b_cs,
-    output   [20:2]   gfx1b_addr,
-    input    [31:0]   gfx1b_data,
-    input             gfx1b_ok,
-    output            gfx1c_cs,
-    output   [20:2]   gfx1c_addr,
-    input    [31:0]   gfx1c_data,
-    input             gfx1c_ok,
-    output            gfx1d_cs,
-    output   [20:2]   gfx1d_addr,
-    input    [31:0]   gfx1d_data,
-    input             gfx1d_ok,
+    output            gfx1_cs,
+    output   [20:2]   gfx1_addr,
+    input    [31:0]   gfx1_data,
+    input             gfx1_ok,
+    output            gfx2_cs,
+    output   [20:2]   gfx2_addr,
+    input    [31:0]   gfx2_data,
+    input             gfx2_ok,
 
     // sprite gfx ROM (BA3)
     output            obj_cs,
@@ -89,70 +73,81 @@ jtframe_vtimer #(
     .LHBL( LHBL ), .LVBL( LVBL ), .HS( HS ), .VS( VS )
 );
 
-// ---- deco16ic control registers : 8 x 16-bit (4-byte spaced), cfg/mmr.yaml ----
-// pf1: scrollx=r1 scrolly=r2 c0=r5[7:0] c1=r6[7:0] bank=(r7[7:0]>>4)&7
-// pf2: scrollx=r3 scrolly=r4 c0=r5[15:8] c1=r6[15:8] bank=(r7[15:8]>>4)&7  (simpl156 bank_cb)
-// NOMAIN scene replay restores them from rest.bin @SEEK 0 (jtdeco16ic_mmr), like cninja.
-`ifdef SIMSCENE   // scene replay: preload the video BRAMs from the captured dump
-localparam PF1_F="pf1.bin", PF2_F="pf2.bin";    // deco16ic-internal name tables
+`ifdef SIMSCENE
+localparam PF1_F="pf1.bin", PF2_F="pf2.bin", RS_F="rs.bin";
 `else
-localparam PF1_F="", PF2_F="";
+localparam PF1_F="", PF2_F="", RS_F="";
 `endif
 
-wire [15:0] pf1_scrollx, pf1_scrolly, pf2_scrollx, pf2_scrolly, bank_ctl;
-wire [ 7:0] pf1_ctrl0, pf2_ctrl0, pf1_ctrl1, pf2_ctrl1;
-jtdeco16ic_mmr #(.SEEK(0)) u_mmr(
-    .rst        ( rst           ),
-    .clk        ( clk           ),
-    .cs         ( pf_cs         ),
-    .addr       ( cpu_addr[4:2] ),
-    .rnw        ( cpu_rnw       ),
-    .din        ( cpu_dout      ),
-    .dsn        ( ~wmask        ),
-    .pf1_scrollx( pf1_scrollx   ),
-    .pf1_scrolly( pf1_scrolly   ),
-    .pf2_scrollx( pf2_scrollx   ),
-    .pf2_scrolly( pf2_scrolly   ),
-    .pf1_ctrl0  ( pf1_ctrl0     ),
-    .pf2_ctrl0  ( pf2_ctrl0     ),
-    .pf1_ctrl1  ( pf1_ctrl1     ),
-    .pf2_ctrl1  ( pf2_ctrl1     ),
-    .bank_ctl   ( bank_ctl      ),
-    .ioctl_addr ( 4'd0          ),
-    .ioctl_din  (               ),
-    .debug_bus  ( 8'd0          ),
-    .st_dout    (               )
-);
-
-// ---- palette, sprite and rowscroll RAMs are mem.yaml board BRAMs; the colmix and
-//      engines read them through the port buses. ----
-wire [15:0] pal_vq   = pal_dout;
-wire [15:0] palhi_vq = palh_dout;
-
-// ---- pf1/pf2 name-table RAM : 0x1D0000 / 0x1D4000. Each pf is drawn by BOTH its 16x16 (a) and
-//      8x8 (b) engine; dual_ram has one read port, so the name RAM is duplicated per pf. ----
 wire        pf1_sel = pfram_cs & ~cpu_addr[14];
 wire        pf2_sel = pfram_cs &  cpu_addr[14];
-wire [15:0] pf1_q, pf2_q;
-wire [11:0] pf1a_va, pf1b_va, pf2a_va, pf2b_va;
-wire [15:0] pf1a_vq, pf1b_vq, pf2a_vq, pf2b_vq;
-jtframe_dual_ram16 #(.AW(11),.SIMFILE(PF1_F)) u_pf1(     // pf1 16x16 read
-    .clk0(clk), .addr0(cpu_addr[12:2]), .data0(cpu_dout), .we0({2{pf1_sel&wr}}&wmask), .q0(pf1_q),
-    .clk1(clk), .addr1(pf1a_va[10:0]), .data1(16'd0), .we1(2'b0), .q1(pf1a_vq)
+wire [15:0] pf1_q, pf2_q, ctrl_q, rs_q, bank_ctl;
+wire [ 7:0] pf1_pxl, pf2_pxl;
+wire        pf1_romcs, pf2_romcs, pf1_romok, pf2_romok;
+wire [20:2] pf1_roma, pf2_roma;
+wire [31:0] pf1_romdata, pf2_romdata;
+
+assign pf_dout = pf_cs ? ctrl_q : rowscr_cs ? rs_q : cpu_addr[14] ? pf2_q : pf1_q;
+
+jtcninja_deco16ic #(
+    .SIMFILE1 ( PF1_F       ),
+    .SIMFILE2 ( PF2_F       ),
+    .SIMFILRS ( RS_F        ),
+    .COLS     ( 42          ),
+    .HLAST    ( HLAST-9'd1  ),
+    .PFAW     ( 11          ),
+    .RSAW     ( 11          ),
+    .BANKW    ( 2           ),
+    .ENDIAN   ( 0           )
+) u_tilegen(
+    .rst            ( rst                           ),
+    .clk            ( clk                           ),
+    .pxl_cen        ( pxl_cen                       ),
+    .hs             ( HS                            ),
+    .vdump          ( vdump                         ),
+    .hdump          ( hdump                         ),
+    .flip           ( flip                          ),
+    .fullheight     ( 1'b0                          ),
+    .scrollx_offset ( 16'd0                         ),
+    .cpu_addr       ( cpu_addr[12:2]                ),
+    .cpu_dout       ( cpu_dout                      ),
+    .pf1_we         ( {2{pf1_sel & wr}} & wmask     ),
+    .pf2_we         ( {2{pf2_sel & wr}} & wmask     ),
+    .ctrl_addr      ( cpu_addr[4:2]                 ),
+    .ctrl_cs        ( pf_cs                         ),
+    .cpu_rnw        ( cpu_rnw                       ),
+    .cpu_dsn        ( dsn                           ),
+    .ctrl_dout      ( ctrl_q                        ),
+    .flip_ctl       (                               ),
+    .pf2_enabled    (                               ),
+    .pf1_dout       ( pf1_q                         ),
+    .pf2_dout       ( pf2_q                         ),
+    .bank_ctl       ( bank_ctl                      ),
+    .pf1_pswap      ( 1'b0                          ),
+    .pf2_pswap      ( 1'b0                          ),
+    .pf1_rowmajor   ( 1'b0                          ),
+    .pf2_rowmajor   ( 1'b0                          ),
+    .pf1_bank       ( bank_ctl[6:4]                 ),
+    .pf2_bank       ( bank_ctl[14:12]               ),
+    .rs_split       ( 1'b1                          ),
+    .rs_addr        ( {cpu_addr[14],cpu_addr[12:2]} ),
+    .rs_we          ( {2{rowscr_cs & wr}} & wmask   ),
+    .rs_dout        ( rs_q                          ),
+    .pf1_pxl        ( pf1_pxl                       ),
+    .pf2_pxl        ( pf2_pxl                       ),
+    .pf1_romcs      ( pf1_romcs                     ),
+    .pf1_roma       ( pf1_roma                      ),
+    .pf1_romdata    ( pf1_romdata                   ),
+    .pf1_romok      ( pf1_romok                     ),
+    .pf2_romcs      ( pf2_romcs                     ),
+    .pf2_roma       ( pf2_roma                      ),
+    .pf2_romdata    ( pf2_romdata                   ),
+    .pf2_romok      ( pf2_romok                     ),
+    .ioctl_addr     ( 4'd0                          ),
+    .ioctl_din      (                               ),
+    .debug_bus      ( 8'd0                          ),
+    .st_dout        (                               )
 );
-jtframe_dual_ram16 #(.AW(11),.SIMFILE(PF1_F)) u_pf1b(    // pf1 8x8 read (copy)
-    .clk0(clk), .addr0(cpu_addr[12:2]), .data0(cpu_dout), .we0({2{pf1_sel&wr}}&wmask), .q0(),
-    .clk1(clk), .addr1(pf1b_va[10:0]), .data1(16'd0), .we1(2'b0), .q1(pf1b_vq)
-);
-jtframe_dual_ram16 #(.AW(11),.SIMFILE(PF2_F)) u_pf2(     // pf2 16x16 read
-    .clk0(clk), .addr0(cpu_addr[12:2]), .data0(cpu_dout), .we0({2{pf2_sel&wr}}&wmask), .q0(pf2_q),
-    .clk1(clk), .addr1(pf2a_va[10:0]), .data1(16'd0), .we1(2'b0), .q1(pf2a_vq)
-);
-jtframe_dual_ram16 #(.AW(11),.SIMFILE(PF2_F)) u_pf2b(    // pf2 8x8 read (copy)
-    .clk0(clk), .addr0(cpu_addr[12:2]), .data0(cpu_dout), .we0({2{pf2_sel&wr}}&wmask), .q0(),
-    .clk1(clk), .addr1(pf2b_va[10:0]), .data1(16'd0), .we1(2'b0), .q1(pf2b_vq)
-);
-assign pf_dout = cpu_addr[14] ? pf2_q : pf1_q;
 
 // ---- sprite RAM : 0x190000. port1 read by the sprite engine ----
 wire [15:0] obj_odout = oram_dout;
@@ -165,9 +160,10 @@ assign obj_addr = wc ? {2'd0,sprite_addr[20:2]} : sprite_addr;
 // The two-pixel prefetch wraps at the 442-pixel scanline boundary.
 wire [ 8:0] hdump_obj = hdump >= HLAST-9'd1 ? hdump-(HLAST-9'd1) : hdump+9'd2;
 jtcninja_decospr #(
-    .CODEW   ( 16  ),
-    .SPRW    ( 9   ),
-    .LASTSPR ( 319 )
+    .CODEW    ( 16     ),
+    .SPRW     ( 9      ),
+    .LASTSPR  ( 319    ),
+    .XVIS_END ( 9'd321 )
 ) u_obj(
     .rst           ( rst         ),
     .clk           ( clk         ),
@@ -189,168 +185,60 @@ jtcninja_decospr #(
     .pxl           ( obj_pxl     )
 );
 
-// ---- rowscroll tables: mem.yaml BRAMs ----
-wire [15:0] pf1_rsq = rs1_dout;
-wire [15:0] pf2_rsq = rs2_dout;
-
-// ---- tilemaps: deco16ic draws BOTH 16x16 (a) and 8x8 (b) per pf. control1[7]=1 selects 8x8.
-//      pf1 -> col bank 0x00, pf2 -> col bank 0x10. Each engine fetches through its own gfxdec.
-// Tile pixels must reach the palette lookup one pixel before visible output.
-wire [ 7:0] pf1a_pxl, pf1b_pxl, pf2a_pxl, pf2b_pxl;
-wire [20:2] pf1a_roma, pf1b_roma, pf2a_roma, pf2b_roma;
-wire        pf1a_gcs, pf1b_gcs, pf2a_gcs, pf2b_gcs;
-wire [31:0] pf1a_gdata, pf1b_gdata, pf2a_gdata, pf2b_gdata;
-wire        pf1a_gok, pf1b_gok, pf2a_gok, pf2b_gok;
-
-wire [10:0] pf1a_key, pf1b_key, pf2a_key, pf2b_key;
-wire [10:0] pf1a_phys, pf1b_phys, pf2a_phys, pf2b_phys;
-wire [31:0] pf1a_plain, pf1b_plain, pf2a_plain, pf2b_plain;
+wire [10:0] pf1_key, pf2_key, pf1_phys, pf2_phys;
+wire [31:0] pf1_plain, pf2_plain;
 
 jtdeco56 #(
     .WORDS ( 2 )
-) u_pf1_deco56(
-    .clk       ( clk         ),
-    .logical1  ( pf1a_key    ),
-    .logical2  ( pf1b_key    ),
-    .din1      ( gfx1a_data  ),
-    .din2      ( gfx1c_data  ),
-    .physical1 ( pf1a_phys   ),
-    .physical2 ( pf1b_phys   ),
-    .dout1     ( pf1a_plain  ),
-    .dout2     ( pf1b_plain  )
+) u_deco56(
+    .clk       ( clk       ),
+    .logical1  ( pf1_key   ),
+    .logical2  ( pf2_key   ),
+    .din1      ( gfx1_data ),
+    .din2      ( gfx2_data ),
+    .physical1 ( pf1_phys  ),
+    .physical2 ( pf2_phys  ),
+    .dout1     ( pf1_plain ),
+    .dout2     ( pf2_plain )
 );
 
-jtdeco56 #(
-    .WORDS ( 2 )
-) u_pf2_deco56(
-    .clk       ( clk         ),
-    .logical1  ( pf2a_key    ),
-    .logical2  ( pf2b_key    ),
-    .din1      ( gfx1b_data  ),
-    .din2      ( gfx1d_data  ),
-    .physical1 ( pf2a_phys   ),
-    .physical2 ( pf2b_phys   ),
-    .dout1     ( pf2a_plain  ),
-    .dout2     ( pf2b_plain  )
+jtdeco56_rom #(
+    .AW ( 19 )
+) u_pf1_dec(
+    .rst            ( rst         ),
+    .clk            ( clk         ),
+    .encrypted      ( 1'b1        ),
+    .cs             ( pf1_romcs   ),
+    .addr           ( pf1_roma    ),
+    .sdr_cs         ( gfx1_cs     ),
+    .sdr_addr       ( gfx1_addr   ),
+    .sdr_data       ( gfx1_data   ),
+    .key_addr       ( pf1_key     ),
+    .physical_addr  ( pf1_phys    ),
+    .decrypted_data ( pf1_plain   ),
+    .data           ( pf1_romdata ),
+    .ok             ( pf1_romok   ),
+    .sdr_ok         ( gfx1_ok     )
 );
 
-// pf1 16x16
-jtcninja_deco16 #(.BANKW(2),.COLS(42),.HLAST(HLAST-9'd1)) u_pf1a_eng(
-    .rst(rst),.clk(clk),.pxl_cen(pxl_cen),.flip(flip),.fullheight(1'b0),.pswap(1'b0),.rowmajor(1'b0),
-    .scrollx(pf1_scrollx),.scrolly(pf1_scrolly),.bank(bank_ctl[6:4]),
-    .control0(pf1_ctrl0),.control1(pf1_ctrl1 & 8'h7f),
-    .rsram_addr(pf1_rsa),.rsram_data(pf1_rsq),.vdump(vdump),.hdump(hdump),.hs(HS),
-    .ram_addr(pf1a_va),.ram_data(pf1a_vq),
-    .rom_cs(pf1a_gcs),.rom_addr(pf1a_roma),.rom_data(pf1a_gdata),.rom_ok(pf1a_gok),.pxl(pf1a_pxl)
-);
 jtdeco56_rom #(
     .AW ( 19 )
-) u_pf1a_dec(
-    .rst            ( rst          ),
-    .clk            ( clk          ),
-    .encrypted      ( 1'b1         ),
-    .cs             ( pf1a_gcs     ),
-    .addr           ( pf1a_roma    ),
-    .sdr_cs         ( gfx1a_cs     ),
-    .sdr_addr       ( gfx1a_addr   ),
-    .sdr_data       ( gfx1a_data   ),
-    .key_addr       ( pf1a_key     ),
-    .physical_addr  ( pf1a_phys    ),
-    .decrypted_data ( pf1a_plain   ),
-    .data           ( pf1a_gdata   ),
-    .ok             ( pf1a_gok     ),
-    .sdr_ok         ( gfx1a_ok     )
+) u_pf2_dec(
+    .rst            ( rst         ),
+    .clk            ( clk         ),
+    .encrypted      ( 1'b1        ),
+    .cs             ( pf2_romcs   ),
+    .addr           ( pf2_roma    ),
+    .sdr_cs         ( gfx2_cs     ),
+    .sdr_addr       ( gfx2_addr   ),
+    .sdr_data       ( gfx2_data   ),
+    .key_addr       ( pf2_key     ),
+    .physical_addr  ( pf2_phys    ),
+    .decrypted_data ( pf2_plain   ),
+    .data           ( pf2_romdata ),
+    .ok             ( pf2_romok   ),
+    .sdr_ok         ( gfx2_ok     )
 );
-// pf1 8x8
-jtcninja_deco16 #(.BANKW(2),.COLS(42),.HLAST(HLAST-9'd1)) u_pf1b_eng(
-    .rst(rst),.clk(clk),.pxl_cen(pxl_cen),.flip(flip),.fullheight(1'b0),.pswap(1'b0),.rowmajor(1'b0),
-    .scrollx(pf1_scrollx),.scrolly(pf1_scrolly),.bank(bank_ctl[6:4]),
-    .control0(pf1_ctrl0),.control1(pf1_ctrl1 | 8'h80),
-    .rsram_addr(),.rsram_data(16'd0),.vdump(vdump),.hdump(hdump),.hs(HS),
-    .ram_addr(pf1b_va),.ram_data(pf1b_vq),
-    .rom_cs(pf1b_gcs),.rom_addr(pf1b_roma),.rom_data(pf1b_gdata),.rom_ok(pf1b_gok),.pxl(pf1b_pxl)
-);
-jtdeco56_rom #(
-    .AW ( 19 )
-) u_pf1b_dec(
-    .rst            ( rst          ),
-    .clk            ( clk          ),
-    .encrypted      ( 1'b1         ),
-    .cs             ( pf1b_gcs     ),
-    .addr           ( pf1b_roma    ),
-    .sdr_cs         ( gfx1c_cs     ),
-    .sdr_addr       ( gfx1c_addr   ),
-    .sdr_data       ( gfx1c_data   ),
-    .key_addr       ( pf1b_key     ),
-    .physical_addr  ( pf1b_phys    ),
-    .decrypted_data ( pf1b_plain   ),
-    .data           ( pf1b_gdata   ),
-    .ok             ( pf1b_gok     ),
-    .sdr_ok         ( gfx1c_ok     )
-);
-// pf2 16x16
-jtcninja_deco16 #(.BANKW(2),.COLS(42),.HLAST(HLAST-9'd1)) u_pf2a_eng(
-    .rst(rst),.clk(clk),.pxl_cen(pxl_cen),.flip(flip),.fullheight(1'b0),.pswap(1'b0),.rowmajor(1'b0),
-    .scrollx(pf2_scrollx),.scrolly(pf2_scrolly),.bank(bank_ctl[14:12]),
-    .control0(pf2_ctrl0),.control1(pf2_ctrl1 & 8'h7f),
-    .rsram_addr(pf2_rsa),.rsram_data(pf2_rsq),.vdump(vdump),.hdump(hdump),.hs(HS),
-    .ram_addr(pf2a_va),.ram_data(pf2a_vq),
-    .rom_cs(pf2a_gcs),.rom_addr(pf2a_roma),.rom_data(pf2a_gdata),.rom_ok(pf2a_gok),.pxl(pf2a_pxl)
-);
-jtdeco56_rom #(
-    .AW ( 19 )
-) u_pf2a_dec(
-    .rst            ( rst          ),
-    .clk            ( clk          ),
-    .encrypted      ( 1'b1         ),
-    .cs             ( pf2a_gcs     ),
-    .addr           ( pf2a_roma    ),
-    .sdr_cs         ( gfx1b_cs     ),
-    .sdr_addr       ( gfx1b_addr   ),
-    .sdr_data       ( gfx1b_data   ),
-    .key_addr       ( pf2a_key     ),
-    .physical_addr  ( pf2a_phys    ),
-    .decrypted_data ( pf2a_plain   ),
-    .data           ( pf2a_gdata   ),
-    .ok             ( pf2a_gok     ),
-    .sdr_ok         ( gfx1b_ok     )
-);
-// pf2 8x8
-jtcninja_deco16 #(.BANKW(2),.COLS(42),.HLAST(HLAST-9'd1)) u_pf2b_eng(
-    .rst(rst),.clk(clk),.pxl_cen(pxl_cen),.flip(flip),.fullheight(1'b0),.pswap(1'b0),.rowmajor(1'b0),
-    .scrollx(pf2_scrollx),.scrolly(pf2_scrolly),.bank(bank_ctl[14:12]),
-    .control0(pf2_ctrl0),.control1(pf2_ctrl1 | 8'h80),
-    .rsram_addr(),.rsram_data(16'd0),.vdump(vdump),.hdump(hdump),.hs(HS),
-    .ram_addr(pf2b_va),.ram_data(pf2b_vq),
-    .rom_cs(pf2b_gcs),.rom_addr(pf2b_roma),.rom_data(pf2b_gdata),.rom_ok(pf2b_gok),.pxl(pf2b_pxl)
-);
-jtdeco56_rom #(
-    .AW ( 19 )
-) u_pf2b_dec(
-    .rst            ( rst          ),
-    .clk            ( clk          ),
-    .encrypted      ( 1'b1         ),
-    .cs             ( pf2b_gcs     ),
-    .addr           ( pf2b_roma    ),
-    .sdr_cs         ( gfx1d_cs     ),
-    .sdr_addr       ( gfx1d_addr   ),
-    .sdr_data       ( gfx1d_data   ),
-    .key_addr       ( pf2b_key     ),
-    .physical_addr  ( pf2b_phys    ),
-    .decrypted_data ( pf2b_plain   ),
-    .data           ( pf2b_gdata   ),
-    .ok             ( pf2b_gok     ),
-    .sdr_ok         ( gfx1d_ok     )
-);
-
-// deco16_pf_update: control1[7] SELECTS the size per pf and DISABLES the other (enable(0)).
-// So only the selected size contributes; the other is transparent.
-wire        pf1_8x8 = pf1_ctrl1[7];    // pf1 control1[7]
-wire        pf2_8x8 = pf2_ctrl1[7];    // pf2 control1[7]
-wire [ 7:0] pf1a_g = pf1_8x8 ? 8'd0 : pf1a_pxl;   // 16x16 active when control1[7]==0
-wire [ 7:0] pf1b_g = pf1_8x8 ? pf1b_pxl : 8'd0;   // 8x8   active when control1[7]==1
-wire [ 7:0] pf2a_g = pf2_8x8 ? 8'd0 : pf2a_pxl;
-wire [ 7:0] pf2b_g = pf2_8x8 ? pf2b_pxl : 8'd0;
 
 // ---- colour mixer ----
 jtosman_colmix u_colmix(
@@ -358,14 +246,12 @@ jtosman_colmix u_colmix(
     .pxl_cen    ( pxl_cen    ),
     .LHBL       ( LHBL       ),
     .LVBL       ( LVBL       ),
-    .pf1a_pxl   ( pf1a_g     ),
-    .pf1b_pxl   ( pf1b_g     ),
-    .pf2a_pxl   ( pf2a_g     ),
-    .pf2b_pxl   ( pf2b_g     ),
+    .pf1_pxl    ( pf1_pxl    ),
+    .pf2_pxl    ( pf2_pxl    ),
     .obj_pxl    ( obj_pxl    ),
     .pal_addr   ( pal_rd     ),
-    .pal_data   ( pal_vq     ),
-    .palhi_data ( palhi_vq   ),
+    .pal_data   ( pal_dout   ),
+    .palhi_data ( palh_dout  ),
     .pal888     ( pal888     ),
     .wc         ( wc         ),
     .red        ( red        ),
