@@ -222,6 +222,7 @@ func formatGitHubSummary(summary Summary, marker string) string {
 			}
 		}
 	}
+	format_volume_advice(&b, advise_volume(summary.Games))
 	fmt.Fprintf(&b, "\nCaptures and execution records are retained under `$JOTEGO/regression` (run `%s`).\n", summary.RunID)
 	return b.String()
 }

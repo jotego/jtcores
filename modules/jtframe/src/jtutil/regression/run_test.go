@@ -25,6 +25,8 @@ type fake_lab struct {
 	mu    sync.Mutex
 	fail  map[string]int   // capture errors left per setname
 	color map[string]uint8 // frame colour per setname
+	audio map[string]int16 // audio level per setname, no audio when absent
+	blank map[string]int   // blank frames per setname
 	dead  map[string]bool  // boards whose Main is not running
 	hang  map[string]bool  // boards whose deploy never ends
 	loads []string
@@ -89,12 +91,21 @@ func (b *fake_board) Fetch(ctx context.Context, id, dir string) error {
 	cab, e := ReadCab(filepath.Join(b.release, "cab", id+".cab")); if e != nil { return e }
 	b.lab.mu.Lock()
 	shade := b.lab.color[id]
+	level, audio := b.lab.audio[id]
+	blank := b.lab.blank[id]
 	b.lab.mu.Unlock()
+	if audio {
+		if e = fake_audio(dir, cab.LastFrame(), level); e != nil { return e }
+	}
 	img := image.NewRGBA(image.Rect(0, 0, 4, 4))
-	img.Set(1, 1, color.RGBA{shade, 0, 0, 255})
-	for _, frame := range cab.CaptureFrames() {
+	img.Set(1, 1, color.RGBA{shade, 0x40, 0, 255})
+	for k, frame := range cab.CaptureFrames() {
 		var data bytes.Buffer
-		png.Encode(&data, img)
+		if k < blank {
+			png.Encode(&data, image.NewRGBA(image.Rect(0, 0, 4, 4)))
+		} else {
+			png.Encode(&data, img)
+		}
 		e = os.WriteFile(filepath.Join(dir, fmt.Sprintf("frame_%08d.png", frame)), data.Bytes(), 0640); if e != nil { return e }
 	}
 	return nil
@@ -126,7 +137,11 @@ func fake_run(t *testing.T, lab *fake_lab, boards ...string) (Options, *bytes.Bu
 	files := map[string]string{"release/mister/jtaaa.rbf": "rbf", "release/mister/jtbbb.rbf": "rbf",
 		"release/mra/_alternatives/_A1/A1 (clone).mra": "<misterromdescription><setname>a1c</setname><rbf>jtaaa</rbf></misterromdescription>"}
 	for set, core := range map[string]string{"a1": "aaa", "a2": "aaa", "b1": "bbb"} {
-		files["release/mra/Game "+set+" (World).mra"] = "<misterromdescription><setname>" + set + "</setname><rbf>jt" + core + "</rbf></misterromdescription>"
+		mod := ""
+		if set == "a1" {
+			mod = `<rom index="1"><part>01 20</part></rom>`
+		}
+		files["release/mra/Game "+set+" (World).mra"] = "<misterromdescription><setname>" + set + "</setname><rbf>jt" + core + "</rbf>" + mod + "</misterromdescription>"
 		files["release/cab/"+set+".cab"] = "capture 100\n=250\n"
 	}
 	for name, data := range files {
@@ -142,7 +157,7 @@ func fake_run(t *testing.T, lab *fake_lab, boards ...string) (Options, *bytes.Bu
 }
 
 func new_lab() *fake_lab {
-	return &fake_lab{fail: map[string]int{}, color: map[string]uint8{}, dead: map[string]bool{}, hang: map[string]bool{}, clean: map[string]int{}}
+	return &fake_lab{fail: map[string]int{}, color: map[string]uint8{}, audio: map[string]int16{}, blank: map[string]int{}, dead: map[string]bool{}, hang: map[string]bool{}, clean: map[string]int{}}
 }
 
 func run_games(t *testing.T, opts Options, out *bytes.Buffer) *progress {

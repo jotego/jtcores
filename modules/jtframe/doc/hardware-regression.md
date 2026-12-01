@@ -2,9 +2,9 @@
 
 `jtutil regression` runs every game that has a CAB file on MiSTer boards and
 compares the captured frames with the approved references. `jtutil mame-frames`
-approves new captures that match MAME. A designer reviews the rest. Audio is not
-part of this workflow, and a passing comparison only says that the video did
-not change.
+approves new captures that match MAME. A designer reviews the rest. Cores that
+support it also record their audio during the same run (see
+[Audio capture](#audio-capture)), and its per-frame checksums are compared too.
 
 ## Core support
 
@@ -76,6 +76,76 @@ result and freshness before releasing the slot. The v3 image receipt records
 the descriptor, checksum, and READY and post-copy CAPS witnesses. Ordinary
 gameplay with stock Main remains a requirement.
 
+## Audio capture
+
+`jtframe_mister_audcap` records the core's audio mix while a regression runs.
+It is part of every build with the capture block, runs on `clk_sys` like it,
+and never pauses or slows the game.
+
+It records `snd_lin`/`snd_rin`, the core's mix before the jtframe volume stage
+and the MiSTer audio filters. It takes one sample at each rising edge of
+`snd_sample` (192 kHz for cores with audio channels in `mem.yaml`). That is
+the signal the simulator writes to `sound.raw`. Each sample is one 64-bit
+little-endian record:
+
+| Bits | Content |
+| --- | --- |
+| 63..48 | left |
+| 47..32 | right |
+| 31..17 | tag: 0 before the CAB replay starts; N during interval N-1, so tag N belongs with checkpoint N; M+1 once a replay of M intervals ends |
+| 16 | 1 |
+| 15..0 | sequence number, 0 at start, wraps |
+
+Records go to a ring buffer of 2^20 records (8 MB, about 5 s at 192 kHz) at
+HPS address `0x3F000000`, in 32-record (256-byte) bursts. The audio and video
+writers share the core's video DDR client. Ownership changes only between
+bursts, alternating when both have data. A 128-record FIFO covers the time the
+other writer holds the port. Like video capture, recording requires
+untransformed video (`video_ok`). Losing it during a recording sets the fault
+flag and stops recording.
+
+Commands on the capture UIO range:
+
+| Opcode | Transfer | Meaning |
+| --- | --- | --- |
+| `0x93 AUD_CTRL` | write one byte | bit 0 set: start, accepted only when idle; it clears the flags, sequence number and record count, and restarts at the ring base. Bit 0 clear: stop. |
+| `0x95 AUD_STATUS` | read 8 words | see below |
+
+| Word | Content |
+| --- | --- |
+| 0 | `0xA0D1` |
+| 1 | version 1 in the high byte; log2 of the ring size in records in the low byte |
+| 2 | bit 0 running, bit 1 FIFO overrun, bit 2 fault, bit 3 idle |
+| 3 | ring base address bits 31..16 |
+| 4, 5 | records written since start, low word first: always whole bursts |
+| 6, 7 | `clk_sys` cycles per 1,024 samples, low word first |
+
+CAP CAPS word 4 bit 0 advertises audio capture.
+
+The reader keeps its own record count. New records are those between it and
+word 4-5, at ring index count mod 2^20. If the count is more than one ring
+ahead of the reader, the reader has lost records. A FIFO overrun drops samples
+but keeps counting them, so it shows as a jump in the sequence number. After
+a stop the block pads with zero records to a whole burst, writes it, and then
+reports idle; zero records are padding.
+
+Main starts the recording after arming the CAB replay. When the replay ends,
+it stops the recording once it has copied a record of tag M+1, so frame M has a
+fixed end. It copies the new records at each poll into
+`/tmp/jtcap/<setname>/audio.pcm` (16-bit stereo, left first) and lists in
+`audio.idx` the first sample of each tag, ending with
+`end <samples> <cycles per 1024 samples>`. A sequence gap, an overrun or a
+fault ends the session with an error.
+
+Bit-exact audio across loads needs every clock enable of the sound path to
+restart when the game leaves reset, since the time from FPGA configuration to
+that moment changes on each load. `jtframe_gated_cen` (the `mem.yaml` clocks)
+already did. `jtframe_frac_cen` restarts its counters on the falling edge of
+its `rst` input; the 192 kHz sample strobe of `jtframe_rcmix` and
+`game_audio.v` connects it to the game reset. Cores whose own
+`jtframe_frac_cen` instances drive sound tie `rst` low and may need it
+connected if their audio does not repeat.
+
 
 ## Games and CAB files
 
@@ -132,6 +202,8 @@ queue:
    refresh rate of the cores)
 5. check that the status is protocol 3 for this game, fetch
    `/tmp/jtcap/<setname>/*.png` and check that every capture frame is there
+6. when the core recorded audio, fetch `audio.pcm` and `audio.idx` too and
+   reduce them to `audio.crc` and `audio.flac` (see below)
 
 An operational error is retried once, preferably on another board, and is then
 recorded as ERROR with the Main logs. The board reboots after each error and
@@ -150,10 +222,65 @@ Each game has a folder `$JOTEGO/regression/<core>/<setname>/`:
 | `rejected/` | frames rejected in review |
 | `log` | one row per result or review action |
 
+Audio is kept as two files in the same folders:
+
+| File | Content |
+|---|---|
+| `audio.crc` | the loudness, then one line per frame 1..M: frame, samples and the CRC32 of its 16-bit stereo samples at 192 kHz |
+| `audio.flac` | the audio of frames 1..M resampled to 48 kHz, to listen to in review |
+
+The raw 192 kHz capture is deleted. Audio is compared over the same frames as
+the video, from the first capture frame to M; a frame differs when its sample
+count or its CRC differs. Audio mismatches make the game fail, and the message
+gives their count (`audio 12/3501 frames differ`). When the frames match `ref/`
+but `ref/` has no audio yet, the audio is added to `ref/`, the game passes with
+`audio adopted` and its `log` gets an `AUDIO` row. A capture without audio is a
+failure when `ref/` has audio. A core whose audio is not repeatable fails on
+the next run; its sound clock enables must then restart with the reset (see
+[Audio capture](#audio-capture)). The review page plays both FLAC files of a
+failed game.
+
+A capture that shows too little of the game proves nothing, so the whole game
+fails and its capture goes to `fail/` for review, whether or not `ref/` exists:
+
+- **Blank video:** a frame is blank when fewer than 1% of its pixels differ from
+  its most common colour. More than half of the frames blank gives
+  `video mostly blank, 30/40 frames blank`.
+- **Silent audio:** loudness is measured as in ITU-R BS.1770-4 over the compared
+  frames: K-weighted power in 400 ms blocks taken every 100 ms, where a block
+  above -70 LUFS is audible. Fewer than 10% of the blocks audible gives
+  `audio too silent, 4% audible`. A core that records no samples has no audio
+  and is not rejected.
+
+A rejected capture is never adopted into `ref/`, and the review page gives the
+reason. Most games stay silent in attract mode until a coin is inserted, so the
+fix is to insert a coin and start a game in the CAB. The first comment line of
+`audio.crc` gives the audible share and the integrated loudness: the mean power
+of the audible blocks within 10 LU of their average, so silent stretches do not
+lower it. It is measured before the per-game volume, `game_vol`.
+
+### Audio levels
+
+The loudness of each game with audio goes into the progress file, with its
+sample peak and the `game_vol` of its MRA (0x80 is unity, see `doc/sdram.md`).
+The level heard is the loudness plus the gain of `game_vol`. LUFS (Loudness
+Units relative to Full Scale) count in dB; a full-scale sine in both channels
+reads 0 LUFS. The target is -23 LUFS, the EBU R128 broadcast level.
+
+When games play more than 2 LU from the target, the report of the run (the
+Gitea issue or GitHub summary) adds an `Audio levels` section. For each game
+it gives the loudness, peak, current `game_vol`, level, suggested `game_vol`
+and the level that it reaches, followed by `{ setname=..., value=... }` entries
+for each core's `[Audio] volume` list in `cfg/mame2mra.toml`. The suggestion
+stays within 0x10..0xFF and never lifts the sample peak above 0 dBFS. When that
+cannot reach the target, the section says so: `raise the core gain 4.5 dB`
+means the gain in the `audio` section of the core's `cfg/mem.yaml` must change first, and
+`peaks limit the gain` means that the game cannot get louder without clipping.
+
 A capture identical to `ref/` clears `new/`, `fail/`, `error/` and `rejected/`.
 Any other result replaces its own folder and removes the others, except that an
 error keeps `new/`, `fail/` and `rejected/`. `ref/` is changed only by the
-review commands and by `mame-frames`.
+review commands, by `mame-frames` and by audio adoption.
 
 A `log` row has the time, who wrote it (the short commit, `manual` or `mame`),
 the verdict and the CRC32 of `ref/`, or `--------` when there is none:

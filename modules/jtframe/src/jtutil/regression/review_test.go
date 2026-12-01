@@ -4,6 +4,7 @@
 package regression
 
 import (
+	"bytes"
 	"image"
 	"image/color"
 	"image/png"
@@ -16,6 +17,20 @@ import (
 	"strings"
 	"testing"
 )
+
+// write_game_png writes a frame that is not blank: c with one pixel inverted
+func write_game_png(t *testing.T, path string, c color.RGBA) {
+	t.Helper()
+	img := image.NewRGBA(image.Rect(0, 0, 4, 4))
+	for i := range img.Pix {
+		img.Pix[i] = []uint8{c.R, c.G, c.B, 255}[i%4]
+	}
+	img.Set(0, 0, color.RGBA{^c.R, ^c.G, ^c.B, 255})
+	var data bytes.Buffer
+	png.Encode(&data, img)
+	if e := os.MkdirAll(filepath.Dir(path), 0750); e != nil { t.Fatal(e) }
+	if e := os.WriteFile(path, data.Bytes(), 0640); e != nil { t.Fatal(e) }
+}
 
 func write_test_png(t *testing.T, path string, c color.RGBA) {
 	t.Helper()
@@ -85,10 +100,10 @@ func TestReviewPagesAndActions(t *testing.T) {
 	root := t.TempDir()
 	red, blue := color.RGBA{255, 0, 0, 255}, color.RGBA{0, 0, 255, 255}
 	write_test_png(t, filepath.Join(root, "cps1", "ffight", "new", "frame_00000100.png"), red)
-	write_test_png(t, filepath.Join(root, "cps1", "sf2", "ref", "frame_00000100.png"), red)
-	write_test_png(t, filepath.Join(root, "cps1", "sf2", "fail", "frame_00000100.png"), blue)
-	write_test_png(t, filepath.Join(root, "cps1", "sf2", "ref", "frame_00000200.png"), red)
-	write_test_png(t, filepath.Join(root, "cps1", "sf2", "fail", "frame_00000200.png"), red)
+	write_game_png(t, filepath.Join(root, "cps1", "sf2", "ref", "frame_00000100.png"), red)
+	write_game_png(t, filepath.Join(root, "cps1", "sf2", "fail", "frame_00000100.png"), blue)
+	write_game_png(t, filepath.Join(root, "cps1", "sf2", "ref", "frame_00000200.png"), red)
+	write_game_png(t, filepath.Join(root, "cps1", "sf2", "fail", "frame_00000200.png"), red)
 	write_test_png(t, filepath.Join(root, "cps1", "kod", "new", "frame_00000100.png"), red)
 	write_test_png(t, filepath.Join(root, "dd", "ddragon", "new", "frame_00000100.png"), red)
 	server := httptest.NewServer(review_handler(root))
@@ -160,5 +175,37 @@ func TestReviewPagesAndActions(t *testing.T) {
 	}
 	if _, body = get("/core/cps1"); !strings.Contains(body, "Nothing waits for review") || !strings.Contains(body, "Rejected") {
 		t.Errorf("core page after the actions: %s", body)
+	}
+}
+
+func TestReviewAudio(t *testing.T) {
+	root := t.TempDir()
+	game := filepath.Join(root, "circus", "circusc")
+	red := color.RGBA{255, 0, 0, 255}
+	for _, slot := range []string{"ref", "fail"} {
+		write_game_png(t, filepath.Join(game, slot, "frame_00000002.png"), red)
+		os.WriteFile(filepath.Join(game, slot, "audio.flac"), []byte("fLaC"), 0640)
+	}
+	os.WriteFile(filepath.Join(game, "ref", audio_crc_name), []byte("1 3 00000001\n2 3 00000002\n3 3 00000003\n"), 0640)
+	os.WriteFile(filepath.Join(game, "fail", audio_crc_name), []byte("1 3 00000009\n2 3 00000002\n3 3 00000004\n"), 0640)
+	quiet := filepath.Join(root, "circus", "quiet")
+	write_game_png(t, filepath.Join(quiet, "fail", "frame_00000002.png"), red)
+	os.WriteFile(filepath.Join(quiet, "fail", audio_crc_name), []byte("# frames 2-3: -50.0 LUFS, 4% audible\n2 3 00000002\n3 3 00000004\n"), 0640)
+	server := httptest.NewServer(review_handler(root))
+	defer server.Close()
+	res, e := http.Get(server.URL + "/core/circus"); if e != nil { t.Fatal(e) }
+	page, _ := io.ReadAll(res.Body)
+	res.Body.Close()
+	for _, want := range []string{"0/1 frames differ · audio 1/2 frames differ", "fail · audio too silent, 4% audible",
+		`ref <audio controls preload="none" src="/file/circus/circusc/ref/audio.flac">`,
+		`capture <audio controls preload="none" src="/file/circus/circusc/fail/audio.flac">`} {
+		if !strings.Contains(string(page), want) {
+			t.Errorf("the page lacks %q", want)
+		}
+	}
+	res, e = http.Get(server.URL + "/file/circus/circusc/fail/audio.flac"); if e != nil { t.Fatal(e) }
+	res.Body.Close()
+	if res.Header.Get("Content-Type") != "audio/flac" {
+		t.Errorf("FLAC served as %q", res.Header.Get("Content-Type"))
 	}
 }

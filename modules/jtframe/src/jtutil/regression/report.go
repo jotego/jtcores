@@ -23,7 +23,8 @@ type GameResult struct {
 	Setname string  `json:"setname"`
 	Outcome Outcome `json:"outcome"`
 	Stage   string  `json:"stage,omitempty"`
-	Message string  `json:"message,omitempty"`
+	Message string      `json:"message,omitempty"`
+	Audio   *game_audio `json:"audio,omitempty"`
 }
 
 type BuildIdentity struct {

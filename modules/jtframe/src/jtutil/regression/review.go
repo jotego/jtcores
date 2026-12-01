@@ -38,6 +38,10 @@ type review_game struct {
 	Differ          int
 	Files           []string // the non-PNG files of the slot, like Main logs
 	Log             []string // last lines of the game log
+	Audio, RefAudio bool     // audio.flac in the slot and in ref
+	AudioDiffer     int      // fail/ only: frames whose audio differs from ref
+	AudioTotal      int
+	Reject          string // why the capture shows too little of the game
 }
 
 type review_frame struct {
@@ -89,7 +93,10 @@ func review_handler(root string) http.Handler {
 			http.NotFound(w, r)
 			return
 		}
-		if !strings.HasSuffix(parts[3], ".png") {
+		switch {
+		case strings.HasSuffix(parts[3], ".flac"):
+			w.Header().Set("Content-Type", "audio/flac")
+		case !strings.HasSuffix(parts[3], ".png"):
 			w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 		}
 		http.ServeFile(w, r, filepath.Join(root, parts[0], parts[1], parts[2], parts[3]))
@@ -293,7 +300,29 @@ func review_read_game(game, core, set, slot string) (review_game, error) {
 		}
 		g.Frames = append(g.Frames, f)
 	}
+	if slot == "fail" {
+		var pngs []string
+		for _, f := range g.Frames {
+			pngs = append(pngs, filepath.Join(game, slot, f.Name))
+		}
+		video, _ := video_note(pngs)
+		g.Reject = join_note(video, silence_note(filepath.Join(game, slot, audio_crc_name)))
+	}
 	g.Log = review_log_tail(filepath.Join(game, "log"), 4)
+	_, e = os.Stat(filepath.Join(game, slot, "audio.flac"))
+	g.Audio = e == nil
+	_, e = os.Stat(filepath.Join(game, "ref", "audio.flac"))
+	g.RefAudio = e == nil
+	if slot == "fail" && len(g.Frames) > 0 && g.Frames[0].Frame > 0 {
+		got := filepath.Join(game, slot, audio_crc_name)
+		if frames, e := read_audio_crc(got); e == nil {
+			last := uint64(0)
+			for f := range frames {
+				last = max(last, f)
+			}
+			g.AudioDiffer, g.AudioTotal, _ = compare_audio(filepath.Join(game, "ref", audio_crc_name), got, uint64(g.Frames[0].Frame), last)
+		}
+	}
 	return g, nil
 }
 
@@ -413,12 +442,13 @@ var review_core_tmpl = template.Must(template.New("core").Parse(`<!doctype html>
 {{$core := .Core}}
 {{range .Games}}<div class="game" data-pending data-set="{{.Set}}">
 <h2><label><input type="checkbox" class="exclude" onchange="toggle(this)"{{if eq .Slot "fail"}} checked{{end}}> exclude</label>
-{{.Set}} <span class="tag {{.Slot}}">{{.Slot}}{{if eq .Slot "fail"}} · {{.Differ}}/{{len .Frames}} frames differ{{end}}</span>
+{{.Set}} <span class="tag {{.Slot}}">{{.Slot}}{{if .Reject}} · {{.Reject}}{{else if eq .Slot "fail"}} · {{.Differ}}/{{len .Frames}} frames differ{{if .AudioTotal}} · audio {{.AudioDiffer}}/{{.AudioTotal}} frames differ{{end}}{{end}}</span>
 <button onclick="post('/accept','{{$core}}',['{{.Set}}'])">accept</button>
 <button onclick="post('/reject','{{$core}}',['{{.Set}}'])">reject</button></h2>
 {{if .Log}}<pre>{{range .Log}}{{.}}
 {{end}}</pre>{{end}}
-{{$g := .}}<div class="frames">{{range .Frames}}{{if .Differs}}<div class="frame differs"><div class="trio">
+{{$g := .}}{{if .Audio}}<p class="audio">{{if and (eq .Slot "fail") .RefAudio}}ref <audio controls preload="none" src="/file/{{$core}}/{{.Set}}/ref/audio.flac"></audio> {{end}}capture <audio controls preload="none" src="/file/{{$core}}/{{.Set}}/{{.Slot}}/audio.flac"></audio></p>{{end}}
+<div class="frames">{{range .Frames}}{{if .Differs}}<div class="frame differs"><div class="trio">
 <a href="/file/{{$core}}/{{$g.Set}}/ref/{{.Name}}" target="_blank"><img loading="lazy" width="{{.W}}" height="{{.H}}" src="/file/{{$core}}/{{$g.Set}}/ref/{{.Name}}" title="ref"></a>
 <a href="/file/{{$core}}/{{$g.Set}}/fail/{{.Name}}" target="_blank"><img loading="lazy" width="{{.W}}" height="{{.H}}" src="/file/{{$core}}/{{$g.Set}}/fail/{{.Name}}" title="capture"></a>
 <a href="/diff/{{$core}}/{{$g.Set}}/{{.Name}}" target="_blank"><img loading="lazy" width="{{.W}}" height="{{.H}}" src="/diff/{{$core}}/{{$g.Set}}/{{.Name}}" title="differences"></a></div>

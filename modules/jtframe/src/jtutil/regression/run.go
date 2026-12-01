@@ -64,6 +64,9 @@ type job struct {
 	tries          int
 	failed_on      string
 	logs           map[string][]byte
+	audio_note     string
+	game_vol       int
+	audio          *game_audio
 }
 
 var errBusy = errors.New("another regression holds the lock")
@@ -254,7 +257,8 @@ func (r *runner) load_jobs() (e error) {
 	sort.Strings(cabs)
 	for _, path := range cabs {
 		j := &job{set: strings.TrimSuffix(filepath.Base(path), ".cab"), logs: map[string][]byte{}}
-		j.core, j.mra = strings.TrimPrefix(mras[j.set][1], "jt"), mras[j.set][0]
+		info := mras[j.set]
+		j.core, j.mra, j.game_vol = strings.TrimPrefix(info.rbf, "jt"), info.file, info.game_vol
 		if r.set_core != nil {
 			j.core = r.set_core[j.set]
 		}
@@ -283,20 +287,37 @@ func (r *runner) load_jobs() (e error) {
 	return r.save()
 }
 
-// index_mras maps each setname to its MRA file name and RBF name
-func index_mras(dir string) (map[string][2]string, error) {
+type mra_info struct {
+	file, rbf string
+	game_vol  int // byte 1 of the core_mod ROM, unity when absent
+}
+
+// index_mras maps each setname to its MRA file, RBF and game volume
+func index_mras(dir string) (map[string]mra_info, error) {
 	files, e := filepath.Glob(filepath.Join(dir, "*.mra")); if e != nil { return nil, e }
-	mras := map[string][2]string{}
+	mras := map[string]mra_info{}
 	for _, file := range files {
 		var mra struct {
 			Setname string `xml:"setname"`
 			RBF     string `xml:"rbf"`
+			ROMs    []struct {
+				Index string   `xml:"index,attr"`
+				Parts []string `xml:"part"`
+			} `xml:"rom"`
 		}
 		data, e := os.ReadFile(file); if e != nil { return nil, e }
 		if e = xml.Unmarshal(data, &mra); e != nil {
 			return nil, fmt.Errorf("%s: %w", file, e)
 		}
-		mras[mra.Setname] = [2]string{filepath.Base(file), mra.RBF}
+		info := mra_info{file: filepath.Base(file), rbf: mra.RBF, game_vol: unity_game_vol}
+		for _, rom := range mra.ROMs {
+			if rom.Index != "1" || len(rom.Parts) == 0 { continue }
+			var mod, vol int
+			if n, _ := fmt.Sscanf(rom.Parts[0], "%x %x", &mod, &vol); n == 2 && vol != 0 {
+				info.game_vol = vol
+			}
+		}
+		mras[mra.Setname] = info
 	}
 	return mras, nil
 }
@@ -311,7 +332,7 @@ func (r *runner) publish() error {
 	for _, key := range sorted_keys(p.Games) {
 		g := p.Games[key]
 		core, set, _ := strings.Cut(key, "/")
-		summary.Games = append(summary.Games, GameResult{Core: core, Setname: set, Outcome: g.Result, Stage: g.Board, Message: g.Message})
+		summary.Games = append(summary.Games, GameResult{Core: core, Setname: set, Outcome: g.Result, Stage: g.Board, Message: g.Message, Audio: g.Audio})
 		summary.Coverage[string(g.Result)]++
 	}
 	var e error
