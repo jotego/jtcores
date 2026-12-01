@@ -49,8 +49,10 @@ version=${version%%$'\n'*}
 core=$(cd -- "$setdir/../.." && pwd -P)
 mem_hash=$(shasum -a 256 "$core/cfg/mem.yaml")
 mmr_hash=$(shasum -a 256 "$core/cfg/mmr.yaml")
-if [[ ${mem_hash%% *} != e0f5425c793c13e097e597b787984a7825af3267d5850ad1545b1b31ec0de96d ||
-      ${mmr_hash%% *} != a58edd39ab0b899673033655e3fec3db8d01c94b0f6b270c5cfd37bc83ab504e ]]; then
+shared_mmr_hash=$(shasum -a 256 "$core/../cninja/cfg/mmr.yaml")
+if [[ ${mem_hash%% *} != ba8898034a62b120f6dfe81f2d8b18fdb6044025c59aca1f6339c4373a681c92 ||
+      ${mmr_hash%% *} != a08f16bff18a8fbd30e2d3a5f5cdce5a8c2aa00bba2035ea2880a801346586a8 ||
+      ${shared_mmr_hash%% *} != 2e7469ed885d2e0be7f3c46c5333f778930915ed62edae882d3a47dc22b435d4 ]]; then
     echo "The capture layout changed in cfg/mem.yaml or cfg/mmr.yaml" >&2
     exit 1
 fi

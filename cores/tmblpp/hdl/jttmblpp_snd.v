@@ -35,6 +35,7 @@ reg [7:0] cpu_din, latch;
 
 wire huc_clk = clk & huc_gate;
 wire ram_cs = active && addr[20:13] == 8'hf8;
+wire unpopulated_cs = active && (addr[20:1] == 20'h80000 || addr[20:1] == 20'h98000);
 wire opm_cs = active && addr[20:1] == 20'h88000;
 wire pcm_cs = active && addr[20:1] == 20'h90000;
 wire latch_cs = active && addr[20:1] == 20'ha0000;
@@ -79,12 +80,13 @@ always @(posedge clk) begin
     end
 
     case (1'b1)
-        ram_cs:   cpu_din <= ram_data;
-        rom_cs:   cpu_din <= rom_data;
-        opm_cs:   cpu_din <= opm_data;
-        pcm_cs:   cpu_din <= pcm_data;
-        latch_cs: cpu_din <= latch;
-        default:  cpu_din <= 8'hff;
+        ram_cs:         cpu_din <= ram_data;
+        rom_cs:         cpu_din <= rom_data;
+        opm_cs:         cpu_din <= opm_data;
+        pcm_cs:         cpu_din <= pcm_data;
+        latch_cs:       cpu_din <= latch;
+        unpopulated_cs: cpu_din <= 8'h00;
+        default:        cpu_din <= 8'hff;
     endcase
 end
 

@@ -206,6 +206,34 @@ wire        pf1a_gcs, pf1b_gcs, pf2a_gcs, pf2b_gcs;
 wire [31:0] pf1a_gdata, pf1b_gdata, pf2a_gdata, pf2b_gdata;
 wire        pf1a_gok, pf1b_gok, pf2a_gok, pf2b_gok;
 
+wire [10:0] pf1a_key, pf1b_key, pf2a_key, pf2b_key;
+wire [10:0] pf1a_phys, pf1b_phys, pf2a_phys, pf2b_phys;
+wire [15:0] pf1a_plain, pf1b_plain, pf2a_plain, pf2b_plain;
+
+jtdeco56 u_pf1_deco56(
+    .clk       ( clk         ),
+    .logical1  ( pf1a_key    ),
+    .logical2  ( pf1b_key    ),
+    .din1      ( gfx1a_data  ),
+    .din2      ( gfx1c_data  ),
+    .physical1 ( pf1a_phys   ),
+    .physical2 ( pf1b_phys   ),
+    .dout1     ( pf1a_plain  ),
+    .dout2     ( pf1b_plain  )
+);
+
+jtdeco56 u_pf2_deco56(
+    .clk       ( clk         ),
+    .logical1  ( pf2a_key    ),
+    .logical2  ( pf2b_key    ),
+    .din1      ( gfx1b_data  ),
+    .din2      ( gfx1d_data  ),
+    .physical1 ( pf2a_phys   ),
+    .physical2 ( pf2b_phys   ),
+    .dout1     ( pf2a_plain  ),
+    .dout2     ( pf2b_plain  )
+);
+
 // pf1 16x16
 jtcninja_deco16 #(.BANKW(2),.COLS(42),.HLAST(HLAST-9'd1)) u_pf1a_eng(
     .rst(rst),.clk(clk),.pxl_cen(pxl_cen),.flip(flip),.fullheight(1'b0),.pswap(1'b0),.rowmajor(1'b0),
@@ -216,18 +244,20 @@ jtcninja_deco16 #(.BANKW(2),.COLS(42),.HLAST(HLAST-9'd1)) u_pf1a_eng(
     .rom_cs(pf1a_gcs),.rom_addr(pf1a_roma),.rom_data(pf1a_gdata),.rom_ok(pf1a_gok),.pxl(pf1a_pxl)
 );
 jtosman_gfxdec u_pf1a_dec(
-    .rst      ( rst          ),
-    .clk      ( clk          ),
-    .wc       ( wc           ),
-    .tile1mb  ( tile1mb      ),
-    .rom_cs   ( pf1a_gcs     ),
-    .rom_addr ( pf1a_roma    ),
-    .rom_data ( pf1a_gdata   ),
-    .rom_ok   ( pf1a_gok     ),
-    .sdr_cs   ( gfx1a_cs     ),
-    .sdr_addr ( gfx1a_addr   ),
-    .sdr_data ( gfx1a_data   ),
-    .sdr_ok   ( gfx1a_ok     )
+    .rst            ( rst          ),
+    .clk            ( clk          ),
+    .wc             ( wc           ),
+    .tile1mb        ( tile1mb      ),
+    .rom_cs         ( pf1a_gcs     ),
+    .rom_addr       ( pf1a_roma    ),
+    .rom_data       ( pf1a_gdata   ),
+    .rom_ok         ( pf1a_gok     ),
+    .sdr_cs         ( gfx1a_cs     ),
+    .sdr_addr       ( gfx1a_addr   ),
+    .key_addr       ( pf1a_key     ),
+    .physical_addr  ( pf1a_phys    ),
+    .decrypted_data ( pf1a_plain   ),
+    .sdr_ok         ( gfx1a_ok     )
 );
 // pf1 8x8
 jtcninja_deco16 #(.BANKW(2),.COLS(42),.HLAST(HLAST-9'd1)) u_pf1b_eng(
@@ -239,18 +269,20 @@ jtcninja_deco16 #(.BANKW(2),.COLS(42),.HLAST(HLAST-9'd1)) u_pf1b_eng(
     .rom_cs(pf1b_gcs),.rom_addr(pf1b_roma),.rom_data(pf1b_gdata),.rom_ok(pf1b_gok),.pxl(pf1b_pxl)
 );
 jtosman_gfxdec u_pf1b_dec(
-    .rst      ( rst          ),
-    .clk      ( clk          ),
-    .wc       ( wc           ),
-    .tile1mb  ( tile1mb      ),
-    .rom_cs   ( pf1b_gcs     ),
-    .rom_addr ( pf1b_roma    ),
-    .rom_data ( pf1b_gdata   ),
-    .rom_ok   ( pf1b_gok     ),
-    .sdr_cs   ( gfx1c_cs     ),
-    .sdr_addr ( gfx1c_addr   ),
-    .sdr_data ( gfx1c_data   ),
-    .sdr_ok   ( gfx1c_ok     )
+    .rst            ( rst          ),
+    .clk            ( clk          ),
+    .wc             ( wc           ),
+    .tile1mb        ( tile1mb      ),
+    .rom_cs         ( pf1b_gcs     ),
+    .rom_addr       ( pf1b_roma    ),
+    .rom_data       ( pf1b_gdata   ),
+    .rom_ok         ( pf1b_gok     ),
+    .sdr_cs         ( gfx1c_cs     ),
+    .sdr_addr       ( gfx1c_addr   ),
+    .key_addr       ( pf1b_key     ),
+    .physical_addr  ( pf1b_phys    ),
+    .decrypted_data ( pf1b_plain   ),
+    .sdr_ok         ( gfx1c_ok     )
 );
 // pf2 16x16
 jtcninja_deco16 #(.BANKW(2),.COLS(42),.HLAST(HLAST-9'd1)) u_pf2a_eng(
@@ -262,18 +294,20 @@ jtcninja_deco16 #(.BANKW(2),.COLS(42),.HLAST(HLAST-9'd1)) u_pf2a_eng(
     .rom_cs(pf2a_gcs),.rom_addr(pf2a_roma),.rom_data(pf2a_gdata),.rom_ok(pf2a_gok),.pxl(pf2a_pxl)
 );
 jtosman_gfxdec u_pf2a_dec(
-    .rst      ( rst          ),
-    .clk      ( clk          ),
-    .wc       ( wc           ),
-    .tile1mb  ( tile1mb      ),
-    .rom_cs   ( pf2a_gcs     ),
-    .rom_addr ( pf2a_roma    ),
-    .rom_data ( pf2a_gdata   ),
-    .rom_ok   ( pf2a_gok     ),
-    .sdr_cs   ( gfx1b_cs     ),
-    .sdr_addr ( gfx1b_addr   ),
-    .sdr_data ( gfx1b_data   ),
-    .sdr_ok   ( gfx1b_ok     )
+    .rst            ( rst          ),
+    .clk            ( clk          ),
+    .wc             ( wc           ),
+    .tile1mb        ( tile1mb      ),
+    .rom_cs         ( pf2a_gcs     ),
+    .rom_addr       ( pf2a_roma    ),
+    .rom_data       ( pf2a_gdata   ),
+    .rom_ok         ( pf2a_gok     ),
+    .sdr_cs         ( gfx1b_cs     ),
+    .sdr_addr       ( gfx1b_addr   ),
+    .key_addr       ( pf2a_key     ),
+    .physical_addr  ( pf2a_phys    ),
+    .decrypted_data ( pf2a_plain   ),
+    .sdr_ok         ( gfx1b_ok     )
 );
 // pf2 8x8
 jtcninja_deco16 #(.BANKW(2),.COLS(42),.HLAST(HLAST-9'd1)) u_pf2b_eng(
@@ -285,18 +319,20 @@ jtcninja_deco16 #(.BANKW(2),.COLS(42),.HLAST(HLAST-9'd1)) u_pf2b_eng(
     .rom_cs(pf2b_gcs),.rom_addr(pf2b_roma),.rom_data(pf2b_gdata),.rom_ok(pf2b_gok),.pxl(pf2b_pxl)
 );
 jtosman_gfxdec u_pf2b_dec(
-    .rst      ( rst          ),
-    .clk      ( clk          ),
-    .wc       ( wc           ),
-    .tile1mb  ( tile1mb      ),
-    .rom_cs   ( pf2b_gcs     ),
-    .rom_addr ( pf2b_roma    ),
-    .rom_data ( pf2b_gdata   ),
-    .rom_ok   ( pf2b_gok     ),
-    .sdr_cs   ( gfx1d_cs     ),
-    .sdr_addr ( gfx1d_addr   ),
-    .sdr_data ( gfx1d_data   ),
-    .sdr_ok   ( gfx1d_ok     )
+    .rst            ( rst          ),
+    .clk            ( clk          ),
+    .wc             ( wc           ),
+    .tile1mb        ( tile1mb      ),
+    .rom_cs         ( pf2b_gcs     ),
+    .rom_addr       ( pf2b_roma    ),
+    .rom_data       ( pf2b_gdata   ),
+    .rom_ok         ( pf2b_gok     ),
+    .sdr_cs         ( gfx1d_cs     ),
+    .sdr_addr       ( gfx1d_addr   ),
+    .key_addr       ( pf2b_key     ),
+    .physical_addr  ( pf2b_phys    ),
+    .decrypted_data ( pf2b_plain   ),
+    .sdr_ok         ( gfx1d_ok     )
 );
 
 // deco16_pf_update: control1[7] SELECTS the size per pf and DISABLES the other (enable(0)).

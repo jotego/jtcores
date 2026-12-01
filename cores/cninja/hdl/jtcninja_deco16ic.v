@@ -29,7 +29,11 @@ module jtcninja_deco16ic #(
     parameter SIMFILE1 = "",    // scene-replay preload for the pf1 RAM
               SIMFILE2 = "",    // ... and pf2
               SIMFILRS = "",    // ... and the row/column scroll table
-              MMRSEEK  = 0      // control registers: offset inside rest.bin
+              MMRSEEK  = 0,     // control registers: offset inside rest.bin
+              MMRFILE  = "rest.bin",
+              COLS     = 34,
+              HLAST    = 375,
+    parameter [9:0] SCREEN_WIDTH = 0
 )(
     input             rst,
     input             clk,
@@ -39,6 +43,7 @@ module jtcninja_deco16ic #(
     input      [ 8:0] hdump,
     input             flip,
     input             fullheight,     // DECO_64x64 (both maps 64 rows)
+    input      [15:0] scrollx_offset,
 
     // CPU side. The board decodes the selects and passes a word offset, the
     // same shape as deco16ic::pf1_data_w(offset)/pf_control_w(offset).
@@ -50,6 +55,8 @@ module jtcninja_deco16ic #(
     input             ctrl_cs,
     input             cpu_rnw,
     input      [ 1:0] cpu_dsn,
+    output     [15:0] ctrl_dout,
+    output            flip_ctl, pf2_enabled,
     output     [15:0] pf1_dout,
     output     [15:0] pf2_dout,
     output     [15:0] bank_ctl,       // control[7] -> board bank callback
@@ -92,31 +99,49 @@ module jtcninja_deco16ic #(
 // ---- m_pf12_control ----
 wire [15:0] pf1_scrollx, pf1_scrolly, pf2_scrollx, pf2_scrolly;
 wire [ 7:0] pf1_ctrl0, pf2_ctrl0, pf1_ctrl1, pf2_ctrl1;
+wire [15:0] control;
+wire [15:0] ctrl_regs [0:7];
 
-jtdeco16ic_mmr #(.SEEK(MMRSEEK)) u_mmr(
-    .rst        ( rst           ),
-    .clk        ( clk           ),
+assign ctrl_regs[0] = control;
+assign ctrl_regs[1] = pf1_scrollx;
+assign ctrl_regs[2] = pf1_scrolly;
+assign ctrl_regs[3] = pf2_scrollx;
+assign ctrl_regs[4] = pf2_scrolly;
+assign ctrl_regs[5] = {pf2_ctrl0, pf1_ctrl0};
+assign ctrl_regs[6] = {pf2_ctrl1, pf1_ctrl1};
+assign ctrl_regs[7] = bank_ctl;
+assign ctrl_dout = ctrl_regs[ctrl_addr];
+assign flip_ctl = control[7];
+assign pf2_enabled = pf2_ctrl0[7];
 
-    .cs         ( ctrl_cs       ),
-    .addr       ( ctrl_addr     ),
-    .rnw        ( cpu_rnw       ),
-    .din        ( cpu_dout      ),
-    .dsn        ( cpu_dsn       ),
+jtdeco16ic_mmr #(
+    .SIMFILE ( MMRFILE ),
+    .SEEK    ( MMRSEEK )
+) u_mmr(
+    .rst         ( rst         ),
+    .clk         ( clk         ),
 
-    .pf1_scrollx( pf1_scrollx   ),
-    .pf1_scrolly( pf1_scrolly   ),
-    .pf2_scrollx( pf2_scrollx   ),
-    .pf2_scrolly( pf2_scrolly   ),
-    .pf1_ctrl0  ( pf1_ctrl0     ),
-    .pf2_ctrl0  ( pf2_ctrl0     ),
-    .pf1_ctrl1  ( pf1_ctrl1     ),
-    .pf2_ctrl1  ( pf2_ctrl1     ),
-    .bank_ctl   ( bank_ctl      ),
+    .cs          ( ctrl_cs     ),
+    .addr        ( ctrl_addr   ),
+    .rnw         ( cpu_rnw     ),
+    .din         ( cpu_dout    ),
+    .dsn         ( cpu_dsn     ),
 
-    .ioctl_addr ( ioctl_addr    ),
-    .ioctl_din  ( ioctl_din     ),
-    .debug_bus  ( debug_bus     ),
-    .st_dout    ( st_dout       )
+    .control     ( control     ),
+    .pf1_scrollx ( pf1_scrollx ),
+    .pf1_scrolly ( pf1_scrolly ),
+    .pf2_scrollx ( pf2_scrollx ),
+    .pf2_scrolly ( pf2_scrolly ),
+    .pf1_ctrl0   ( pf1_ctrl0   ),
+    .pf2_ctrl0   ( pf2_ctrl0   ),
+    .pf1_ctrl1   ( pf1_ctrl1   ),
+    .pf2_ctrl1   ( pf2_ctrl1   ),
+    .bank_ctl    ( bank_ctl    ),
+
+    .ioctl_addr  ( ioctl_addr  ),
+    .ioctl_din   ( ioctl_din   ),
+    .debug_bus   ( debug_bus   ),
+    .st_dout     ( st_dout     )
 );
 
 // ---- m_pf1_data / m_pf2_data ----
@@ -158,58 +183,66 @@ jtframe_dual_ram16 #(.AW(11), .ENDIAN(1), .SIMFILE(SIMFILRS)) u_rs(
 );
 
 // ---- the two playfield renderers ----
-jtcninja_deco16 u_pf1_gen(
-    .rst        ( rst           ),
-    .clk        ( clk           ),
-    .pxl_cen    ( pxl_cen       ),
-    .hs         ( hs            ),
-    .vdump      ( vdump         ),
-    .hdump      ( hdump         ),
-    .flip       ( flip          ),
-    .fullheight ( fullheight    ),
-    .scrollx    ( pf1_scrollx   ),
-    .scrolly    ( pf1_scrolly   ),
-    .control0   ( pf1_ctrl0     ),
-    .control1   ( pf1_ctrl1     ),
-    .bank       ( pf1_bank      ),
-    .pswap      ( pf1_pswap     ),
-    .rowmajor   ( pf1_rowmajor  ),
-    .ram_addr   ( pf1_vaddr     ),
-    .ram_data   ( pf1_vq        ),
-    .rsram_addr ( pf1_rsaddr    ),
-    .rsram_data ( rs_hold1      ),
-    .rom_cs     ( pf1_romcs     ),
-    .rom_addr   ( pf1_roma      ),
-    .rom_data   ( pf1_romdata   ),
-    .rom_ok     ( pf1_romok     ),
-    .pxl        ( pf1_pxl       )
+jtcninja_deco16 #(
+    .COLS         ( COLS         ),
+    .HLAST        ( HLAST        ),
+    .SCREEN_WIDTH ( SCREEN_WIDTH )
+) u_pf1_gen(
+    .rst        ( rst                          ),
+    .clk        ( clk                          ),
+    .pxl_cen    ( pxl_cen                      ),
+    .hs         ( hs                           ),
+    .vdump      ( vdump                        ),
+    .hdump      ( hdump                        ),
+    .flip       ( flip                         ),
+    .fullheight ( fullheight                   ),
+    .scrollx    ( pf1_scrollx + scrollx_offset ),
+    .scrolly    ( pf1_scrolly                  ),
+    .control0   ( pf1_ctrl0                    ),
+    .control1   ( pf1_ctrl1                    ),
+    .bank       ( pf1_bank                     ),
+    .pswap      ( pf1_pswap                    ),
+    .rowmajor   ( pf1_rowmajor                 ),
+    .ram_addr   ( pf1_vaddr                    ),
+    .ram_data   ( pf1_vq                       ),
+    .rsram_addr ( pf1_rsaddr                   ),
+    .rsram_data ( rs_hold1                     ),
+    .rom_cs     ( pf1_romcs                    ),
+    .rom_addr   ( pf1_roma                     ),
+    .rom_data   ( pf1_romdata                  ),
+    .rom_ok     ( pf1_romok                    ),
+    .pxl        ( pf1_pxl                      )
 );
 
-jtcninja_deco16 u_pf2_gen(
-    .rst        ( rst           ),
-    .clk        ( clk           ),
-    .pxl_cen    ( pxl_cen       ),
-    .hs         ( hs            ),
-    .vdump      ( vdump         ),
-    .hdump      ( hdump         ),
-    .flip       ( flip          ),
-    .fullheight ( fullheight    ),
-    .scrollx    ( pf2_scrollx   ),
-    .scrolly    ( pf2_scrolly   ),
-    .control0   ( pf2_ctrl0     ),
-    .control1   ( pf2_ctrl1     ),
-    .bank       ( pf2_bank      ),
-    .pswap      ( pf2_pswap     ),
-    .rowmajor   ( pf2_rowmajor  ),
-    .ram_addr   ( pf2_vaddr     ),
-    .ram_data   ( pf2_vq        ),
-    .rsram_addr ( pf2_rsaddr    ),
-    .rsram_data ( rs_hold2      ),
-    .rom_cs     ( pf2_romcs     ),
-    .rom_addr   ( pf2_roma      ),
-    .rom_data   ( pf2_romdata   ),
-    .rom_ok     ( pf2_romok     ),
-    .pxl        ( pf2_pxl       )
+jtcninja_deco16 #(
+    .COLS         ( COLS         ),
+    .HLAST        ( HLAST        ),
+    .SCREEN_WIDTH ( SCREEN_WIDTH )
+) u_pf2_gen(
+    .rst        ( rst                          ),
+    .clk        ( clk                          ),
+    .pxl_cen    ( pxl_cen                      ),
+    .hs         ( hs                           ),
+    .vdump      ( vdump                        ),
+    .hdump      ( hdump                        ),
+    .flip       ( flip                         ),
+    .fullheight ( fullheight                   ),
+    .scrollx    ( pf2_scrollx + scrollx_offset ),
+    .scrolly    ( pf2_scrolly                  ),
+    .control0   ( pf2_ctrl0                    ),
+    .control1   ( pf2_ctrl1                    ),
+    .bank       ( pf2_bank                     ),
+    .pswap      ( pf2_pswap                    ),
+    .rowmajor   ( pf2_rowmajor                 ),
+    .ram_addr   ( pf2_vaddr                    ),
+    .ram_data   ( pf2_vq                       ),
+    .rsram_addr ( pf2_rsaddr                   ),
+    .rsram_data ( rs_hold2                     ),
+    .rom_cs     ( pf2_romcs                    ),
+    .rom_addr   ( pf2_roma                     ),
+    .rom_data   ( pf2_romdata                  ),
+    .rom_ok     ( pf2_romok                    ),
+    .pxl        ( pf2_pxl                      )
 );
 
 endmodule

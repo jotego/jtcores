@@ -31,54 +31,20 @@ module jtosman_gfxdec(
     // 16-bit SDRAM port (encrypted tiles, load order)
     output reg        sdr_cs,
     output reg [20:1] sdr_addr,
-    input      [15:0] sdr_data,
+    output     [10:0] key_addr,
+    input      [10:0] physical_addr,
+    input      [15:0] decrypted_data,
     input             sdr_ok
 );
 
-`include "deco_consts.vh"
-
-reg [10:0] addr_tab [0:2047];
-reg [ 3:0] xor_tab  [0:2047];
-reg [ 2:0] swap_tab [0:2047];
-initial begin
-    $readmemh("deco56_address.hex", addr_tab);
-    $readmemh("deco56_xor.hex",     xor_tab);
-    $readmemh("deco56_swap.hex",    swap_tab);
-end
-
-// W = render-word index (jtcninja_deco16 rom_addr already includes the 2-bit bank -> 19-bit)
 wire [18:0] W = rom_addr;
-
-reg  [18:0] Wl;                                   // latched W
-wire [10:0] wlo = Wl[10:0];
-wire [10:0] ta  = addr_tab[wlo];                  // permuted source low-address
-wire [ 3:0] xs  = xor_tab[ta];                    // xor-mask select (double lookup on ta)
-wire [ 2:0] ss  = swap_tab[wlo];                  // swap-pattern select
-
-function [15:0] xorm(input [3:0] x);
-    case(x)
-        4'd0:xorm=XORM0; 4'd1:xorm=XORM1; 4'd2:xorm=XORM2;  4'd3:xorm=XORM3;
-        4'd4:xorm=XORM4; 4'd5:xorm=XORM5; 4'd6:xorm=XORM6;  4'd7:xorm=XORM7;
-        4'd8:xorm=XORM8; 4'd9:xorm=XORM9; 4'd10:xorm=XORM10; 4'd11:xorm=XORM11;
-        4'd12:xorm=XORM12;4'd13:xorm=XORM13;4'd14:xorm=XORM14;4'd15:xorm=XORM15;
-    endcase
-endfunction
-function [15:0] swapf(input [2:0] s, input [15:0] v);
-    case(s)
-        3'd0:swapf=`SWAP0(v); 3'd1:swapf=`SWAP1(v); 3'd2:swapf=`SWAP2(v); 3'd3:swapf=`SWAP3(v);
-        3'd4:swapf=`SWAP4(v); 3'd5:swapf=`SWAP5(v); 3'd6:swapf=`SWAP6(v); 3'd7:swapf=`SWAP7(v);
-    endcase
-endfunction
-function [15:0] bswap(input [15:0] w); bswap = {w[7:0], w[15:8]}; endfunction
-// SDRAM returns the 16-bit tile word little-endian; MAME's deco_decrypt works on the
-// big-endian word, so byteswap the SDRAM read before the transform.
-function [15:0] decode_word(input [15:0] e);
-    decode_word = swapf(ss, bswap(e) ^ xorm(xs));
-endfunction
+reg  [18:0] Wl;
 
 reg [15:0] dec1;
 localparam IDLE=3'd0, RD1=3'd1, GAP=3'd2, RD2=3'd3, HOLD=3'd4;
 reg [2:0] st;
+
+assign key_addr = st == IDLE ? W[10:0] : Wl[10:0];
 
 always @(posedge clk, posedge rst) begin
     if( rst ) begin
@@ -95,9 +61,9 @@ always @(posedge clk, posedge rst) begin
             end
             RD1: begin                     // read decword W = FRAC(0,2) = planes 2,3 (high 16)
                 sdr_cs   <= 1;
-                sdr_addr <= wc ? {3'd0,Wl[16:11],ta} : tile1mb ? { 2'd0, Wl[17:11], ta } : { 1'b0, Wl[18:11], ta };
+                sdr_addr <= wc ? {3'd0,Wl[16:11],physical_addr} : tile1mb ? { 2'd0, Wl[17:11], physical_addr } : { 1'b0, Wl[18:11], physical_addr };
                 if( sdr_cs && sdr_ok ) begin
-                    dec1   <= decode_word(sdr_data);
+                    dec1   <= decrypted_data;
                     sdr_cs <= 0;
                     st     <= GAP;
                 end
@@ -105,15 +71,12 @@ always @(posedge clk, posedge rst) begin
             GAP: begin
                 sdr_cs   <= 1;
                 // FRAC(1,2) = planes 0,1 (low 16): W|0x80000, or W|0x40000 on the 1MB joemacr region
-                sdr_addr <= wc ? {3'd1,Wl[16:11],ta} : tile1mb ? { 2'd1, Wl[17:11], ta } : { 1'b1, Wl[18:11], ta };
+                sdr_addr <= wc ? {3'd1,Wl[16:11],physical_addr} : tile1mb ? { 2'd1, Wl[17:11], physical_addr } : { 1'b1, Wl[18:11], physical_addr };
                 st       <= RD2;
             end
             RD2: begin                     // read decword W|0x80000
                 if( sdr_cs && sdr_ok ) begin
-                    // jtcninja_deco16 wants byte p = plane p (p0=byte0=LSB). Verified vs MAME
-                    // gfxdecode (tile 0x555 rendered pixel-exact): the FRAC(1,2) word (planes 0,1)
-                    // lands in the high 16, FRAC(0,2) (planes 2,3) in the low 16, each byteswapped.
-                    rom_data <= { bswap(decode_word(sdr_data)), bswap(dec1) };
+                    rom_data <= {decrypted_data, dec1};
                     rom_ok   <= 1;
                     sdr_cs   <= 0;
                     st       <= HOLD;

@@ -5,6 +5,8 @@
 params:
   - name: PCM_OFFSET
     value: "(`PCM_START-`JTFRAME_BA3_START)>>1"
+  - name: WORK_OFFSET
+    value: "`JTFRAME_BA1_START>>1"
 
 clocks:
   clk:
@@ -21,10 +23,11 @@ audio:
 sdram:
   banks:
     - buses:
-        - { name: main, addr_width: 19, data_width: 16 }
+        - { name: work, addr_width: 14, data_width: 16, offset: WORK_OFFSET, rw: true, when: [ TMBLPP_WORK_SDRAM ] }
+        - { name: main, addr_width: 19, data_width: 16, cache_size: 2kB }
     - buses:
-        - { name: gfx1, addr_width: 19, data_width: 16 }
-        - { name: gfx2, addr_width: 19, data_width: 16 }
+        - { name: gfx1, addr_width: 19, data_width: 32 }
+        - { name: gfx2, addr_width: 19, data_width: 32 }
     - buses:
         - { name: obj, addr_width: 20, data_width: 32 }
     - buses:
@@ -32,28 +35,8 @@ sdram:
         - { name: oki, addr_width: 17, data_width: 8, offset: PCM_OFFSET }
 
 bram:
-  - { name: work, size: 16kB, data_width: 16, rw: true }
+  - { name: work, size: 16kB, data_width: 16, rw: true, dout: work_data, unless: [ TMBLPP_WORK_SDRAM ] }
   - { name: sndram, size: 8kB, data_width: 8, rw: true }
-  - name: pf1
-    size: 8kB
-    data_width: 16
-    simfile: { big_endian: true }
-    dual_port: { name: pf1cpu, din: cpu_dout, dout: pf1cpu_data, rw: true }
-  - name: pf2
-    size: 8kB
-    data_width: 16
-    simfile: { big_endian: true }
-    dual_port: { name: pf2cpu, din: cpu_dout, dout: pf2cpu_data, rw: true }
-  - name: rs1
-    size: 2kB
-    data_width: 16
-    simfile: { big_endian: true }
-    dual_port: { name: rs1cpu, din: cpu_dout, dout: rs1cpu_data, rw: true }
-  - name: rs2
-    size: 2kB
-    data_width: 16
-    simfile: { big_endian: true }
-    dual_port: { name: rs2cpu, din: cpu_dout, dout: rs2cpu_data, rw: true }
   - name: oram
     size: 2kB
     data_width: 16

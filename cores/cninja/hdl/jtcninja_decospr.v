@@ -52,7 +52,7 @@ module jtcninja_decospr #(
 
     // sprite ROM
     output reg        rom_cs,
-    output reg [CODEW+6:2] rom_addr,  // {code, half, row} = 32B per tile row
+    output reg [CODEW+6:2] rom_addr,
     input      [31:0] rom_data,
     input             rom_ok,
 
@@ -118,13 +118,14 @@ wire [ 1:0] pri_w  = oram_dout[15:14];
 reg  [RECW-1:0] fifo[0:(1<<FW)-1];
 reg  [FW:0]     wptr, rptr;         // MSB is the wrap flag
 reg             draw_busy;
+reg             prefetch, discard_fetch;
 wire            fifo_empty = wptr==rptr;
 wire            fifo_full  = wptr[FW-1:0]==rptr[FW-1:0] && wptr[FW]!=rptr[FW];
 wire [RECW-1:0] fifo_out   = fifo[rptr[FW-1:0]];
 wire [RECW-1:0] rec_in     = { xpos_w, id_eff, veff[3:0]^{4{vflip}}, hflip,
                                pal_w, pri_w, epri_r, wide_r, vsize };
 wire            push       = iss2 & ~hs_neg & wsel2==2'd2 & hit & (~flash_r | (FIXED_FLASH ? flash_visible : frame));
-wire            pop        = ~fifo_empty & ~draw_busy;
+wire            pop        = ~fifo_empty & ~draw_busy & ~hs_neg & ~discard_fetch;
 // A full FIFO stalls the issue: the address holds and a bubble goes into the
 // delay pipe, so the words already in flight still land in step.
 wire            stall      = fifo_full;
@@ -195,6 +196,9 @@ reg         col;         // 0=base column @xpos, 1=wing column @xpos-16
 reg  [ 8:0] buf_waddr;
 reg         buf_we, rom_good;
 reg         fresh;       // rom_ok deasserted since this fetch was issued
+wire        rom_ready  = rom_cs && fresh && rom_good && rom_ok;
+wire        fetch_next = buf_we && !half && (!d_wide || col) && !rom_cs && !fifo_empty && !hs_neg;
+wire [CODEW+6:2] first_addr = { f_tile, ~f_hflip, f_row };
 // plane decode: {p3,p2,p1,p0} (MSB-first / hflip LSB-first); pswap exchanges the
 // two plane-pairs for darkseal's seallayout.
 wire [ 3:0] dp = d_hflip ? { draw_data[24], draw_data[16], draw_data[8], draw_data[0] } :
@@ -212,12 +216,28 @@ always @(posedge clk, posedge rst) begin
         draw_busy<=0; draw_cnt<=0; buf_waddr<=0; rom_good<=0; buf_we<=0;
         rom_cs<=0; half<=0; col<=0; mult2<=0; draw_data<=0;
         rom_addr<=0; fresh<=0; rptr<=0;
+        prefetch<=0; discard_fetch<=0;
         d_tile<=0; d_xpos<=0; d_pal<=0; d_row<=0; d_pri<=0;
         d_hflip<=0; d_epri<=0; d_wide<=0;
     end else begin
         rom_good <= rom_ok;
         if( rom_cs && !rom_ok ) fresh <= 1;   // saw rom_ok low -> new read in flight
-        if( hs_neg ) rptr <= 0;
+        if( hs_neg ) begin
+            rptr <= 0;
+            if( prefetch ) discard_fetch <= 1;
+            prefetch <= 0;
+        end
+        if( discard_fetch && rom_ready ) begin
+            rom_cs <= 0;
+            discard_fetch <= 0;
+        end
+        if( fetch_next ) begin
+            rom_addr <= first_addr;
+            rom_cs   <= 1;
+            rom_good <= 0;
+            fresh    <= 0;
+            prefetch <= 1;
+        end
         if( pop ) begin
             d_xpos <= f_xpos; d_tile <= f_tile; d_row  <= f_row; d_hflip <= f_hflip;
             d_pal  <= fifo_out[10:6]; d_pri <= fifo_out[5:4];
@@ -227,14 +247,20 @@ always @(posedge clk, posedge rst) begin
             mult2     <= 4'd1 << f_vsize;
             // initial ROM half = ~hflip: non-flip draws cols0-7 (half=1) first,
             // hflip draws cols8-15 (half=0) first, each mirrored via draw_pxl.
-            rom_addr  <= { f_tile, ~f_hflip, f_row };            // {tile,half,row}
-            draw_cnt  <= 0; rom_cs <= 1; rom_good <= 0; fresh <= 0;
+            if( !prefetch ) begin
+                rom_addr <= first_addr;
+                rom_cs   <= 1;
+                rom_good <= 0;
+                fresh    <= 0;
+            end
+            draw_cnt  <= 0;
+            prefetch  <= 0;
             buf_waddr <= f_xpos;
         end
-        if( !buf_we && rom_cs && fresh && rom_good && rom_ok && draw_cnt==0 ) begin
+        if( draw_busy && !buf_we && !discard_fetch && rom_ready && draw_cnt==0 ) begin
             draw_data <= rom_data; buf_we <= 1; draw_cnt <= 7;
             // PREFETCH the 2nd half as soon as the 1st is captured (overlap SDRAM
-            // latency with the 8px shift). 2nd half captured -> no further fetch.
+            // latency with the 8px shift).
             if( half ) begin rom_addr[6] <= ~rom_addr[6]; rom_good <= 0; fresh <= 0; end
             else       rom_cs <= 0;
         end
@@ -252,7 +278,7 @@ always @(posedge clk, posedge rst) begin
                     buf_waddr<= d_xpos - 9'd16;
                     rom_cs <= 1; rom_good <= 0; fresh <= 0; draw_cnt <= 0;
                 end else begin                                   // sprite done
-                    draw_busy <= 0; rom_cs <= 0;
+                    draw_busy <= 0;
                 end
             end
         end

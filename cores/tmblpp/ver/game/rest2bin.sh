@@ -5,8 +5,8 @@
 
 set -euo pipefail
 
-names=(pf1 pf2 rs1 rs2 oram pal)
-sizes=(4 4 1 1 1 1)
+names=(pf1 pf2 rs oram pal)
+sizes=(4 4 2 1 1)
 
 if [[ ${1:-} == --delete && -z ${TMBLPP_SCENE_DUMP:-} ]]; then
     for name in "${names[@]}" mmr; do

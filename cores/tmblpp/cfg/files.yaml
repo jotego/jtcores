@@ -5,7 +5,9 @@
 tmblpp:
   - get: [ "*.v" ]
 cninja:
-  - get: [ jtcninja_deco16.v, jtcninja_decospr.v ]
+  - get: [ jtcninja_deco16ic.v, jtcninja_deco16.v, jtcninja_decospr.v ]
+osman:
+  - get: [ jtdeco56.v ]
 jtframe:
   - from: cpu
     get: [ jtframe_m68k.yaml, jtframe_68kdtack_cen.v ]

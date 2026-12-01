@@ -17,6 +17,7 @@ osman:
     - jtosman_video.v
     - jtosman_colmix.v
     - jtosman_deco156.v
+    - jtdeco56.v
     - jtosman_gfxdec.v
     - osman.qip           # syn/ — adds cores/osman/hdl to Quartus SEARCH_PATH for the amber/ includes
   - from: ymz280b

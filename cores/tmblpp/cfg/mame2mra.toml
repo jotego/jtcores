@@ -32,7 +32,18 @@ base=16
 [ROM]
 regions=[
     { name="maincpu", width=16, reverse=true },
-    { name="tiles", start="JTFRAME_BA1_START" },
+    { name="tiles", machine="tumblep", start="JTFRAME_BA1_START", width=32, parts=[
+        { name="map-02.rom", crc="dfceaa26", length=0x40000, map="0021" },
+        { name="map-02.rom", crc="dfceaa26", offset=0x40000, length=0x40000, map="2100" },
+    ] },
+    { name="tiles", machine="supbtime", start="JTFRAME_BA1_START", width=32, parts=[
+        { name="mae02.bin", crc="a715cca0", length=0x40000, map="0021" },
+        { name="mae02.bin", crc="a715cca0", offset=0x40000, length=0x40000, map="2100" },
+    ] },
+    { name="tiles", machine="chinatwn", start="JTFRAME_BA1_START", width=32, parts=[
+        { name="mak-02.h2", crc="745b2c50", length=0x40000, map="0021" },
+        { name="mak-02.h2", crc="745b2c50", offset=0x40000, length=0x40000, map="2100" },
+    ] },
     { name="sprites", machine="tumblep", start="JTFRAME_BA2_START", width=32, parts=[
         { name="map-01.rom", crc="e81ffa09", map="0021" },
         { name="map-00.rom", crc="8c879cfe", map="2100" },

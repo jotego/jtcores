@@ -20,7 +20,7 @@ module jttmblpp_main(
     output            snd_we,
     input      [15:0] rom_data, work_data, sprite_data, pal_data,
     input      [15:0] ctl_data, pf1_data, pf2_data, rs1_data, rs2_data,
-    input             rom_ok
+    input             rom_ok, work_ok
 );
 
 wire ASn, UDSn, LDSn, RnW, DTACKn, cen, cenb;
@@ -38,6 +38,13 @@ wire cabinet_cs = addr == 23'h0c0000;
 wire dips_cs = addr == 23'h0c0001;
 wire system_cs = addr == 23'h0c0004;
 wire ack_cs = addr == 23'h0c0005;
+`ifdef TMBLPP_WORK_SDRAM
+wire mem_cs = rom_cs || work_cs;
+wire mem_ok = work_cs ? work_ok : rom_ok;
+`else
+wire mem_cs = rom_cs;
+wire mem_ok = rom_ok;
+`endif
 
 reg write_l, lvbl_l, irq, ok_l;
 reg [15:0] din;
@@ -63,7 +70,7 @@ always @(posedge clk) begin
     end else begin
         write_l <= write_cycle;
         lvbl_l  <= LVBL;
-        ok_l    <= rom_ok;
+        ok_l    <= mem_ok;
         if (read_cycle && ack_cs)
             irq <= 0;
         else if (lvbl_l && !LVBL)
@@ -96,8 +103,8 @@ jtframe_68kdtack_cen #(
     .clk       ( clk               ),
     .cpu_cen   ( cen               ),
     .cpu_cenb  ( cenb              ),
-    .bus_cs    ( rom_cs            ),
-    .bus_busy  ( !(rom_ok && ok_l) ),
+    .bus_cs    ( mem_cs            ),
+    .bus_busy  ( !(mem_ok && ok_l) ),
     .bus_legit ( 1'b0              ),
     .bus_ack   ( 1'b0              ),
     .BGACKn    ( 1'b1              ),

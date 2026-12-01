@@ -7,15 +7,11 @@ module jttmblpp_video(
     input             clk,
     input             pxl_cen,
     input             shifted,
-    input             ctl_cs,
-    input      [ 3:1] ctl_addr,
-    input      [ 1:0] ctl_we,
-    input      [15:0] ctl_din,
-    output     [15:0] ctl_dout,
-    output     [11:0] pf1_addr, pf2_addr,
-    input      [15:0] pf1_data, pf2_data,
-    output     [10:0] rs1_addr, rs2_addr,
-    input      [15:0] rs1_data, rs2_data,
+    input      [13:1] cpu_addr,
+    input      [ 1:0] cpu_we,
+    input      [15:0] cpu_dout,
+    input             ctl_cs, pf1_cs, pf2_cs, rs_cs,
+    output     [15:0] ctl_dout, pf1_dout, pf2_dout, rs_dout,
     output     [ 9:0] sprite_addr,
     input      [15:0] sprite_data,
     output            tile1_cs, tile2_cs, obj_cs,
@@ -32,44 +28,18 @@ module jttmblpp_video(
 localparam [8:0] HLAST=9'd441;
 wire [8:0] hdump, vdump, vrender;
 wire [11:0] obj_pxl;
-wire [15:0] control [0:7];
 wire flash_visible;
 `ifdef SIMSCENE
 localparam FIXED_FLASH=1;
+localparam PF1_FILE="pf1.bin", PF2_FILE="pf2.bin", RS_FILE="rs.bin", MMR_FILE="mmr.bin";
 `else
 localparam FIXED_FLASH=0;
+localparam PF1_FILE="", PF2_FILE="", RS_FILE="", MMR_FILE="";
 `endif
 
-assign ctl_dout = control[ctl_addr];
-assign flip = control[0][7];
-assign pf2_enabled = control[5][15];
 assign sprite_pxl = obj_pxl[7:0];
 
 wire [15:0] offset = !shifted ? 16'd0 : flip ? 16'd1 : 16'hffff;
-
-jttmblpp_deco16_mmr #(
-    .SIMFILE ( "mmr.bin" )
-) u_control(
-    .rst          ( rst        ),
-    .clk          ( clk        ),
-    .cs           ( ctl_cs     ),
-    .addr         ( ctl_addr   ),
-    .rnw          ( 1'b0       ),
-    .din          ( ctl_din    ),
-    .dsn          ( ~ctl_we    ),
-    .control      ( control[0] ),
-    .pf1_scrollx  ( control[1] ),
-    .pf1_scrolly  ( control[2] ),
-    .pf2_scrollx  ( control[3] ),
-    .pf2_scrolly  ( control[4] ),
-    .layer_enable ( control[5] ),
-    .layer_mode   ( control[6] ),
-    .bank         ( control[7] ),
-    .ioctl_addr   ( 4'd0       ),
-    .ioctl_din    (            ),
-    .debug_bus    ( 8'd0       ),
-    .st_dout      (            )
-);
 
 `ifdef SIMSCENE
 jttmblpp_video_scene_mmr #(
@@ -116,66 +86,62 @@ jtframe_vtimer #(
     .VS       ( VS      )
 );
 
-jtcninja_deco16 #(
-    .COLS         ( 42      ),
-    .HLAST        ( HLAST   ),
-    .SCREEN_WIDTH ( 10'd320 )
-) u_pf1(
-    .rst        ( rst               ),
-    .clk        ( clk               ),
-    .pxl_cen    ( pxl_cen           ),
-    .hs         ( HS                ),
-    .hdump      ( hdump             ),
-    .vdump      ( vdump             ),
-    .flip       ( flip              ),
-    .fullheight ( 1'b0              ),
-    .scrollx    ( control[1]+offset ),
-    .scrolly    ( control[2]        ),
-    .control0   ( control[5][ 7:0]  ),
-    .control1   ( control[6][ 7:0]  ),
-    .bank       ( 3'd0              ),
-    .pswap      ( 1'b0              ),
-    .rowmajor   ( 1'b0              ),
-    .ram_addr   ( pf1_addr          ),
-    .ram_data   ( pf1_data          ),
-    .rsram_addr ( rs1_addr          ),
-    .rsram_data ( rs1_data          ),
-    .rom_cs     ( tile1_cs          ),
-    .rom_addr   ( tile1_addr        ),
-    .rom_data   ( tile1_data        ),
-    .rom_ok     ( tile1_ok          ),
-    .pxl        ( pf1_pxl           )
-);
-
-jtcninja_deco16 #(
-    .COLS         ( 42      ),
-    .HLAST        ( HLAST   ),
-    .SCREEN_WIDTH ( 10'd320 )
-) u_pf2(
-    .rst        ( rst               ),
-    .clk        ( clk               ),
-    .pxl_cen    ( pxl_cen           ),
-    .hs         ( HS                ),
-    .hdump      ( hdump             ),
-    .vdump      ( vdump             ),
-    .flip       ( flip              ),
-    .fullheight ( 1'b0              ),
-    .scrollx    ( control[3]+offset ),
-    .scrolly    ( control[4]        ),
-    .control0   ( control[5][15:8]  ),
-    .control1   ( control[6][15:8]  ),
-    .bank       ( 3'd0              ),
-    .pswap      ( 1'b0              ),
-    .rowmajor   ( 1'b0              ),
-    .ram_addr   ( pf2_addr          ),
-    .ram_data   ( pf2_data          ),
-    .rsram_addr ( rs2_addr          ),
-    .rsram_data ( rs2_data          ),
-    .rom_cs     ( tile2_cs          ),
-    .rom_addr   ( tile2_addr        ),
-    .rom_data   ( tile2_data        ),
-    .rom_ok     ( tile2_ok          ),
-    .pxl        ( pf2_pxl           )
+jtcninja_deco16ic #(
+    .SIMFILE1     ( PF1_FILE  ),
+    .SIMFILE2     ( PF2_FILE  ),
+    .SIMFILRS     ( RS_FILE   ),
+    .MMRFILE      ( MMR_FILE  ),
+    .COLS         ( 42        ),
+    .HLAST        ( HLAST     ),
+    .SCREEN_WIDTH ( 10'd320   )
+) u_tilegen(
+    .rst            ( rst                            ),
+    .clk            ( clk                            ),
+    .pxl_cen        ( pxl_cen                        ),
+    .hs             ( HS                             ),
+    .hdump          ( hdump                          ),
+    .vdump          ( vdump                          ),
+    .flip           ( flip                           ),
+    .fullheight     ( 1'b0                           ),
+    .scrollx_offset ( offset                         ),
+    .cpu_addr       ( cpu_addr[12:1]                 ),
+    .cpu_dout       ( cpu_dout                       ),
+    .pf1_we         ( {2{pf1_cs}} & cpu_we           ),
+    .pf2_we         ( {2{pf2_cs}} & cpu_we           ),
+    .ctrl_addr      ( cpu_addr[3:1]                  ),
+    .ctrl_cs        ( ctl_cs                         ),
+    .cpu_rnw        ( !(|cpu_we)                     ),
+    .cpu_dsn        ( ~cpu_we                        ),
+    .ctrl_dout      ( ctl_dout                       ),
+    .flip_ctl       ( flip                           ),
+    .pf2_enabled    ( pf2_enabled                    ),
+    .pf1_dout       ( pf1_dout                       ),
+    .pf2_dout       ( pf2_dout                       ),
+    .bank_ctl       (                                ),
+    .pf1_pswap      ( 1'b0                           ),
+    .pf2_pswap      ( 1'b0                           ),
+    .pf1_rowmajor   ( 1'b0                           ),
+    .pf2_rowmajor   ( 1'b0                           ),
+    .pf1_bank       ( 3'd0                           ),
+    .pf2_bank       ( 3'd0                           ),
+    .rs_split       ( 1'b1                           ),
+    .rs_addr        ( {cpu_addr[13], cpu_addr[10:1]} ),
+    .rs_we          ( {2{rs_cs}} & cpu_we            ),
+    .rs_dout        ( rs_dout                        ),
+    .pf1_pxl        ( pf1_pxl                        ),
+    .pf2_pxl        ( pf2_pxl                        ),
+    .pf1_romcs      ( tile1_cs                       ),
+    .pf1_roma       ( tile1_addr                     ),
+    .pf1_romdata    ( tile1_data                     ),
+    .pf1_romok      ( tile1_ok                       ),
+    .pf2_romcs      ( tile2_cs                       ),
+    .pf2_roma       ( tile2_addr                     ),
+    .pf2_romdata    ( tile2_data                     ),
+    .pf2_romok      ( tile2_ok                       ),
+    .ioctl_addr     ( 4'd0                           ),
+    .ioctl_din      (                                ),
+    .debug_bus      ( 8'd0                           ),
+    .st_dout        (                                )
 );
 
 jtcninja_decospr #(
