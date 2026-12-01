@@ -5,6 +5,7 @@
 svolle:
   - get: [ "*.v", "timing.sdc" ]
 jtframe:
+  - get: [ jtframe_ff.v ]
   - from: ram
     get: [jtframe_ram.v, jtframe_dual_ram.v, jtframe_dual_ram16.v, jtframe_obj_buffer.v]
   - from: clocking

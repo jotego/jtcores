@@ -38,8 +38,9 @@ wire control_wr = mem_cs && !wr_n && a==16'hf400;
 wire start_wr = mem_cs && !wr_n && a==16'hf600;
 wire [7:0] din = rom_cs ? rom_data : ram_cs ? ram_data :
                  fm_cs ? fm_data : latch_rd ? latch_data : 8'hff;
-reg pcm_bank, pcm_reset_n, pcm_start_n, start_seen;
-reg [7:0] pcm_command;
+reg pcm_bank, pcm_reset_n;
+wire pcm_start_n;
+wire [7:0] pcm_command;
 wire [16:0] pcm_rom_addr;
 wire signed [16:0] fm_mix = ($signed({fm_l[15],fm_l}) +
                             $signed({fm_r[15],fm_r})) >>> 1;
@@ -62,25 +63,39 @@ always @(posedge clk) begin
         pending <= 0;
         pcm_bank <= 0;
         pcm_reset_n <= 0;
-        pcm_start_n <= 1;
-        pcm_command <= 0;
-        start_seen <= 0;
     end else begin
         if(latch_rd) pending <= 0;
         if(latch_wr) pending <= 1;
-        if(!start_wr) start_seen <= 0;
-        pcm_start_n <= 1;
-        if(start_wr && !start_seen) begin
-            start_seen <= 1;
-            pcm_command <= dout;
-            pcm_start_n <= 0;
-        end
         if(control_wr) begin
             pcm_bank <= dout[0];
             pcm_reset_n <= dout[7];
         end
     end
 end
+
+jtframe_edge_pulse #(
+    .INVERT ( 1 )
+) u_pcm_start(
+    .rst   ( rst         ),
+    .clk   ( clk         ),
+    .cen   ( 1'b1        ),
+    .sigin ( start_wr    ),
+    .pulse ( pcm_start_n )
+);
+
+jtframe_ff #(
+    .W ( 8 )
+) u_pcm_command(
+    .rst     ( rst           ),
+    .clk     ( clk           ),
+    .cen     ( 1'b1          ),
+    .din     ( dout          ),
+    .q       ( pcm_command   ),
+    .qn      (               ),
+    .set     ( 8'd0          ),
+    .clr     ( 8'd0          ),
+    .sigedge ( {8{start_wr}} )
+);
 
 `ifndef NOSOUND
 jtframe_z80_devwait u_cpu(
