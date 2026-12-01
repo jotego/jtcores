@@ -49,7 +49,8 @@ wire mem_cs = rom_cs || sprite_wait;
 wire mem_ok = !sprite_wait && rom_ok;
 `endif
 
-reg write_l, lvbl_l, irq, ok_l;
+reg write_l, ok_l;
+wire irq;
 reg [15:0] din;
 
 assign rom_cs    = read_cycle && addr[23:19] == 0 && (tumble || !addr[18]);
@@ -67,18 +68,11 @@ assign obj_copy = write_cycle && !LDSn && obj_dma_cs && dout[0];
 
 always @(posedge clk) begin
     if (rst) begin
-        irq     <= 0;
-        lvbl_l  <= 0;
         write_l <= 0;
         ok_l    <= 0;
     end else begin
         write_l <= write_cycle;
-        lvbl_l  <= LVBL;
         ok_l    <= mem_ok;
-        if (read_cycle && ack_cs)
-            irq <= 0;
-        else if (lvbl_l && !LVBL)
-            irq <= 1;
     end
 end
 
@@ -100,6 +94,20 @@ always @(posedge clk) begin
         default:   din <= 16'hffff;
     endcase
 end
+
+jtframe_ff #(
+    .EDGE_RESET ( 1'b1 )
+) u_vblank_irq(
+    .clk     ( clk                  ),
+    .rst     ( rst                  ),
+    .cen     ( 1'b1                 ),
+    .din     ( 1'b1                 ),
+    .q       ( irq                  ),
+    .qn      (                      ),
+    .set     ( 1'b0                 ),
+    .clr     ( read_cycle && ack_cs ),
+    .sigedge ( ~LVBL                )
+);
 
 jtframe_68kdtack_cen #(
     .W ( 10 )

@@ -9,6 +9,7 @@ cninja:
 osman:
   - get: [ jtdeco56.v, jtdeco56_rom.v ]
 jtframe:
+  - get: [ jtframe_ff.v ]
   - from: cpu
     get: [ jtframe_m68k.yaml, jtframe_68kdtack_cen.v ]
   - from: video
