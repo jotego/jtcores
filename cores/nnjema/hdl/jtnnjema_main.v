@@ -8,6 +8,7 @@ module jtnnjema_main(
     input             cen6,
 
     input             m4_en,      // ninjemak/youma hardware
+    input             dangar, m4_busy,
     input             LVBL,
 
     // cabinet
@@ -30,8 +31,8 @@ module jtnnjema_main(
     output     [ 7:0] cpu_dout,
 
     // video control
-    output reg        flip,
-    output reg        dispen_n,   // gfxbank bit 4 (ninjemak)
+    output            flip,
+    output            dispen_n,   // gfxbank bit 4 (ninjemak)
     output     [ 2:0] layers,     // galivan scrollx[1] bits 7:5
     output     [12:0] scrx,
     output     [10:0] scry,
@@ -52,19 +53,21 @@ module jtnnjema_main(
 );
 
 wire        mmr_cs;
-wire [ 1:0] mmr_addr;
-wire [10:0] gal_scrx;
+wire [ 2:0] mmr_addr;
+wire [12:0] mmr_scrx;
+wire        scene_flip, scene_disable;
 
-assign scrx = {2'd0, gal_scrx};
+assign scrx = m4_en ? mmr_scrx : {2'b0,mmr_scrx[10:0]};
 
 `ifndef NOMAIN
 wire [15:0] A;
 wire [ 7:0] cpu_din;
-reg  [ 7:0] cab_dout, gfxbank;
+reg  [ 7:0] cab_dout;
+reg         flip_l, dispen_l;
 wire        mreq_n, iorq_n, rd_n, wr_n, m1_n, rfsh_n;
 wire        cen_eff;
 wire        int_n, irq_pending;
-reg         ram_cs, oram_cs, io_rd, io_wr;
+reg         ram_cs, oram_cs, last_iowr;
 reg  [ 1:0] bank;
 wire [ 7:0] ram_dout;
 
@@ -73,7 +76,10 @@ wire iowr  = iorq && !wr_n;
 wire iord  = iorq && !rd_n;
 wire memrd = !mreq_n && rfsh_n && !rd_n;
 wire memwr = !mreq_n && rfsh_n && !wr_n;
+wire wr_stb = iowr && !last_iowr;
 
+assign flip      = flip_l;
+assign dispen_n  = dispen_l;
 assign vram_we   = memwr && A[15:11]==5'b11011;    // D800-DFFF
 assign vram_addr = A[10:0];
 assign rom_addr  = A[15:13]==3'b110 ? {2'b10,bank,A[12:0]} : {1'b0,A};
@@ -82,35 +88,33 @@ assign ocpu_we   = oram_cs && memwr;
 
 always @* begin
     rom_cs  = memrd && A<16'he000;
-    oram_cs = !mreq_n && rfsh_n && A[15:9]==7'b1110_000;  // E000-E1FF
+    oram_cs = !mreq_n && rfsh_n && A[15:9]==7'b1110_000 && (m4_en || !A[8]);
     ram_cs  = !mreq_n && rfsh_n && A[15:13]==3'b111 && !oram_cs;
 end
 
 // gfxbank: 0-1 coin counters, 2 flip, 4 display disable (m4), bank bits
 always @(posedge clk) begin
     if( rst ) begin
-        gfxbank  <= 0;
-        flip     <= 0;
-        dispen_n <= 0;
+        flip_l   <= 0;
+        dispen_l <= 0;
         bank     <= 0;
-    end else if( iowr && (m4_en ? A[7:0]==8'h80 : A[7:0]==8'h40) ) begin
-        gfxbank  <= cpu_dout;
-        flip     <= cpu_dout[2];
-        dispen_n <= m4_en & cpu_dout[4];
+    end else if( wr_stb && (m4_en ? A[7:0]==8'h80 : A[7:0]==8'h40) ) begin
+        flip_l   <= cpu_dout[2];
+        dispen_l <= m4_en & cpu_dout[4];
         bank     <= m4_en ? cpu_dout[7:6] : {1'b0,cpu_dout[7]};
     end
 end
 
 // galivan scroll registers in the video MMR, ports 0x41-0x44
-assign mmr_cs   = iowr && !m4_en && A[7:0]>=8'h41 && A[7:0]<=8'h44;
-assign mmr_addr = A[1:0]-2'd1;
+assign mmr_cs   = wr_stb && !m4_en && A[7:0]>=8'h41 && A[7:0]<=8'h44;
+assign mmr_addr = {1'b0,A[1:0]-2'd1};
 
 // sound latch, cleared by the sound CPU
 always @(posedge clk) begin
     if( rst )
         snd_latch <= 0;
     else begin
-        if( iowr && (m4_en ? A[7:0]==8'h85 : A[7:0]==8'h45) )
+        if( wr_stb && (m4_en ? A[7:0]==8'h85 : A[7:0]==8'h45) )
             snd_latch <= {cpu_dout[6:0],1'b1};
         else if( latch_clr )
             snd_latch <= 0;
@@ -119,8 +123,9 @@ end
 
 // NB1414M4 strobes
 always @(posedge clk) begin
-    blit_stb <= m4_en && iowr && A[7:0]==8'h86;
-    vb_ack   <= m4_en && iowr && A[7:0]==8'h87;
+    last_iowr <= !rst && iowr;
+    blit_stb  <= !rst && m4_en && wr_stb && A[7:0]==8'h86;
+    vb_ack    <= !rst && m4_en && wr_stb && A[7:0]==8'h87;
 end
 
 jtframe_ff #(
@@ -133,7 +138,7 @@ jtframe_ff #(
     .q       ( irq_pending                             ),
     .qn      ( int_n                                   ),
     .set     ( 1'b0                                    ),
-    .clr     ( iowr && A[7:0]==(m4_en ? 8'h87 : 8'h47) ),
+    .clr     ( wr_stb && A[7:0]==(m4_en ? 8'h87 : 8'h47) ),
     .sigedge ( ~LVBL                                   )
 );
 
@@ -141,12 +146,14 @@ jtframe_ff #(
 always @(posedge clk) begin
     case( {m4_en, A[2:0]} )
         {1'b0,3'd0}, {1'b1,3'd0}:
-            cab_dout <= ~{1'b0,joystick1[6:4],joystick1[0],joystick1[1],joystick1[2],joystick1[3]};
+            cab_dout <= {m4_en || dangar || joystick1[6], !m4_en || joystick1[6],
+                         joystick1[5:4],joystick1[1:0],joystick1[2],joystick1[3]};
         {1'b0,3'd1}, {1'b1,3'd1}:
-            cab_dout <= ~{1'b0,joystick2[6:4],joystick2[0],joystick2[1],joystick2[2],joystick2[3]};
+            cab_dout <= {m4_en || dangar || joystick2[6], !m4_en || joystick2[6],
+                         joystick2[5:4],joystick2[1:0],joystick2[2],joystick2[3]};
         {1'b0,3'd2}, {1'b1,3'd2}:
-            cab_dout <= ~{2'd0,m4_en?1'b0:~dip_test,service,coin,cab_1p};
-        {1'b1,3'd3}: cab_dout <= {6'h3f,dipsw[17],1'b1};   // SERVICE port
+            cab_dout <= {2'b11,dip_test && (!dangar || dipsw[21]),service,coin,cab_1p};
+        {1'b1,3'd3}: cab_dout <= {6'h3f,dipsw[17],1'b1};
         {1'b0,3'd3}, {1'b1,3'd4}: cab_dout <= dipsw[ 7:0]; // DSW1
         {1'b0,3'd4}, {1'b1,3'd5}: cab_dout <= dipsw[15:8]; // DSW2
         default: cab_dout <= 8'hff;
@@ -184,18 +191,21 @@ jtframe_z80 u_cpu(
     .dout    ( cpu_dout  )
 );
 
-jtframe_z80wait #(.DEVCNT(1),.RECOVERY(0)) u_wait(
-    .rst_n   ( ~rst      ),
-    .clk     ( clk       ),
-    .cen_in  ( cen6      ),
-    .cen_out ( cen_eff   ),
-    .gate    (           ),
-    .mreq_n  ( mreq_n    ),
-    .iorq_n  ( iorq_n    ),
-    .busak_n ( 1'b1      ),
-    .dev_busy( 1'b0      ),
-    .rom_cs  ( rom_cs    ),
-    .rom_ok  ( rom_ok    )
+jtframe_z80wait #(
+    .DEVCNT    ( 1                   ),
+    .RECOVERY  ( 0                   )
+) u_wait(
+    .rst_n     ( ~rst                ),
+    .clk       ( clk                 ),
+    .cen_in    ( cen6                ),
+    .cen_out   ( cen_eff             ),
+    .gate      (                     ),
+    .mreq_n    ( mreq_n              ),
+    .iorq_n    ( iorq_n              ),
+    .busak_n   ( 1'b1                ),
+    .dev_busy  ( m4_busy || blit_stb ),
+    .rom_cs    ( rom_cs              ),
+    .rom_ok    ( rom_ok              )
 );
 
 jtframe_ram #(.AW(13)) u_wram(
@@ -208,18 +218,11 @@ jtframe_ram #(.AW(13)) u_wram(
 );
 
 `else
-integer fr, frcnt;
-reg [7:0] rest6[0:5];
 initial begin
-    flip=0; dispen_n=0;
     blit_stb=0; vb_ack=0; snd_latch=0; rom_cs=0;
-    fr = $fopen("rest.bin","rb");
-    if( fr!=0 ) begin
-        frcnt = $fread(rest6, fr);
-        if( frcnt>=5 ) dispen_n = rest6[4][0];
-        $fclose(fr);
-    end
 end
+assign flip      = scene_flip;
+assign dispen_n  = scene_disable;
 assign vram_we   = 0;
 assign vram_addr = 0;
 assign ocpu_addr = 0;
@@ -231,18 +234,20 @@ assign mmr_addr  = 0;
 `endif
 
 jtnnjema_video_mmr u_video_mmr(
-    .rst        ( rst       ),
-    .clk        ( clk       ),
-    .cs         ( mmr_cs    ),
-    .addr       ( mmr_addr  ),
-    .rnw        ( 1'b0      ),
-    .din        ( cpu_dout  ),
-    .scrx       ( gal_scrx  ),
-    .scry       ( scry      ),
-    .layers     ( layers    ),
-    .ioctl_addr ( 2'd0      ),
-    .ioctl_din  (           ),
-    .debug_bus  ( 8'd0      ),
-    .st_dout    (           )
+    .rst           ( rst           ),
+    .clk           ( clk           ),
+    .cs            ( mmr_cs        ),
+    .addr          ( mmr_addr      ),
+    .rnw           ( 1'b0          ),
+    .din           ( cpu_dout      ),
+    .scrx          ( mmr_scrx      ),
+    .scry          ( scry          ),
+    .layers        ( layers        ),
+    .scene_flip    ( scene_flip    ),
+    .scene_disable ( scene_disable ),
+    .ioctl_addr    ( 3'd0          ),
+    .ioctl_din     (               ),
+    .debug_bus     ( 8'd0          ),
+    .st_dout       (               )
 );
 endmodule

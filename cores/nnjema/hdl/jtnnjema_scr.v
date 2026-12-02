@@ -38,7 +38,9 @@ wire [ 3:0] pal;
 wire [14:0] pre_addr;
 wire [31:0] sorted;
 wire [ 7:0] attr;
-wire [12:0] scrx_eff;
+wire [12:0] heff;
+reg  [10:0] veff;
+reg         hs_l;
 
 // the map lives in SDRAM: address it 4px ahead of the gfx pipeline so the
 // code is settled at the first fetch of a tile and still held at the second
@@ -54,8 +56,13 @@ assign code     = {attr[1:0],map_data[7:0]};
 assign pal      = m4_en ? {attr[6:5],attr[3:2]} : attr[6:3];
 // gfx rows are packed by V first: {code, v[3:0], h[3]}
 assign rom_addr = {pre_addr[14:5],pre_addr[3:0],pre_addr[4]};
-// same pipeline offset as the char layer
-assign scrx_eff = scrx + 13'd9;
+assign heff = {{4{hdf[8]}},hdf} + scrx + 13'd9;
+
+always @(posedge clk) begin
+    hs_l <= hs;
+    if( hs_l && !hs )
+        veff <= {2'b0,vdump ^ {1'b0,{8{flip}}}} + scry;
+end
 
 genvar i;
 generate
@@ -67,31 +74,26 @@ generate
     end
 endgenerate
 
-`ifdef SIMULATION
-always @(posedge clk) if(pxl_cen && vdump==9'd120 && (hdump>=9'd496 || hdump<=9'd12))
-    $display("SCR h=%0d map_d=%x code=%x rom_a=%x cs=%b rok=%b pxl=%x",
-        hdump, map_data, code, {rom_addr,2'b0}, rom_cs, rom_ok, pxl);
-`endif
-
-jtframe_scroll #(
+jtframe_tilemap #(
     .SIZE       ( 16 ),
     .VA         ( 16 ),
     .CW         ( 10 ),
     .PW         (  8 ),
     .MAP_HW     ( 13 ),
     .MAP_VW     ( 11 ),
+    .HDUMPW     ( 13 ),
+    .VDUMPW     ( 11 ),
+    .FLIP_HDUMP (  0 ),
+    .FLIP_VDUMP (  0 ),
     .HJUMP      (  1 )
 ) u_scroll(
     .rst        ( rst       ),
     .clk        ( clk       ),
     .pxl_cen    ( pxl_cen   ),
-    .hs         ( hs        ),
-    .vdump      ( vdump     ),
-    .hdump      ( hdump     ),
+    .vdump      ( veff      ),
+    .hdump      ( heff      ),
     .blankn     ( blankn    ),
     .flip       ( flip      ),
-    .scrx       ( scrx_eff  ),
-    .scry       ( scry      ),
     .vram_addr  ( vram_addr ),
     .code       ( code      ),
     .pal        ( pal       ),

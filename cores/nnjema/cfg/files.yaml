@@ -29,8 +29,6 @@ jtframe:
   - from: video/tilemap
     get:
       - jtframe_tilemap.v
-      - jtframe_scroll.v
-      - jtframe_scroll_offset.v
   - get:
       - jtframe_sh.v
   - from: cpu

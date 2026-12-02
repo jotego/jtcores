@@ -22,6 +22,7 @@ module jtnnjema_video(
     input      [10:0] main_scry,
     input             blit_stb,
     input             vb_ack,
+    output            m4_busy,
 
     // sprite RAM DMA
     output     [ 8:0] odma_addr,
@@ -94,7 +95,7 @@ wire [ 7:0] m4_dout;
 wire [10:0] m4_addr;
 wire [12:0] m4_scrx, scrx;
 wire [10:0] m4_scry, scry;
-wire        m4_we, m4_busy;
+wire        m4_we;
 wire [10:0] wr_addr;
 wire [ 7:0] wr_din;
 wire        wr_we;
@@ -106,8 +107,13 @@ wire [ 8:0] hjmp   = hdump[8] ? {2'b11,hdump[6:0]} : hdump;
 assign wr_addr = m4_busy ? m4_addr : cpu_vram_addr;
 assign wr_din  = m4_busy ? m4_dout : cpu_dout;
 assign wr_we   = m4_busy ? m4_we   : cpu_vram_we;
-assign scrx    = m4_en ? m4_scrx : main_scrx;
-assign scry    = m4_en ? m4_scry : main_scry;
+`ifdef NOMAIN
+assign scrx     = main_scrx;
+assign scry     = main_scry;
+`else
+assign scrx     = m4_en ? m4_scrx : main_scrx;
+assign scry     = m4_en ? m4_scry : main_scry;
+`endif
 
 assign vcode_scan = scan_addr;
 assign vattr_scan = scan_addr;
@@ -146,21 +152,25 @@ jtframe_vtimer #(
     .VS       ( VS        )
 );
 
+`ifndef NOMAIN
 jtnnjema_1414 u_1414(
-    .rst      ( rst       ),
-    .clk      ( clk       ),
-    .blit_stb ( blit_stb  ),
-    .vb_ack   ( vb_ack    ),
-    .vram_addr( m4_addr   ),
-    .vram_dout( vcwr_dout ),
-    .vram_din ( m4_dout   ),
-    .vram_we  ( m4_we     ),
-    .rom_addr ( m4rom_addr),
-    .rom_data ( m4rom_data),
-    .scrx     ( m4_scrx   ),
-    .scry     ( m4_scry   ),
-    .busy     ( m4_busy   )
+    .rst       ( rst        ),
+    .clk       ( clk        ),
+    .blit_stb  ( blit_stb   ),
+    .vb_ack    ( vb_ack     ),
+    .vram_addr ( m4_addr    ),
+    .vram_dout ( vcwr_dout  ),
+    .vram_din  ( m4_dout    ),
+    .vram_we   ( m4_we      ),
+    .rom_addr  ( m4rom_addr ),
+    .rom_data  ( m4rom_data ),
+    .scrx      ( m4_scrx    ),
+    .scry      ( m4_scry    ),
+    .busy      ( m4_busy    )
 );
+`else
+assign {m4_busy,m4_addr,m4_dout,m4_we,m4rom_addr} = 0;
+`endif
 
 jtnnjema_char u_char(
     .rst      ( rst       ),

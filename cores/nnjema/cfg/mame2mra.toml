@@ -13,16 +13,24 @@ names=[
 
 [dipsw]
 delete=[ { names=[ "Unused", "Unknown" ] } ]
+rename=[
+    { name="Power Invulnerability (Cheat)",     to="Infinite Power" },
+    { name="Life Invulnerability (Cheat)",      to="Infinite Life" },
+    { name="Complete Invulnerability (Cheat)",  to="Invulnerability" },
+    { name="Base Ship Invulnerability (Cheat)", to="Base Invulnerability" },
+]
 offset=[
     { name="DSW1",    value=0  },
     { name="DSW2",    value=8  },
     { name="SERVICE", value=16 },
+    { name="SYSTEM",  value=16 },
 ]
 
 [header]
-info="byte 0: bit 0 = NB1414M4 present (ninjemak/youma hardware)"
+info="byte 0: bit 0 = NB1414M4 fitted, bit 1 = Dangar cabinet"
 registers=[
     { name="m4_en", pos="0[0]", desc="NB1414M4 text blitter fitted", values=[ { machines=["ninjemak","youma","youma2"], value=1 } ] },
+    { name="dangar", pos="0[1]", desc="Dangar cabinet and service DIP", values=[ { machines=["dangar","dangara"], value=1 } ] },
 ]
 
 [ROM]

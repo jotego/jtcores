@@ -1,0 +1,10 @@
+# SPDX-FileCopyrightText: 2026 Andrea Bogazzi
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Date: 2-12-2026
+
+/status.md
+
+!/ver/game/rest2bin.sh
+!/ver/game/simscene.sh
+!/ver/*/mamedump.sh
+!/ver/*/mamedump.lua
