@@ -3,7 +3,7 @@ params:
 clocks:
   clk48:
     - freq: 3M
-      outputs: [ cen3, cen1p5, cen_mcu ]
+      outputs: [ cen3, cen1p5 ]
 audio:
   rsum: 10k
   channels:

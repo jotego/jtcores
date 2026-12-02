@@ -3,7 +3,7 @@
  * Date: 1-12-2026 */
 
 module jtchkpop_main(
-    input                rst, clk, cen3, cen1p5, cen_mcu,
+    input                rst, clk, cen3, cen1p5,
     input                lvbl, dip_pause,
     input        [ 5:0]  joy1, joy2,
     input        [ 1:0]  start, coin,
@@ -151,7 +151,7 @@ jtframe_z80wait #(
 jtchkpop_mcu u_mcu(
     .rst      ( rst          ),
     .clk      ( clk          ),
-    .cen      ( cen_mcu      ),
+    .cen      ( cen3         ),
     .rd       ( rd && mcu_cs ),
     .wr       ( wr && mcu_cs ),
     .cpu_dout ( cpu_dout     ),

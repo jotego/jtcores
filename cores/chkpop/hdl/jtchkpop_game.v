@@ -43,7 +43,6 @@ jtchkpop_main u_main(
     .clk         ( clk         ),
     .cen3        ( cen3        ),
     .cen1p5      ( cen1p5      ),
-    .cen_mcu     ( cen_mcu     ),
     .lvbl        ( LVBL        ),
     .dip_pause   ( dip_pause   ),
     .joy1        ( joystick1   ),
