@@ -61,3 +61,68 @@ func TestSeedTimingMissingValues(t *testing.T) {
 		t.Fatalf("got %+v, want %+v", got, want)
 	}
 }
+
+func TestSeedNostaTrials(t *testing.T) {
+	cases := []struct {
+		name         string
+		nosta        bool
+		max, limit   int
+		want         int
+	}{
+		{"nosta capped", true, 8, 2, 2},
+		{"nosta below cap", true, 1, 2, 1},
+		{"sta untouched", false, 8, 2, 8},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			cfg := &seed_config{nosta: tc.nosta, max_trials: tc.max, nosta_trials: tc.limit}
+			cfg.limit_nosta_trials()
+			if cfg.max_trials != tc.want {
+				t.Fatalf("got %d trials, want %d", cfg.max_trials, tc.want)
+			}
+		})
+	}
+}
+
+func TestSeedHopeless(t *testing.T) {
+	cases := []struct {
+		name        string
+		setup, hold string
+		want        bool
+	}{
+		{"design limit, cps1 sdram", "-2.503", "0.211", true},
+		{"design limit, narc", "-9.803", "0.243", true},
+		{"bad placement, outrun sidi128", "-3.500", "-0.120", false},
+		{"bad placement, contra mist", "-3.148", "-0.050", false},
+		{"close miss", "-0.600", "0.200", false},
+		{"at the limit", "-1.000", "0.100", false},
+		{"hold failure only", "0.300", "-0.060", false},
+		{"no timing", "n/a", "n/a", false},
+		{"no hold value", "-2.000", "n/a", false},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			got := hopeless_seed(seed_timing{setup: tc.setup, hold: tc.hold, recovery: "n/a"}, -1.0)
+			if got != tc.want {
+				t.Fatalf("got %v, want %v", got, tc.want)
+			}
+		})
+	}
+}
+
+func TestSeedGivingUp(t *testing.T) {
+	cfg := &seed_config{give_up: 3}
+	for k := 0; k < 3; k++ {
+		if cfg.giving_up() {
+			t.Fatalf("gave up after %d hopeless seeds", k)
+		}
+		cfg.hopeless++
+	}
+	if !cfg.giving_up() {
+		t.Fatal("did not give up after 3 hopeless seeds")
+	}
+	cfg = &seed_config{give_up: 0, hopeless: 8}
+	if cfg.giving_up() {
+		t.Fatal("--give-up 0 must disable the rule")
+	}
+}

@@ -90,6 +90,7 @@ jobs:
 
   compile_cores13:
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     defaults:
       run:
         shell: bash
@@ -119,6 +120,7 @@ jobs:
 
   mister-pocket:
     runs-on: ubuntu-latest
+    timeout-minutes: 160
     defaults:
       run:
         shell: bash
@@ -148,6 +150,7 @@ jobs:
 
   sidis:
     runs-on: ubuntu-latest
+    timeout-minutes: 120
     defaults:
       run:
         shell: bash
