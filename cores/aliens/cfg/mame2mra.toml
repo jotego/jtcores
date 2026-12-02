@@ -10,10 +10,10 @@ sourcefile=[ "aliens.cpp",
 [Audio]
 volume = [
     { machine="aliens", value=0x24 },
-    { machine="crimfght", value=0x3B },
-    { machine="gbusters", value=0x86 },
-    { machine="scontra", value=0x62 },
-    { machine="thunderx", value=0x2A },
+    { machine="crimfght", value=0x6A },
+    { machine="gbusters", value=0x36 },
+    { machine="scontra", value=0xA6 },
+    { machine="thunderx", value=0x1F },
 ]
 
 [buttons]

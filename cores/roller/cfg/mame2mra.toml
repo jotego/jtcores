@@ -25,5 +25,5 @@ order=["maincpu","audiocpu","pcm","psac","obj"]
 
 [Audio]
 volume = [
-    { setname="rollerg", value=0x4A },
+    { machine="rollerg", value=0x4A },
 ]

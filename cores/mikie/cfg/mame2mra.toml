@@ -11,7 +11,7 @@ sourcefile=[ "mikie.cpp" ]
 
 [Audio]
 volume = [
-    { machine="mikie", value=0x56 },
+    { machine="mikie", value=0x3F },
 ]
 
 [buttons]

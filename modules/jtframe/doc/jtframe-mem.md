@@ -89,7 +89,7 @@ audio:
   mute: true
   rc: { r: 1k, c: 1n }
   pcb:
-    - { machine: pacland, rfb: 10k, rsums: [ 7.1k, 12.25k ], pres: [ 1.0, 0.19 ] }
+    - { machine: pacland, rfb: 10k, rsums: [ 7.1k, 12.25k ], pres: [ 1.0, 0.19 ], gain: 1.5 }
   channels:
     - name: fm
       module: jt51

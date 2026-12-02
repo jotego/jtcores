@@ -6,7 +6,7 @@ sourcefile=[ "kchamp.cpp" ]
 
 [Audio]
 volume = [
-    { machine="kchamp", value=0x71 },
+    { machine="kchamp", value=0x1A },
 ]
 
 [buttons]

@@ -347,7 +347,9 @@ Supported: \fBmute\fR, \fBrc\fR, \fBrsum\fR, \fBrsum_feedback_res\fR, \fBgain\fR
 Supported: \fBr\fR, \fBc\fR.
 .TP
 .B audio.pcb[]
-Supported: \fBmachine\fR, \fBmachines\fR, \fBrfb\fR, \fBrsums\fR, \fBpres\fR.
+Supported: \fBmachine\fR, \fBmachines\fR, \fBrfb\fR, \fBrsums\fR, \fBpres\fR, \fBgain\fR.
+Each entry is normalized so its loudest channel gets \fBaudio.gain\fR times its
+own \fBgain\fR (both default to 1.0); no channel can go above 0xFF.
 .TP
 .B audio.channels[]
 Supported: \fBname\fR, \fBmodule\fR, \fBrsum\fR, \fBrout\fR, \fBpre\fR, \fBvpp\fR,

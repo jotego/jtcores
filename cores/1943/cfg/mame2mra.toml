@@ -7,9 +7,9 @@ skip.bootlegs=true
 
 [Audio]
 volume = [
-    { machine="1943kai", value=0x42 },
-    { machine="1943", value=0x1D },
-    { machine="1943mii", value=0x3E },
+    { machine="1943kai", value=0x31 },
+    { machine="1943", value=0x12 },
+    { machine="1943mii", value=0x30 },
 ]
 
 [buttons]

@@ -10,6 +10,8 @@ wire        ghflip, gvflip, m2s_wr, s2m_rd, bus_a0, scr_flen, clip,
             no_used, // noise used
             mcu_ibf, mcu_obf, busrq_n, busak_n, c2b_we, c2b_rd, b2c_rd, b2c_wr;
 wire [15:0] c2b_addr;
+wire signed [15:0] msm_raw, psg_raw, psg2_raw;
+wire [ 7:0] snd_gain;
 wire [ 7:0] bus_din, s2m_data, st_snd, sub_din, sub_dout,
             c2b_dout, cpu_dout, mcu2bus;
 reg  [ 7:0] st_mux;
@@ -18,7 +20,7 @@ wire [ 1:0] pal_bank, scr_bank, bankcfg, sha_hi;
 wire        mute, mirror, mcu_enb, coinxor, gfxcfg, priocfg, sub_en, dec_en,
             palwcfg, cabcfg, objcfg, iocfg, osdflip_en, psg2_en, large_sha,
             subsh_cs,sub_wr_n, sub_wait, sub_rd_n, sub_busrq_n, sub_rstn,
-            snd_ibf, snd_obf;
+            snd_ibf, snd_obf, loud;
 reg         mcu_rst, osdflip;
 
 assign sha_addr   = {sha_hi,  bus_addr[10:0]};
@@ -28,6 +30,7 @@ assign dip_flip   = osdflip_en ? ~dipsw[OSDFLIP_BIT] : (gvflip | ghflip);
 assign ioctl_din  = {mute,scr_flen, gvflip, ghflip, pal_bank, scr_bank};
 assign debug_view = st_mux;
 assign user1_addr = sub_addr;
+assign snd_gain   = loud ? 8'h7F : 8'h40;
 
 localparam OSDFLIP_BIT=24;
 
@@ -56,7 +59,8 @@ jtflstory_header u_header (
     .banks    ( bankcfg         ),
     .psg2_en  ( psg2_en         ),
     .ramcfg   ( large_sha       ),
-    .iocfg    ( iocfg           )
+    .iocfg    ( iocfg           ),
+    .loud     ( loud            )
 );
 
 always @(posedge clk) mcu_rst <= rst | mcu_enb;
@@ -225,15 +229,48 @@ jtflstory_sound u_sound(
 
     // sound output
     .mute       ( mute      ),
-    .msm        ( msm       ),
-    .psg        ( psg       ),
-    .psg2       ( psg2      ),
+    .msm        ( msm_raw   ),
+    .psg        ( psg_raw   ),
+    .psg2       ( psg2_raw  ),
     .dac        ( dac       ),
     // debug
     .debug_bus  ( debug_bus ),
     .debug_st   ( st_snd    ),
     .clip       ( clip      ),
     .no_used    ( no_used   )
+);
+
+jtframe_limmul u_msm_gain(
+    .rst    ( rst       ),
+    .clk    ( clk       ),
+    .cen    ( 1'b1      ),
+    .sin    ( msm_raw   ),
+    .gain   ( snd_gain  ),
+    .peaked ( 1'b0      ),
+    .mul    ( msm       ),
+    .peak   (           )
+);
+
+jtframe_limmul u_psg_gain(
+    .rst    ( rst       ),
+    .clk    ( clk       ),
+    .cen    ( 1'b1      ),
+    .sin    ( psg_raw   ),
+    .gain   ( snd_gain  ),
+    .peaked ( 1'b0      ),
+    .mul    ( psg       ),
+    .peak   (           )
+);
+
+jtframe_limmul u_psg2_gain(
+    .rst    ( rst       ),
+    .clk    ( clk       ),
+    .cen    ( 1'b1      ),
+    .sin    ( psg2_raw  ),
+    .gain   ( snd_gain  ),
+    .peaked ( 1'b0      ),
+    .mul    ( psg2      ),
+    .peak   (           )
 );
 /* verilator tracing_on */
 jtflstory_video u_video(

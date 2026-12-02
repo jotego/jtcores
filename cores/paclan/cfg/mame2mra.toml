@@ -27,5 +27,5 @@ order=["maincpu", "mcusub",
 
 [Audio]
 volume = [
-    { setname="pacland", value=0xFF },
+    { machine="pacland", value=0xFF },
 ]

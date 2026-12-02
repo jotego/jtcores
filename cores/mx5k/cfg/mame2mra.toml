@@ -7,7 +7,7 @@ sourcefile=[ "flkatck.cpp" ]
 
 [Audio]
 volume = [
-    { machine="mx5000", value=0x18 },
+    { machine="mx5000", value=0x2F },
 ]
 
 [buttons]

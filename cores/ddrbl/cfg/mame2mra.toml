@@ -31,5 +31,5 @@ order = [
 
 [Audio]
 volume = [
-    { setname="ddribble", value=0xA5 },
+    { machine="ddribble", value=0xA5 },
 ]

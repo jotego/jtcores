@@ -9,7 +9,7 @@ skip.Setnames=[ "trojanb", "trojanlt" ] # location test ROM has a different arra
 [Audio]
 volume = [
     { machine="trojan", value=0x29 },
-    { setname="avengers", value=0x27 },
+    { machine="avengers", value=0x27 },
 ]
 
 [buttons]

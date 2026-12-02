@@ -71,5 +71,5 @@ nvram={ Defaults=[
 
 [Audio]
 volume = [
-    { setname="prmrsocr", value=0x4B },
+    { machine="prmrsocr", value=0x4B },
 ]

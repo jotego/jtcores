@@ -140,8 +140,8 @@ remove = [
 [Audio]
 volume = [
     { setname="aceattaca", value=0xA3 },
-    { setname="afighter", value=0x54 },
-    { setname="alexkidd", value=0xFF },
-    { setname="quartet", value=0x63 },
-    { setname="sdi", value=0xD4 },
+    { machine="afighter", value=0x54 },
+    { machine="alexkidd", value=0xFF },
+    { machine="quartet", value=0x63 },
+    { machine="sdi", value=0xD4 },
 ]

@@ -28,5 +28,5 @@ order = [
 
 [Audio]
 volume = [
-    { setname="yiear", value=0x58 },
+    { machine="yiear", value=0x58 },
 ]

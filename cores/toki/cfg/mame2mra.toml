@@ -57,5 +57,5 @@ order=[ "maincpu", "audiocpu", "oki", "adpcm1", "adpcm2", "chars", "bgtiles", "f
 
 [Audio]
 volume = [
-    { setname="cabal", value=0x31 },
+    { machine="cabal", value=0x31 },
 ]

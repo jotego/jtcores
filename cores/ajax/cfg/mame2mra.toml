@@ -39,5 +39,5 @@ order = [ "maincpu", "sub", "audiocpu", "k007232_1", "k007232_2", "k052109", "k0
 
 [Audio]
 volume = [
-    { setname="ajax", value=0xB1 },
+    { machine="ajax", value=0xB1 },
 ]

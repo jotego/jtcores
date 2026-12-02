@@ -17,7 +17,7 @@ skip.setnames=[
 volume = [
     { machine="1942", value=0x3F },
     { machine="higemaru", value=0x75 },
-    { machine="vulgus", value=0x37 },
+    { machine="vulgus", value=0x4E },
 ]
 
 [dipsw]

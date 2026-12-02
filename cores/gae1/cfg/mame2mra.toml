@@ -121,8 +121,8 @@ order=[
 
 [Audio]
 volume = [
-    { setname="bigkarnk", value=0xA7 },
-    { setname="biomtoy", value=0xFF },
-    { setname="squash", value=0xFF },
-    { setname="thoop", value=0xDE },
+    { machine="bigkarnk", value=0x72 },
+    { machine="biomtoy", value=0xFF },
+    { machine="squash", value=0xFF },
+    { machine="thoop", value=0x96 },
 ]

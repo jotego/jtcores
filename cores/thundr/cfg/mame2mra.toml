@@ -156,11 +156,11 @@ order=["cpu1","bankeddata","mcu2",
 
 [Audio]
 volume = [
-    { setname="aliensec", value=0xFF },
-    { setname="genpeitd", value=0x5D },
-    { setname="hopmappy", value=0xFF },
-    { setname="metrocrs", value=0xFF },
-    { setname="roishtar", value=0xFF },
-    { setname="rthunder", value=0xFC },
-    { setname="skykiddx", value=0xFF },
+    { machine="aliensec", value=0x62 },
+    { machine="genpeitd", value=0x5D },
+    { machine="hopmappy", value=0xE3 },
+    { machine="metrocrs", value=0xDE },
+    { machine="roishtar", value=0xE3 },
+    { machine="rthunder", value=0xFC },
+    { machine="skykiddx", value=0xD2 },
 ]

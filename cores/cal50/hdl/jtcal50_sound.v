@@ -33,6 +33,7 @@ wire [15:0] A;
 wire [ 3:0] rom_upper;
 reg  [ 7:0] cpu_din;
 wire [ 7:0] nc, cfg, cpu_dout, pcm_dout;
+wire signed [15:0] pcm_l, pcm_r;
 wire [ 3:0] bank;
 reg         cfg_cs, bank_cs, st_cs, cmd_cs, x1pcm_cs;
 wire        nmi, nmi_clrn, irq, irq_clrn, rnw,
@@ -118,9 +119,31 @@ jtx1010 u_pcm(
     .rom_cs     ( pcm_cs    ),
 
     // sound output
-    .left       ( snd_left  ),
-    .right      ( snd_right ),
+    .left       ( pcm_l     ),
+    .right      ( pcm_r     ),
     .sample     (           )
+);
+
+jtframe_limmul u_gain_l(
+    .rst        ( rst       ),
+    .clk        ( clk       ),
+    .cen        ( 1'b1      ),
+    .sin        ( pcm_l     ),
+    .gain       ( 8'hA1     ),
+    .peaked     ( 1'b0      ),
+    .mul        ( snd_left  ),
+    .peak       (           )
+);
+
+jtframe_limmul u_gain_r(
+    .rst        ( rst       ),
+    .clk        ( clk       ),
+    .cen        ( 1'b1      ),
+    .sin        ( pcm_r     ),
+    .gain       ( 8'hA1     ),
+    .peaked     ( 1'b0      ),
+    .mul        ( snd_right ),
+    .peak       (           )
 );
 
 jt65c02 u_cpu(

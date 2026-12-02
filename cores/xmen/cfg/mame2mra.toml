@@ -82,5 +82,5 @@ nvram = { defaults=[
 
 [Audio]
 volume = [
-    { setname="xmen", value=0xFF },
+    { machine="xmen", value=0xE5 },
 ]

@@ -7,7 +7,7 @@ sourcefile=[ "bionicc.cpp" ]
 
 [Audio]
 volume = [
-    { machine="bionicc", value=0x40 },
+    { machine="bionicc", value=0x27 },
     ]
     
 [buttons]

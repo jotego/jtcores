@@ -30,5 +30,5 @@ order = [
 
 [Audio]
 volume = [
-    { setname="circusc", value=0xFF },
+    { machine="circusc", value=0xFE },
 ]

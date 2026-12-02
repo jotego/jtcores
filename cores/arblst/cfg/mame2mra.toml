@@ -45,5 +45,5 @@ order=["maincpu","sub","x1snd","tiles","sprites"]
 
 [Audio]
 volume = [
-    { setname="metafox", value=0x25 },
+    { machine="metafox", value=0x25 },
 ]

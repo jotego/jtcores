@@ -3,7 +3,7 @@ sourcefile=[ "parodius.cpp","surpratk.cpp"  ]
 
 [Audio]
 volume = [
-    { machine="parodius", value=0x67 },
+    { machine="parodius", value=0x8E },
 ]
 
 [buttons]

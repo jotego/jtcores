@@ -221,7 +221,8 @@ type AudioPCB struct {
 	Machines string    `yaml:"machines"`
 	Rfb      string    `yaml:"rfb"`   // feedback resistor of final opamp
 	Rsums    []string  `yaml:"rsums"` // summing resistor for each channel
-	Pres     []float64 `yaml:"pres`   // pre-gains
+	Pres     []float64 `yaml:"pres"`  // pre-gains
+	Gain     float64   `yaml:"gain"`  // multiplies audio.gain for this PCB
 	// Derived, not in YAML
 	Gaincfg string
 }

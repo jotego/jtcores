@@ -8,7 +8,7 @@ mustbe.machines=[ "secretag", "bouldash" ]
 
 [Audio]
 volume = [
-    { machine="bouldash", value=0x9F },
+    { machine="bouldash", value=0xFF },
     { machine="secretag", value=0xC2 },
 ]
 

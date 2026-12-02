@@ -54,5 +54,5 @@ blanks = [
 
 [Audio]
 volume = [
-    { setname="galpanic", value=0xFF },
+    { machine="galpanic", value=0xFF },
 ]

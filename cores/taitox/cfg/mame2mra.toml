@@ -59,8 +59,8 @@ order = [
 
 [Audio]
 volume = [
-    { setname="gigandes", value=0x63 },
-    { setname="kyustrkr", value=0xBD },
-    { setname="superman", value=0xEC },
-    { setname="twinhawk", value=0x27 },
+    { machine="gigandes", value=0x63 },
+    { machine="kyustrkr", value=0xBD },
+    { machine="superman", value=0xEC },
+    { machine="twinhawk", value=0x27 },
 ]

@@ -15,7 +15,7 @@ skip = { machines=[
 
 [Audio]
 volume = [
-    { machine="fround", value=0x28 },
+    { machine="fround", value=0x4D },
 ]
 
 [buttons]

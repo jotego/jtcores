@@ -35,5 +35,5 @@ order = [
 
 [Audio]
 volume = [
-    { setname="twincobr", value=0x63 },
+    { machine="twincobr", value=0x63 },
 ]

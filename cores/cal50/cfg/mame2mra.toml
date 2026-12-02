@@ -45,5 +45,5 @@ order=["maincpu","sub","x1snd","tiles","sprites"]
 
 [Audio]
 volume = [
-    { setname="calibr50", value=0xFF },
+    { machine="calibr50", value=0xDF },
 ]

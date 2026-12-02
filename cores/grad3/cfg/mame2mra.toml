@@ -31,5 +31,5 @@ order = [ "maincpu", "sub", "k051960", "audiocpu", "k007232", "proms" ]
 
 [Audio]
 volume = [
-    { setname="gradius3", value=0x25 },
+    { machine="gradius3", value=0x25 },
 ]

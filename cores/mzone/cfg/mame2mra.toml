@@ -38,5 +38,5 @@ order = [
 
 [Audio]
 volume = [
-    { setname="megazone", value=0x1E },
+    { machine="megazone", value=0x1E },
 ]

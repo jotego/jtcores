@@ -57,6 +57,6 @@ order = [ "maincpu", "audiocpu", "oki",
 
 [Audio]
 volume = [
-    { setname="stratof", value=0xAF },
-    { setname="wildfang", value=0xFF },
+    { machine="stratof", value=0xAF },
+    { machine="wildfang", value=0xFF },
 ]

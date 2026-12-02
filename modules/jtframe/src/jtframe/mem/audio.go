@@ -39,7 +39,7 @@ func Make_audio( cfg *MemConfig, core, outpath string ) error {
 	if e := validate_channels(cfg.Audio.Channels); e!=nil { return e }
 	_,_,rtotal := find_rlimits(cfg.Audio.Channels)
 	fill_global_pole( &cfg.Audio, fs )
-	if e := fill_PCB_configurations( cfg.Audio.PCB ); e!=nil { return e }
+	if e := fill_PCB_configurations( cfg.Audio.PCB, cfg.Audio.Gain ); e!=nil { return e }
 
 	rsum := eng2float(cfg.Audio.Rsum)
 	if rsum==0 { rsum = rtotal }
@@ -311,9 +311,10 @@ func fill_global_pole( cfg *Audio, fs float64 ) {
 	cfg.GlobalPole = fmt.Sprintf("%d'h%s",bits,cfg.GlobalPole)
 }
 
-func fill_PCB_configurations( pcbs []AudioPCB ) (e error) {
+func fill_PCB_configurations( pcbs []AudioPCB, global float64 ) (e error) {
+	if global==0 { global=1.0 }
 	for k, _ := range pcbs {
-		e = pcbs[k].derive_gains()
+		e = pcbs[k].derive_gains(global)
 		if e != nil {
 			return e
 		}
@@ -321,8 +322,8 @@ func fill_PCB_configurations( pcbs []AudioPCB ) (e error) {
 	return nil
 }
 
-func (pcb *AudioPCB)derive_gains() error {
-	const global=1.0
+func (pcb *AudioPCB)derive_gains(global float64) error {
+	if pcb.Gain!=0 { global*=pcb.Gain }
 	gains, e := pcb.extract_gains(); if e!=nil { return e }
 	e = normalize_gains(gains,global); if e!=nil { return e }
 	return pcb.make_gaincfg(gains)

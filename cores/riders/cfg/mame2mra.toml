@@ -153,8 +153,8 @@ nvram = { defaults=[
 
 [Audio]
 volume = [
-    { setname="blswhstl", value=0x31 },
-    { setname="glfgreat", value=0xB3 },
-    { setname="lgtnfght", value=0xA7 },
-    { setname="ssriders", value=0x56 },
+    { machine="blswhstl", value=0x31 },
+    { machine="glfgreat", value=0xB3 },
+    { machine="lgtnfght", value=0xA7 },
+    { machine="ssriders", value=0x56 },
 ]

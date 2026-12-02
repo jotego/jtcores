@@ -78,3 +78,10 @@ order = [
     "maincpu", "audiocpu", "adpcm", "pc080sn", "pc090oj",
     "cchip_bios", "cchip_eprom"
 ]
+
+[Audio]
+volume = [
+    { machine="rastan", value=0x28 },
+    { machine="rbisland", value=0x3F },
+    { machine="rbislande", value=0x34 },
+]

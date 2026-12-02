@@ -7,7 +7,7 @@ sourcefile=[ "renegade.cpp" ]
 
 [Audio]
 volume = [
-    { machine="renegade", value=0x49 },
+    { machine="renegade", value=0x92 },
 ]
 
 [buttons]

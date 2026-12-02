@@ -43,5 +43,5 @@ order=[
 
 [Audio]
 volume = [
-    { setname="wwfsstar", value=0xBB },
+    { machine="wwfsstar", value=0xBB },
 ]

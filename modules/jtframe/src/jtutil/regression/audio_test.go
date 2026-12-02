@@ -346,7 +346,8 @@ func TestAdviseVolume(t *testing.T) {
 	}
 	games := []GameResult{
 		game("ok", -22, -3, 0x80),
-		game("trimmed", -17, -1, 0x40), // already at -23 through game_vol
+		game("trimmed", -23, -7, 0x40), // already at -23 through game_vol
+		game("lowered", -30, -10, 0x40),
 		game("quiet", -30, -10, 0x80),
 		game("loud", -10, -1, 0x80),
 		game("blast", 0, 0, 0x80),
@@ -365,6 +366,7 @@ func TestAdviseVolume(t *testing.T) {
 		"faint": {0xFF, "-34.0, raise the core gain 11.0 dB"},
 		"peaky": {0x8F, "-29.0, peaks limit the gain"},
 		"unset": {0x1D, "-22.9"},
+		"lowered": {0x8F, "-23.0"},
 	}
 	got := advise_volume(games)
 	if len(got) != len(want) {
@@ -378,8 +380,9 @@ func TestAdviseVolume(t *testing.T) {
 	}
 	var b strings.Builder
 	format_volume_advice(&b, got)
-	for _, s := range []string{"## Audio levels", "6 games play more than 2 LU away from the -23 LUFS target",
-		"| `c/peaky` | -30.0 | -1.0 | 0x80 | -30.0 | 0x8F | -29.0, peaks limit the gain |",
+	for _, s := range []string{"## Audio levels", "7 games play more than 2 LU away from the -23 LUFS target",
+		"| `c/peaky` | -30.0 | -1.0 | 0x80 | 0x8F | -29.0, peaks limit the gain |",
+		"| `c/lowered` | -30.0 | -10.0 | 0x40 | 0x8F | -23.0 |",
 		"`cores/c/cfg/mame2mra.toml`", `{ setname="blast", value=0x10 },`} {
 		if !strings.Contains(b.String(), s) {
 			t.Errorf("the report lacks %q:\n%s", s, b.String())

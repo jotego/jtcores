@@ -6,7 +6,7 @@ sourcefile=[ "hcastle.cpp" ]
 
 [Audio]
 volume = [
-      { machine="hcastle", value=0x47 },
+      { machine="hcastle", value=0x2D },
 ]  
 
 [buttons]

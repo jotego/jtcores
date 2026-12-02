@@ -23,10 +23,10 @@ skip = { machines=[
 
 [audio]
 volume = [
-    { machine="mia", value=0x4A },
+    { machine="mia", value=0x6C },
     { machine="tmnt", value=0x46 },
-    { machine="punkshot", value=0x60 },
-    { setname="thndrx2", value=0x38 },
+    { machine="punkshot", value=0x4A },
+    { machine="thndrx2", value=0x38 },
 ]
 
 [buttons]

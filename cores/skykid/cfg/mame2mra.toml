@@ -38,6 +38,6 @@ order=["maincpu","mcusub","chars","tiles","sprites","mcu","proms"]
 
 [Audio]
 volume = [
-    { setname="drgnbstr", value=0xC2 },
-    { setname="skykid", value=0xBB },
+    { machine="drgnbstr", value=0xC2 },
+    { machine="skykid", value=0xBB },
 ]

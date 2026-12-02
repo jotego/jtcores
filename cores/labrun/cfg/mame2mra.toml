@@ -23,5 +23,5 @@ order=[
 
 [Audio]
 volume = [
-    { setname="tricktrp", value=0xFF },
+    { machine="tricktrp", value=0xFF },
 ]

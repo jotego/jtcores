@@ -3,12 +3,13 @@ author=["jotego"]
 
 [Audio]
 volume = [
-	{ machine="nycaptor", value=0xFF },
-	{ machine="cyclshtg", value=0xFF },
-    { setname="flstory", value=0xFF },
-    { setname="onna34ro", value=0x4E },
-    { setname="rumba", value=0xFF },
-    { setname="victnine", value=0xBB },
+	{ machine="nycaptor", value=0xEB },
+	{ machine="cyclshtg", value=0xEC },
+    { machine="flstory", value=0xE3 },
+    { machine="onna34ro", value=0x4E },
+    { machine="rumba", value=0xD7 },
+    { machine="victnine", value=0xBB },
+    { setname="bronx", value=0xEC },
 ]
 
 [buttons]

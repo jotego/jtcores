@@ -6,7 +6,7 @@ sourcefile=[ "srumbler.cpp" ]
 
 [Audio]
 volume = [
-    { machine="srumbler", value=0x65 },
+    { machine="srumbler", value=0x16 },
 ]
 
 [buttons]

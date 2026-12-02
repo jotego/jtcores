@@ -148,9 +148,9 @@ nvram = { defaults=[
 
 [Audio]
 volume = [
-    { setname="mbombrd", value=0xFF },
-    { setname="punisher", value=0xFF },
-    { setname="slammast", value=0xAB },
-    { setname="wof", value=0xC0 },
-    { setname="wofch", value=0xB1 },
+    { machine="mbombrd", value=0xFF },
+    { machine="punisher", value=0xFF },
+    { machine="slammast", value=0xAB },
+    { machine="wof", value=0xC0 },
+    { machine="wofch", value=0xB1 },
 ]

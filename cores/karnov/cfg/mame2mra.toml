@@ -8,9 +8,9 @@ skip.bootlegs=true
 
 [Audio]
 volume = [
-    { machine="chelnov", value=0x63 },
+    { machine="chelnov", value=0x38 },
     { machine="karnov", value=0x27 },
-    { machine="wndrplnt", value=0x3B },
+    { machine="wndrplnt", value=0x2D },
 ]
 
 [buttons]

@@ -8,14 +8,14 @@ skip.machine="pontoon"
 [Audio]
 volume = [
     { machine="astorm", value=0x60 },
-    { machine="bloxeed", value=0xF1 },
+    { machine="bloxeed", value=0xFF },
     { machine="cltchitr", value=0xFF },
     { machine="ddcrew", value=0x62 },
-    { machine="desertbr", value=0xFF },
-    { machine="hamaway", value=0x51 },
+    { machine="desertbr", value=0x8C },
+    { machine="hamaway", value=0x2F },
     { machine="mwalk", value=0x7B },
     { machine="wwallyj", value=0x54 },
-    { setname="shdancer", value=0xAF },
+    { machine="shdancer", value=0xAF },
 ]
 
 [buttons]

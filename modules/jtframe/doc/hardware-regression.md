@@ -82,8 +82,9 @@ gameplay with stock Main remains a requirement.
 It is part of every build with the capture block, runs on `clk_sys` like it,
 and never pauses or slows the game.
 
-It records `snd_lin`/`snd_rin`, the core's mix before the jtframe volume stage
-and the MiSTer audio filters. It takes one sample at each rising edge of
+It records `snd_lin`/`snd_rin`, the core's mix before the MiSTer audio filters.
+The core's mixer has already applied `snd_vol`, the OSD volume (0x80 after
+reset) times the MRA's `game_vol`. It takes one sample at each rising edge of
 `snd_sample` (192 kHz for cores with audio channels in `mem.yaml`). That is
 the signal the simulator writes to `sound.raw`. Each sample is one 64-bit
 little-endian record:
@@ -262,25 +263,29 @@ reason. Most games stay silent in attract mode until a coin is inserted, so the
 fix is to insert a coin and start a game in the CAB. The first comment line of
 `audio.crc` gives the audible share and the integrated loudness: the mean power
 of the audible blocks within 10 LU of their average, so silent stretches do not
-lower it. It is measured before the per-game volume, `game_vol`.
+lower it. It is measured after the per-game volume, `game_vol`.
 
 ### Audio levels
 
 The loudness of each game with audio goes into the progress file, with its
 sample peak and the `game_vol` of its MRA (0x80 is unity, see `doc/sdram.md`).
-The level heard is the loudness plus the gain of `game_vol`. LUFS (Loudness
+The loudness is the level heard; the advice removes the gain of the current
+`game_vol` before suggesting a new one. LUFS (Loudness
 Units relative to Full Scale) count in dB; a full-scale sine in both channels
 reads 0 LUFS. The target is -23 LUFS, the EBU R128 broadcast level.
 
 When games play more than 2 LU from the target, the report of the run (the
 Gitea issue or GitHub summary) adds an `Audio levels` section. For each game
-it gives the loudness, peak, current `game_vol`, level, suggested `game_vol`
+it gives the loudness, peak, current `game_vol`, suggested `game_vol`
 and the level that it reaches, followed by `{ setname=..., value=... }` entries
 for each core's `[Audio] volume` list in `cfg/mame2mra.toml`. The suggestion
 stays within 0x10..0xFF and never lifts the sample peak above 0 dBFS. When that
 cannot reach the target, the section says so: `raise the core gain 4.5 dB`
 means the gain in the `audio` section of the core's `cfg/mem.yaml` must change first, and
 `peaks limit the gain` means that the game cannot get louder without clipping.
+Each mixer channel saturates before `game_vol` is applied, so a higher core gain
+must leave every game of the core below 0 dBFS at the mixer: the peak minus the
+gain of its `game_vol`. Quieter games beyond that need gain selected per game.
 
 A capture identical to `ref/` clears `new/`, `fail/`, `error/` and `rejected/`.
 Any other result replaces its own folder and removes the others, except that an

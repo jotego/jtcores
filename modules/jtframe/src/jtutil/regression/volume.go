@@ -10,9 +10,9 @@ import (
 	"strings"
 )
 
-// Games should play at target_lufs. The capture is taken before the per-game
-// volume of the MRA (game_vol, 0x80 is unity), so the level heard is the
-// capture's loudness plus the gain of game_vol. A game more than
+// Games should play at target_lufs. The capture is taken after the per-game
+// volume of the MRA (game_vol, 0x80 is unity), so its loudness is the level
+// heard and the gain of game_vol is removed before suggesting a new one. A game more than
 // lufs_tolerance away gets a suggested game_vol. game_vol cannot go below
 // 0x10 (jtframe mra resets lower values to unity) nor above 0xFF, and the
 // suggestion never lifts the sample peak above 0 dBFS. When that is not
@@ -34,7 +34,7 @@ type game_audio struct {
 type volume_advice struct {
 	core, set           string
 	audio               game_audio
-	level, reach        float64 // before and after the suggestion
+	reach               float64 // level after the suggestion
 	suggest             int
 	peak_limited        bool
 }
@@ -50,18 +50,18 @@ func advise_volume(games []GameResult) []volume_advice {
 		if vol == 0 {
 			vol = unity_game_vol
 		}
-		level := a.LUFS + vol_db(vol)
-		if math.Abs(level-target_lufs) <= lufs_tolerance { continue }
-		want := unity_game_vol * math.Pow(10, (target_lufs-a.LUFS)/20)
-		peak_max := unity_game_vol * math.Pow(10, -a.Peak/20)
+		if math.Abs(a.LUFS-target_lufs) <= lufs_tolerance { continue }
+		unity := a.LUFS - vol_db(vol)
+		want := unity_game_vol * math.Pow(10, (target_lufs-unity)/20)
+		peak_max := unity_game_vol * math.Pow(10, (vol_db(vol)-a.Peak)/20)
 		v := math.Round(want)
 		if peak_max < want {
 			v = math.Floor(peak_max)
 		}
 		suggest := int(math.Max(min_game_vol, math.Min(max_game_vol, v)))
 		a.GameVol = vol
-		list = append(list, volume_advice{core: g.Core, set: g.Setname, audio: a, level: level,
-			reach: a.LUFS + vol_db(suggest), suggest: suggest, peak_limited: peak_max < want && peak_max < max_game_vol})
+		list = append(list, volume_advice{core: g.Core, set: g.Setname, audio: a,
+			reach: unity + vol_db(suggest), suggest: suggest, peak_limited: peak_max < want && peak_max < max_game_vol})
 	}
 	sort.Slice(list, func(i, k int) bool {
 		if list[i].core != list[k].core { return list[i].core < list[k].core }
@@ -75,13 +75,13 @@ func advise_volume(games []GameResult) []volume_advice {
 func format_volume_advice(b *strings.Builder, list []volume_advice) {
 	if len(list) == 0 { return }
 	fmt.Fprintf(b, "\n## Audio levels\n\n%d games play more than %.0f LU away from the %.0f LUFS target. ", len(list), lufs_tolerance, target_lufs)
-	fmt.Fprintln(b, "Loudness is measured before `game_vol`; the level adds the current `game_vol`.")
+	fmt.Fprintln(b, "Loudness and peak are measured with the current `game_vol`.")
 	fmt.Fprintln(b)
-	fmt.Fprintln(b, "| Game | Loudness | Peak | game_vol | Level | Suggested | New level |")
-	fmt.Fprintln(b, "|---|---:|---:|---:|---:|---:|---|")
+	fmt.Fprintln(b, "| Game | Loudness | Peak | game_vol | Suggested | New level |")
+	fmt.Fprintln(b, "|---|---:|---:|---:|---:|---|")
 	for _, a := range list {
-		fmt.Fprintf(b, "| `%s/%s` | %.1f | %.1f | 0x%02X | %.1f | 0x%02X | %s |\n", a.core, a.set, a.audio.LUFS, a.audio.Peak,
-			a.audio.GameVol, a.level, a.suggest, a.result())
+		fmt.Fprintf(b, "| `%s/%s` | %.1f | %.1f | 0x%02X | 0x%02X | %s |\n", a.core, a.set, a.audio.LUFS, a.audio.Peak,
+			a.audio.GameVol, a.suggest, a.result())
 	}
 	fmt.Fprintln(b)
 	fmt.Fprintln(b, "Merge these entries into the `[Audio] volume` list of each core's `cfg/mame2mra.toml`:")

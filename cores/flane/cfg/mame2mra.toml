@@ -6,7 +6,7 @@ sourcefile=[ "fastlane.cpp" ]
 
 [Audio]
 volume=[
-    { machine="fastlane", value=0x3D },  
+    { machine="fastlane", value=0x17 },  
 ]
 
 [buttons]
