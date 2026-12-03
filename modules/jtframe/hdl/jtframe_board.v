@@ -26,6 +26,7 @@ module jtframe_board #(parameter
 
     input               clk_sys,
     input               clk_rom,
+    input               clk_dq,
     input               clk_pico,
 
     input        [17:0] core_mod,
@@ -799,6 +800,7 @@ jtframe_board_sdram #(
 ) u_sdram(
     .rst        ( rst           ),
     .clk        ( clk_rom       ),
+    .clk_dq     ( clk_dq        ),
     .lvbl       ( LVBL          ),
     .init       ( sdram_init    ),
     .prog_en    ( prog_en       ),

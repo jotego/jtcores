@@ -277,6 +277,7 @@ jtframe_board_sdram #(
 ) u_sdram(
     .rst        ( sdram_rst     ),
     .clk        ( clk_rom       ),
+    .clk_dq     ( clk_rom       ),
     .lvbl       ( LVBL          ),
     .init       ( sdram_init    ),
     .prog_en    ( prog_en       ),

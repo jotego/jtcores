@@ -28,6 +28,7 @@ module jtframe_board_sdram #(
 )(
     input                   rst,
     input                   clk,
+    input                   clk_dq,
     input                   lvbl,
     output                  init,
     input                   prog_en,
@@ -258,6 +259,7 @@ end
     ) u_sdram(
         .rst        ( rst           ),
         .clk        ( clk           ),
+        .clk_dq     ( clk_dq        ),
         .init       ( init          ),
 
         .ba0_addr   ( ba0_addr      ),

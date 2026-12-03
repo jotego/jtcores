@@ -206,6 +206,7 @@ jtframe_sdram64 #(
 ) uut(
     .rst        ( rst           ),
     .clk        ( clk           ),
+    .clk_dq    ( clk ),
     .rfsh       ( hblank        ),
     .init       ( init          ),
 
