@@ -67,6 +67,7 @@ type job struct {
 	audio_note     string
 	game_vol       int
 	audio          *game_audio
+	start_pop      *float64
 }
 
 var errBusy = errors.New("another regression holds the lock")
@@ -345,7 +346,7 @@ func (r *runner) publish() error {
 	for _, key := range sorted_keys(p.Games) {
 		g := p.Games[key]
 		core, set, _ := strings.Cut(key, "/")
-		summary.Games = append(summary.Games, GameResult{Core: core, Setname: set, Outcome: g.Result, Stage: g.Board, Message: g.Message, Audio: g.Audio})
+		summary.Games = append(summary.Games, GameResult{Core: core, Setname: set, Outcome: g.Result, Stage: g.Board, Message: g.Message, Audio: g.Audio, StartPop: g.StartPop})
 		summary.Coverage[string(g.Result)]++
 	}
 	var e error

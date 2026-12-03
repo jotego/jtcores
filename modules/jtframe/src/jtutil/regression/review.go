@@ -466,6 +466,7 @@ function toggle(box) { box.closest('.game').classList.toggle('excluded', box.che
 function selected() { return [...document.querySelectorAll('.game[data-pending]')].filter(g => !g.querySelector('.exclude').checked).map(g => g.dataset.set); }
 function zoom(z) { document.documentElement.style.setProperty('--zoom', z); try { localStorage.setItem('zoom', z); } catch (e) {} }
 function count() { const n = document.getElementById('count'); if (n) n.textContent = selected().length; }
+document.addEventListener('play', e => { document.querySelectorAll('audio').forEach(a => { if (a != e.target) a.pause(); }); }, true);
 document.addEventListener('DOMContentLoaded', () => { try { const z = localStorage.getItem('zoom'); if (z) zoom(z); } catch (e) {} document.querySelectorAll('.exclude').forEach(b => b.closest('.game').classList.toggle('excluded', b.checked)); count(); });
 </script>`
 

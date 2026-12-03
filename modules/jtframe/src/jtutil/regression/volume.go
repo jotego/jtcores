@@ -99,6 +99,28 @@ func format_volume_advice(b *strings.Builder, list []volume_advice) {
 	fmt.Fprintln(b, "```")
 }
 
+// format_start_pops lists the games with sound right after reset. They do not
+// fail, but the pop should be fixed in the core
+func format_start_pops(b *strings.Builder, games []GameResult) {
+	var list []GameResult
+	for _, g := range games {
+		if g.StartPop != nil { list = append(list, g) }
+	}
+	if len(list) == 0 { return }
+	sort.Slice(list, func(i, k int) bool {
+		if list[i].Core != list[k].Core { return list[i].Core < list[k].Core }
+		return list[i].Setname < list[k].Setname
+	})
+	fmt.Fprintf(b, "\n## Start-up pops\n\n%d games make a sound in the first 100 ms after reset, peaking above %.0f dBFS. ", len(list), start_pop_dbfs)
+	fmt.Fprintln(b, "It is often a step in the DC level of the sound output. These games do not fail because of it.")
+	fmt.Fprintln(b)
+	fmt.Fprintln(b, "| Game | Peak dBFS |")
+	fmt.Fprintln(b, "|---|---:|")
+	for _, g := range list {
+		fmt.Fprintf(b, "| `%s/%s` | %.1f |\n", g.Core, g.Setname, *g.StartPop)
+	}
+}
+
 func (a volume_advice) result() string {
 	gap := target_lufs - a.reach
 	switch {

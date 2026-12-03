@@ -35,6 +35,7 @@ type progress_game struct {
 	Seconds float64     `json:"seconds,omitempty"`
 	Message string      `json:"message,omitempty"`
 	Audio   *game_audio `json:"audio,omitempty"`
+	StartPop *float64   `json:"start_pop_dbfs,omitempty"`
 }
 
 func (r *runner) progress_path(key string) string {
@@ -76,6 +77,9 @@ func (r *runner) finalize(j *job, dir string) (Outcome, string, error) {
 	refs, e := filepath.Glob(filepath.Join(game, "ref", "*.png")); if e != nil { return "", "", e }
 	if lufs, _, peak, ok := audio_header(filepath.Join(dir, audio_crc_name)); ok && j.audio_note == "" && !math.IsNaN(lufs) && !math.IsNaN(peak) {
 		j.audio = &game_audio{LUFS: lufs, Peak: peak, GameVol: j.game_vol}
+	}
+	if pop, ok := audio_start_pop(filepath.Join(dir, audio_crc_name)); ok {
+		j.start_pop = &pop
 	}
 	video, e := video_note(pngs); if e != nil { return "", "", e }
 	if reject := join_note(video, j.audio_note); reject != "" {

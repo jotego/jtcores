@@ -7,6 +7,7 @@ import (
 	"bufio"
 	"bytes"
 	"context"
+	"encoding/binary"
 	"fmt"
 	"hash/crc32"
 	"math"
@@ -25,6 +26,8 @@ const (
 	audio_rate     = 192000
 	audio_out_rate = 48000
 	audio_crc_name = "audio.crc"
+	start_window   = audio_rate / 10 // samples after reset checked for a start-up pop
+	start_pop_dbfs = -40.0           // a start-up peak above it is a pop
 )
 
 type audio_frame struct {
@@ -81,6 +84,7 @@ func reduce_audio(ctx context.Context, dir string, from, last uint64) (note stri
 	} else {
 		fmt.Fprintf(&crc, "# frames %d-%d: no audible block, 0%% audible\n", from, last)
 	}
+	fmt.Fprintf(&crc, "# start-up peak %d in the first 100 ms\n", start_peak(pcm[4*starts[1]:4*starts[last+1]]))
 	fmt.Fprintf(&crc, "# frame samples crc32 of 16-bit stereo samples at %d Hz\n", audio_rate)
 	for _, f := range frames {
 		fmt.Fprintf(&crc, "%d %d %08x\n", f.frame, f.samples, f.crc)
@@ -156,6 +160,33 @@ func audio_header(path string) (lufs, audible, peak float64, ok bool) {
 		fmt.Sscanf(parts[2], "peak %f dBFS", &peak)
 	}
 	return lufs, audible / 100, peak, true
+}
+
+// start_peak is the largest sample magnitude of the first start_window samples.
+// Games are silent right after reset, so sound there is a pop, often a step in
+// the DC level of the sound output
+func start_peak(pcm []byte) int {
+	n, top := min(len(pcm)/4, start_window), 0
+	for i := 0; i < 2*n; i++ {
+		x := int(int16(binary.LittleEndian.Uint16(pcm[2*i:])))
+		top = max(top, x, -x)
+	}
+	return top
+}
+
+// audio_start_pop reads the start-up peak line of audio.crc in dBFS. ok is
+// false for files without the line or with a peak below start_pop_dbfs
+func audio_start_pop(path string) (dbfs float64, ok bool) {
+	data, e := os.ReadFile(path); if e != nil { return 0, false }
+	for _, line := range strings.Split(string(data), "\n") {
+		if !strings.HasPrefix(line, "#") { break }
+		var peak int
+		if _, e := fmt.Sscanf(line, "# start-up peak %d", &peak); e == nil && peak > 0 {
+			dbfs = 20 * math.Log10(float64(peak)/32768)
+			return dbfs, dbfs > start_pop_dbfs
+		}
+	}
+	return 0, false
 }
 
 // silence_note tells when the audio.crc loudness line marks a silent capture

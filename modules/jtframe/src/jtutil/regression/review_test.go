@@ -146,6 +146,9 @@ func TestReviewPagesAndActions(t *testing.T) {
 	if strings.Contains(body, " checked") {
 		t.Error("an exclude box starts ticked")
 	}
+	if !strings.Contains(body, "if (a != e.target) a.pause()") {
+		t.Error("starting a player does not stop the others")
+	}
 	if !strings.Contains(body, `data-next="/core/dd"`) {
 		t.Error("the core page does not give the next core")
 	}

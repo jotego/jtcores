@@ -295,6 +295,15 @@ Each mixer channel saturates before `game_vol` is applied, so a higher core gain
 must leave every game of the core below 0 dBFS at the mixer: the peak minus the
 gain of its `game_vol`. Quieter games beyond that need gain selected per game.
 
+### Start-up pops
+
+Games are silent right after reset, so sound in the first 100 ms of the capture
+is a pop, often a step in the DC level of the sound output. `audio.crc` keeps
+the largest sample magnitude of those 100 ms in a `# start-up peak` line. A
+peak above -40 dBFS goes into the progress file, and the report adds a
+`Start-up pops` section listing those games with their peak. A pop does not
+fail the game.
+
 A capture identical to `ref/` clears `new/`, `fail/`, `error/` and `rejected/`.
 Any other result replaces its own folder and removes the others, except that an
 error keeps `new/`, `fail/` and `rejected/`. `ref/` is changed only by the

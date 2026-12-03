@@ -25,6 +25,7 @@ type GameResult struct {
 	Stage   string  `json:"stage,omitempty"`
 	Message string      `json:"message,omitempty"`
 	Audio   *game_audio `json:"audio,omitempty"`
+	StartPop *float64   `json:"start_pop_dbfs,omitempty"`
 }
 
 type BuildIdentity struct {
