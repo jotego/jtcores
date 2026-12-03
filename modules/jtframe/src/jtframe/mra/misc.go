@@ -1,6 +1,6 @@
 package mra
 
-import(
+import (
 	"encoding/xml"
 	"fmt"
 	"io/fs"
@@ -9,30 +9,39 @@ import(
 	"strings"
 )
 
-func delete_core_mrafiles(corename,folder string) error {
-	return filepath.WalkDir(folder, func(path string, d fs.DirEntry, err error) error {
-		if err != nil { return err }
-		if d.IsDir() || strings.HasSuffix(path, ".mra") { return nil }
-
-		mra_corename, e := get_corename_from_mra(path)
-		if mra_corename!="" && mra_corename!=corename {return nil}
-
-		if e = os.Remove(path); e != nil {
-			return fmt.Errorf("Cannot delete old mra %s. %w", path,e)
+// Remove earlier versions of rejected assets even if the display title changed.
+func delete_stale_patch_mras(rbf, folder string, rejected map[string]bool) error {
+	if len(rejected) == 0 {
+		return nil
+	}
+	root, err := filepath.EvalSymlinks(folder)
+	if os.IsNotExist(err) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	return filepath.WalkDir(root, func(path string, entry fs.DirEntry, err error) error {
+		if err != nil {
+			return err
 		}
-		if Verbose {
-			fmt.Println("Deleted ", path)
+		if !entry.Type().IsRegular() || !strings.EqualFold(filepath.Ext(path), ".mra") {
+			return nil
+		}
+		data, err := os.ReadFile(path)
+		if err != nil {
+			return err
+		}
+		var metadata struct {
+			XMLName xml.Name `xml:"misterromdescription"`
+			MRA
+		}
+		if xml.Unmarshal(data, &metadata) != nil || !strings.EqualFold(metadata.Rbf, rbf) || !rejected[metadata.Setname] {
+			return nil
+		}
+		if err := os.Remove(path); err != nil {
+			return fmt.Errorf("cannot remove stale MRA %s: %w", path, err)
 		}
 		return nil
 	})
-}
-
-func get_corename_from_mra(path string) (string,error) {
-	mradata, e := os.ReadFile(path); if e != nil { return "",e }
-	var testmra MRA
-	e = xml.Unmarshal(mradata, &testmra)
-	if e != nil {
-		return "",fmt.Errorf("Cannot unmarshal %w", e)
-	}
-	return strings.ToUpper(testmra.Rbf),nil
 }

@@ -1,0 +1,47 @@
+# Generated with jtframe mra --patch. Edit the assembly or profile instead.
+
+[ROM]
+fingerprint = "ad26c8361060639e3c20ec96a285ce8e044499c5e9d35d2a1318a36f618b6e7c"
+binary_sha256 = "c0d21f3271620a914e7189075ca92ac343f926768c03253c4446ffbf2ba53e14"
+
+[[ROM.patches]]
+setname = "cybots"
+altversion = "High Scores"
+offset = 0x4EC
+data = "F3 2A A1 C5 96 08"
+
+[[ROM.patches]]
+setname = "cybots"
+altversion = "High Scores"
+offset = 0x4F94
+data = "C5 CF 8E F9 BE E0"
+
+[[ROM.patches]]
+setname = "cybots"
+altversion = "High Scores"
+offset = 0x94EA
+data = "C8 37"
+
+[[ROM.patches]]
+setname = "cybots"
+altversion = "High Scores"
+offset = 0x953C
+data = "A4 03"
+
+[[ROM.patches]]
+setname = "cybots"
+altversion = "High Scores"
+offset = 0x9562
+data = "48 06"
+
+[[ROM.patches]]
+setname = "cybots"
+altversion = "High Scores"
+offset = 0x9586
+data = "91 51"
+
+[[ROM.patches]]
+setname = "cybots"
+altversion = "High Scores"
+offset = 0x9628
+data = "09 10 ?? ?? E6 8C"

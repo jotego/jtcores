@@ -1,0 +1,47 @@
+# Generated with jtframe mra --patch. Edit the assembly or profile instead.
+
+[ROM]
+fingerprint = "c67cd6d5086b28ae1f74eef21ad7cd20844122bbf69fb6568b57cd72545f5e94"
+binary_sha256 = "1984414a38d2f82f09add49b42d25cad93885f55848749daa7c95ab968d8c534"
+
+[[ROM.patches]]
+setname = "gigawing"
+altversion = "High Scores"
+offset = 0x1370
+data = "12 7D"
+
+[[ROM.patches]]
+setname = "gigawing"
+altversion = "High Scores"
+offset = 0x1428
+data = "37 16"
+
+[[ROM.patches]]
+setname = "gigawing"
+altversion = "High Scores"
+offset = 0x144C
+data = "A7 64"
+
+[[ROM.patches]]
+setname = "gigawing"
+altversion = "High Scores"
+offset = 0x146C
+data = "DB BE"
+
+[[ROM.patches]]
+setname = "gigawing"
+altversion = "High Scores"
+offset = 0x1500
+data = "C8 FD ?? ?? DD 83"
+
+[[ROM.patches]]
+setname = "gigawing"
+altversion = "High Scores"
+offset = 0x650F8
+data = "00 A0 66 ?? 94 98"
+
+[[ROM.patches]]
+setname = "gigawing"
+altversion = "High Scores"
+offset = 0x65330
+data = "8F C6 89 EE 47 70"

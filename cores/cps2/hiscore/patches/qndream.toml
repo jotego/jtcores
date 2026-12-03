@@ -1,0 +1,47 @@
+# Generated with jtframe mra --patch. Edit the assembly or profile instead.
+
+[ROM]
+fingerprint = "ea557169c045cc43bcc125477b633346052edda12f2f2e84d26288e9e7b5a946"
+binary_sha256 = "6a135251b712f138143b417535b06c8159dd17369a686f302481bf21d9bf7c81"
+
+[[ROM.patches]]
+setname = "qndream"
+altversion = "High Scores"
+offset = 0xE190
+data = "AE 9C B8 81 5B 51"
+
+[[ROM.patches]]
+setname = "qndream"
+altversion = "High Scores"
+offset = 0xE42C
+data = "CA F6 95 85 35 B7"
+
+[[ROM.patches]]
+setname = "qndream"
+altversion = "High Scores"
+offset = 0x30226
+data = "15 7D"
+
+[[ROM.patches]]
+setname = "qndream"
+altversion = "High Scores"
+offset = 0x302DE
+data = "FE BF"
+
+[[ROM.patches]]
+setname = "qndream"
+altversion = "High Scores"
+offset = 0x30302
+data = "3C FF"
+
+[[ROM.patches]]
+setname = "qndream"
+altversion = "High Scores"
+offset = 0x30322
+data = "16 95"
+
+[[ROM.patches]]
+setname = "qndream"
+altversion = "High Scores"
+offset = 0x303B6
+data = "29 28 ?? ?? 28 CE"

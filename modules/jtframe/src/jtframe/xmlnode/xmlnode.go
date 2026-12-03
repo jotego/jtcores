@@ -141,6 +141,10 @@ func (n *XMLNode) GetAttr(name string) string {
 	return ""
 }
 
+func (n *XMLNode) IsComment() bool {
+	return n.comment
+}
+
 func (n *XMLNode) GetName() string {
 	return n.name
 }

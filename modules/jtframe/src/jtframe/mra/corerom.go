@@ -44,11 +44,14 @@ func make_ROM(root *XMLNode, machine *MachineXML, cfg Mame2MRA, args Args) error
 	if len(machine.Rom) == 0 {
 		return nil
 	}
+	p := make_rom_parent_node(root, machine, cfg.Global.Zip.Alt)
+	return make_rom_parts(p, machine, cfg, args)
+}
+
+func make_rom_parts(p *XMLNode, machine *MachineXML, cfg Mame2MRA, args Args) error {
 	if Verbose {
 		fmt.Println("Parsing ", machine.Name)
 	}
-	// Create nodes
-	p := make_rom_parent_node(root, machine, cfg.Global.Zip.Alt)
 	sorted_regs := make(map[string]bool)
 	for _, r := range cfg.ROM.Order {
 		sorted_regs[r] = true
@@ -64,6 +67,14 @@ func make_ROM(root *XMLNode, machine *MachineXML, cfg Mame2MRA, args Args) error
 		if reg_k == embed_count { // embedded regions end here: the stream restarts at zero
 			cfg.Header.embedded = pos
 			pos = 0
+		}
+		if slices.Contains(cfg.Header.Offset.Optional, reg) {
+			for _, rom := range machine.Rom {
+				if rom.Region == reg {
+					return fmt.Errorf("generated region %s conflicts with a MAME region", reg)
+				}
+			}
+			continue // supplied separately by the selected variant
 		}
 		reg_cfg := find_region_cfg(machine, reg, cfg)
 		if reg_cfg.Skip || reg_cfg.Name == "nvram" {
@@ -132,10 +143,41 @@ func make_ROM(root *XMLNode, machine *MachineXML, cfg Mame2MRA, args Args) error
 	if embed_count == len(regions) && embed_count > 0 { cfg.Header.embedded = pos; pos = 0 }
 	previous.add_length(pos)
 	make_devROM(p, machine, cfg, &pos)
+	if e := append_optional_regions(p, machine, cfg, args, &pos, reg_offsets); e != nil { return e }
 	p.AddComment(fmt.Sprintf("Total 0x%X bytes - %d kBytes", pos, pos>>10))
 	make_patches(p, machine, cfg, args)
 	if e := cfg.Header.FillData(reg_offsets, pos, machine); e != nil {
 		return e
+	}
+	return nil
+}
+
+func append_optional_regions(p *XMLNode, machine *MachineXML, cfg Mame2MRA, args Args, pos *int, offsets map[string]int) error {
+	key := rom_region_key{setname: machine.Name, altversion: args.cur_alt_version}
+	for supplied := range cfg.ROM.region_data {
+		if supplied.setname == key.setname && supplied.altversion == key.altversion &&
+			!slices.Contains(cfg.Header.Offset.Optional, supplied.region) {
+			return fmt.Errorf("generated region %s is missing from header.offset.optional", supplied.region)
+		}
+	}
+	for _, name := range cfg.Header.Offset.Optional {
+		key.region = name
+		data, found := cfg.ROM.region_data[key]
+		if !found { continue }
+		reg := find_region_cfg(machine, name, cfg)
+		if reg.Skip || len(data) == 0 || (reg.Len != 0 && len(data) > reg.Len) {
+			return fmt.Errorf("invalid size 0x%X for generated region %s (configured size 0x%X)", len(data), name, reg.Len)
+		}
+		if fill_upto(pos, reg.start, p) < 0 {
+			return fmt.Errorf("generated region %s start 0x%X overlaps prior bytes through 0x%X", name, reg.start, *pos-1)
+		}
+		start := *pos
+		offsets[name] = start
+		comment := StartNode{node: p.AddComment(fmt.Sprintf("%s - starts at 0x%X", name, start)), pos: start}
+		p.AddNode("part").SetText(hexdump(data, 16)).SetIndent()
+		*pos += len(data)
+		fill_upto(pos, start+reg.Len, p)
+		comment.add_length(*pos)
 	}
 	return nil
 }

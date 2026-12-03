@@ -1,0 +1,8 @@
+fingerprint = "8ecbeb188d57f5f7064b691af0b190a243a1c3ee80518838b6b3a958c16937a1"
+
+eeprom = [0x01180e, 0x0118c6, 0x0118ea, 0x01190a, 0x01199e, 0x0119a2]
+
+hooks = [
+    { address = 0x04074a, symbol = "_dimahoo_restore_exit", sha256 = "452abeba020c0b41c935ae0072d38f905a4e1b2fcb5ad0728d48a936a97921b3" },
+    { address = 0x040ade, symbol = "_dimahoo_completion_exit", sha256 = "b226b7a6e4a09cd2904e773ab97b48934abafb61c4eb9c5e1278b3b26835a087" },
+]

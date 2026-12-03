@@ -2,6 +2,10 @@ cps2:
   - get:
     - jtcps2_game.v
     - jtcps2_header.v
+  - when: [MISTER]
+    get:
+    - jtcps2_scoreprom.v
+  - get:
     - jtcps2_main.v
     - jtcps2_dtack.v
     - jtcps2_obj.v

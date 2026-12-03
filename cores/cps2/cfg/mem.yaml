@@ -1,3 +1,8 @@
 include:
   - { core: cps1, file: sdram.yaml }
   - { core: cps15, file: audio.yaml }
+download:
+  prom: [ firmware, scorecode ]
+bram:
+  # High-score MRAs are available on MiSTer.
+  - { name: score, size: 4kB, data_width: 16, rw: true, when: [MISTER] }

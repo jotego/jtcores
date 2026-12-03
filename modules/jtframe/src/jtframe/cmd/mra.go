@@ -43,6 +43,7 @@ func init() {
 	flag.BoolVar(&mra_args.Nodbg, "nodbg", false, "Do not parse games in debug phase")
 	flag.BoolVarP(&mra_args.Md5, "md5", "m", false, "Calculate MD5 sum even if the ROM is not saved")
 	flag.BoolVar(&mra_args.PrintNames, "names", false, "Print out the title of each game supported")
+	flag.BoolVar(&mra_args.GeneratePatches, "patch", false, "Regenerate patch TOMLs and binaries from assembly and local MAME ZIPs")
 	flag.BoolVar(&mra_args.SkipPocket, "skipPocket", false, "Do not generate JSON files for the Pocket")
 	flag.BoolVarP(&mra_args.Show_platform, "show_platform", "p", false, "Show platform name and quit")
 	flag.BoolVarP(&mra_args.JTbin, "git", "g", false, "Save files to JTBIN")

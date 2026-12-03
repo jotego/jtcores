@@ -1,0 +1,47 @@
+# Generated with jtframe mra --patch. Edit the assembly or profile instead.
+
+[ROM]
+fingerprint = "40d6e6c743fda4b4222c20ecb6ab01ad4be64732eb865ff2a6efd6d8a38339bb"
+binary_sha256 = "34ef3242997aeaa44cf45abe8d28bf23cbea6c1b24dff2c30533a2a0caae5e8f"
+
+[[ROM.patches]]
+setname = "progear"
+altversion = "High Scores"
+offset = 0x11C7C
+data = "81 74"
+
+[[ROM.patches]]
+setname = "progear"
+altversion = "High Scores"
+offset = 0x11D58
+data = "CD A4"
+
+[[ROM.patches]]
+setname = "progear"
+altversion = "High Scores"
+offset = 0x11D82
+data = "15 B3"
+
+[[ROM.patches]]
+setname = "progear"
+altversion = "High Scores"
+offset = 0x11DA2
+data = "2F A8"
+
+[[ROM.patches]]
+setname = "progear"
+altversion = "High Scores"
+offset = 0x11E3A
+data = "21 B8 ?? ?? 2C 92"
+
+[[ROM.patches]]
+setname = "progear"
+altversion = "High Scores"
+offset = 0x4D3DA
+data = "6A 06 72 C8 45 B4"
+
+[[ROM.patches]]
+setname = "progear"
+altversion = "High Scores"
+offset = 0x75B52
+data = "A9 59 1F A6 BC 0D"

@@ -102,6 +102,30 @@ func Test_extract_mapped_offset_prom_and_interleave(t *testing.T) {
 	}
 }
 
+func Test_extract_mapped_optional_prom(t *testing.T) {
+	defer chdir(t, t.TempDir())()
+	cfg, hinfo := regions_setup(t, map[string]string{"JTFRAME_HEADER": "16"})
+	hinfo.Regions = append(hinfo.Regions, "extra")
+	hinfo.Optional = []string{"extra"}
+	cfg.Download.Prom = append(cfg.Download.Prom, "extra")
+	if e := cfg.MakeRegionMap(hinfo.Regions); e != nil { t.Fatal(e) }
+	// Use a full 16-byte header. The new PROM is at 0xc00, after firmware.
+	rom := make([]byte, 16+0xc04)
+	copy(rom, []byte{0, 0, 1, 0, 2, 0, 3, 0, 0xb, 0, 0xc, 0})
+	copy(rom[16+0xb00:], []byte{0x19, 0x23})
+	copy(rom[16+0xc00:], []byte{0x70, 0x2a, 0x4e, 0x75})
+	if e := extract_mapped(cfg, hinfo, rom); e != nil { t.Fatal(e) }
+	extra, e := os.ReadFile("extra"); if e != nil { t.Fatal(e) }
+	if !bytes.Equal(extra, rom[16+0xc00:]) { t.Fatal("optional PROM content") }
+
+	rom[10], rom[11] = 0xff, 0xff
+	stock := rom[:16+0xc00]
+	if e := extract_mapped(cfg, hinfo, stock); e != nil { t.Fatal(e) }
+	firmware, e := os.ReadFile("firmware"); if e != nil { t.Fatal(e) }
+	if !bytes.Equal(firmware, stock[16+0xb00:]) { t.Fatal("stock firmware content") }
+	if _, e := os.Stat("extra"); !os.IsNotExist(e) { t.Fatalf("stale optional file: %v", e) }
+}
+
 func Test_extract_mapped_head_and_large(t *testing.T) {
 	defer chdir(t, t.TempDir())()
 	cfg, hinfo := regions_setup(t, map[string]string{"JTFRAME_SDRAM_LARGE": "1"})

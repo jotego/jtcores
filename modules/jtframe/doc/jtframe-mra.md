@@ -39,6 +39,28 @@ The ROM and checksum options also apply to these variants.
 Regular sets exclude patches tagged with an `altversion`. Pocket lists these
 variants under `_alternatives` and loads each variant's own patched `.rom`.
 
+In `ROM.patches`, write `??` for one byte to leave in place. For example,
+`data = "12 34 ?? ?? AB CD"` emits two MRA patches at the given offset
+and four bytes later. Each `??` advances the offset by one byte.
+
+Use `[[ROM.patch_sources]]` to include generated per-set TOML patches in the
+regular MRA flow. The `patches` directory is relative to `mame2mra.toml`, and
+each file declares replacements in `[[ROM.patches]]`. The `binaries` directory
+provides the matching per-set `.bin`, which is emitted inline as the optional
+ROM `region`. `nvramsize` extends the stock inline NVRAM defaults with
+zeros. Set `mister_only` to omit the Pocket variant and exclude the MRA
+from MiST and SiDi conversion in `jtbin2sd`.
+
+Use `jtframe mra --patch <core>` to regenerate the TOMLs and binaries. The current
+`format = "cps2"` backend takes `profiles` and `assembly` directories relative
+to `mame2mra.toml`, validates the matching MAME ZIPs from `--path` and
+requires `binutils-m68k-linux-gnu`. ZIPs are still required with `--patch
+--skipROM` because `--skipROM` controls full ROM output. Version the generated
+TOMLs and binaries so ordinary MRA builds can run without the ZIPs or assembler.
+If a generated asset fails validation, JTFRAME removes earlier MRAs for that
+variant and exits with an error after writing the stock MRAs and valid
+alternatives.
+
 TOML elements (see full reference in mame2mra.go)
 
 ```
@@ -134,7 +156,12 @@ registers = [
 
 # region offset table at "start" byte in the header. This will also enable
 # the LUT parameters in jtframe_dwnld automatically
-offset = { start=0, bits=8, reverse=true, regions=["maincpu","gfx1"...]}
+offset = { start=0, bits=8, reverse=true, regions=["maincpu","gfx1","extra"], optional=["extra"] }
+
+# List generated regions in optional when only some variants supply them.
+# Keep them last in both offset.regions and ROM.order. Absent entries use FFFF.
+# Supplied data is written as an inline ROM part and padded to its ROM.regions
+# len, when specified. The start must align with the offset table units.
 
 # regions emitted right after the inline header bytes, before the region
 # stream. They count as part of JTFRAME_HEADER, so the inline bytes are

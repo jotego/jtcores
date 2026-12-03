@@ -44,7 +44,7 @@ names=[
 
 [header]
 fill=0xff
-offset={ bits=10, regions=["audiocpu","qsound","gfx","firmware"], reverse=true }
+offset={ bits=10, regions=["audiocpu","qsound","gfx","firmware","scorecode"], optional=["scorecode"], reverse=true }
 embed=["key"]
 # audio gain in cps15/cfg/audio.yaml
 PCBs=[
@@ -114,6 +114,7 @@ regions=[
 
     { name="gfx",      width=64 },
     { name="firmware", files=[ { name="dl-1425.bin", crc="d6cf5ef5", size=0x2000 } ], rom_len=0x2000 },
+    { name="scorecode", len=0x1000 },
     { name="aboardplds", skip=true },
     { name="bboardplds", skip=true },
     { name="cboardplds", skip=true },
@@ -124,7 +125,8 @@ order=[
     "maincpu",
     "audiocpu", "qsound",
     "gfx",
-    "firmware"
+    "firmware",
+    "scorecode"
 ]
 
 nvram = { defaults=[
@@ -193,3 +195,14 @@ volume = [
     { machine="vsav2", value=0xFF },
     { machine="xmvsf", value=0x58 },
 ]
+
+[[ROM.patch_sources]]
+format = "cps2"
+profiles = "../hiscore/profiles"
+assembly = "../hiscore/asm"
+patches = "../hiscore/patches"
+binaries = "../hiscore/scorecode"
+region = "scorecode"
+altversion = "High Scores"
+mister_only = true
+nvramsize = 2048

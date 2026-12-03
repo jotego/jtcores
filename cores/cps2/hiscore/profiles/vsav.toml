@@ -1,0 +1,8 @@
+fingerprint = "7113ae81be71189d3f99550eb2faa4f73ffdff199eff903fc0ef5403f11e4d6a"
+
+eeprom = [0x00216c, 0x00221e, 0x002248, 0x002268, 0x002302, 0x002306]
+
+hooks = [
+    { address = 0x0010c6, symbol = "vsav_restore_entry", sha256 = "e869efef44f04bd9b0882742f40827569e8876bc8b7ae86d01931c7ca60fb199" },
+    { address = 0x01495a, symbol = "vsav_completion_entry", sha256 = "c87e2de0076ae8df3f0e0726cd132b938a7ea6a4b90783cf44f7563a7a903d0c" },
+]

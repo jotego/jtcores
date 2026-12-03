@@ -1,0 +1,8 @@
+fingerprint = "8d85e84ed37ae3ad12b14abc8bffa01b595abecbe6b4256096c9ae7380d8c00f"
+
+eeprom = [0x01e64c, 0x01e6fe, 0x01e728, 0x01e748, 0x01e7e2, 0x01e7e6]
+
+hooks = [
+    { address = 0x017836, symbol = "spf2t_defaults", sha256 = "d78cb2c54f5a47233247b175212d63d2bb706fb4c797bbeab01fb25dcc688a6a" },
+    { address = 0x016e72, symbol = "spf2t_name_store", sha256 = "996a9bcc587683d3b7ecc9799f49f08cda6f3f5ec7a414472cf4057ac2c89db4" },
+]

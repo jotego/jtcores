@@ -1,0 +1,47 @@
+# Generated with jtframe mra --patch. Edit the assembly or profile instead.
+
+[ROM]
+fingerprint = "d8150821be4be6453f91dfcb89c0cee4f217314f52892a6886456cebe85f6d7f"
+binary_sha256 = "4ab21420be631b667b154a4b404ac8a5d2f73e1e0bbd293e9338f32a35b70e49"
+
+[[ROM.patches]]
+setname = "mpang"
+altversion = "High Scores"
+offset = 0x3066
+data = "38 3A"
+
+[[ROM.patches]]
+setname = "mpang"
+altversion = "High Scores"
+offset = 0x3118
+data = "95 76"
+
+[[ROM.patches]]
+setname = "mpang"
+altversion = "High Scores"
+offset = 0x3142
+data = "73 8C"
+
+[[ROM.patches]]
+setname = "mpang"
+altversion = "High Scores"
+offset = 0x3162
+data = "1E 00"
+
+[[ROM.patches]]
+setname = "mpang"
+altversion = "High Scores"
+offset = 0x31FC
+data = "5F 06 ?? ?? 7C B5"
+
+[[ROM.patches]]
+setname = "mpang"
+altversion = "High Scores"
+offset = 0x2299A
+data = "2B 6E 07 D6 B3 54"
+
+[[ROM.patches]]
+setname = "mpang"
+altversion = "High Scores"
+offset = 0x28C6E
+data = "2E 3F 14 F8 22 EB"

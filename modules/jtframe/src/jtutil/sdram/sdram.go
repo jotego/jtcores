@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -633,10 +634,18 @@ func bankOffset(regCnt int, hinfo mra.HeaderOffset, rom []byte) ([]int, []string
 		}
 	}
 	// Final values from header (if defined).
-	for k := 1; k < len(hinfo.Regions); k++ {
-		pos, e := headerWord(rom, hinfo.Start+(k<<1), hinfo.Reverse, hinfo.Regions[k])
+	for k := len(hinfo.Regions)-1; k >= 1; k-- {
+		name := hinfo.Regions[k]
+		pos, e := headerWord(rom, hinfo.Start+(k<<1), hinfo.Reverse, name)
 		if e != nil {
 			return nil, nil, e
+		}
+		absent, e := optional_region_absent(hinfo, name, pos, len(rom)-header)
+		if e != nil { return nil, nil, e }
+		if absent {
+			offsets[k] = len(rom)
+			if k+1 < len(hinfo.Regions) { offsets[k] = offsets[k+1] }
+			continue
 		}
 		pos <<= hinfo.Bits
 		if pos+header > len(rom) {
@@ -655,6 +664,14 @@ func bankOffset(regCnt int, hinfo mra.HeaderOffset, rom []byte) ([]int, []string
 		fmt.Println()
 	}
 	return offsets, hinfo.Regions, nil
+}
+
+func optional_region_absent(hinfo mra.HeaderOffset, name string, word, payload_size int) (bool, error) {
+	if word != 0xffff || !slices.Contains(hinfo.Optional, name) { return false, nil }
+	if payload_size > hinfo.AbsentThreshold() {
+		return false, fmt.Errorf("ROM payload 0x%X reaches absent region %s at 0x%X", payload_size, name, hinfo.AbsentThreshold())
+	}
+	return true, nil
 }
 
 // 16-bit start of a header table entry

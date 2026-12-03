@@ -1,0 +1,8 @@
+fingerprint = "b188895dd966b662dffe995d0825d1209cb39473b2ab6b2f9c61e8bf5debcef6"
+
+eeprom = [0x02aeec, 0x02af38, 0x02af5e, 0x02af82, 0x02b024, 0x02b028]
+
+hooks = [
+    { address = 0x000708, symbol = "dstlk_restore_entry", sha256 = "193dc7a867edd805ac13761f272cc180235a86c66d02094de27810d1c92b98fd" },
+    { address = 0x03284a, symbol = "dstlk_insert_entry", sha256 = "7c1cb28f832c3b388811bbdc8835527e9bc07f8971fd902feda3dbbda12a3f10" },
+]

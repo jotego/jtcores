@@ -1,0 +1,65 @@
+# Generated with jtframe mra --patch. Edit the assembly or profile instead.
+
+[ROM]
+fingerprint = "657672789f6d0d751cf50a0ed394c58db2fde9a69d2a48bd585497735b64752b"
+binary_sha256 = "7d6aa727399c77b404f3b3c7eb737b953cd0ae6a7865ec7b9668501fef7e6cb5"
+
+[[ROM.patches]]
+setname = "ecofghtr"
+altversion = "High Scores"
+offset = 0x16C
+data = "7C D2 F7 CC"
+
+[[ROM.patches]]
+setname = "ecofghtr"
+altversion = "High Scores"
+offset = 0x1064
+data = "D5 65 F0 DA B8 49"
+
+[[ROM.patches]]
+setname = "ecofghtr"
+altversion = "High Scores"
+offset = 0x111E
+data = "08 BA 17 71 AA ED"
+
+[[ROM.patches]]
+setname = "ecofghtr"
+altversion = "High Scores"
+offset = 0x1138
+data = "C2 B6 38 80 59 6B"
+
+[[ROM.patches]]
+setname = "ecofghtr"
+altversion = "High Scores"
+offset = 0x662B
+data = "BD"
+
+[[ROM.patches]]
+setname = "ecofghtr"
+altversion = "High Scores"
+offset = 0x66DC
+data = "1C 41"
+
+[[ROM.patches]]
+setname = "ecofghtr"
+altversion = "High Scores"
+offset = 0x66FE
+data = "E2 9F"
+
+[[ROM.patches]]
+setname = "ecofghtr"
+altversion = "High Scores"
+offset = 0x671E
+data = "34 3D"
+
+[[ROM.patches]]
+setname = "ecofghtr"
+altversion = "High Scores"
+offset = 0x679C
+data = "02 2D ?? ?? F3 A1"
+
+[[ROM.patches]]
+setname = "ecofghtr"
+altversion = "High Scores"
+offset = 0x8E32
+data = "29 8D 52 9C 7B B6"

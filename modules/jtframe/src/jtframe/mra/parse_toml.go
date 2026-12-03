@@ -11,6 +11,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"strings"
 
 	"github.com/komkom/toml"
 	"jotego/jtframe/macros"
@@ -44,6 +45,9 @@ func ParseToml(corename string, toml_file io.Reader) (mra_cfg Mame2MRA, e error)
 	if e = mra_cfg.validate_header_offset_order(); e!=nil {
 		return Mame2MRA{},fmt.Errorf("%w in core %s",e,corename)
 	}
+	if e = mra_cfg.validate_optional_regions(); e!=nil {
+		return Mame2MRA{},fmt.Errorf("%w in core %s",e,corename)
+	}
 	if e = mra_cfg.validate_header_embed(); e!=nil {
 		return Mame2MRA{},fmt.Errorf("%w in core %s",e,corename)
 	}
@@ -51,14 +55,22 @@ func ParseToml(corename string, toml_file io.Reader) (mra_cfg Mame2MRA, e error)
 }
 
 func NewMRAcfgFromTOML(toml_file io.Reader) (mra_cfg Mame2MRA, e error) {
-	json_enc := toml.New(toml_file)
-	dec := json.NewDecoder(json_enc)
-
-	e = dec.Decode(&mra_cfg)
+	e = decode_toml(toml_file, &mra_cfg)
 	if e != nil {
 	    return mra_cfg, fmt.Errorf("problem while parsing TOML file after JSON transformation: %w", e)
 	}
+	if e = mra_cfg.expand_sparse_patches(); e!=nil { return mra_cfg,e }
 	return mra_cfg,mra_cfg.validate_button_maps()
+}
+
+func decode_toml(source io.Reader, target any) error {
+	return json.NewDecoder(toml.New(source)).Decode(target)
+}
+
+func decode_toml_exact(source io.Reader, target any) error {
+	decoder := json.NewDecoder(toml.New(source))
+	decoder.DisallowUnknownFields()
+	return decoder.Decode(target)
 }
 
 func (mra_cfg *Mame2MRA) apply_macros() {
@@ -143,6 +155,31 @@ func (mra_cfg *Mame2MRA) validate_header_offset_order() error {
 			return fmt.Errorf("header.offset region %s appears before a previous offset region in rom.order", region)
 		}
 		last = pos
+	}
+	return nil
+}
+
+func (cfg *Mame2MRA) validate_optional_regions() error {
+	offset := cfg.Header.Offset
+	if len(offset.Optional) == 0 { return nil }
+	if cfg.Header.len == 0 {
+		return fmt.Errorf("header.offset.optional needs JTFRAME_HEADER to be defined")
+	}
+	first_offset := len(offset.Regions) - len(offset.Optional)
+	if first_offset < 0 || !slices.Equal(offset.Regions[first_offset:], offset.Optional) {
+		return fmt.Errorf("header.offset.optional must list the final offset regions in order")
+	}
+	first_order := len(cfg.ROM.Order) - len(offset.Optional)
+	if first_order < 0 || !slices.Equal(cfg.ROM.Order[first_order:], offset.Optional) {
+		return fmt.Errorf("header.offset.optional must list the final rom.order regions in order")
+	}
+	if offset.Bits < 0 || offset.Bits >= 27 {
+		return fmt.Errorf("header.offset.optional needs offset.bits in 0..26 for a 27-bit download")
+	}
+	for k, name := range offset.Optional {
+		if name == "" || strings.ContainsAny(name, "?*") || slices.Index(offset.Regions, name) != first_offset+k {
+			return fmt.Errorf("invalid optional ROM region %q", name)
+		}
 	}
 	return nil
 }

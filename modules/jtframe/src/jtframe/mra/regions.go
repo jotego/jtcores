@@ -5,6 +5,7 @@ package mra
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 	"jotego/jtframe/common"
 )
@@ -13,7 +14,8 @@ import (
 // Validate names across the applicable sets, while make_ROM checks each layout.
 func validate_rom_regions(machines []ParsedMachine, cfg Mame2MRA) (all_errors error) {
 	for _, reg := range cfg.ROM.Regions {
-		if reg.Skip || reg.Name == "nvram" || generated_rom_region(reg.Name) || len(reg.Files) != 0 { continue }
+		if reg.Skip || reg.Name == "nvram" || generated_rom_region(reg.Name) || len(reg.Files) != 0 ||
+			slices.Contains(cfg.Header.Offset.Optional, reg.Name) { continue }
 		applicable := []string{}
 		found := false
 		for _, parsed := range machines {
@@ -40,6 +42,7 @@ func validate_rom_regions(machines []ParsedMachine, cfg Mame2MRA) (all_errors er
 		}
 	}
 	for _, name := range cfg.ROM.Order {
+		if slices.Contains(cfg.Header.Offset.Optional, name) { continue }
 		// A rule that defines the region contents (files, padding or skip)
 		// makes the name valid even when no parsed machine selects it, for
 		// example a clone-only rule while only the parent is parsed (--mainonly)
