@@ -88,8 +88,9 @@ audio:
   rsum_feedback_res: false
   mute: true
   rc: { r: 1k, c: 1n }
-  pcb:
+  pcb:                          # gains selected by the PCB index in the MRA header, unused indices take entry 0
     - { machine: pacland, rfb: 10k, rsums: [ 7.1k, 12.25k ], pres: [ 1.0, 0.19 ], gain: 1.5 }
+  pcb_offset: 0                 # header byte with the PCB index, as { pcb_id=true, offset=0 } in mame2mra.toml
   channels:
     - name: fm
       module: jt51

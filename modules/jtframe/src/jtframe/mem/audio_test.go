@@ -279,3 +279,22 @@ func Test_extract_gains(t *testing.T) {
 		}
 	}
 }
+
+func Test_pad_PCB_configurations(t *testing.T) {
+	if pcbs := pad_PCB_configurations(nil); len(pcbs) != 0 {
+		t.Errorf("no PCB table must stay empty, got %d entries", len(pcbs))
+	}
+	pcbs := pad_PCB_configurations([]AudioPCB{{Gaincfg: "48'h80"}, {Gaincfg: "48'hFE"}})
+	if len(pcbs) != 8 {
+		t.Fatalf("got %d entries, expected 8", len(pcbs))
+	}
+	for k, pcb := range pcbs {
+		expected := "48'h80"
+		if k == 1 {
+			expected = "48'hFE"
+		}
+		if pcb.Gaincfg != expected {
+			t.Errorf("PCB %d: got %s, expected %s", k, pcb.Gaincfg, expected)
+		}
+	}
+}

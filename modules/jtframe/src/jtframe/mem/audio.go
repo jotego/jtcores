@@ -39,7 +39,12 @@ func Make_audio( cfg *MemConfig, core, outpath string ) error {
 	if e := validate_channels(cfg.Audio.Channels); e!=nil { return e }
 	_,_,rtotal := find_rlimits(cfg.Audio.Channels)
 	fill_global_pole( &cfg.Audio, fs )
+	if len(cfg.Audio.PCB)>8 { return fmt.Errorf("audio.pcb supports up to 8 entries") }
 	if e := fill_PCB_configurations( cfg.Audio.PCB, cfg.Audio.Gain ); e!=nil { return e }
+	cfg.Audio.PCB = pad_PCB_configurations( cfg.Audio.PCB )
+	if cfg.Audio.PCB_offset<0 || cfg.Audio.PCB_offset>63 {
+		return fmt.Errorf("audio.pcb_offset must be within 0..63, not %d", cfg.Audio.PCB_offset)
+	}
 
 	rsum := eng2float(cfg.Audio.Rsum)
 	if rsum==0 { rsum = rtotal }
@@ -320,6 +325,16 @@ func fill_PCB_configurations( pcbs []AudioPCB, global float64 ) (e error) {
 		}
 	}
 	return nil
+}
+
+// unused PCB indices take the first configuration, so a header byte
+// without a match (0xFF) does not mute the core
+func pad_PCB_configurations( pcbs []AudioPCB ) []AudioPCB {
+	if len(pcbs)==0 { return pcbs }
+	for len(pcbs)<8 {
+		pcbs = append(pcbs, pcbs[0])
+	}
+	return pcbs
 }
 
 func (pcb *AudioPCB)derive_gains(global float64) error {

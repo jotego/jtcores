@@ -56,13 +56,13 @@ volume = [
     { machine="fantzn2", value=0xFF },
     { machine="fpoint", value=0x98 },
     { machine="goldnaxe", value=0x3B },
-    { machine="mvp", value=0x56 },
+    { machine="mvp", value=0x71 },
     { machine="riotcity", value=0x48 },
     { machine="ryukyu", value=0xFF },
     { machine="sonicbom", value=0x4C },
     { machine="suprleag", value=0x28 },
     { machine="timescan", value=0x6C },
-    { machine="toryumon", value=0x4B },
+    { machine="toryumon", value=0xFF },
     { setname="tturfu", value=0x3D },
     { machine="wb3", value=0xEE },
     { setname="wb32", value=0xFF },
@@ -217,7 +217,13 @@ fill=0
 # init_wb3_5704            = 0x42
 # init_generic_bootleg = 0x80
 # This must match the definitions in jts16b.def
+# audio gain in mem.yaml
+PCBs = [
+    {},
+    { machine="toryumon" },
+]
 data = [
+    { pcb_id=true, offset=0 },
     { offset=0x10, dev="fd1089a", data="01" },
     { offset=0x10, dev="fd1089b", data="02" },
     { offset=0x11, dev="fd1094",  data="01" },

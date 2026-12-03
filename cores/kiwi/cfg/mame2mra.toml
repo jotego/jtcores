@@ -37,8 +37,14 @@ info="""bit 0 = MCU
              bit 2 = 3 MHz for FM module
              bit 3 = Kabuki Z with different memory map
              bit 4 = 13 bits tilemap code
-             bit 5 = PSG channels summed, not shorted"""
+             bit 5 = PSG channels summed, not shorted
+             Byte 2: PCB index for the audio gain (mem.yaml)"""
+PCBs=[
+    {},
+    { setnames=["tnzs","tnzsj"] },
+]
 data=[
+    { pcb_id=true, offset=2 },
     { setnames=["tnzso","tnzsjo","tnzsoa","tnzsop","tnzsuo"], data="B1 04" }, # HB dly, Banked RAM, MCU, 3MHz FM
     { machines=["chukatai"], data="41 24" }, # MCU, 3MHz FM, PSG summed
     { machines=["insectx"],  data="40" }, # dip_flip inversion

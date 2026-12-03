@@ -5,6 +5,10 @@ audio:
   rsum: 10k
   missing_info: true # measure jt7759 output impedance and calculate FIR filter
   rc: { r: 47k, c:1n }
+  # PCB index 1: quiet games in the PCBs list of mame2mra.toml
+  pcb:
+    - { rfb: 1, rsums: [ 1, 1 ], pres: [ 0.375, 1.0 ] }
+    - { rfb: 1, rsums: [ 1, 1 ], pres: [ 0.375, 1.0 ], gain: 1.99 } # toryumon
   channels:
     - { name: fm,  module: jt51,   rsum: 47k, rc: [{ r: 1rout, c: 1.5n }]}
     # roughly equivalent to original 4th order filter

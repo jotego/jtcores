@@ -46,7 +46,13 @@ names=[
 fill=0xff
 offset={ bits=10, regions=["audiocpu","qsound","gfx","firmware"], reverse=true }
 embed=["key"]
+# audio gain in cps15/cfg/audio.yaml
+PCBs=[
+    {},
+    { machines=["choko","csclub","megaman2","msh","qndream","vsav"] },
+]
 data=[
+    { pcb_id=true, offset=41 },
     { offset=16, data="""
         32 ff 00 02 04 06 26 28 2a 2c 2e 00 00 30 02 04 08 30 """ },
 # byte 40 configures joystick mode in bits 1:0
@@ -172,17 +178,18 @@ volume = [
     { machine="ddsom", value=0xFF },
     { machine="dimahoo", value=0x5F },
     { machine="jyangoku", value=0xE9 },
-    { machine="megaman2", value=0xFF },
+    { machine="megaman2", value=0xB6 },
     { machine="mpang", value=0x4E },
-    { machine="msh", value=0xFF },
+    { machine="msh", value=0xA6 },
     { machine="nwarr", value=0xB1 },
     { machine="progear", value=0xFF },
-    { machine="qndream", value=0xFF },
+    { machine="qndream", value=0xC2 },
     { machine="ringdest", value=0x5C },
+    { machine="sfa3", value=0xA5 },
     { machine="sgemf", value=0xD7 },
     { machine="spf2t", value=0x35 },
     { machine="vhunt2", value=0xFF },
-    { machine="vsav", value=0xFF },
+    { machine="vsav", value=0xAB },
     { machine="vsav2", value=0xFF },
     { machine="xmvsf", value=0x58 },
 ]

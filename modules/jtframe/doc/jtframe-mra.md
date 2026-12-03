@@ -110,7 +110,9 @@ defaults=[
 # verilog: if( prog_addr==0 && prog_we && header ) mycfg <= prog_data;
 info="Describe the header"
 fill=0xff
-# this can be used in mem.yaml for audio gain selection
+# this can be used in mem.yaml for audio gain selection. A machine gets the index of
+# the entry that matches it best: setname or parent before clones. An empty entry {}
+# matches every machine with the lowest priority. Without a match the byte is 0xFF
 PCBs = [
     { machine=  "aliens"   },
     { machines=["crimfght","gbusters"] },
@@ -119,7 +121,7 @@ PCBs = [
 ]
 # explicit data assignment in the TOML
 data = [
-	{ pcb_id = true, offset=0 } # filled with the PCB array information
+	{ pcb_id = true, offset=0 } # filled with the PCB array information, offset must match audio.pcb_offset in mem.yaml
 	{ machine="...", setname="...", dev="...", offset=3, data="12 32 43 ..." },
 	...
 ]

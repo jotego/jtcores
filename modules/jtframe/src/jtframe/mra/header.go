@@ -209,7 +209,7 @@ func has_dev(name string, devs []MameDevice ) bool {
 
 func (cfg HeaderCfg) get_entry_bytes( data_entry HeaderData, machine *MachineXML ) []byte {
 	if data_entry.Pcb_id {
-		id := machine.Find(cfg.PCBs)
+		id := bestMatch(len(cfg.PCBs), func(k int) int { return cfg.PCBs[k].Match(machine) })
 		return []byte{byte(id)}
 	} else {
 		return rawdata2bytes(data_entry.Data)

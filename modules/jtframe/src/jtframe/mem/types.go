@@ -237,6 +237,7 @@ type Audio struct {
 	// Fractional divider information to generate 192kHz clock
 	FracW, FracN, FracM int
 	PCB                 []AudioPCB `yaml:"pcb"`
+	PCB_offset          int        `yaml:"pcb_offset"` // header byte with the PCB index
 	// Derived information
 	GlobalPole string
 	GlobalFcut int
