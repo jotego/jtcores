@@ -43,7 +43,7 @@ bootlegs = true
 [Audio]
 volume = [
     { machine="aliensyn", value=0x33 },
-    { machine="altbeast", value=0x28 },
+    { machine="altbeast", value=0x42 },
     { machine="afighter", value=0xFF },
     { machine="aurail", value=0xA0 },
     { machine="bayroute", value=0x29 },
@@ -55,7 +55,7 @@ volume = [
     { machine="exctleag", value=0x2A },
     { machine="fantzn2", value=0xFF },
     { machine="fpoint", value=0x98 },
-    { machine="goldnaxe", value=0x3B },
+    { machine="goldnaxe", value=0x5E },
     { machine="mvp", value=0x71 },
     { machine="riotcity", value=0x48 },
     { machine="ryukyu", value=0xFF },
@@ -64,11 +64,11 @@ volume = [
     { machine="timescan", value=0x6C },
     { machine="toryumon", value=0xFF },
     { setname="tturfu", value=0x3D },
-    { machine="wb3", value=0xEE },
-    { setname="wb32", value=0xFF },
-    { setname="wb33", value=0xFF },
-    { setname="wb34", value=0xFF },
-    { machine="wrestwar", value=0x19 },
+    { machine="wb3", value=0x80 },
+    { setname="wb32", value=0x89 },
+    { setname="wb33", value=0x89 },
+    { setname="wb34", value=0x89 },
+    { machine="wrestwar", value=0x3C },
     { machine="passsht", value=0x32 },
 ]
 
