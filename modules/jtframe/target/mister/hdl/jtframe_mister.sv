@@ -55,7 +55,7 @@ module jtframe_mister #(parameter
     output          SDRAM_nRAS,     // SDRAM Row Address Strobe
     output          SDRAM_nCS,      // SDRAM Chip Select
     output [ 1:0]   SDRAM_BA,       // SDRAM Bank Address
-    input           SDRAM_CLK,      // SDRAM Clock
+    input           clk_dq,         // SDRAM read data capture clock
     output          SDRAM_CKE,      // SDRAM Clock Enable
 
     // line-frame buffer
@@ -1074,6 +1074,7 @@ jtframe_board #(
 
     .clk_sys        ( clk_sys         ),
     .clk_rom        ( clk_rom         ),
+    .clk_dq         ( clk_dq          ),
     .clk_pico       ( clk_pico        ),
 
     .core_mod       ( core_mod[17:0]  ),

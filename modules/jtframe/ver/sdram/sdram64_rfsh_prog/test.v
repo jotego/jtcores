@@ -146,6 +146,7 @@ end
 jtframe_sdram64 #(.AW(22),.HF(HF)) uut(
     .rst        ( rst           ),
     .clk        ( clk           ),
+    .clk_dq    ( clk ),
     .init       ( init          ),
     .rfsh       ( rfsh          ),
 
