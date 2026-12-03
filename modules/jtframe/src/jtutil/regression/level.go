@@ -72,6 +72,9 @@ func review_levels(game, slot string) []review_level {
 		ref, has_ref = slot_level(filepath.Join(game, "ref"))
 	}
 	if !has_ref {
+		if slot == "ref" {
+			return []review_level{got.row("ref")}
+		}
 		return []review_level{got.row("capture")}
 	}
 	change := review_level{Name: "change", Loudness: "-", Peak: "-", Audible: "-"}

@@ -101,6 +101,22 @@ func reject_game(game string) (bool, error) {
 	return true, game_log(game, "manual", "REJECT", crc)
 }
 
+// reject_ref moves ref/ to rejected/, replacing an older rejected/, so the next
+// capture of the game is new. A game with new/ or fail/ frames is left as it is
+func reject_ref(game string) (bool, error) {
+	ref := filepath.Join(game, "ref")
+	if !is_dir(ref) {
+		return false, nil
+	}
+	if slot := pending_slot(game); slot != "" {
+		return false, fmt.Errorf("%s has %s frames: accept or reject them first", filepath.Base(game), slot)
+	}
+	rejected := filepath.Join(game, "rejected")
+	if e := os.RemoveAll(rejected); e != nil { return false, e }
+	if e := os.Rename(ref, rejected); e != nil { return false, e }
+	return true, game_log(game, "manual", "REJECT-REF", "--------")
+}
+
 // pending_slot is the result folder awaiting review, new or fail, or "" for none
 func pending_slot(game string) string {
 	for _, slot := range []string{"new", "fail"} {

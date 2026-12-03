@@ -346,13 +346,20 @@ game removes `rejected/` unless it ends in an error.
 
 `--review[=address]` serves web pages, at `localhost:8090` by default; use
 `--review=:8090` to reach them from other computers. The first page lists the
-cores with `new`, `fail`, `error` or `rejected` games. A core page shows every
-pending game of the core in one page, with all its frames. A `fail` frame that
-differs from `ref` shows the reference, the capture and a picture with the
+cores with `new`, `fail`, `error`, `rejected` or `ref` games. A core page shows
+every pending game of the core in one page, with all its frames. A `fail` frame
+that differs from `ref` shows the reference, the capture and a picture with the
 differing pixels in red. Each game has its own accept and reject buttons and an
-exclude box. The button at the bottom accepts every game that is not excluded;
-`fail` games start excluded, so a bulk accept does not replace a reference by
-mistake. Error games list their Main logs, and rejected games their names.
+exclude box, unticked at first. The button at the bottom accepts every game
+that is not excluded. When no pending game is left in the core, the page moves
+to the next core with pending games, or to the first page after the last one.
+Error games list their Main logs, and rejected games their names.
+
+The references page of a core, linked from the first page and the core page,
+shows the `ref/` frames and audio of each game. Rejecting a reference moves
+`ref/` to `rejected/`, replacing an older `rejected/`, and logs REJECT-REF with
+`--------`, so the next capture of the game is `new`. A game with `new/` or
+`fail/` frames must be reviewed first.
 
 ## MAME frame validation
 

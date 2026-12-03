@@ -143,6 +143,12 @@ func TestReviewPagesAndActions(t *testing.T) {
 	if strings.Contains(body, "/diff/cps1/sf2/frame_00000200.png") {
 		t.Error("a matching frame has a difference image")
 	}
+	if strings.Contains(body, " checked") {
+		t.Error("an exclude box starts ticked")
+	}
+	if !strings.Contains(body, `data-next="/core/dd"`) {
+		t.Error("the core page does not give the next core")
+	}
 	if code, _ := get("/diff/cps1/sf2/frame_00000100.png"); code != 200 {
 		t.Errorf("diff image %d", code)
 	}
@@ -178,6 +184,68 @@ func TestReviewPagesAndActions(t *testing.T) {
 	}
 	if _, body = get("/core/cps1"); !strings.Contains(body, "Nothing waits for review") || !strings.Contains(body, "Rejected") {
 		t.Errorf("core page after the actions: %s", body)
+	}
+}
+
+func TestReviewRefs(t *testing.T) {
+	root := t.TempDir()
+	red, blue := color.RGBA{255, 0, 0, 255}, color.RGBA{0, 0, 255, 255}
+	write_game_png(t, filepath.Join(root, "cps1", "sf2", "ref", "frame_00000100.png"), red)
+	write_game_png(t, filepath.Join(root, "cps1", "sf2", "fail", "frame_00000100.png"), blue)
+	write_game_png(t, filepath.Join(root, "cps1", "ffight", "ref", "frame_00000100.png"), red)
+	write_game_png(t, filepath.Join(root, "cps1", "ffight", "rejected", "frame_00000100.png"), blue)
+	server := httptest.NewServer(review_handler(root))
+	defer server.Close()
+	get := func(path string) string {
+		r, e := http.Get(server.URL + path)
+		if e != nil { t.Fatal(e) }
+		defer r.Body.Close()
+		body, _ := io.ReadAll(r.Body)
+		if r.StatusCode != 200 { t.Fatalf("%s: %d %s", path, r.StatusCode, body) }
+		return string(body)
+	}
+	reject := func(set string) int {
+		form := url.Values{"core": {"cps1"}, "set": {set}}
+		req, _ := http.NewRequest(http.MethodPost, server.URL+"/reject-ref", strings.NewReader(form.Encode()))
+		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		req.Header.Set("X-Review", "1")
+		r, e := http.DefaultClient.Do(req)
+		if e != nil { t.Fatal(e) }
+		r.Body.Close()
+		return r.StatusCode
+	}
+	if body := get("/"); !strings.Contains(body, `<a href="/refs/cps1">2</a>`) {
+		t.Errorf("index does not link the references: %s", body)
+	}
+	body := get("/refs/cps1")
+	if !strings.Contains(body, "/file/cps1/ffight/ref/frame_00000100.png") || !strings.Contains(body, "reject_ref('cps1','ffight')") {
+		t.Errorf("references page misses ffight: %s", body)
+	}
+	if strings.Contains(body, "reject_ref('cps1','sf2')") || !strings.Contains(body, "has fail frames") {
+		t.Errorf("sf2 has fail frames but its reference can be rejected: %s", body)
+	}
+	if code := reject("sf2"); code == 200 {
+		t.Error("rejected a reference with fail frames waiting")
+	}
+	if !is_dir(filepath.Join(root, "cps1", "sf2", "ref")) {
+		t.Error("sf2 lost its reference")
+	}
+	if code := reject("ffight"); code != 200 {
+		t.Fatalf("reject ffight reference: %d", code)
+	}
+	game := filepath.Join(root, "cps1", "ffight")
+	if is_dir(filepath.Join(game, "ref")) {
+		t.Error("ffight keeps ref")
+	}
+	same, e := same_png(filepath.Join(root, "cps1", "sf2", "ref", "frame_00000100.png"), filepath.Join(game, "rejected", "frame_00000100.png"))
+	if e != nil || !same {
+		t.Error("rejected/ does not hold the old reference")
+	}
+	if log, _ := os.ReadFile(filepath.Join(game, "log")); !strings.HasSuffix(string(log), " manual        REJECT-REF  --------\n") {
+		t.Errorf("log is %q", log)
+	}
+	if body := get("/refs/cps1"); strings.Contains(body, "/file/cps1/ffight/ref/") {
+		t.Error("references page still shows ffight")
 	}
 }
 

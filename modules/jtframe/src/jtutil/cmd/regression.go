@@ -65,7 +65,8 @@ needs no board and does not wait for the lock.
 
 --review[=address] serves web pages, at localhost:8090 by default, to look at the
 pending frames of each core and accept or reject them, one game or a whole core
-at a time. Use --review=:8090 to reach it from other computers.`,
+at a time, and to look at the references of each core and reject them. Use
+--review=:8090 to reach it from other computers.`,
 	Args: cobra.NoArgs,
 	RunE: run_regression_cmd,
 }

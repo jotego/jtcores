@@ -28,8 +28,8 @@ func Review(root, addr string, out io.Writer) error {
 }
 
 type review_core struct {
-	Name                       string
-	New, Fail, Error, Rejected int
+	Name                            string
+	New, Fail, Error, Rejected, Ref int
 }
 
 type review_game struct {
@@ -43,6 +43,7 @@ type review_game struct {
 	AudioTotal      int
 	Reject          string // why the capture shows too little of the game
 	Levels          []review_level
+	Pending         string // ref only: the new or fail frames that wait for review
 }
 
 type review_frame struct {
@@ -59,6 +60,7 @@ type review_page struct {
 	Rejected []review_game
 	Next     string // next core with pending games
 	Cores    []review_core
+	Refs     []review_game
 }
 
 func review_handler(root string) http.Handler {
@@ -87,6 +89,19 @@ func review_handler(root string) http.Handler {
 			return
 		}
 		review_render(w, review_core_tmpl, page)
+	})
+	mux.HandleFunc("/refs/", func(w http.ResponseWriter, r *http.Request) {
+		core := strings.TrimPrefix(r.URL.Path, "/refs/")
+		if !review_name(core) {
+			http.NotFound(w, r)
+			return
+		}
+		page, e := review_refs_page(root, core)
+		if e != nil {
+			http.Error(w, e.Error(), http.StatusInternalServerError)
+			return
+		}
+		review_render(w, review_refs_tmpl, page)
 	})
 	mux.HandleFunc("/file/", func(w http.ResponseWriter, r *http.Request) {
 		parts := strings.Split(strings.TrimPrefix(r.URL.Path, "/file/"), "/")
@@ -166,6 +181,7 @@ func review_handler(root string) http.Handler {
 	}
 	mux.HandleFunc("/accept", action("accepted", accept_game))
 	mux.HandleFunc("/reject", action("rejected", reject_game))
+	mux.HandleFunc("/reject-ref", action("reference rejected", reject_ref))
 	return mux
 }
 
@@ -227,6 +243,9 @@ func review_cores(root string) ([]review_core, error) {
 			if is_dir(filepath.Join(game, "rejected")) {
 				c.Rejected++
 			}
+			if is_dir(filepath.Join(game, "ref")) {
+				c.Ref++
+			}
 		}
 		cores = append(cores, c)
 	}
@@ -268,6 +287,23 @@ func review_core_page(root, core string) (review_page, error) {
 			page.Next = c.Name
 			break
 		}
+	}
+	return page, nil
+}
+
+func review_refs_page(root, core string) (review_page, error) {
+	page := review_page{Core: core}
+	for _, set := range review_dirs(filepath.Join(root, core)) {
+		game := filepath.Join(root, core, set)
+		if !is_dir(filepath.Join(game, "ref")) {
+			continue
+		}
+		g, e := review_read_game(game, core, set, "ref")
+		if e != nil {
+			return page, e
+		}
+		g.Pending = pending_slot(game)
+		page.Refs = append(page.Refs, g)
 	}
 	return page, nil
 }
@@ -420,9 +456,12 @@ async function post(path, core, sets) {
 	for (const s of sets) body.append('set', s);
 	const r = await fetch(path, {method:'POST', headers:{'X-Review':'1'}, body});
 	const text = await r.text();
-	if (!r.ok) { alert(text); }
+	if (!r.ok) { alert(text); location.reload(); return; }
+	const left = [...document.querySelectorAll('.game[data-pending]')].filter(g => !sets.includes(g.dataset.set));
+	if (path != '/reject-ref' && left.length == 0) { location.href = document.body.dataset.next || '/'; return; }
 	location.reload();
 }
+function reject_ref(core, set) { if (confirm('Move the reference of ' + set + ' to rejected? Its next capture will be new.')) post('/reject-ref', core, [set]); }
 function toggle(box) { box.closest('.game').classList.toggle('excluded', box.checked); count(); }
 function selected() { return [...document.querySelectorAll('.game[data-pending]')].filter(g => !g.querySelector('.exclude').checked).map(g => g.dataset.set); }
 function zoom(z) { document.documentElement.style.setProperty('--zoom', z); try { localStorage.setItem('zoom', z); } catch (e) {} }
@@ -433,20 +472,20 @@ document.addEventListener('DOMContentLoaded', () => { try { const z = localStora
 var review_index = template.Must(template.New("index").Parse(`<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Regression review</title>` + review_style + `</head><body>
 <h1>Regression review</h1>
-<table><tr><th>core</th><th>new</th><th>fail</th><th>error</th><th>rejected</th></tr>
-{{range .Cores}}{{if or .New .Fail .Error .Rejected}}<tr><td><a href="/core/{{.Name}}">{{.Name}}</a></td>
-<td>{{if .New}}{{.New}}{{end}}</td><td>{{if .Fail}}{{.Fail}}{{end}}</td><td>{{if .Error}}{{.Error}}{{end}}</td><td>{{if .Rejected}}{{.Rejected}}{{end}}</td></tr>{{end}}{{end}}
+<table><tr><th>core</th><th>new</th><th>fail</th><th>error</th><th>rejected</th><th>ref</th></tr>
+{{range .Cores}}{{if or .New .Fail .Error .Rejected .Ref}}<tr><td><a href="/core/{{.Name}}">{{.Name}}</a></td>
+<td>{{if .New}}{{.New}}{{end}}</td><td>{{if .Fail}}{{.Fail}}{{end}}</td><td>{{if .Error}}{{.Error}}{{end}}</td><td>{{if .Rejected}}{{.Rejected}}{{end}}</td><td>{{if .Ref}}<a href="/refs/{{.Name}}">{{.Ref}}</a>{{end}}</td></tr>{{end}}{{end}}
 </table>
 </body></html>`))
 
 var review_core_tmpl = template.Must(template.New("core").Parse(`<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>{{.Core}} review</title>` + review_style + review_script + `</head><body>
-<p><a href="/">all cores</a>{{if .Next}} · next: <a href="/core/{{.Next}}">{{.Next}}</a>{{end}}</p>
+<title>{{.Core}} review</title>` + review_style + review_script + `</head><body{{if .Next}} data-next="/core/{{.Next}}"{{end}}>
+<p><a href="/">all cores</a> · <a href="/refs/{{.Core}}">references</a>{{if .Next}} · next: <a href="/core/{{.Next}}">{{.Next}}</a>{{end}}</p>
 <h1>{{.Core}}</h1>
 {{if not .Games}}<p>Nothing waits for review.</p>{{end}}
 {{$core := .Core}}
 {{range .Games}}<div class="game" data-pending data-set="{{.Set}}">
-<h2><label><input type="checkbox" class="exclude" onchange="toggle(this)"{{if eq .Slot "fail"}} checked{{end}}> exclude</label>
+<h2><label><input type="checkbox" class="exclude" onchange="toggle(this)"> exclude</label>
 {{.Set}} <span class="tag {{.Slot}}">{{.Slot}}{{if .Reject}} · {{.Reject}}{{else if eq .Slot "fail"}} · {{.Differ}}/{{len .Frames}} frames differ{{if .AudioTotal}} · audio {{.AudioDiffer}}/{{.AudioTotal}} frames differ{{end}}{{end}}</span>
 <button onclick="post('/accept','{{$core}}',['{{.Set}}'])">accept</button>
 <button onclick="post('/reject','{{$core}}',['{{.Set}}'])">reject</button></h2>
@@ -468,8 +507,31 @@ var review_core_tmpl = template.Must(template.New("core").Parse(`<!doctype html>
 {{if .Errors}}<h2>Errors</h2>{{range .Errors}}{{$g := .}}<p>{{.Set}}: {{range .Files}}<a href="/file/{{$core}}/{{$g.Set}}/error/{{.}}" target="_blank">{{.}}</a> {{end}}</p>{{end}}{{end}}
 {{if .Rejected}}<h2>Rejected</h2><p>{{range .Rejected}}{{.Set}} ({{len .Frames}} frames) {{end}}</p>{{end}}
 {{if .Games}}<div class="bar"><button onclick="post('/accept','{{.Core}}',selected())">accept <span id="count"></span> games not excluded</button>
-<span>Unticked games become the reference. fail games start excluded.</span>
+<span>Games not excluded become the reference. When no game is left, the next core opens.</span>
 <span>zoom <button onclick="zoom(.5)">½×</button><button onclick="zoom(1)">1×</button><button onclick="zoom(2)">2×</button></span></div>{{end}}
+</body></html>`))
+
+var review_refs_tmpl = template.Must(template.New("refs").Parse(`<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{.Core}} references</title>` + review_style + review_script + `</head><body>
+<p><a href="/">all cores</a> · <a href="/core/{{.Core}}">pending review</a></p>
+<h1>{{.Core}} references</h1>
+{{if not .Refs}}<p>No game has a reference.</p>{{end}}
+{{$core := .Core}}
+{{range .Refs}}{{$g := .}}<div class="game" data-set="{{.Set}}">
+<h2>{{.Set}} <span class="tag">{{len .Frames}} frames</span>
+{{if .Pending}}<span class="tag {{.Pending}}">has {{.Pending}} frames: <a href="/core/{{$core}}">review them first</a></span>
+{{else}}<button onclick="reject_ref('{{$core}}','{{.Set}}')">reject reference</button>{{end}}</h2>
+{{if .Log}}<pre>{{range .Log}}{{.}}
+{{end}}</pre>{{end}}
+{{if .Audio}}<p class="audio">ref <audio controls preload="none" src="/file/{{$core}}/{{.Set}}/ref/audio.flac"></audio></p>
+{{if .Levels}}<table class="levels"><tr><th></th><th>loudness</th><th>peak</th><th>audible</th></tr>
+{{range .Levels}}<tr><td>{{.Name}}</td><td>{{.Loudness}}</td><td>{{.Peak}}</td><td>{{.Audible}}</td></tr>
+{{end}}</table>{{end}}{{end}}
+<div class="frames">{{range .Frames}}<div class="frame"><a href="/file/{{$core}}/{{$g.Set}}/ref/{{.Name}}" target="_blank"><img loading="lazy" width="{{.W}}" height="{{.H}}" src="/file/{{$core}}/{{$g.Set}}/ref/{{.Name}}"></a>{{.Frame}}</div>
+{{end}}</div>
+</div>{{end}}
+<div class="bar"><span>A rejected reference moves to rejected/ and the next capture of the game is new.</span>
+<span>zoom <button onclick="zoom(.5)">½×</button><button onclick="zoom(1)">1×</button><button onclick="zoom(2)">2×</button></span></div>
 </body></html>`))
 
 func safeComponent(value string) bool {
