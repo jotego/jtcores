@@ -135,6 +135,19 @@ func lock_regression(root string) (*os.File, error) {
 	return f, nil
 }
 
+// Busy reports whether a regression holds log/lock. It takes a shared lock for
+// an instant, which only fails while a regression holds the exclusive one
+func Busy(root string) (bool, error) {
+	f, e := os.OpenFile(filepath.Join(root, "log", "lock"), os.O_RDONLY, 0)
+	if os.IsNotExist(e) { return false, nil }
+	if e != nil { return false, e }
+	defer f.Close()
+	e = syscall.Flock(int(f.Fd()), syscall.LOCK_SH|syscall.LOCK_NB)
+	if e == syscall.EWOULDBLOCK { return true, nil }
+	if e != nil { return false, e }
+	return false, syscall.Flock(int(f.Fd()), syscall.LOCK_UN)
+}
+
 // manual_source builds a fresh release folder for the selected cores from the working tree
 func (r *runner) manual_source() error {
 	head, e := r.git("rev-parse", "HEAD"); if e != nil { return e }

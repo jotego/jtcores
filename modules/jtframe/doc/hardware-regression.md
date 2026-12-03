@@ -170,6 +170,7 @@ by CAB line.
 jtutil regression --commit <hash>   # $JOTEGO/core-builds/<short hash>.zip
 jtutil regression --poll            # newest successful compile-all build
 jtutil regression --core <core,...> # cores from the working tree
+jtutil regression --busy            # is a regression running?
 ```
 
 A regression only needs the MiSTer files. `gh workflow run compile-all.yaml -R jotego/jtcores -f targets=mister`
@@ -189,6 +190,13 @@ builds one release folder from the working tree: the RBFs from
 share one board queue, so testing several cores at once keeps every board busy. It needs `JTUTIL` set to the
 folder that holds `beta.bin`, so that beta MRA files load. A dirty tree is
 allowed and is marked as such.
+
+A running regression holds an exclusive `flock` on `$JOTEGO/regression/log/lock`;
+the file stays when it ends. `--busy` (`-b`) checks that lock without waiting
+and without a board: it prints `regression in progress` and exits with 0, or
+prints `no regression in progress` and exits with 1. It takes a shared lock for
+an instant, so a regression that starts at that moment would find the lock
+taken (`--poll` then skips that round).
 
 The release folder goes to `/media/fat/_<short hash>` of each board with `jtbin2mr`.
 That needs `MISTERPASSWD` and wipes the core settings of the board; a board

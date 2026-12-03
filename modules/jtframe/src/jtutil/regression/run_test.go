@@ -412,3 +412,19 @@ done
 		t.Error(e)
 	}
 }
+
+func TestBusyFollowsTheRegressionLock(t *testing.T) {
+	root := t.TempDir()
+	busy, e := Busy(root); if e != nil { t.Fatal(e) }
+	if busy { t.Fatal("busy without a lock file") }
+	lock, e := lock_regression(root); if e != nil { t.Fatal(e) }
+	busy, e = Busy(root); if e != nil { t.Fatal(e) }
+	if !busy { t.Fatal("not busy while a regression holds the lock") }
+	busy, e = Busy(root); if e != nil { t.Fatal(e) }
+	if !busy { t.Fatal("a second check changed the answer") }
+	lock.Close()
+	busy, e = Busy(root); if e != nil { t.Fatal(e) }
+	if busy { t.Fatal("busy after the regression released the lock") }
+	lock, e = lock_regression(root); if e != nil { t.Fatal("Busy left the lock taken: ", e) }
+	lock.Close()
+}
