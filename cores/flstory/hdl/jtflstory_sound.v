@@ -134,7 +134,7 @@ always @(posedge clk) begin
         if( cmd_rd  ) ibf <= 0;
         if( dac_we  ) dac <= cpu_dout;
     end
-    if( rst ) dac <= 0;
+    if( rst ) dac <= 8'h80;
 end
 
 always @* begin
@@ -391,7 +391,7 @@ assign  clip     = 0;
 assign  no_used  = 0;
 initial debug_st = 0;
 initial mute     = 0;
-initial dac      = 0;
+initial dac      = 8'h80;
 initial ibf      = 0;
 initial obf      = 0;
 `endif
