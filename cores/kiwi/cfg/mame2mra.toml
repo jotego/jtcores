@@ -13,7 +13,7 @@ debug = { machine="kabukiz" }
 [Audio]
 volume = [
     { machine="arknoid2", value=0x5E },
-    { machine="chukatai", value=0x59 },
+    { machine="chukatai", value=0x8A },
     { machine="drtoppel", value=0x43 },
     { machine="extrmatn", value=0x42 },
     { machine="insectx", value=0x74 },
