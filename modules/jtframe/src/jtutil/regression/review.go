@@ -437,7 +437,7 @@ td:first-child,th:first-child { text-align:left; }
 .game h2 { font-size:16px; margin:4px 0; display:flex; gap:12px; align-items:center; flex-wrap:wrap; }
 .game.excluded { opacity:.55; }
 .tag { font-size:12px; padding:1px 6px; border-radius:4px; border:1px solid var(--line); }
-.tag.fail { color:var(--bad); border-color:var(--bad); }
+.tag.fail { border-color:var(--bad); } .bad { color:var(--bad); }
 .frames { zoom:var(--zoom,.5); display:flex; flex-wrap:wrap; gap:6px; }
 .frame { font-size:calc(11px / var(--zoom,.5)); color:var(--muted); }
 .frame img { display:block; image-rendering:pixelated; height:auto; }
@@ -487,7 +487,7 @@ var review_core_tmpl = template.Must(template.New("core").Parse(`<!doctype html>
 {{$core := .Core}}
 {{range .Games}}<div class="game" data-pending data-set="{{.Set}}">
 <h2><label><input type="checkbox" class="exclude" onchange="toggle(this)"> exclude</label>
-{{.Set}} <span class="tag {{.Slot}}">{{.Slot}}{{if .Reject}} · {{.Reject}}{{else if eq .Slot "fail"}} · {{.Differ}}/{{len .Frames}} frames differ{{if .AudioTotal}} · audio {{.AudioDiffer}}/{{.AudioTotal}} frames differ{{end}}{{end}}</span>
+{{.Set}} <span class="tag {{.Slot}}">{{.Slot}}{{if .Reject}} · <span class="bad">{{.Reject}}</span>{{else if eq .Slot "fail"}} · <span{{if .Differ}} class="bad"{{end}}>{{.Differ}}/{{len .Frames}} frames differ</span>{{if .AudioTotal}} · <span{{if .AudioDiffer}} class="bad"{{end}}>audio {{.AudioDiffer}}/{{.AudioTotal}} frames differ</span>{{end}}{{end}}</span>
 <button onclick="post('/accept','{{$core}}',['{{.Set}}'])">accept</button>
 <button onclick="post('/reject','{{$core}}',['{{.Set}}'])">reject</button></h2>
 {{if .Log}}<pre>{{range .Log}}{{.}}

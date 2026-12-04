@@ -143,6 +143,9 @@ func TestReviewPagesAndActions(t *testing.T) {
 	if strings.Contains(body, "/diff/cps1/sf2/frame_00000200.png") {
 		t.Error("a matching frame has a difference image")
 	}
+	if !strings.Contains(body, `<span class="bad">1/2 frames differ</span>`) {
+		t.Error("the differing frames are not marked")
+	}
 	if strings.Contains(body, " checked") {
 		t.Error("an exclude box starts ticked")
 	}
@@ -270,7 +273,7 @@ func TestReviewAudio(t *testing.T) {
 	res, e := http.Get(server.URL + "/core/circus"); if e != nil { t.Fatal(e) }
 	page, _ := io.ReadAll(res.Body)
 	res.Body.Close()
-	for _, want := range []string{"0/1 frames differ · audio 1/2 frames differ", "fail · audio too silent, 4% audible",
+	for _, want := range []string{"<span>0/1 frames differ</span> · <span class=\"bad\">audio 1/2 frames differ</span>", "fail · <span class=\"bad\">audio too silent, 4% audible</span>",
 		`ref <audio controls preload="none" src="/file/circus/circusc/ref/audio.flac">`,
 		`capture <audio controls preload="none" src="/file/circus/circusc/fail/audio.flac">`} {
 		if !strings.Contains(string(page), want) {
