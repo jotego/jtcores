@@ -24,6 +24,8 @@ main() {
     timed generators run_gen_phase
     check_leaks base
     check_leaks head
+    check_steps base
+    check_steps head
     timed compare compare_sides
     measure_disk
     write_report
@@ -123,7 +125,7 @@ prepare_work() {
         fatal "work folder $WORK is not empty"
     fi
     mkdir -p "$WORK"/{base,head,report,fixture,no-roms} || fatal "cannot create $WORK"
-    WORK=$(cd "$WORK" && pwd)
+    WORK=$(cd "$WORK" && pwd -P)
     # the path is replaced with sed when normalizing the output
     [[ "$WORK" =~ ^[A-Za-z0-9._/+-]+$ ]] || fatal "use a work folder path with only letters, digits and ._/+-"
     # fixed dummy beta key: never the real one, as reports get posted
@@ -136,7 +138,7 @@ prepare_work() {
         echo "gen-compare.sh: $ROMS not found, using --no-md5" >&2
         NO_MD5=1
     fi
-    PHASES=""
+    PHASES="" WORKERS=""
 }
 
 timed() {
@@ -206,11 +208,53 @@ init_submodules() {
     done <<< "$list"
 }
 
+# With -uall, the default (traditional) --ignored mode lists every file in an
+# ignored folder; --ignored=matching would list only the folder
 git_status() {
     local tree=$1
     shift
     GIT_OPTIONAL_LOCKS=0 git -C "$tree" status --porcelain=v1 -z --ignored -uall -- "$@" |
         tr '\0' '\n' | LC_ALL=C sort
+}
+
+# hashed_status <tree> <paths...>
+# git_status lines, each followed by a tab and the content of the entry: the
+# MD5 of a file, link:<target> for a symbolic link, or - when it is missing.
+# A step that rewrites a file that is already untracked, ignored or modified
+# changes its line, so it is captured as well.
+hashed_status() {
+    local tree=$1 list line path k=0 j=0 sums=() ids=() files=()
+    list=$(git_status "$@") || return 1
+    [ -n "$list" ] || return 0
+    while IFS= read -r line; do
+        path=$tree/${line:3}
+        if [ -L "$path" ]; then
+            ids+=("link:$(readlink -- "$path")") || return 1
+        elif [ -f "$path" ]; then
+            ids+=(@) files+=("$path")
+        else
+            ids+=(-)
+        fi
+    done <<< "$list"
+    if [ ${#files[@]} -gt 0 ]; then
+        mapfile -d '' -t sums < <(md5sum -z -- "${files[@]}")
+        [ ${#sums[@]} = ${#files[@]} ] || { echo "md5sum failed in $tree" >&2; return 1; }
+    fi
+    while IFS= read -r line; do
+        if [ "${ids[k]}" = @ ]; then
+            printf '%s\t%s\n' "$line" "${sums[j]:0:32}"
+            j=$((j+1))
+        else
+            printf '%s\t%s\n' "$line" "${ids[k]}"
+        fi
+        k=$((k+1))
+    done <<< "$list" | LC_ALL=C sort
+}
+
+# path of a hashed_status line
+line_path() {
+    local path=${1:3}
+    printf '%s\n' "${path%$'\t'*}"
 }
 
 build_all() {
@@ -288,21 +332,29 @@ save_state() {
 # Workers: one core of one side
 
 worker() {
-    local kind=$1 side=$2 core=$3
+    local kind=$1 side=$2 core=$3 rc
     # shellcheck source=/dev/null
-    source "$GC_STATE"
+    source "$GC_STATE" || return 1
     TREE=$WORK/$side/tree OUT=$WORK/$side/out BIN=$WORK/$side/bin/jtframe SIDE=$side
-    CORE=$core
+    CORE=$core STEPS=$WORK/$side/steps/$core.$kind
     if [ $side = base ]; then
         SIDE_EPOCH=$EPOCH_BASE SIDE_COMMIT=$COMMIT_BASE
     else
         SIDE_EPOCH=$EPOCH_HEAD SIDE_COMMIT=$COMMIT_HEAD
     fi
+    mkdir -p "$WORK/$side/steps" || return 1
+    : > "$STEPS" || return 1
     case $kind in
         mra) mra_core;;
         gen) gen_core;;
         *) echo "bad worker $kind" >&2; return 2;;
     esac
+    rc=$?
+    if [ $rc != 0 ]; then
+        echo "gen-compare.sh: $kind worker failed for $side $core" >&2
+        return $rc
+    fi
+    : > "$STEPS.done"
 }
 
 # run_step <folder> <step> <jtbin> jtframe arguments...
@@ -315,44 +367,85 @@ run_step() {
         JTUTIL="$WORK/fixture")
     [ -n "$SIDE_EPOCH" ] && env+=(SOURCE_DATE_EPOCH="$SIDE_EPOCH")
     [ -n "$SIDE_COMMIT" ] && env+=(JTFRAME_SOURCE_COMMIT="$SIDE_COMMIT")
-    mkdir -p "$dir"
-    (cd "$dir" && env -i "${env[@]}" "$BIN" "$@" > "$step.stdout" 2> "$step.stderr"
+    # check_steps looks for the exit code of every step listed here
+    printf '%s\n' "${dir#"$OUT"/}/$step" >> "$STEPS" || return 1
+    mkdir -p "$dir" || return 1
+    (cd "$dir" || exit 1
+        env -i "${env[@]}" "$BIN" "$@" > "$step.stdout" 2> "$step.stderr"
         echo $? > "$step.rc")
 }
 
 snapshot() {
-    git_status "$TREE" "cores/$CORE"
+    hashed_status "$TREE" "cores/$CORE"
 }
 
 # capture <previous snapshot> <current snapshot> <step folder>
+# Copies the files that the step wrote to <step folder>/tree and lists the
+# files that it deleted in <step folder>/tree-deleted.txt
 capture() {
-    local path
-    LC_ALL=C comm -13 "$1" "$2" | cut -c4- | while IFS="" read -r path; do
-        [ -e "$TREE/$path" ] || [ -L "$TREE/$path" ] || continue
-        mkdir -p "$3/tree/$(dirname "$path")"
-        cp -a "$TREE/$path" "$3/tree/$path"
-    done
+    local line path deleted=()
+    while IFS="" read -r path; do
+        if [ -e "$TREE/$path" ] || [ -L "$TREE/$path" ]; then
+            mkdir -p "$3/tree/$(dirname "$path")" || return 1
+            cp -a "$TREE/$path" "$3/tree/$path" || return 1
+        else
+            deleted+=("$path")
+        fi
+    done < <(LC_ALL=C comm -3 "$1" "$2" | sed 's/^\t//' | while IFS="" read -r line; do
+        line_path "$line"
+    done | LC_ALL=C sort -u)
+    [ ${#deleted[@]} = 0 ] || printf '%s\n' "${deleted[@]}" > "$3/tree-deleted.txt"
 }
 
-# restore <snapshot>: back to the snapshot state without git checkout/clean
+# backup <snapshot> <folder>: copies the files in the snapshot, the files of
+# the core folder that are untracked, ignored or modified
+backup() {
+    local line path
+    rm -rf -- "${2:?}" || return 1
+    mkdir -p "$2" || return 1
+    while IFS="" read -r line; do
+        path=$(line_path "$line")
+        [ -e "$TREE/$path" ] || [ -L "$TREE/$path" ] || continue
+        mkdir -p "$2/$(dirname "$path")" || return 1
+        cp -a "$TREE/$path" "$2/$path" || return 1
+    done < "$1"
+}
+
+# restore <snapshot> <backup folder>: back to the snapshot state without
+# git checkout/clean, which would take the index lock that the other
+# workers of the same tree need. Fails if the state differs afterwards.
 restore() {
     local now=$1.now line path
-    snapshot > "$now"
-    LC_ALL=C comm -13 "$1" "$now" | while IFS="" read -r line; do
-        path=${line:3}
-        case "${line:0:2}" in
-            '??'|'!!') rm -f -- "$TREE/$path";;
-            *) git -C "$TREE" show "HEAD:$path" > "$TREE/$path";;
-        esac
-    done
-    find "$TREE/cores/$CORE" -mindepth 1 -type d -empty -delete
+    snapshot > "$now" || return 1
+    LC_ALL=C comm -3 "$1" "$now" | sed 's/^\t//' | while IFS="" read -r line; do
+        line_path "$line"
+    done | LC_ALL=C sort -u | while IFS="" read -r path; do
+        rm -f -- "${TREE:?}/${path:?}" || return 1
+        # the step may have deleted the folder too
+        mkdir -p "$(dirname "$TREE/$path")" || return 1
+        if [ -e "$2/$path" ] || [ -L "$2/$path" ]; then
+            cp -a "$2/$path" "$TREE/$path" || return 1
+        elif git -C "$TREE" cat-file -e "HEAD:$path" 2> /dev/null; then
+            git -C "$TREE" show "HEAD:$path" > "$TREE/$path" || return 1
+            if [ "$(git -C "$TREE" ls-tree --format='%(objectmode)' HEAD -- "$path")" = 100755 ]; then
+                chmod +x "$TREE/$path" || return 1
+            fi
+        fi
+    done || return 1
+    find "$TREE/cores/$CORE" -mindepth 1 -type d -empty -delete || return 1
+    snapshot > "$now" || return 1
+    if ! cmp -s "$1" "$now"; then
+        echo "cannot restore cores/$CORE in $TREE:" >&2
+        LC_ALL=C comm -3 "$1" "$now" >&2
+        return 1
+    fi
     rm -f -- "$now"
 }
 
 mra_core() {
     [ -e "$TREE/cores/$CORE/cfg/mame2mra.toml" ] || return 0
-    local mode dir args snap=$OUT/$CORE/.snap
-    mkdir -p "$OUT/$CORE"
+    local mode dir args snap=$OUT/$CORE/.snap rc=0
+    mkdir -p "$OUT/$CORE" || return 1
     for mode in nodbg dbg; do
         [[ " $MODES " = *" $mode "* ]] || continue
         dir=$OUT/$CORE/mra/$mode/mra
@@ -363,49 +456,55 @@ mra_core() {
         else
             args+=(--path "$WORK/no-roms")
         fi
-        snapshot > "$snap.0"
-        run_step "$dir" mra "$dir/jtbin" "${args[@]}"
-        snapshot > "$snap.1"
-        capture "$snap.0" "$snap.1" "$dir"
+        snapshot > "$snap.0" || rc=1
+        run_step "$dir" mra "$dir/jtbin" "${args[@]}" || rc=1
+        snapshot > "$snap.1" || rc=1
+        capture "$snap.0" "$snap.1" "$dir" || rc=1
     done
-    rm -f -- "$snap".*
+    rm -f -- "$snap".* || rc=1
+    return $rc
 }
 
+# Any failure of the worker itself, not of a jtframe step, is returned
 gen_core() {
     [ -e "$TREE/cores/$CORE/cfg/macros.def" ] || return 0
-    local target mode snap=$OUT/$CORE/.snap
-    mkdir -p "$OUT/$CORE"
-    snapshot > "$snap.0"
+    local target mode snap=$OUT/$CORE/.snap orig=$OUT/$CORE/.orig rc=0
+    mkdir -p "$OUT/$CORE" || return 1
+    snapshot > "$snap.0" || return 1
+    backup "$snap.0" "$orig" || return 1
     for target in $TARGETS; do
         for mode in $MODES; do
-            gen_variant "$target" "$mode"
-            restore "$snap.0"
+            gen_variant "$target" "$mode" || rc=1
+            # a core folder that cannot be restored would spoil the next variant
+            restore "$snap.0" "$orig" || return 1
         done
     done
-    rm -f -- "$snap".*
+    rm -rf -- "$snap".* "${orig:?}" || rc=1
+    return $rc
 }
 
 gen_variant() {
-    local target=$1 mode=$2 nd="" fmt dir tpl
+    local target=$1 mode=$2 nd="" fmt dir tpl rc=0
     [ $mode = nodbg ] && nd=--nodbg
     dir=$OUT/$CORE/$target/$mode
     tpl=$TREE/modules/jtframe/target/$target/$target
     local def="JTFRAME_TIMESTAMP=$EPOCH" nojtbin=$WORK/$SIDE/no-jtbin
     for fmt in $GC_CFGSTR_FORMATS; do
         run_step "$dir/cfgstr-$fmt" "cfgstr-$fmt" "$nojtbin" cfgstr "$CORE" $nd \
-            --target="$target" --def "$def" --output "$fmt"
+            --target="$target" --def "$def" --output "$fmt" || rc=1
     done
     run_step "$dir/parse-qpf" parse-qpf "$nojtbin" parse "$CORE" "$tpl.qpf" \
-        --target="$target" --def "$def" --output "$CORE.qpf"
+        --target="$target" --def "$def" --output "$CORE.qpf" || rc=1
     run_step "$dir/parse-qsf" parse-qsf "$nojtbin" parse "$CORE" "$tpl.qsf" \
-        --target="$target" --def "$def" --output "$CORE.qsf"
+        --target="$target" --def "$def" --output "$CORE.qsf" || rc=1
     if [ -e "$TREE/cores/$CORE/cfg/msg" ]; then
-        run_step "$dir/msg" msg "$nojtbin" msg "$CORE"
+        run_step "$dir/msg" msg "$nojtbin" msg "$CORE" || rc=1
     fi
-    tree_step "$dir/mem" mem mem.yaml mem "$CORE" --target="$target" $nd
-    tree_step "$dir/mmr" mmr "" mmr "$CORE"
-    tree_step "$dir/files-syn" files-syn "" files syn "$CORE" --target="$target"
-    [ $mode = dbg ] && gen_sim "$target" "$dir/sim"
+    tree_step "$dir/mem" mem mem.yaml mem "$CORE" --target="$target" $nd || rc=1
+    tree_step "$dir/mmr" mmr "" mmr "$CORE" || rc=1
+    tree_step "$dir/files-syn" files-syn "" files syn "$CORE" --target="$target" || rc=1
+    if [ $mode = dbg ]; then gen_sim "$target" "$dir/sim" || rc=1; fi
+    return $rc
 }
 
 # tree_step <folder> <step> <required cfg file> jtframe arguments...
@@ -413,37 +512,39 @@ gen_variant() {
 tree_step() {
     local dir=$1 step=$2 cfg=$3 snap=$OUT/$CORE/.snap
     shift 3
-    if [ -n "$cfg" ] && [ ! -e "$TREE/cores/$CORE/cfg/$cfg" ]; then return; fi
-    snapshot > "$snap.a"
-    run_step "$dir" "$step" "$WORK/$SIDE/no-jtbin" "$@"
-    snapshot > "$snap.b"
+    if [ -n "$cfg" ] && [ ! -e "$TREE/cores/$CORE/cfg/$cfg" ]; then return 0; fi
+    snapshot > "$snap.a" || return 1
+    run_step "$dir" "$step" "$WORK/$SIDE/no-jtbin" "$@" || return 1
+    snapshot > "$snap.b" || return 1
     capture "$snap.a" "$snap.b" "$dir"
 }
 
 # the steps of jtsim, in one folder
 gen_sim() {
-    local target=$1 dir=$2 snap=$OUT/$CORE/.snap nojtbin=$WORK/$SIDE/no-jtbin
-    snapshot > "$snap.a"
+    local target=$1 dir=$2 snap=$OUT/$CORE/.snap nojtbin=$WORK/$SIDE/no-jtbin rc=0
+    snapshot > "$snap.a" || return 1
     if [ -e "$TREE/cores/$CORE/cfg/mem.yaml" ]; then
-        shared_step "$dir" sim-mem "$nojtbin" mem "$CORE" --target "$target" --local
+        shared_step "$dir" sim-mem "$nojtbin" mem "$CORE" --target "$target" --local || rc=1
     fi
-    shared_step "$dir" sim-mmr "$nojtbin" mmr "$CORE"
+    shared_step "$dir" sim-mmr "$nojtbin" mmr "$CORE" || rc=1
     shared_step "$dir" sim-files "$nojtbin" files sim "$CORE" --rel --local --target "$target" \
-        --macro SIMULATION,VERILATOR
+        --macro SIMULATION,VERILATOR || rc=1
     shared_step "$dir" sim-cfgstr "$nojtbin" cfgstr "$CORE" --target="$target" \
-        --output=verilator --def=SIMULATION,VERILATOR
-    snapshot > "$snap.b"
-    capture "$snap.a" "$snap.b" "$dir"
+        --output=verilator --def=SIMULATION,VERILATOR || rc=1
+    snapshot > "$snap.b" || return 1
+    capture "$snap.a" "$snap.b" "$dir" || rc=1
+    return $rc
 }
 
 # run_step in a folder shared by several steps. <step>.files lists the
 # files that the step adds, so failed_on_both drops only those
 shared_step() {
-    local dir=$1 step=$2 before added
-    mkdir -p "$dir"
-    before=$(ls -A "$dir")
-    run_step "$@"
-    added=$(LC_ALL=C comm -13 <(LC_ALL=C sort <<< "$before") <(ls -A "$dir" | LC_ALL=C sort) |
+    local dir=$1 step=$2 before after added
+    mkdir -p "$dir" || return 1
+    before=$(ls -A "$dir") || return 1
+    run_step "$@" || return 1
+    after=$(ls -A "$dir") || return 1
+    added=$(LC_ALL=C comm -13 <(LC_ALL=C sort <<< "$before") <(LC_ALL=C sort <<< "$after") |
         grep -vxF -e "$step.rc" -e "$step.stdout" -e "$step.stderr" -e "$step.files")
     printf '%s' "${added:+$added$'\n'}" > "$dir/$step.files"
 }
@@ -459,8 +560,26 @@ run_mra_phase() {
     done
     for core in "${slow[@]}" "${rest[@]}"; do
         for side in base head; do echo "$side $core"; done
-    done | xargs -r -L1 -P "$MRA_JOBS" bash "$SELF" --worker mra || return 1
+    done > "$WORK/mra-jobs.txt" || return 1
+    # A fresh tree has no rom/ folder. jtframe mra writes the Pocket copy
+    # script there only if it exists, so cores running before the first
+    # core that creates it would lose the script at random
+    for side in base head; do mkdir -p "$WORK/$side/tree/rom" || return 1; done
+    run_workers mra "$MRA_JOBS" "$WORK/mra-jobs.txt" || return 1
     for side in base head; do capture_rom $side || return 1; done
+}
+
+# run_workers <kind> <jobs> <job list>
+# xargs runs in the background, so a signal runs the traps at once, and in
+# its own session, so stop_jobs ends the workers and their jtframe calls too
+run_workers() {
+    local rc
+    setsid xargs -r -L1 -P "$2" -a "$3" bash "$SELF" --worker "$1" < /dev/null &
+    WORKERS=$!
+    wait "$WORKERS"
+    rc=$?
+    WORKERS=""
+    return $rc
 }
 
 # jtframe mra writes NVRAM, DIP and copy scripts to $JTROOT/rom for all cores
@@ -476,21 +595,52 @@ run_gen_phase() {
     local core side
     # each worker restores its own core folder, so cores/ must end as it starts
     for side in base head; do
-        git_status "$WORK/$side/tree" cores > "$WORK/$side/cores-before-gen.txt" || return 1
+        hashed_status "$WORK/$side/tree" cores > "$WORK/$side/cores-before-gen.txt" || return 1
     done
     for core in $CORES; do
         for side in base head; do echo "$side $core"; done
-    done | xargs -r -L1 -P "$JOBS" bash "$SELF" --worker gen
+    done > "$WORK/gen-jobs.txt" || return 1
+    run_workers gen "$JOBS" "$WORK/gen-jobs.txt"
+}
+
+# check_steps <side>: every worker finished, and every step that it started
+# left its exit code. Otherwise the outputs of both sides could match only
+# because both are missing.
+check_steps() {
+    local side=$1 core kind step tree=$WORK/$1/tree steps=$WORK/$1/steps bad=0
+    for core in $CORES; do
+        for kind in mra gen; do
+            if [ $kind = mra ]; then
+                { [ $NO_MRA = 1 ] || [ ! -e "$tree/cores/$core/cfg/mame2mra.toml" ]; } && continue
+            else
+                [ -e "$tree/cores/$core/cfg/macros.def" ] || continue
+            fi
+            if [ ! -e "$steps/$core.$kind.done" ] || [ ! -s "$steps/$core.$kind" ]; then
+                echo "the $kind worker did not finish for $side $core" >&2
+                bad=1
+                continue
+            fi
+            while IFS= read -r step; do
+                [ -f "$WORK/$side/out/$step.rc" ] && continue
+                echo "no exit code for $side $step" >&2
+                bad=1
+            done < "$steps/$core.$kind"
+        done
+    done
+    [ $bad = 0 ] || fatal "steps missing in the $side output"
 }
 
 # Nothing may be written outside cores/ and rom/
 check_leaks() {
     local tree=$WORK/$1/tree list=$WORK/report/leaks-$1.txt
-    git_status "$tree" . | grep -vE '^.. (cores|rom)/' > "$list"
+    git_status "$tree" . > "$list.all" || fatal "git status failed in $tree"
+    grep -vE '^.. (cores|rom)/' "$list.all" > "$list"
     [ -e "$WORK/$1/no-jtbin" ] && echo "JTBIN written in generator steps: $WORK/$1/no-jtbin" >> "$list"
     # a step that writes to the folder of another core is not restored
-    git_status "$tree" cores | LC_ALL=C comm -3 "$WORK/$1/cores-before-gen.txt" - |
+    hashed_status "$tree" cores > "$list.cores" || fatal "git status failed in $tree"
+    LC_ALL=C comm -3 "$WORK/$1/cores-before-gen.txt" "$list.cores" |
         sed 's/^/left in cores\/ by the generator phase: /' >> "$list"
+    rm -f -- "$list.all" "$list.cores"
     if [ -s "$list" ]; then
         cat "$list" >&2
         fatal "files written outside their place in the $1 tree, see $list"
@@ -510,7 +660,7 @@ compare_sides() {
     for pid in "${pids[@]}"; do wait "$pid" || rc=1; done
     [ $rc = 0 ] || { echo "normalization failed" >&2; return 1; }
     failed_on_both "$n/base" "$n/head" "$r/failed-on-both.txt" || return 1
-    unexpected_failures "$r/failed-on-both.txt" "$r/unexpected-failures.txt" || return 1
+    unexpected_failures "$r/failed-on-both.txt" "$r/unexpected-failures.txt" "$n/base" || return 1
     compare_trees "$n/base" "$n/head" "$r/files.txt" || return 1
     write_diffs "$n/base" "$n/head" "$r/files.txt" "$r/diffs" || return 1
     rom_md5 "$n/base" "$n/head" "$r/rom-md5.txt" || return 1
@@ -614,8 +764,18 @@ cleanup() {
     return $rc
 }
 
+# The workers run in their own process group (run_workers), which gets
+# 5 s to end before it is killed
 stop_jobs() {
-    local pids
+    local pids k
+    if [ -n "${WORKERS:-}" ]; then
+        kill -TERM -- -"$WORKERS" 2> /dev/null
+        for k in $(seq 50); do
+            kill -0 -- -"$WORKERS" 2> /dev/null || break
+            sleep 0.1
+        done
+        kill -KILL -- -"$WORKERS" 2> /dev/null
+    fi
     pids=$(jobs -p)
     [ -n "$pids" ] && kill $pids 2> /dev/null
     wait

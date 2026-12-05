@@ -148,6 +148,8 @@ func alias_order(buf []byte) (order []string, e error) {
 	}
 	order = make([]string,0,len(doc))
 	for _, item := range doc {
+		// fmt.Sprint gives the same text as a string key; a key of another
+		// type that does not match a JTFiles key only goes to the sorted tail
 		order = append(order,fmt.Sprint(item.Key))
 	}
 	return order,nil

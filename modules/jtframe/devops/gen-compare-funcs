@@ -27,11 +27,13 @@ GC_EXPECTED_FAILS=(
     'moo/*/dbg/sim/sim-files'
 )
 # Without jtframe mra, the *_header.v files are missing and the file lists
-# of several cores fail
+# of the cores that include them fail. Only failures whose stderr matches
+# GC_NO_MRA_STDERR are expected.
 GC_EXPECTED_FAILS_NO_MRA=(
     '*/*/*/files-syn/files-syn'
     '*/*/dbg/sim/sim-files'
 )
+GC_NO_MRA_STDERR='_header\.v did not match any file'
 
 ########################################################################
 # Normalization
@@ -146,20 +148,26 @@ failed_on_both() {
     done
 }
 
-# unexpected_failures <failed-on-both list> <output>
-# Lists the steps that are not in GC_EXPECTED_FAILS (nor in
-# GC_EXPECTED_FAILS_NO_MRA when GC_NO_MRA is 1)
+# unexpected_failures <failed-on-both list> <output> <norm base>
+# Lists the steps that are not in GC_EXPECTED_FAILS. When GC_NO_MRA is 1,
+# GC_EXPECTED_FAILS_NO_MRA also counts if the step stderr (the same on both
+# sides) matches GC_NO_MRA_STDERR.
 unexpected_failures() {
     local stem rc pattern expected
-    local patterns=("${GC_EXPECTED_FAILS[@]}")
-    [ "${GC_NO_MRA:-0}" = 1 ] && patterns+=("${GC_EXPECTED_FAILS_NO_MRA[@]}")
     : > "$2" || return 1
     while read -r stem rc; do
         expected=0
-        for pattern in "${patterns[@]}"; do
+        for pattern in "${GC_EXPECTED_FAILS[@]}"; do
             # shellcheck disable=SC2053
             [[ "$stem" == $pattern ]] && { expected=1; break; }
         done
+        if [ $expected = 0 ] && [ "${GC_NO_MRA:-0}" = 1 ] &&
+            grep -qE -- "$GC_NO_MRA_STDERR" "$3/$stem.stderr" 2> /dev/null; then
+            for pattern in "${GC_EXPECTED_FAILS_NO_MRA[@]}"; do
+                # shellcheck disable=SC2053
+                [[ "$stem" == $pattern ]] && { expected=1; break; }
+            done
+        fi
         [ $expected = 1 ] || echo "$stem $rc" >> "$2"
     done < "$1"
 }
