@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Tests gen-compare-funcs on fixture folders (a few seconds).
-# --integration also runs gen-compare.sh HEAD HEAD on two cores, which
-# needs a jtcores checkout with setprj.sh sourced (about one minute).
+# --integration also runs gen-compare.sh on two cores, HEAD against itself
+# and against b9dc4a824, which must differ. It needs a jtcores checkout with
+# setprj.sh sourced (a few minutes).
 set -euo pipefail
 
 main() {
@@ -15,7 +16,12 @@ main() {
     test_errors
     test_expected_failures
     test_usage
-    if [ "${1:-}" = --integration ]; then test_integration; fi
+    test_worker
+    test_worker_failure
+    if [ "${1:-}" = --integration ]; then
+        test_integration
+        test_integration_differences
+    fi
     echo PASS
 }
 
@@ -23,7 +29,8 @@ setup() {
     script_dir=$(cd -- "$(dirname -- "$0")" && pwd)
     # shellcheck source=gen-compare-funcs
     source "$script_dir/gen-compare-funcs"
-    work=$(mktemp -d)
+    mkdir -p "/tmp/jtcores-$(id -u)"
+    work=$(mktemp -d "/tmp/jtcores-$(id -u)/gen-compare-test.XXXXXX")
     trap 'rm -rf -- "$work"' EXIT
     GC_JOBS=2
 }
@@ -183,14 +190,22 @@ test_errors() {
 }
 
 test_expected_failures() {
-    local list=$work/expected
+    local list=$work/expected norm=$work/expected-norm stem
     printf '%s\n' "gng/sidi/dbg/sim/sim-files 1" "moo/mister/nodbg/files-syn/files-syn 1" \
-        "gng/mister/nodbg/files-syn/files-syn 1" "gng/mister/dbg/sim/sim-files 1" > "$list"
-    GC_NO_MRA=0 unexpected_failures "$list" "$list.out"
-    [ "$(cat "$list.out")" = $'gng/mister/nodbg/files-syn/files-syn 1\ngng/mister/dbg/sim/sim-files 1' ] ||
+        "gng/mister/nodbg/files-syn/files-syn 1" "gng/mister/dbg/sim/sim-files 1" \
+        "rastan/mister/dbg/sim/sim-files 1" > "$list"
+    for stem in gng/mister/nodbg/files-syn/files-syn gng/mister/dbg/sim/sim-files; do
+        put "$norm/$stem.stderr" "cannot parse files.yaml\n"
+    done
+    put "$norm/rastan/mister/dbg/sim/sim-files.stderr" \
+        "@JTROOT@/cores/rastan/hdl/jtrastan_header.v did not match any file while parsing x\n"
+    GC_NO_MRA=0 unexpected_failures "$list" "$list.out" "$norm"
+    [ "$(cat "$list.out")" = $'gng/mister/nodbg/files-syn/files-syn 1\ngng/mister/dbg/sim/sim-files 1\nrastan/mister/dbg/sim/sim-files 1' ] ||
         fail "unexpected failures: $(cat "$list.out")"
-    GC_NO_MRA=1 unexpected_failures "$list" "$list.out"
-    [ ! -s "$list.out" ] || fail "--no-mra failures: $(cat "$list.out")"
+    # --no-mra only accepts the failures caused by a missing header file
+    GC_NO_MRA=1 unexpected_failures "$list" "$list.out" "$norm"
+    [ "$(cat "$list.out")" = $'gng/mister/nodbg/files-syn/files-syn 1\ngng/mister/dbg/sim/sim-files 1' ] ||
+        fail "--no-mra failures: $(cat "$list.out")"
 }
 
 test_usage() {
@@ -202,9 +217,98 @@ test_usage() {
     [ $rc = 2 ] || fail "one commit must exit with 2"
 }
 
+# worker_fixture <folder>: a side of a run with a fake jtframe and a tree
+# with one core, c. The fake jtframe rewrites files that are already
+# untracked, ignored or modified.
+worker_fixture() {
+    local w=$1 tree=$1/base/tree
+    mkdir -p "$w/base/bin" "$tree/cores/c/cfg" "$tree/cores/c/hdl" "$tree/cores/c/ver"
+    echo c > "$tree/cores/c/cfg/macros.def"
+    echo c > "$tree/cores/c/cfg/mem.yaml"
+    echo t > "$tree/cores/c/hdl/t.v"
+    echo d > "$tree/cores/c/hdl/del.v"
+    echo ver/ > "$tree/cores/c/.gitignore"
+    git -C "$tree" init -q
+    git -C "$tree" add .
+    git -C "$tree" -c user.name=t -c user.email=t@t commit -qm fixture
+    # left by an earlier phase, in an ignored folder
+    echo original > "$tree/cores/c/ver/old.txt"
+    cat > "$w/base/bin/jtframe" <<'EOF2'
+#!/bin/bash
+c=$JTROOT/cores/c
+case "$1 $*" in
+    mem*--local*) echo sim > "$c/ver/game/dump2bin.sh";;
+    mem*) mkdir -p "$c/ver/game"; echo syn > "$c/ver/game/dump2bin.sh"; echo m1 >> "$c/hdl/t.v";;
+    mmr*) echo "$1" >> "$c/ver/old.txt"; rm -f "$c/hdl/del.v";;
+    files*sim*) rm -rf "$c/hdl";;
+    files*syn*)
+        echo m2 >> "$c/hdl/t.v"
+        if [ -e "$JTROOT/../fail" ]; then echo x > "$c/hdl/secret.v"; chmod 000 "$c/hdl/secret.v"; fi;;
+esac
+echo ok
+EOF2
+    chmod +x "$w/base/bin/jtframe"
+    (WORK=$w REPO=$tree BASE=x HEAD=x TARGETS=mister MODES=dbg NO_MD5=1 ROMS=/x EPOCH=1
+        COMMIT_BASE="" COMMIT_HEAD="" EPOCH_BASE="" EPOCH_HEAD=""
+        declare -p WORK REPO BASE HEAD TARGETS MODES NO_MD5 ROMS EPOCH \
+            COMMIT_BASE COMMIT_HEAD EPOCH_BASE EPOCH_HEAD) > "$w/state.sh"
+}
+
+test_worker() {
+    local w=$work/worker tree=$work/worker/base/tree out d rc=0
+    worker_fixture "$w"
+    GC_STATE=$w/state.sh "$script_dir/gen-compare.sh" --worker gen base c 2> "$w/stderr" || rc=$?
+    [ $rc = 0 ] || fail "worker: status $rc $(cat "$w/stderr")"
+    out=$w/base/out/c/mister/dbg
+    [ "$(cat "$out/mem/tree/cores/c/ver/game/dump2bin.sh")" = syn ] || fail "worker: new file not captured"
+    d=$out/sim/tree/cores/c/ver/game/dump2bin.sh
+    [ -e "$d" ] && [ "$(cat "$d")" = sim ] || fail "worker: rewrite of an ignored file not captured"
+    [ -e "$out/files-syn/tree/cores/c/hdl/t.v" ] || fail "worker: second change to a tracked file not captured"
+    [ -e "$out/mmr/tree/cores/c/ver/old.txt" ] || fail "worker: rewrite of an existing ignored file not captured"
+    [ "$(cat "$tree/cores/c/ver/old.txt")" = original ] || fail "worker: existing ignored file not restored"
+    [ "$(cat "$tree/cores/c/hdl/t.v")" = t ] || fail "worker: tracked file not restored"
+    [ "$(cat "$out/mmr/tree-deleted.txt" 2> /dev/null)" = cores/c/hdl/del.v ] ||
+        fail "worker: deleted file not listed"
+    [ "$(cat "$out/sim/tree-deleted.txt" 2> /dev/null)" = cores/c/hdl/t.v ] ||
+        fail "worker: deleted folder not listed"
+    [ "$(cat "$tree/cores/c/hdl/del.v")" = d ] || fail "worker: deleted file not restored"
+    [ ! -e "$tree/cores/c/ver/game" ] || fail "worker: new files not removed"
+    [ -e "$w/base/steps/c.gen.done" ] || fail "worker: no done mark"
+    grep -qx c/mister/dbg/sim/sim-mem "$w/base/steps/c.gen" || fail "worker: step list"
+    [ -e "$out/sim/sim-mem.rc" ] || fail "worker: no exit code"
+}
+
+# a failure of the worker itself, here copying an unreadable file, must
+# give a non-zero status, never output that looks complete
+test_worker_failure() {
+    local w=$work/worker-fail rc=0
+    worker_fixture "$w"
+    touch "$w/base/fail"
+    GC_STATE=$w/state.sh "$script_dir/gen-compare.sh" --worker gen base c 2> "$w/stderr" || rc=$?
+    chmod -R u+rw "$w"
+    [ $rc != 0 ] || fail "worker failure: status 0"
+    [ ! -e "$w/base/steps/c.gen.done" ] || fail "worker failure: done mark written"
+}
+
 test_integration() {
     "$script_dir/gen-compare.sh" --work "$work/integration" --cores gng,1942 \
         --targets mister --no-md5 HEAD HEAD || fail "self-check found differences"
+}
+
+# positive control: b9dc4a824 predates the stable order of file lists and
+# memory ports, so its output differs
+test_integration_differences() {
+    local rc=0 files=$work/integration-diff/report/files.txt repo
+    repo=${JTROOT:-$(git -C "$script_dir" rev-parse --show-toplevel)}
+    if ! git -C "$repo" cat-file -e 'b9dc4a824^{commit}' 2> /dev/null; then
+        echo "SKIP positive control: commit b9dc4a824 is not in $repo" >&2
+        return 0
+    fi
+    "$script_dir/gen-compare.sh" --work "$work/integration-diff" --cores gng,1942 \
+        --targets mister --no-md5 b9dc4a824 HEAD > /dev/null || rc=$?
+    [ $rc = 1 ] || fail "b9dc4a824 against HEAD must exit with 1, got $rc"
+    gawk -F'\t' '$5=="files-syn" && $6=="files.qip" { n[$2]++ } END { exit !(n["gng"] && n["1942"]) }' \
+        "$files" || fail "files.qip of gng and 1942 not listed: $(head "$files")"
 }
 
 main "$@"

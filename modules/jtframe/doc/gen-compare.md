@@ -15,11 +15,12 @@ modules/jtframe/devops/gen-compare.sh --cores gng,cps2 --targets mister --no-md5
 ```
 
 Exit status: 0 identical, 1 differences, 2 usage or tool error, including a
-step that fails on both sides and is not in the expected list (see below).
+step that fails on both sides and is not in the expected list (see below), a
+worker that fails or a step without its exit code.
 
 The script runs from the invoking checkout, so the same version of it checks
 both commits. The workers run a copy of it kept in the work folder. The work
-folder path may only hold letters, digits and `._/+-`. It needs bash, git, go,
+folder path may only hold letters, digits and `._/+-`. It needs bash, git, go, setsid,
 gawk and the assemblers that `jtframe mra`
 calls for firmware (as31, asl, p2bin, opbasm).
 
@@ -52,9 +53,12 @@ give the same output.
    with `--reference` to the same submodule in the invoking checkout, so
    objects are not copied. The script checks that the submodules are clean and
    that `cores/` and `rom/` hold no untracked files. At the end, or on an
-   interruption, background jobs are stopped and the two trees and their
-   registrations in `.git/worktrees` are deleted; other worktrees of the
-   repository are not touched. With `--keep-trees` the script prints the two
+   interruption (`SIGINT`, `SIGTERM`), the two trees and their registrations
+   in `.git/worktrees` are deleted; other worktrees of the repository are not
+   touched. During the MRA and generator phases the script stops at once: the
+   workers and their jtframe calls run in their own process group, which is
+   killed. During tree preparation, build and compare, the current command
+   ends first. With `--keep-trees` the script prints the two
    `rm -rf` commands that remove them later. `git worktree prune` also works,
    but it acts on every stale worktree of the repository.
 2. **Build.** `go build` of `jtframe` in each tree. The binary is called
@@ -63,7 +67,9 @@ give the same output.
    `jtframe mra <core> --git --skipROM --nodbg --md5 --path <roms>` (nodbg), and
    `jtframe mra <core> --git --skipROM` (dbg). `.rom` files are not written;
    `asm_md5` holds their MD5. `JTBIN` points to the step folder. It runs first
-   because `files syn` needs the `*_header.v` files that it writes.
+   because `files syn` needs the `*_header.v` files that it writes. The
+   script creates `rom/` first, as `jtframe mra` writes the Pocket copy
+   script `rom/cp_<core>.sh` only when that folder exists.
 4. **Generator phase.** For each core, target and mode, the steps of `jtcore`
    and `jtsim`:
 
@@ -88,9 +94,26 @@ give the same output.
 
 Every step records its exit code, stdout and stderr (`<step>.rc`,
 `<step>.stdout`, `<step>.stderr`), the files written to its working folder,
-and the files it writes to the tree, under `tree/<path>`. Files that a step
-modifies in the tree are restored from `HEAD`, and new ones are deleted, after
-each core, target and mode, without `git checkout` or `git clean`.
+and the files it writes to the tree, under `tree/<path>`. The files it deletes
+from the tree are listed in `tree-deleted.txt`. The tree state
+before and after a step comes from `git status --ignored -uall` plus the MD5
+of each listed file, so a step that rewrites a file that is already
+untracked, ignored or modified (for example `sim-mem` after `mem`, or the
+second `jtframe mra` mode) is captured too. After each core, target and mode,
+the core folder goes back to its state before the generator phase, without
+`git checkout` or `git clean`: new files are deleted, tracked files come from
+`HEAD`, and files that were already untracked or modified come from a copy
+taken at the start. The worker checks that the state matches afterwards.
+
+Known limit: a step that rewrites a file with the same content leaves the
+same MD5, so that file is not captured for the step. The output still
+matches, since the file is the same, but if only one side rewrites it the
+comparison does not show it.
+
+A failure of the script itself in a worker (a snapshot, a copy, a restore)
+makes the worker fail and the run exit with status 2. Before comparing, the
+script also checks that every worker finished and that every step it started
+left its `<step>.rc`, so output missing on both sides cannot compare equal.
 
 ## Reproducible output
 
@@ -123,8 +146,9 @@ as listed in `<step>.files`. The summary header gives the count. The steps that
 are known to fail are listed in `GC_EXPECTED_FAILS` in `gen-compare-funcs`:
 `files sim` on sidi and neptuno, which have no `cfg/sim.yaml`, and `files syn`
 and `files sim` for moo, because `jtframe mmr moo` does not write
-`modules/jt05415x/hdl/jt054156_mmr.v` in a fresh tree. With `--no-mra`, every
-`files syn` and `files sim` failure is expected. Any other step that fails on
+`modules/jt05415x/hdl/jt054156_mmr.v` in a fresh tree. With `--no-mra`, a
+`files syn` or `files sim` failure is also expected if its stderr says that a
+`*_header.v` file did not match any file (`GC_NO_MRA_STDERR`). Any other step that fails on
 both sides is listed in `unexpected-failures.txt` and the summary, and the
 script exits with status 2. Update the list when a fix removes a failure.
 
@@ -138,6 +162,7 @@ folder of another core.
 <work>/
   base|head/out/<core>/<column>/<mode>/<step>/   raw output; column is a target or mra
   base|head/out/_rom/mra/all/mra/tree/rom/       files jtframe mra writes to $JTROOT/rom
+  base|head/steps/<core>.<mra|gen>[.done]        steps a worker started; .done once it ends well
   norm/base|head/                                normalized output
   report/
     summary.md          header, table per core, table per output, totals
@@ -163,10 +188,10 @@ both modes:
 |---------------------------|------------------------------------------------------------|
 | Worktrees with submodules | 23 s for both                                              |
 | Build                     | 1 s                                                        |
-| MRA                       | 156 s with `asm_md5`, 58 s with `--no-md5`                 |
-| Generators                | 74-99 s                                                    |
+| MRA                       | 156-228 s with `asm_md5`, 58 s with `--no-md5`             |
+| Generators                | 74-99 s; 188 s with content hashes, host shared            |
 | Compare and report        | 25 s without differences, 110-160 s with 3,600 differences |
-| Total                     | 5 min for a clean comparison with `asm_md5`                |
+| Total                     | 5-9 min for a clean comparison with `asm_md5`              |
 
 The MRA phase with `asm_md5` reads the ROM zips of every set from the NAS;
 `cps2` alone takes about two minutes. The work folder peaks at 6 GB with both
@@ -176,5 +201,9 @@ side runs about 20,000 jtframe commands and captures about 100,000 files.
 ## Tests
 
 `modules/jtframe/devops/gen-compare-test.sh` checks the normalization,
-comparison and report functions on fixture folders in a fraction of a second.
-`gen-compare-test.sh --integration` also runs a two-core self-check.
+comparison and report functions on fixture folders, and runs a worker with a
+fake jtframe that rewrites untracked, ignored and modified files, and one
+whose capture fails, in a few seconds. `gen-compare-test.sh --integration`
+also runs a two-core self-check, which must exit with 0, and compares
+`b9dc4a824` with `HEAD` for the same cores, which must exit with 1 and list
+their `files.qip` (that commit wrote duplicate entries).
