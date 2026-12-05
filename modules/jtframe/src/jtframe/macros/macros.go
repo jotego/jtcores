@@ -15,7 +15,6 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
-	"time"
 
 	"jotego/jtframe/betas"
 	. "jotego/jtframe/common"
@@ -340,7 +339,7 @@ func make_commit_macro() {
 }
 
 func fill_defaults(core, target string) {
-	year, month, day := time.Now().Date()
+	year, month, day := Now().Date()
 	default_values := map[string]string{
 		str2macro(core):         "", // the core is always set
 		"JTFRAME_180SHIFT":      "0",
@@ -357,7 +356,7 @@ func fill_defaults(core, target string) {
 		"JTFRAME_SHIFT":         "0",
 		"JTFRAME_MR_FASTIO":     "0",
 		"JTFRAME_SIGNED_SND":    "1",
-		"JTFRAME_TIMESTAMP":     fmt.Sprintf("%d", time.Now().Unix()),
+		"JTFRAME_TIMESTAMP":     fmt.Sprintf("%d", Now().Unix()),
 		"CORENAME":              core,
 		"DATE":                  fmt.Sprintf("%d%02d%02d", year%100, month, day),
 		"TARGET":                target,

@@ -336,7 +336,14 @@ func is_rom_dump_missing(reg_roms []MameROM) bool {
 }
 
 func sdram_bank_comment(root *XMLNode, pos int, macros map[string]string) {
-	for k, v := range macros { // []string{"JTFRAME_BA1_START","JTFRAME_BA2_START","JTFRAME_BA3_START"} {
+	// sorted names, so the comments do not depend on map order
+	names := make([]string, 0, len(macros))
+	for k := range macros {
+		names = append(names, k)
+	}
+	slices.Sort(names)
+	for _, k := range names { // []string{"JTFRAME_BA1_START","JTFRAME_BA2_START","JTFRAME_BA3_START"} {
+		v := macros[k]
 		start, _ := strconv.ParseInt(v, 0, 32)
 		if start == 0 {
 			continue

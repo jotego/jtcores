@@ -15,7 +15,6 @@ import (
 	"sort"
 	"strconv"
 	"strings"
-	"time"
 
 	"jotego/jtframe/betas"
 	"jotego/jtframe/common"
@@ -612,7 +611,7 @@ func mra_disclaimer(machine *MachineXML, year string) string {
 
               (c) Jose Tejada, `)
 	if year == "" {
-		disc.WriteString(fmt.Sprintf("%d", time.Now().Year()))
+		disc.WriteString(fmt.Sprintf("%d", common.Now().Year()))
 	} else {
 		disc.WriteString(year)
 	}

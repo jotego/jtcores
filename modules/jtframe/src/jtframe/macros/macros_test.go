@@ -466,3 +466,25 @@ func Test_hsize_missing_ratio_warning(t *testing.T) {
 		}
 	}
 }
+
+func Test_source_overrides(t *testing.T) {
+	t.Setenv("SOURCE_DATE_EPOCH", "0")
+	t.Setenv("JTFRAME_SOURCE_COMMIT", "abcdef0123")
+	old_macros, old_bare := macros, bare_macros
+	t.Cleanup(func() { macros, bare_macros = old_macros, old_bare })
+	macros = make(map[string]string)
+	bare_macros = make(map[string]bool)
+	make_commit_macro()
+	fill_defaults("gng", "mister")
+	expected := map[string]string{
+		"DATE":               "700101",
+		"JTFRAME_TIMESTAMP":  "0",
+		"JTFRAME_COMMIT":     "abcdef0",
+		"JTFRAME_COMMIT_DEC": "180150000",
+	}
+	for key, val := range expected {
+		if got := macros[key]; got != val {
+			t.Errorf("%s=%s, wanted %s", key, got, val)
+		}
+	}
+}

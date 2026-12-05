@@ -9,7 +9,6 @@ import (
 	"fmt"
 	"io"
 	"os"
-	"time"
 
 	"jotego/jtframe/common"
 )
@@ -110,7 +109,8 @@ func (line *line_parser) process_escape_char(c rune) (e error) {
 }
 
 func get_date() string {
-	return fmt.Sprintf("%d-%d-%d", time.Now().Year(), time.Now().Month(), time.Now().Day())
+	now := common.Now()
+	return fmt.Sprintf("%d-%d-%d", now.Year(), now.Month(), now.Day())
 }
 
 func (line *line_parser) push_str( s string ) error {
