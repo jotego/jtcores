@@ -2415,3 +2415,34 @@ func Test_gfx_sort_end_is_next_bus_offset_from_bank_start(t *testing.T) {
 		t.Errorf("view range must span VIEW_OFFSET to ROAD_OFFSET from the bank start: %s", ranges[1])
 	}
 }
+
+// Ports follow the order in which they are found, whatever the map order
+func Test_fill_implicit_ports_stable_order(t *testing.T) {
+	make_cfg := func() MemConfig {
+		return MemConfig{
+			Ports: []Port{{Name: "explicit_b"}, {Name: "explicit_a", MSB: 7}},
+			SDRAM: SDRAMCfg{Banks: []SDRAMBank{{Buses: []SDRAMBus{
+				{Name: "main", Cs: "main_rom_cs", Data_width: 8},
+				{Name: "snd", Cs: "snd_cs", Din: "snd_wrdata", Data_width: 16},
+			}}}},
+			BRAM: []BRAMBus{
+				{Name: "vram", Addr_width: 12, Data_width: 8, Rw: true},
+				{Name: "pal", Addr_width: 10, Data_width: 16},
+			},
+		}
+	}
+	expected := []string{"explicit_b", "explicit_a", "main_rom_cs", "snd_cs",
+		"snd_wrdata", "vram_addr", "vram_din", "vram_dout", "vram_we",
+		"pal_addr", "pal_data"}
+	for k := 0; k < 50; k++ {
+		cfg := make_cfg()
+		fill_implicit_ports(&cfg)
+		got := make([]string, len(cfg.Ports))
+		for j, each := range cfg.Ports {
+			got[j] = each.Name
+		}
+		if strings.Join(got, " ") != strings.Join(expected, " ") {
+			t.Fatalf("run %d\ngot      %v\nexpected %v", k, got, expected)
+		}
+	}
+}

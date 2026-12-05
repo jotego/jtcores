@@ -11,7 +11,6 @@ import (
 	"slices"
 	"strconv"
 	"strings"
-	"time"
 
 	"jotego/jtframe/betas"
 	"jotego/jtframe/macros"
@@ -872,7 +871,7 @@ func pocket_save() {
 }
 
 func MakeMetaData(meta *CoreMetadata, carts []string, firmware string, args Args, beta bool, author string) {
-	now := time.Now()
+	now := common.Now()
 	if beta {
 		meta.Updaters.Filename="beta.bin"
 	} else {
@@ -1053,7 +1052,7 @@ func (meta *CoreMetadata) SavePocket() {
 			Category:     platform_type,
 			Name:         platform_name,
 			Manufacturer: "JT FPGA",
-			Year:         time.Now().Year(),
+			Year:         common.Now().Year(),
 		},
 		"\t", "\t")
 	saveJSON(filepath.Join(pck_dir.platform, platform_name+".json"), "platform", bytestream)

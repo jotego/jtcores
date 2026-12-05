@@ -5,6 +5,18 @@ Macro         |  Usage                  | Default Value
 CORENAME      | Core name               | Core's folder name
 GAMETOP       | Core's game module name | $CORENAME_game(_sdram)
 
+# Build Identity
+
+jtframe sets these macros. The environment variables in the last column replace
+the clock and the git commit, so two runs of the same commit give the same output.
+
+Macro              | Value                                      | Override
+-------------------|--------------------------------------------|----------------------
+DATE               | Build date as YYMMDD                       | SOURCE_DATE_EPOCH
+JTFRAME_TIMESTAMP  | Build time in seconds since the Unix epoch | SOURCE_DATE_EPOCH
+JTFRAME_COMMIT     | First 7 hex digits of the JTROOT commit    | JTFRAME_SOURCE_COMMIT
+JTFRAME_COMMIT_DEC | JTFRAME_COMMIT in decimal                  | JTFRAME_SOURCE_COMMIT
+
 # Macros for FPGA Synthesis
 
 Macro                    | Target  |  Usage

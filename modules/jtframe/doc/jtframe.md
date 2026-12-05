@@ -16,6 +16,17 @@ Run `source setprj.sh` before using the tools. That script defines the
 environment expected by `jtframe`, including `JTROOT`, `JTFRAME`, `CORES`, and
 `JTBIN`. It also adds JTFRAME man pages to `MANPATH`.
 
+Two optional variables make the output independent of the clock and of the git
+checkout. They are unset in normal use:
+
+| Variable                | Replaces                                         | Used by                                                                        |
+|-------------------------|--------------------------------------------------|--------------------------------------------------------------------------------|
+| `SOURCE_DATE_EPOCH`     | current time (seconds since the Unix epoch, UTC) | `DATE`, `JTFRAME_TIMESTAMP`, `\D` in `cfg/msg`, MRA year, Pocket date and year |
+| `JTFRAME_SOURCE_COMMIT` | `JTROOT` git commit (7 to 40 hex digits)         | `JTFRAME_COMMIT`, `JTFRAME_COMMIT_DEC`, `\C` in `cfg/msg`                      |
+
+An invalid value stops `jtframe` with an error. `gen-compare.sh` sets both
+variables to compare the output of two commits (see [gen-compare.md](gen-compare.md)).
+
 Use these manuals for command-specific detail:
 
 - `man jtframe`

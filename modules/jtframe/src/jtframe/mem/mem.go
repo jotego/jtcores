@@ -1080,7 +1080,15 @@ func fill_implicit_ports(cfg *MemConfig) {
 	}
 	// fmt.Println("Implicit ports:\n",implicit)
 	// get explicit names in SDRAM/BRAM buses and added to the port list
+	// ports keep the order in which they are found
 	all := make(map[string]Port)
+	order := make([]string, 0, 64)
+	set := func(p Port) {
+		if _, fnd := all[p.Name]; !fnd {
+			order = append(order, p.Name)
+		}
+		all[p.Name] = p
+	}
 	add := func(p Port) {
 		if p.Name == "" {
 			return
@@ -1108,14 +1116,14 @@ func fill_implicit_ports(cfg *MemConfig) {
 				// required for JTKARNOV's objram_dout signal, which comes from one
 				// BRAM and is used on another and is also an input to the game
 				p.Input = true
-				all[p.Name] = p
+				set(p)
 			}
 		} else {
-			all[p.Name] = p
+			set(p)
 		}
 	}
 	for _, each := range cfg.Ports {
-		all[each.Name] = each
+		set(each)
 	}
 	for _, bank := range cfg.SDRAM.Banks {
 		for _, each := range bank.Buses {
@@ -1222,9 +1230,8 @@ func fill_implicit_ports(cfg *MemConfig) {
 		}
 	}
 	cfg.Ports = make([]Port, 0, len(all))
-	// fmt.Println("Final ports\n",all)
-	for _, each := range all {
-		cfg.Ports = append(cfg.Ports, each)
+	for _, name := range order {
+		cfg.Ports = append(cfg.Ports, all[name])
 	}
 }
 

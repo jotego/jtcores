@@ -10,8 +10,8 @@ import (
 	// "log"
 	"os"
 	"path/filepath"
-	// "sort"
 	"slices"
+	"sort"
 	"strings"
 
 	"jotego/jtframe/common"
@@ -106,24 +106,29 @@ func make_relative_to_cwd(filenames []string) (e error) {
 }
 
 func parse_yaml_file(filepath string) (filepaths []string, e error) {
-	newfiles, e := readin_yaml(filepath); if e!=nil { return nil,e }
-	e = make_ucode(newfiles); if e!=nil { return nil,e }
-	filepaths, e = find_paths(newfiles)
+	newfiles, order, e := readin_yaml(filepath); if e!=nil { return nil,e }
+	e = make_ucode(newfiles,order); if e!=nil { return nil,e }
+	filepaths, e = find_paths(newfiles,order)
 	if e!=nil { return nil,fmt.Errorf("%w while parsing %s",e,filepath) }
 	return filepaths, nil
 }
 
-func readin_yaml(filename string) (JTFiles,error) {
+// readin_yaml returns the file contents and the path aliases in document order
+func readin_yaml(filename string) (JTFiles,[]string,error) {
 	buf, e := ioutil.ReadFile(filename)
 	if e != nil {
-		return nil,fmt.Errorf("jtframe files: cannot open referenced file %s\n%w",filename,e)
+		return nil,nil,fmt.Errorf("jtframe files: cannot open referenced file %s\n%w",filename,e)
 	}
 	parsed = append(parsed, filename)
 	jtfiles, e := unmarshall(buf)
 	if e!= nil {
-		return nil,fmt.Errorf("While parsing file %s, %w",filename,e)
+		return nil,nil,fmt.Errorf("While parsing file %s, %w",filename,e)
 	}
-	return jtfiles,nil
+	order, e := alias_order(buf)
+	if e!= nil {
+		return nil,nil,fmt.Errorf("While parsing file %s, %w",filename,e)
+	}
+	return jtfiles,order,nil
 }
 
 func unmarshall(buf []byte) (JTFiles,error) {
@@ -135,9 +140,40 @@ func unmarshall(buf []byte) (JTFiles,error) {
 	return newfiles,nil
 }
 
-func find_paths(jtfile JTFiles) (filepaths[]string, e error) {
+func alias_order(buf []byte) (order []string, e error) {
+	var doc yaml.MapSlice
+	e = yaml.Unmarshal(buf, &doc)
+	if e != nil {
+		return nil,fmt.Errorf("YAML error: %w",e)
+	}
+	order = make([]string,0,len(doc))
+	for _, item := range doc {
+		order = append(order,fmt.Sprint(item.Key))
+	}
+	return order,nil
+}
+
+// ordered_aliases lists the keys of jtfile following order. Keys missing
+// in order go at the end, sorted, so the result never depends on map order
+func ordered_aliases(jtfile JTFiles, order []string) (aliases []string) {
+	aliases = make([]string,0,len(jtfile))
+	for _, alias := range order {
+		if _, found := jtfile[alias]; !found { continue }
+		if slices.Contains(aliases,alias) { continue }
+		aliases = append(aliases,alias)
+	}
+	missing := make([]string,0,len(jtfile))
+	for alias := range jtfile {
+		if !slices.Contains(aliases,alias) { missing=append(missing,alias) }
+	}
+	sort.Strings(missing)
+	return append(aliases,missing...)
+}
+
+func find_paths(jtfile JTFiles, order []string) (filepaths[]string, e error) {
 	filepaths = make([]string,0,32)
-	for path_alias,content := range jtfile {
+	for _,path_alias := range ordered_aliases(jtfile,order) {
+		content := jtfile[path_alias]
 		basepath, e := get_base_path(path_alias); if e!=nil { return nil,e }
 		newfiles, e := get_content_files(basepath,content); if e!=nil { return nil,e }
 		filepaths, e = append_or_expand(filepaths,newfiles); if e!=nil { return nil,e }
@@ -153,7 +189,10 @@ func append_or_expand(oldfiles,newfiles []string) (merged []string,e error) {
 	for _,filename := range newfiles {
 		if slices.Contains(merged,filename) { continue }
 		expanded, e := expand_references(filename); if e!=nil { return nil, e }
-		merged=append(merged,expanded...)
+		for _,each := range expanded {
+			if slices.Contains(merged,each) { continue }
+			merged=append(merged,each)
+		}
 	}
 	return merged,nil
 }
@@ -323,8 +362,9 @@ func make_paths_abs(paths []string) {
 	}
 }
 
-func make_ucode( files JTFiles ) error {
-	for path_alias,content := range files {
+func make_ucode( files JTFiles, order []string ) error {
+	for _,path_alias := range ordered_aliases(files,order) {
+		content := files[path_alias]
 		// basepath, e := get_base_path(path_alias); if e!=nil { return nil,e }
 		for _, entry := range content {
 			uc := entry.Ucode

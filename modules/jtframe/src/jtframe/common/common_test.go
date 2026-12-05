@@ -3,8 +3,11 @@ package common
 import(
 	"fmt"
 	"os"
+	"os/exec"
 	"path/filepath"
+	"strings"
 	"testing"
+	"time"
 )
 
 func Test_ConfigFilePath(t *testing.T) {
@@ -83,4 +86,51 @@ func Test_JoinErrors(t *testing.T) {
 			t.Errorf("wrong output for double error")
 		}
 	}
+}
+func Test_source_date(t *testing.T) {
+	t.Setenv("SOURCE_DATE_EPOCH","")
+	before := time.Now()
+	got, e := source_date()
+	if e!=nil { t.Fatal(e) }
+	if got.Before(before) || got.After(time.Now()) {
+		t.Errorf("Unset SOURCE_DATE_EPOCH must give the current time. Got %v",got)
+	}
+	t.Setenv("SOURCE_DATE_EPOCH","1700000000")
+	got, e = source_date()
+	if e!=nil { t.Fatal(e) }
+	if got.Unix()!=1700000000 || got.Location()!=time.UTC {
+		t.Errorf("Got %v, wanted 1700000000 UTC",got)
+	}
+	if Now()!=got { t.Errorf("Now() does not follow SOURCE_DATE_EPOCH") }
+	for _, bad := range []string{"abc","1.5","0x10"," 12","+12","-1","99999999999999999999"} {
+		t.Setenv("SOURCE_DATE_EPOCH",bad)
+		_, e = source_date()
+		if e==nil { t.Errorf("SOURCE_DATE_EPOCH=%q must be rejected",bad) }
+	}
+}
+
+func Test_source_commit(t *testing.T) {
+	t.Setenv("JTFRAME_SOURCE_COMMIT","")
+	got, e := source_commit()
+	if e!=nil || got!="" { t.Errorf("Unset override must give no commit. Got %q, %v",got,e) }
+	t.Setenv("JTFRAME_SOURCE_COMMIT","ABCDEF0123456789abcdef0123456789abcdef01")
+	got, e = source_commit()
+	if e!=nil || got!="abcdef0" { t.Errorf("Got %q, %v. Wanted abcdef0",got,e) }
+	commit, e := GetCommit()
+	if e!=nil || commit!="abcdef0" { t.Errorf("GetCommit does not follow the override. Got %q",commit) }
+	for _, bad := range []string{"abc","abcdefg","123456789012345678901234567890123456789012"} {
+		t.Setenv("JTFRAME_SOURCE_COMMIT",bad)
+		_, e = source_commit()
+		if e==nil { t.Errorf("JTFRAME_SOURCE_COMMIT=%q must be rejected",bad) }
+	}
+}
+
+func Test_GetCommit_git(t *testing.T) {
+	t.Setenv("JTFRAME_SOURCE_COMMIT","")
+	cmd := exec.Command("git","-C",os.Getenv("JTROOT"),"rev-parse","--short=7","HEAD")
+	ref, e := cmd.Output()
+	if e!=nil { t.Skip("JTROOT is not a git checkout") }
+	got, e := GetCommit()
+	if e!=nil { t.Fatal(e) }
+	if got!=strings.TrimSpace(string(ref)) { t.Errorf("Got %s, wanted %s",got,ref) }
 }

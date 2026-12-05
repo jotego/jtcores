@@ -9,8 +9,11 @@ import (
 	"errors"
 	"os"
 	"os/exec"
+	"regexp"
+	"strconv"
 	"strings"
 	"path/filepath"
+	"time"
 )
 
 func Must( e error ) {
@@ -66,8 +69,47 @@ func FileExists(fname string) bool {
 	return e == nil
 }
 
+// Now returns the current time, or the time set in SOURCE_DATE_EPOCH
+// (seconds since the Unix epoch, as defined by reproducible-builds.org)
+// An invalid SOURCE_DATE_EPOCH value is a fatal error
+func Now() time.Time {
+	t, e := source_date(); Must(e)
+	return t
+}
+
+func source_date() (time.Time,error) {
+	epoch := os.Getenv("SOURCE_DATE_EPOCH")
+	if epoch=="" { return time.Now(), nil }
+	n, e := strconv.ParseInt(epoch,10,64)
+	if e!=nil || !source_date_re.MatchString(epoch) {
+		return time.Time{}, fmt.Errorf("Invalid SOURCE_DATE_EPOCH value %q",epoch)
+	}
+	return time.Unix(n,0).UTC(), nil
+}
+
+var source_date_re = regexp.MustCompile("^[0-9]+$")
+var source_commit_re = regexp.MustCompile("^[0-9a-fA-F]{7,40}$")
+
+// source_commit returns the commit set in JTFRAME_SOURCE_COMMIT
+// or an empty string if the variable is not set
+func source_commit() (string,error) {
+	commit := os.Getenv("JTFRAME_SOURCE_COMMIT")
+	if commit=="" { return "", nil }
+	if !source_commit_re.MatchString(commit) {
+		return "", fmt.Errorf("Invalid JTFRAME_SOURCE_COMMIT value %q. "+
+			"Use 7 to 40 hexadecimal digits",commit)
+	}
+	return strings.ToLower(commit[0:7]), nil
+}
+
 // returns the first 7 hex digits of the commit
+// JTFRAME_SOURCE_COMMIT overrides the git commit
+// An invalid JTFRAME_SOURCE_COMMIT value is a fatal error
 func GetCommit() (string,error) {
+	// fatal, not returned: callers such as msg ignore the error and would
+	// fall back to git, which defeats the purpose of the override
+	override, e := source_commit(); Must(e)
+	if override!="" { return override, nil }
 	jtroot := os.Getenv("JTROOT")
 	cmd := exec.Command("git","-C",jtroot,"rev-parse","HEAD")
 	cmd.Env = clean_git_env(os.Environ())

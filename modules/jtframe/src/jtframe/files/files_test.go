@@ -173,7 +173,7 @@ func Test_find_paths(t *testing.T) {
 	jtfile := JTFiles{
 		module: nil,
 	}
-	filepaths, e := find_paths(jtfile)
+	filepaths, e := find_paths(jtfile,nil)
 	if e!=nil { t.Error(e) }
 	if len(filepaths)==0 {
 		t.Errorf("No path to %s",module)
@@ -237,3 +237,40 @@ func Test_append_or_expand(t *testing.T) {
 // 		t.Log(simple)
 // 	}
 // }
+// Two path aliases and a yaml file that lists a file that the other alias
+// lists too. The result must not depend on map order and has no duplicates
+func Test_parse_yaml_file_stable(t *testing.T) {
+	root := t.TempDir()
+	t.Setenv("CORES",filepath.Join(root,"cores"))
+	t.Setenv("MODULES",filepath.Join(root,"modules"))
+	write := func(path, text string) {
+		path = filepath.Join(root,path)
+		if e:=os.MkdirAll(filepath.Dir(path),0775); e!=nil { t.Fatal(e) }
+		if e:=os.WriteFile(path,[]byte(text),0664); e!=nil { t.Fatal(e) }
+	}
+	write("cores/.keep","")
+	write("modules/moda/hdl/a.v","")
+	write("modules/moda/cfg/shared.yaml","modb:\n  - get: [s.v]\n")
+	write("modules/modb/hdl/s.v","")
+	write("modules/modb/hdl/t.v","")
+	write("modules/modc/hdl/c.v","")
+	write("b_first.yaml","modb:\n  - get: [s.v, t.v]\nmodc:\n  - get: [c.v]\nmoda:\n  - get: [a.v, shared.yaml]\n")
+	write("a_first.yaml","moda:\n  - get: [a.v, shared.yaml]\nmodc:\n  - get: [c.v]\nmodb:\n  - get: [s.v, t.v]\n")
+	path := func(alias, name string) string {
+		return filepath.Join(root,"modules",alias,"hdl",name)
+	}
+	expected := map[string][]string{
+		"b_first.yaml": { path("modb","s.v"), path("modb","t.v"), path("modc","c.v"), path("moda","a.v") },
+		"a_first.yaml": { path("moda","a.v"), path("modb","s.v"), path("modc","c.v"), path("modb","t.v") },
+	}
+	for name, exp := range expected {
+		for k:=0; k<50; k++ {
+			parsed = parsed[:0]
+			got, e := parse_yaml_file(filepath.Join(root,name))
+			if e!=nil { t.Fatal(e) }
+			if slices.Compare(got,exp)!=0 {
+				t.Fatalf("%s, run %d:\ngot      %v\nexpected %v",name,k,got,exp)
+			}
+		}
+	}
+}

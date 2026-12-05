@@ -150,3 +150,10 @@ func show_hex(d ChData) string {
     }
     return sb.String()
 }
+
+func Test_get_date_source_date_epoch(t *testing.T) {
+	t.Setenv("SOURCE_DATE_EPOCH", "1700000000")
+	if got := get_date(); got != "2023-11-14" {
+		t.Errorf("Got %s, wanted 2023-11-14", got)
+	}
+}
