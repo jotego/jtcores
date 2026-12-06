@@ -468,6 +468,11 @@ func make_clocks(target string) (mclk int, e error) {
 	// JTFRAME_PLL is defined as the PLL name
 	// in the .def file. This will define that
 	// name as a macro on its own too
+	// The default values come from 27 MHz. Quartus builds the sidi128 PLLs
+	// (target/sidi128/hdl/pllNNNN) with the same counters as the mist ones,
+	// as the sidi128 fit reports show (Quartus 20.1.1, Cyclone 10 LP):
+	// 6048 27*224/125=48.384 MHz, 6144 27*71/39=49.154 MHz,
+	// 6293 27*41/22=50.318 MHz, 6671 27*87/44=53.386 MHz
 	mclk = 48000000
 	if pll, f := macros["JTFRAME_PLL"]; f {
 		var freq int
@@ -480,28 +485,28 @@ func make_clocks(target string) (mclk int, e error) {
 			case "mister":
 				freq = 6047453 // ideally 6.048000
 			default:
-				freq = 6048000
+				freq = 6048000 // 27 MHz*224/125/8
 			}
 		case "JTFRAME_PLL6144":
 			switch target {
 			case "mister":
 				freq = 6143465 // ideally 6.144000
 			default:
-				freq = 6144230
+				freq = 6144230 // 27 MHz*71/39/8
 			}
 		case "JTFRAME_PLL6293":
 			switch target {
 			case "mister":
 				freq = 6293402 // ideally 6.293700
 			default:
-				freq = 6289772
+				freq = 6289772 // 27 MHz*41/22/8
 			}
 		case "JTFRAME_PLL6671":
 			switch target {
 			case "mister":
 				freq = 6670673 // ideally 6.671000
 			default:
-				freq = 6673295 // 27 MHz*87/44/8, target/mist/hdl/pll6671
+				freq = 6673295 // 27 MHz*87/44/8
 			}
 		default:
 			{
