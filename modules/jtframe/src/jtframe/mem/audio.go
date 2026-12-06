@@ -17,8 +17,6 @@ import (
 
 	"jotego/jtframe/common"
 	"jotego/jtframe/macros"
-
-	"gopkg.in/yaml.v2"
 )
 
 var rout float64
@@ -189,7 +187,7 @@ func load_audio_modules() error {
 	if e != nil {
 		return e
 	}
-	return yaml.Unmarshal(buf, &audio_modules)
+	return common.UnmarshalYAML(buf, &audio_modules)
 }
 
 // The buffer in a unity-gain Sallen-Key stage gives this denominator:

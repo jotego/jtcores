@@ -22,7 +22,6 @@ import (
 	"jotego/jtframe/mra"
 
 	"github.com/Masterminds/sprig/v3" // more template functions
-	"gopkg.in/yaml.v2"                // do not upgrade to v3. See issue #904
 )
 
 func Run(args Args) (e error) {
@@ -389,9 +388,8 @@ func parse_include_files(core string, cfg *MemConfig) error {
 	return nil
 }
 
-// used for testing the yaml package
 func unmarshal(buffer []byte, storage any) error {
-	return yaml.Unmarshal(buffer, storage)
+	return common.UnmarshalYAML(buffer, storage)
 }
 
 func read_yaml(core, filename string, cfg *MemConfig) (e error) {

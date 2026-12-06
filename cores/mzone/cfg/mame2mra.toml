@@ -4,12 +4,9 @@
 author=["Ulf Skutnabba"]
 overrule=[ {rotate=90} ]
 
-[features]
-beta=true
-
 [parse]
 sourcefile=[ "megazone.cpp" ]
-main="megazone"
+# main="megazone" # never applied, see http://gitea.jotego.es/jotego/jtcores/issues/355
 
 [buttons]
 names=[

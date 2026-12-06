@@ -2,10 +2,6 @@
 # info = [ {tag="mameversion", value="0229"} ]
 author=["jotego"]
 
-[features]
-# qsound=true
-# debug=true
-
 [parse]
 sourcefile=[ "mikie.cpp" ]
 

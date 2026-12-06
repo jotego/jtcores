@@ -1,6 +1,5 @@
 [global]
 author=["jotego"]
-beta=true
 
 [parse]
 sourcefile=[ "pcktgal.cpp" ]

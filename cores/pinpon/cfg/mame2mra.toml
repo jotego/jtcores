@@ -1,9 +1,6 @@
 [global]
 author=["jotego"]
 
-[features]
-# debug=true
-
 [parse]
 sourcefile=[ "pingpong.cpp" ]
 skip = { setnames=["merlinmm","cashquiz"], bootlegs=false }

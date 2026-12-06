@@ -8,6 +8,7 @@ import (
 	"bytes"
 	"fmt"
 	"html/template"
+	"jotego/jtframe/common"
 	"maps"
 	"math"
 	"os"
@@ -20,7 +21,6 @@ import (
 	// "text/template"
 
 	"github.com/Masterminds/sprig/v3"
-	"gopkg.in/yaml.v2" // v3 skips blank entries in a sequence. That ruins idle ucode cycles in the YAML. Stick to v2
 )
 
 var Args struct {
@@ -963,29 +963,12 @@ func check_missing_mnemos(desc *UcDesc) {
 
 func read_yaml(fpath string) UcDesc {
 	var desc UcDesc
-	// This code would detect mispelled fields. It requires yaml/v3, but
-	// yaml/v3 skips blank lines in a sequence and that breaks (or makes cluttered) the ucode YAML file
-	// var pass1 UcDesc
-	// f,err := os.Open(fpath)
-	// if err != nil {
-	// 	fmt.Println(err)
-	// 	exit_error()
-	// }
-	// dec := yaml.NewDecoder(f)
-	// dec.KnownFields(true)
-	// err = dec.Decode(&pass1)
-	// if err != nil {
-	// 	fmt.Println(err)
-	// 	exit_error()
-	// }
-	// f.Close()
-	// parse again
 	buf, err := os.ReadFile(fpath)
 	if err != nil {
 		fmt.Println(err)
 		exit_error()
 	}
-	err = yaml.Unmarshal(buf, &desc)
+	err = common.UnmarshalYAML(buf, &desc)
 	if err != nil {
 		fmt.Println(err)
 		exit_error()

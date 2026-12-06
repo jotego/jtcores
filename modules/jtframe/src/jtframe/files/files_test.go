@@ -4,6 +4,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 
 	"jotego/jtframe/macros"
@@ -359,5 +360,12 @@ func Test_prepare_macros_command_line(t *testing.T) {
 	}
 	if got := macros.Get("CORENAME"); got != "OVR" {
 		t.Errorf("CORENAME=%s, expected OVR", got)
+	}
+}
+
+func Test_unknown_key_rejected(t *testing.T) {
+	_, e := unmarshall([]byte("jtframe:\n  - from: sdram\n    gets: [ a.v ]\n"))
+	if e == nil || !strings.Contains(e.Error(), "field gets not found") {
+		t.Errorf("unknown keys must be rejected by name, got %v", e)
 	}
 }

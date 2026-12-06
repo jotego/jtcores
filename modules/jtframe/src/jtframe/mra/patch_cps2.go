@@ -103,7 +103,7 @@ func prepare_cps2_jobs(source patchSource, rom_path string, machines []ParsedMac
 			return nil, err
 		}
 		job := &cps2Job{source: source, setname: setname, rom_path: rom_path}
-		err = decode_toml_exact(file, &job.profile)
+		err = decode_toml(file, &job.profile)
 		file.Close()
 		if err == nil {
 			err = job.validate_profile(parsed)
