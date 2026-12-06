@@ -432,21 +432,21 @@ func make_clocks(target string) (mclk int) {
 			freq = 7159090
 		case "JTFRAME_PLL6048":
 			switch target {
-			case "MISTER":
+			case "mister":
 				freq = 6047453 // ideally 6.048000
 			default:
 				freq = 6048000
 			}
 		case "JTFRAME_PLL6144":
 			switch target {
-			case "MISTER":
+			case "mister":
 				freq = 6143465 // ideally 6.144000
 			default:
 				freq = 6144230
 			}
 		case "JTFRAME_PLL6293":
 			switch target {
-			case "MISTER":
+			case "mister":
 				freq = 6293402 // ideally 6.293700
 			default:
 				freq = 6289772
@@ -455,10 +455,10 @@ func make_clocks(target string) (mclk int) {
 			freq = 5369318 // drives 42.954544 MHz, doubled to 85.909088 with SDRAM96
 		case "JTFRAME_PLL6671":
 			switch target {
-			case "MISTER":
+			case "mister":
 				freq = 6670673 // ideally 6.671000
 			default:
-				freq = 6673954
+				freq = 6673295 // 27 MHz*87/44/8, target/mist/hdl/pll6671
 			}
 		default:
 			{

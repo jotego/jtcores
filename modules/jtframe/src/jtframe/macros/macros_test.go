@@ -31,7 +31,7 @@ func Test_make_clocks_pll5369_sdram96(t *testing.T) {
 		"JTFRAME_PLL":     "jtframe_pll5369",
 		"JTFRAME_SDRAM96": "1",
 	})
-	mclk := make_clocks("MISTER")
+	mclk := make_clocks("mister")
 	if mclk != 85909088 {
 		t.Fatalf("Bad JTFRAME_MCLK for jtframe_pll5369 with SDRAM96. Got %d", mclk)
 	}
@@ -45,7 +45,7 @@ func Test_make_clocks_pll7000_sdram96(t *testing.T) {
 		"JTFRAME_PLL":     "jtframe_pll7000",
 		"JTFRAME_SDRAM96": "1",
 	})
-	mclk := make_clocks("MISTER")
+	mclk := make_clocks("mister")
 	if mclk != 112000000 {
 		t.Fatalf("Bad JTFRAME_MCLK for jtframe_pll7000 with SDRAM96. Got %d", mclk)
 	}
@@ -61,13 +61,13 @@ func Test_make_clocks_pll6048(t *testing.T) {
 	MakeFromMap(map[string]string{
 		"JTFRAME_PLL": "jtframe_pll6048",
 	})
-	if mclk := make_clocks("MISTER"); mclk != 48379624 {
+	if mclk := make_clocks("mister"); mclk != 48379624 {
 		t.Fatalf("Bad JTFRAME_MCLK for jtframe_pll6048 on MiSTer. Got %d", mclk)
 	}
 	MakeFromMap(map[string]string{
 		"JTFRAME_PLL": "jtframe_pll6048",
 	})
-	if mclk := make_clocks("MIST"); mclk != 48384000 {
+	if mclk := make_clocks("mist"); mclk != 48384000 {
 		t.Fatalf("Bad JTFRAME_MCLK for jtframe_pll6048 on MiST. Got %d", mclk)
 	}
 	if !IsSet("JTFRAME_PLL6048") {
@@ -400,7 +400,7 @@ func Test_make_clocks_rejects_pixel_16_without_sdram96(t *testing.T) {
 			"JTFRAME_PXLCLK":    "16",
 			"JTFRAME_HSIZE_DIV": "6",
 		})
-		make_clocks("MISTER")
+		make_clocks("mister")
 		t.Fatal("make_clocks accepted JTFRAME_PXLCLK=16 without JTFRAME_SDRAM96")
 	}
 	cmd := exec.Command(os.Args[0], "-test.run=^Test_make_clocks_rejects_pixel_16_without_sdram96$")
@@ -414,7 +414,7 @@ func Test_make_clocks_rejects_pixel_16_without_sdram96(t *testing.T) {
 		"JTFRAME_PXLCLK":  "16",
 		"JTFRAME_SDRAM96": "1",
 	})
-	if got := make_clocks("MISTER"); got != 96000000 {
+	if got := make_clocks("mister"); got != 96000000 {
 		t.Fatalf("Expected 96 MHz clock with valid 16 MHz pixel setup, got %d", got)
 	}
 }
@@ -488,5 +488,42 @@ func Test_source_overrides(t *testing.T) {
 		if got := macros[key]; got != val {
 			t.Errorf("%s=%s, wanted %s", key, got, val)
 		}
+	}
+}
+
+// JTFRAME_MCLK follows the PLL that each target compiles: MiSTer derives it
+// from 50 MHz (target/mister/hdl/pllNNNN), mist, sidi, neptuno and pocket
+// from 27 MHz (target/mist/hdl/pllNNNN). sidi128 has its own PLLs and keeps
+// the generic values until a fitter report gives their real frequency
+func Test_make_clocks_per_target(t *testing.T) {
+	for _, tc := range []struct {
+		pll    string
+		target string
+		mclk   int
+	}{
+		{"jtframe_pll6048", "mister", 6047453 * 8},
+		{"jtframe_pll6144", "mister", 6143465 * 8},
+		{"jtframe_pll6293", "mister", 6293402 * 8},
+		{"jtframe_pll6671", "mister", 6670673 * 8},
+		{"jtframe_pll6048", "mist", 6048000 * 8},
+		{"jtframe_pll6144", "mist", 6144230 * 8},
+		{"jtframe_pll6293", "mist", 6289772 * 8},
+		{"jtframe_pll6671", "mist", 6673295 * 8},
+		{"jtframe_pll6671", "sidi", 6673295 * 8},
+		{"jtframe_pll6671", "neptuno", 6673295 * 8},
+		{"jtframe_pll6671", "pocket", 6673295 * 8},
+	} {
+		MakeFromMap(map[string]string{"JTFRAME_PLL": tc.pll})
+		if got := make_clocks(tc.target); got != tc.mclk {
+			t.Errorf("%s on %s: JTFRAME_MCLK=%d, expected %d", tc.pll, tc.target, got, tc.mclk)
+		}
+	}
+}
+
+// MakeMacros passes the target as given on the command line
+func Test_make_macros_mister_pll(t *testing.T) {
+	MakeMacros("fround", "mister") // JTFRAME_PLL=jtframe_pll6144
+	if got := Get("JTFRAME_MCLK"); got != "49147720" {
+		t.Errorf("fround on MiSTer: JTFRAME_MCLK=%s, expected 49147720", got)
 	}
 }
