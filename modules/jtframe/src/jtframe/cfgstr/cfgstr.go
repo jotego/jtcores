@@ -18,19 +18,17 @@ import (
 	"jotego/jtframe/macros"
 )
 
-var Verbose bool
-
 func (cfg *Config) Run() (e error) {
-	def := cfg.prepare_macros()
-	e = cfg.dump_macros(def)
-	return e
+	def, e := cfg.prepare_macros()
+	if e != nil {
+		return e
+	}
+	return cfg.dump_macros(def)
 }
 
-func (cfg Config) prepare_macros() (copy map[string]string) {
-	macros.MakeMacros(cfg.Core, cfg.Target, cfg.Add...)
-	macros.Remove(cfg.Discard...)
-	Must(macros.CheckMacros())
-	return macros.CopyToMap()
+func (cfg Config) prepare_macros() (map[string]string, error) {
+	e := macros.MakeMacrosWithout(cfg.Core, cfg.Target, cfg.Discard, cfg.Add...)
+	return macros.CopyToMap(), e
 }
 
 func (cfg Config) dump_macros(def map[string]string) error {
@@ -43,7 +41,7 @@ func (cfg Config) dump_macros(def map[string]string) error {
 			}
 			dump_cfgstr(cfgstr)
 			// show the config string
-			if Verbose {
+			if cfg.Verbose {
 				fmt.Printf("def.Config for target %s (%d bits)\n\n", cfg.Target, len(cfgstr)*8)
 				fmt.Println(cfgstr, "\n\nBreak up:")
 				aux := strings.SplitSeq(cfgstr, ";")

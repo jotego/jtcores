@@ -7,7 +7,6 @@ package cmd
 import (
 	"fmt"
 	"math"
-	"os"
 	"strconv"
 	"strings"
 
@@ -28,26 +27,32 @@ var compareCmd = &cobra.Command{
 }
 
 func run_compare(cmd *cobra.Command, args []string) error {
-	cmpArgs.Time0a = convert2ps(t0)
-	cmpArgs.Time0b = convert2ps(t0b)
+	var e error
+	if cmpArgs.Time0a, e = convert2ps(t0); e != nil {
+		return e
+	}
+	if cmpArgs.Time0b, e = convert2ps(t0b); e != nil {
+		return e
+	}
 	if cmpArgs.Time0a > 0 && cmpArgs.Time0b == 0 {
 		cmpArgs.Time0b = cmpArgs.Time0a
 	}
+	cmpArgs.Verbose = verbose
 	cmd.SilenceUsage = true
 	if len(args) == 3 {
-		if n := vcd.Compare(args[0:2], args[2], cmpArgs); n > 0 {
+		n, e := vcd.Compare(args[0:2], args[2], cmpArgs)
+		if e != nil {
+			return e
+		}
+		if n > 0 {
 			return fmt.Errorf("%d mismatches in %s", n, args[2])
 		}
 		return nil
 	}
-	e := vcd.CompareAll(args[0:2], cmpArgs)
-	if e != nil {
-		return fmt.Errorf("cannot match these signals: %w", e)
-	}
-	return nil
+	return vcd.CompareAll(args[0:2], cmpArgs)
 }
 
-func convert2ps(s string) uint64 {
+func convert2ps(s string) (uint64, error) {
 	i := 0
 	f := 1.0
 	sb := s
@@ -61,16 +66,14 @@ func convert2ps(s string) uint64 {
 	}
 	c, e := strconv.ParseFloat(sb, 64)
 	if e != nil {
-		fmt.Printf("Cannot convert %s to picoseconds\n", sb)
-		os.Exit(1)
+		return 0, fmt.Errorf("Cannot convert %s to picoseconds", sb)
 	}
-	return uint64(c * f * 1e12)
+	return uint64(c * f * 1e12), nil
 }
 
 func init() {
 	vcdCmd.AddCommand(compareCmd)
 	compareCmd.Flags().BoolVarP(&cmpArgs.Ignore_rst, "rst", "r", false, "ignore while any signal called rst is high")
-	compareCmd.Flags().BoolVarP(&vcd.Verbose, "verbose", "v", false, "verbose")
 	compareCmd.Flags().IntVarP(&cmpArgs.Mismatch_n, "mismatch", "m", 1, "stop at the given mismatch occurence")
 	compareCmd.Flags().StringVarP(&t0, "time", "t", "0", "time at which comparison starts (scientific suffixes accepted)")
 	compareCmd.Flags().StringVarP(&t0b, "time_b", "b", "0", "time at which comparison starts for the B (right) VCD. Same as --time if --time_b is ommitted")

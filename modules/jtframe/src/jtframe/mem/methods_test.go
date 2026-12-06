@@ -11,7 +11,6 @@ import (
 )
 
 func TestEnabled(t *testing.T) {
-	Verbose = true
 	item := macros.MacroEnabled{
 		When:   []string{"ENABLE"},
 		Unless: []string{"DISABLE"},
@@ -28,5 +27,4 @@ func TestEnabled(t *testing.T) {
 		t.Error("Enabled when it should not")
 		return
 	}
-	Verbose = false
 }

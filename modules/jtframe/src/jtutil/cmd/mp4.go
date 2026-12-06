@@ -240,7 +240,9 @@ func (mp4 *MP4) default_rate() (float64, error) {
 	if target == "" {
 		target = "sidi128"
 	}
-	macros.MakeMacros(core, target)
+	if e := macros.MakeMacros(core, target); e != nil {
+		return 0, e
+	}
 	rate_str := macros.Get("JTFRAME_RATE")
 	if rate_str == "" {
 		return 60, nil

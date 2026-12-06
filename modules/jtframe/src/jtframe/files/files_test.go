@@ -11,14 +11,16 @@ import (
 )
 
 func Test_parse_yaml_file_not_existing(t *testing.T) {
-	_, e := parse_yaml_file("i_do_not_exist")
+	fl := &file_list{}
+	_, e := fl.parse_yaml_file("i_do_not_exist")
 	if e == nil {
 		t.Error("should have detected a non existing file")
 	}
 }
 
 func Test_parse_yaml_file(t *testing.T) {
-	collected, e := parse_yaml_file("test_here.yaml")
+	fl := &file_list{}
+	collected, e := fl.parse_yaml_file("test_here.yaml")
 	if e != nil {
 		t.Error(e)
 	}
@@ -155,8 +157,9 @@ func Test_make_paths_abs(t *testing.T) {
 }
 
 func Test_expand_references(t *testing.T) {
+	fl := &file_list{}
 	// no references
-	new_paths, e := expand_references("a.v")
+	new_paths, e := fl.expand_references("a.v")
 	if e != nil {
 		t.Error(e)
 	}
@@ -167,9 +170,9 @@ func Test_expand_references(t *testing.T) {
 		t.Error("Got a wrong answer")
 		t.Log(new_paths)
 	}
-	// parsed references
-	parsed = []string{"used.yaml"}
-	new_paths, e = expand_references(parsed[0])
+	// fl.parsed references
+	fl.parsed = []string{"used.yaml"}
+	new_paths, e = fl.expand_references(fl.parsed[0])
 	if e != nil {
 		t.Error(e)
 	}
@@ -203,11 +206,12 @@ func Test_unmarshall(t *testing.T) {
 }
 
 func Test_find_paths(t *testing.T) {
+	fl := &file_list{}
 	const module = "jt007232"
 	jtfile := JTFiles{
 		module: nil,
 	}
-	filepaths, e := find_paths(jtfile, nil)
+	filepaths, e := fl.find_paths(jtfile, nil)
 	if e != nil {
 		t.Error(e)
 	}
@@ -245,6 +249,7 @@ func Test_validate(t *testing.T) {
 }
 
 func Test_append_or_expand(t *testing.T) {
+	fl := &file_list{}
 	filepaths := []string{
 		"a.v",
 	}
@@ -260,7 +265,7 @@ func Test_append_or_expand(t *testing.T) {
 		filepath.Join(os.Getenv("JTFRAME"), "hdl", "jtframe_ff.v"),
 		"c.v",
 	}
-	result, e := append_or_expand(filepaths, newfiles)
+	result, e := fl.append_or_expand(filepaths, newfiles)
 	if e != nil {
 		t.Error(e)
 	}
@@ -268,7 +273,7 @@ func Test_append_or_expand(t *testing.T) {
 		t.Error("wrong result")
 		t.Log(result)
 	}
-	if !slices.Contains(parsed, expand_file) {
+	if !slices.Contains(fl.parsed, expand_file) {
 		t.Error("Parsed file not kept")
 	}
 }
@@ -287,6 +292,7 @@ func Test_append_or_expand(t *testing.T) {
 // Two path aliases and a yaml file that lists a file that the other alias
 // lists too. The result must not depend on map order and has no duplicates
 func Test_parse_yaml_file_stable(t *testing.T) {
+	fl := &file_list{}
 	root := t.TempDir()
 	t.Setenv("CORES", filepath.Join(root, "cores"))
 	t.Setenv("MODULES", filepath.Join(root, "modules"))
@@ -316,8 +322,8 @@ func Test_parse_yaml_file_stable(t *testing.T) {
 	}
 	for name, exp := range expected {
 		for k := range 50 {
-			parsed = parsed[:0]
-			got, e := parse_yaml_file(filepath.Join(root, name))
+			fl.parsed = fl.parsed[:0]
+			got, e := fl.parse_yaml_file(filepath.Join(root, name))
 			if e != nil {
 				t.Fatal(e)
 			}
@@ -330,11 +336,10 @@ func Test_parse_yaml_file_stable(t *testing.T) {
 
 // files.qip with --rel joins the path after the assignment name
 func Test_dump_qip_rel(t *testing.T) {
+	fl := &file_list{}
 	t.Chdir(t.TempDir())
-	old := args
-	defer func() { args = old }()
-	args = Args{Rel: true}
-	if e := dump_qip([]string{"hdl/foo.v"}); e != nil {
+	fl.args = Args{Rel: true}
+	if e := fl.dump_qip([]string{"hdl/foo.v"}); e != nil {
 		t.Fatal(e)
 	}
 	got, e := os.ReadFile("files.qip")
@@ -350,11 +355,12 @@ func Test_dump_qip_rel(t *testing.T) {
 // --macro definitions are applied with the .def files, so derived macros
 // see them: JTFRAME_SDRAM96 doubles JTFRAME_MCLK
 func Test_prepare_macros_command_line(t *testing.T) {
+	fl := &file_list{}
 	t.Setenv("JTFRAME_SOURCE_COMMIT", "0123abcd")
-	old := args
-	defer func() { args = old }()
-	args = Args{Corename: "gng", Target: "mist", AddMacro: "JTFRAME_SDRAM96,CORENAME=OVR"}
-	prepare_macros()
+	fl.args = Args{Corename: "gng", Target: "mist", AddMacro: "JTFRAME_SDRAM96,CORENAME=OVR"}
+	if e := fl.prepare_macros(); e != nil {
+		t.Fatal(e)
+	}
 	if got := macros.Get("JTFRAME_MCLK"); got != "96000000" {
 		t.Errorf("JTFRAME_MCLK=%s, expected 96000000", got)
 	}
@@ -367,5 +373,22 @@ func Test_unknown_key_rejected(t *testing.T) {
 	_, e := unmarshall([]byte("jtframe:\n  - from: sdram\n    gets: [ a.v ]\n"))
 	if e == nil || !strings.Contains(e.Error(), "field gets not found") {
 		t.Errorf("unknown keys must be rejected by name, got %v", e)
+	}
+}
+
+// broken files.yaml content is returned as an error
+func Test_broken_files_yaml(t *testing.T) {
+	fname := filepath.Join(t.TempDir(), "files.yaml")
+	os.WriteFile(fname, []byte("jtframe:\n  - from: [\n"), 0644)
+	fl := &file_list{}
+	if _, e := fl.parse_yaml_file(fname); e == nil || !strings.Contains(e.Error(), "YAML error") {
+		t.Errorf("Expected a YAML error, got %v", e)
+	}
+	fl.args.Format = "bad"
+	if e := fl.dump_files(nil); e == nil {
+		t.Error("Expected an unknown format error")
+	}
+	if e := Run(Args{Corename: "nosuchcore", Format: "sim"}); e == nil {
+		t.Error("Expected Run to fail for a missing core")
 	}
 }

@@ -11,7 +11,6 @@ import (
 	"path/filepath"
 	"text/template"
 
-	"jotego/jtframe/common"
 	"jotego/jtframe/macros"
 
 	"github.com/Masterminds/sprig/v3" // more template functions
@@ -28,9 +27,10 @@ var parseCmd = &cobra.Command{
 	Long:  man_blurb("jtframe-parse", "Parse a text template and replace JTFRAME macro definitions."),
 	Args:  cobra.ExactArgs(2),
 	Run: func(cmd *cobra.Command, args []string) {
+		Must(validate_target("parse", target))
 		parsed, e := parse_txt(args[0], args[1], parse_defs)
-		common.Must(e)
-		common.Must(write_parsed(parsed))
+		Must(e)
+		Must(write_parsed(parsed))
 	},
 }
 
@@ -38,7 +38,7 @@ func init() {
 	rootCmd.AddCommand(parseCmd)
 	flag := parseCmd.Flags()
 
-	flag.StringVarP(&target, "target", "t", "mist", "Target platform: mist, mister, pocket, etc.")
+	flag.StringVarP(&target, "target", "t", "mist", "Target platform, one of the folders in $JTFRAME/target")
 	flag.StringSliceVarP(&parse_defs, "def", "d", nil, "Defines macros, separated by comma")
 	flag.StringVarP(&output_filename, "output", "o", "/dev/stdout", "Output file")
 }
@@ -58,7 +58,9 @@ var funcMap = template.FuncMap{
 }
 
 func parse_txt(corename, tpath string, newdef []string) ([]byte, error) {
-	macros.MakeMacros(corename, target, newdef...)
+	if e := macros.MakeMacros(corename, target, newdef...); e != nil {
+		return nil, e
+	}
 
 	basename := filepath.Base(tpath)
 	t, e := template.New(basename).Funcs(sprig.FuncMap()).Funcs(funcMap).ParseFiles(tpath)

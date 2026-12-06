@@ -283,7 +283,7 @@ func (desc *UcDesc) check_overlaps() error {
 			}
 			nested := (a.pat.covers(b.pat) || b.pat.covers(a.pat)) && a.pat.care != b.pat.care
 			if nested && !desc.Cfg.Decode.Exclusive {
-				if Args.Verbose {
+				if desc.opts.Verbose {
 					fmt.Printf("%s is resolved by specificity against %s\n", a.Id(), b.Id())
 				}
 				continue

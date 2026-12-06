@@ -24,21 +24,19 @@ import (
 )
 
 func Run(args Args) (e error) {
-	var cfg MemConfig
-	Verbose = args.Verbose
+	cfg := MemConfig{verbose: args.Verbose}
 	var extra_macros []string
 	if args.Nodbg {
-		if Verbose {
+		if cfg.verbose {
 			fmt.Println("Defining macro JTFRAME_RELEASE")
 		}
 		extra_macros = []string{macros.JTFRAME_RELEASE}
 	}
-	macros.MakeMacros(args.Core, args.Target, extra_macros...)
-	if e := ParseFile(args.Core, "mem.yaml", &cfg); e != nil {
-		// the mem.yaml file does not exist, that's
-		// normally ok
-		fmt.Println(e)
-		os.Exit(1)
+	if e = macros.MakeMacros(args.Core, args.Target, extra_macros...); e != nil {
+		return e
+	}
+	if e = ParseFile(args.Core, "mem.yaml", &cfg); e != nil {
+		return e
 	}
 	if e = bankOffset(&cfg, args.Core); e != nil {
 		return e
@@ -59,9 +57,17 @@ func Run(args Args) (e error) {
 	if _, e = make_ioctl(&cfg); e != nil {
 		return e
 	}
-	cfg.fill_gfx_sort()
+	if e = cfg.fill_gfx_sort(); e != nil {
+		return e
+	}
 	// Fill the clock configuration
-	make_clocks(&cfg)
+	if e = make_clocks(&cfg); e != nil {
+		return e
+	}
+	// derivative cores may not have a permanent hdl folder
+	if e = args.make_outdir(); e != nil {
+		return e
+	}
 	// Audio configuration
 	e = Make_audio(&cfg, args.Core, args.get_path("", false))
 	if e != nil {
@@ -91,9 +97,14 @@ func (arg Args) get_path(fname string, prefix bool) string {
 	if arg.Local {
 		return fname
 	}
-	out_path := common.CorePath(arg.Core, arg.Target)
-	os.MkdirAll(out_path, 0777) // derivative cores may not have a permanent hdl folder
-	return filepath.Join(out_path, fname)
+	return filepath.Join(common.CorePath(arg.Core, arg.Target), fname)
+}
+
+func (arg Args) make_outdir() error {
+	if arg.Local {
+		return nil
+	}
+	return os.MkdirAll(common.CorePath(arg.Core, arg.Target), 0777)
 }
 
 // Template helper functions: implementation of "Bus" interface (see types.go)
@@ -397,14 +408,14 @@ func read_yaml(core, filename string, cfg *MemConfig) (e error) {
 		}
 		return e
 	}
-	if Verbose {
+	if cfg.verbose {
 		fmt.Println("Read ", filename)
 	}
 	e = unmarshal(buf, cfg)
 	if e != nil {
 		return fmt.Errorf("jtframe mem: cannot parse file\n\t%s\n\t%w", filename, e)
 	}
-	if Verbose {
+	if cfg.verbose {
 		fmt.Println("jtframe mem: memory configuration:")
 		fmt.Println(*cfg)
 		fmt.Println()
@@ -415,7 +426,7 @@ func read_yaml(core, filename string, cfg *MemConfig) (e error) {
 func delete_optional(cfg *MemConfig) {
 	delete_optional_bram(cfg)
 	delete_optional_sdram(cfg)
-	delete_optional_ioctl(cfg.BRAM)
+	delete_optional_ioctl(cfg.BRAM, cfg.verbose)
 }
 
 func delete_optional_sdram(cfg *MemConfig) {
@@ -456,10 +467,10 @@ func delete_optional_bram(cfg *MemConfig) {
 	cfg.BRAM = copy_enabled(cfg.BRAM, enabled)
 }
 
-func delete_optional_ioctl(all_bram []BRAMBus) {
+func delete_optional_ioctl(all_bram []BRAMBus, verbose bool) {
 	for k, _ := range all_bram {
 		if !all_bram[k].Ioctl.Enabled() {
-			if Verbose {
+			if verbose {
 				fmt.Printf("Delete IOCTL data for BRAM bus %s\n", all_bram[k].Name)
 			}
 			all_bram[k].Ioctl = BRAMBus_Ioctl{}
@@ -478,9 +489,6 @@ func find_enabled(all_items []Optional) (enabled []int) {
 }
 
 func copy_enabled[Slice ~[]E, E any](ref Slice, valid []int) (copy Slice) {
-	if len(valid) > len(ref) {
-		panic(fmt.Errorf("Not enough elements in ref slice"))
-	}
 	if len(valid) == len(ref) {
 		return ref
 	}
@@ -509,8 +517,7 @@ func make_sdram(finder path_finder, cfg *MemConfig) (e error) {
 	}
 	// Dump the file
 	outpath := finder.get_path("_game_sdram.v", true)
-	os.WriteFile(outpath, buffer.Bytes(), 0644)
-	return nil
+	return os.WriteFile(outpath, buffer.Bytes(), 0644)
 }
 
 func add_game_ports(args Args, cfg *MemConfig) (e error) {
@@ -541,13 +548,16 @@ func make_dump2bin(corename string, cfg *MemConfig) (e error) {
 	}
 	// Dump the file
 	outpath := common.CorePath(corename, "ver", "game")
-	os.MkdirAll(outpath, 0777) // derivative cores may not have a permanent hdl folder
+	// derivative cores may not have a permanent ver folder
+	if e = os.MkdirAll(outpath, 0777); e != nil {
+		return e
+	}
 	outpath = filepath.Join(outpath, "dump2bin.sh")
 	e = os.WriteFile(outpath, buffer.Bytes(), 0755)
 	if e != nil {
 		return e
 	}
-	if Verbose {
+	if cfg.verbose {
 		fmt.Printf("%s created\n", outpath)
 	}
 	return nil
@@ -593,7 +603,7 @@ func (cfg *MemConfig) check_sdram() error {
 func (cfg *MemConfig) check_banks() error {
 	// Check that the arguments make sense
 	if len(cfg.SDRAM.Banks) > 4 || len(cfg.SDRAM.Banks) == 0 {
-		log.Fatalf("jtframe mem: the number of banks must be between 1 and 4 but %d were found.", len(cfg.SDRAM.Banks))
+		return fmt.Errorf("jtframe mem: the number of banks must be between 1 and 4 but %d were found.", len(cfg.SDRAM.Banks))
 	}
 	bad := false
 	if cfg.Balut == 0 {
@@ -666,7 +676,7 @@ Set JTFRAME_HEADER in macros.def and define a [header.offset] in mame2mra.toml`)
 		fullname := common.FrameworkPath("hdl", "sdram", filename)
 		f, err := os.Open(fullname)
 		if err != nil {
-			log.Fatalf("jtframe mem: mem.yaml requires the file %s. But this module doesn't exist.\nChecked in %s",
+			return fmt.Errorf("jtframe mem: mem.yaml requires the file %s. But this module doesn't exist.\nChecked in %s",
 				filename, fullname)
 		}
 		if total_ram > 4 {
@@ -763,7 +773,7 @@ func (cfg *MemConfig) check_cache_lanes() error {
 	if burst_len > burst_limit {
 		return fmt.Errorf("jtframe mem: burst size %d bytes exceeds the %d-byte limit", burst_len, burst_limit)
 	}
-	if Verbose {
+	if cfg.verbose {
 		cfg.report_cache_lanes(total_cache)
 	}
 	return nil
@@ -820,7 +830,7 @@ func (cfg *MemConfig) parse_cache_lanes(symbols map[string]string) (total_cache,
 		if _, e := ResolveSimfileDataWidth("cache-lane", line.Name, line.Data_width, line.Simfile.Big_endian); e != nil {
 			return 0, 0, fmt.Errorf("jtframe mem: %w", e)
 		}
-		if Verbose && cfg.SDRAM.Big_endian && line.Data_width != 32 {
+		if cfg.verbose && cfg.SDRAM.Big_endian && line.Data_width != 32 {
 			fmt.Printf("WARNING: sdram.big_endian only applies to 32-bit cache-lanes; %s uses %d bits and will force little-endian packing\n",
 				line.Name, line.Data_width)
 		}
@@ -1054,7 +1064,7 @@ func fill_implicit_ports(cfg *MemConfig) {
 			return
 		}
 		old, fnd := all[p.Name]
-		if Verbose {
+		if cfg.verbose {
 			fmt.Printf("Adding port: %s\n", p.Name)
 		}
 		if fnd {
@@ -1188,8 +1198,7 @@ func make_ioctl(cfg *MemConfig) (int, error) {
 	tosave := make([]*BRAMBus, len(cfg.BRAM))
 	for k, each := range cfg.BRAM {
 		if each.Ioctl.Order >= len(tosave) {
-			fmt.Printf("ioctl.order is too big for element %s in mem.yaml\n", each.Name)
-			os.Exit(1)
+			return 0, fmt.Errorf("ioctl.order is too big for element %s in mem.yaml", each.Name)
 		}
 		if each.Ioctl.Save {
 			found = true
@@ -1206,8 +1215,7 @@ func make_ioctl(cfg *MemConfig) (int, error) {
 		}
 		each.Simfile.Enabled = true
 		if each.Ioctl.Order >= len(cfg.Ioctl.Buses) {
-			fmt.Printf("mem.yaml: too many IOCTL buses for BRAM\n")
-			os.Exit(1)
+			return 0, fmt.Errorf("mem.yaml: too many IOCTL buses for BRAM")
 		}
 		ioinfo := &cfg.Ioctl.Buses[each.Ioctl.Order] // fill data for ioctl_dump module
 		ioinfo.Name = each.Name
@@ -1270,17 +1278,17 @@ func make_ioctl(cfg *MemConfig) (int, error) {
 			each.We = "1'b0"
 		}
 	}
-	check_ioctl_size(dump_size)
+	check_ioctl_size(dump_size, cfg.verbose)
 	return dump_size, nil
 }
 
 // warn if JTFRAME_IOCTL_RD is below the required one
-func check_ioctl_size(dump_size int) {
+func check_ioctl_size(dump_size int, verbose bool) {
 	if dump_size == 0 {
 		return
 	}
 	ioctl_rd := macros.GetInt("JTFRAME_IOCTL_RD")
-	suggest := ioctl_rd < dump_size || Verbose
+	suggest := ioctl_rd < dump_size || verbose
 	if ioctl_rd < dump_size {
 		suggest = true
 		fmt.Printf("WARNING: JTFRAME_IOCTL_RD in macros.def is %d too short.\n", dump_size-ioctl_rd)
@@ -1293,29 +1301,33 @@ func check_ioctl_size(dump_size int) {
 
 const NOGFXRANGE = "0;"
 
-func (cfg *MemConfig) fill_gfx_sort() {
+func (cfg *MemConfig) fill_gfx_sort() (e error) {
 	// this will not merge correctly hhvvv and hhvvvx used together, that's
 	// not supported in jtframe_dwnld at the moment
-	var b04, b08, b016, b016b, b016c int
-	cfg.Gfx4, b04 = cfg.make_gfx("hvvv")
-	cfg.Gfx8, b08 = cfg.make_gfx("hhvvv")
-	cfg.Gfx16, b016 = cfg.make_gfx("hhvvvv")
-	cfg.Gfx16b, b016b = cfg.make_gfx("vhhvvv")
-	cfg.Gfx16c, b016c = cfg.make_gfx("hvvvv")
-	cfg.Gfx8b0 = cfg.solve_bit0("gfx4/8", cfg.Gfx4, cfg.Gfx8, b04, b08)
-	cfg.Gfx16b0 = cfg.solve_bit0_3("gfx16/16b/16c", cfg.Gfx16, cfg.Gfx16b, cfg.Gfx16c, b016, b016b, b016c)
+	var b0 [5]int
+	all := []*string{&cfg.Gfx4, &cfg.Gfx8, &cfg.Gfx16, &cfg.Gfx16b, &cfg.Gfx16c}
+	for k, match := range []string{"hvvv", "hhvvv", "hhvvvv", "vhhvvv", "hvvvv"} {
+		if *all[k], b0[k], e = cfg.make_gfx(match); e != nil {
+			return e
+		}
+	}
+	if cfg.Gfx8b0, e = solve_bit0("gfx4/8", cfg.Gfx4, cfg.Gfx8, b0[0], b0[1]); e != nil {
+		return e
+	}
+	cfg.Gfx16b0, e = solve_bit0_3("gfx16/16b/16c", cfg.Gfx16, cfg.Gfx16b, cfg.Gfx16c, b0[2], b0[3], b0[4])
+	return e
 }
 
-func (cfg *MemConfig) make_gfx(match string) (string, int) {
-	ranges, b0 := cfg.make_gfx_ranges(match)
-	if len(ranges) == 0 {
-		return NOGFXRANGE, 0
+func (cfg *MemConfig) make_gfx(match string) (string, int, error) {
+	ranges, b0, e := cfg.make_gfx_ranges(match)
+	if e != nil || len(ranges) == 0 {
+		return NOGFXRANGE, 0, e
 	}
 	verilog_expr := cfg.join_ranges(ranges)
-	return verilog_expr, b0
+	return verilog_expr, b0, nil
 }
 
-func (cfg *MemConfig) make_gfx_ranges(match string) (ranges []string, b0 int) {
+func (cfg *MemConfig) make_gfx_ranges(match string) (ranges []string, b0 int, e error) {
 	ranges = make([]string, 0)
 	for k, bank := range cfg.SDRAM.Banks {
 		bank_start := make([]string, 0)
@@ -1343,7 +1355,10 @@ func (cfg *MemConfig) make_gfx_ranges(match string) (ranges []string, b0 int) {
 				new_range = fmt.Sprintf("ioctl_addr>=(%s)", addr0)
 			}
 			addr1 := ""
-			end_offset := cfg.find_gfx_sort_end(k, j, bank.Buses, bank_start)
+			end_offset, e := cfg.find_gfx_sort_end(k, j, bank.Buses, bank_start)
+			if e != nil {
+				return nil, 0, e
+			}
 			if len(end_offset) > 0 {
 				addr1 = strings.Join(end_offset, "+")
 				new_range = fmt.Sprintf("%s && ioctl_addr<(%s)", new_range, addr1)
@@ -1355,36 +1370,34 @@ func (cfg *MemConfig) make_gfx_ranges(match string) (ranges []string, b0 int) {
 			ranges = append(ranges, new_range)
 		}
 	}
-	return ranges, b0
+	return ranges, b0, nil
 }
 
-func (cfg *MemConfig) solve_bit0(msg, a, b string, a0, b0 int) int {
+func solve_bit0(msg, a, b string, a0, b0 int) (int, error) {
 	if a != NOGFXRANGE && b == NOGFXRANGE {
-		return a0
+		return a0, nil
 	}
 	if a == NOGFXRANGE && b != NOGFXRANGE {
-		return b0
+		return b0, nil
 	}
 	if a == NOGFXRANGE && b == NOGFXRANGE {
-		return 0
+		return 0, nil
 	}
-	panic_msg := fmt.Sprintf("%s have different bit 0 settings. They need to share the same bit 0\nGot\t%s\n\t%s\n", msg, a, b)
-	panic(panic_msg)
+	return 0, fmt.Errorf("%s have different bit 0 settings. They need to share the same bit 0\nGot\t%s\n\t%s", msg, a, b)
 }
 
-func (cfg *MemConfig) solve_bit0_3(msg, a, b, c string, a0, b0, c0 int) int {
-	first := cfg.solve_bit0(msg, a, b, a0, b0)
-	if c == NOGFXRANGE {
-		return first
+func solve_bit0_3(msg, a, b, c string, a0, b0, c0 int) (int, error) {
+	first, e := solve_bit0(msg, a, b, a0, b0)
+	if e != nil || c == NOGFXRANGE {
+		return first, e
 	}
 	if a == NOGFXRANGE && b == NOGFXRANGE {
-		return c0
+		return c0, nil
 	}
 	if first != c0 {
-		panic_msg := fmt.Sprintf("%s have different bit 0 settings. They need to share the same bit 0\nGot\t%s\n\t%s\n\t%s\n", msg, a, b, c)
-		panic(panic_msg)
+		return 0, fmt.Errorf("%s have different bit 0 settings. They need to share the same bit 0\nGot\t%s\n\t%s\n\t%s", msg, a, b, c)
 	}
-	return first
+	return first, nil
 }
 
 func appendif(ss *[]string, mac string) {
@@ -1394,9 +1407,9 @@ func appendif(ss *[]string, mac string) {
 }
 
 // bank_start is the download address of the bank: bus offsets are relative to it
-func (cfg *MemConfig) find_gfx_sort_end(bank, bus int, Buses []SDRAMBus, bank_start []string) (end_offset []string) {
+func (cfg *MemConfig) find_gfx_sort_end(bank, bus int, Buses []SDRAMBus, bank_start []string) ([]string, error) {
 	if bus+1 == len(Buses) || Buses[bus].Gfx_en != "" {
-		return cfg.set_gfx_sort_end_at_next_bank(bank)
+		return cfg.set_gfx_sort_end_at_next_bank(bank), nil
 	} else {
 		return cfg.set_gfx_sort_end_at_next_bus(bank, bus, Buses, bank_start)
 	}
@@ -1414,16 +1427,15 @@ func (cfg *MemConfig) set_gfx_sort_end_at_next_bank(bank int) (end_offset []stri
 	return end_offset
 }
 
-func (cfg *MemConfig) set_gfx_sort_end_at_next_bus(bank, bus int, Buses []SDRAMBus, bank_start []string) (end_offset []string) {
+func (cfg *MemConfig) set_gfx_sort_end_at_next_bus(bank, bus int, Buses []SDRAMBus, bank_start []string) (end_offset []string, e error) {
 	end_offset = make([]string, 0)
 	if Buses[bus+1].Offset == "" {
-		msg, _ := fmt.Printf("Error: missing offset of bus entry %s (bank %d)\nYou need to define it as the previous entry has gfx_sort definition", Buses[bus+1].Name, bank)
-		panic(msg)
+		return nil, fmt.Errorf("Error: missing offset of bus entry %s (bank %d)\nYou need to define it as the previous entry has gfx_sort definition", Buses[bus+1].Name, bank)
 	}
 	// the next bus starts at its offset from the bank start, not from this bus
 	end_offset = append(end_offset, bank_start...)
 	end_offset = append(end_offset, fmt.Sprintf("(%s<<1)", Buses[bus+1].Offset))
-	return end_offset
+	return end_offset, nil
 }
 
 func (cfg *MemConfig) join_ranges(ranges []string) (verilog string) {

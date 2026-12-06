@@ -169,7 +169,7 @@ func Test_pocket_mame_dip_names(t *testing.T) {
 	cnt := 0
 	pocket_mame_dips(machine, cfg, 0xff, 8, &cnt, DIP_LIMIT, &i)
 	root := MakeNode("misterromdescription")
-	make_switches(&root, machine, cfg, Args{})
+	make_switches(&root, machine, cfg, &Args{})
 	var mra []string
 	for _, dip := range root.FindNode("switches").FindAll("dip") {
 		mra = append(mra, dip.GetAttr("name")+": "+dip.GetAttr("ids"))

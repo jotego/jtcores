@@ -38,7 +38,7 @@ func init() {
 	flag.BoolVarP(&mra_args.SkipMRA, "skipMRA", "s", false, "Do not generate MRA files")
 	flag.BoolVarP(&mra_args.SkipROM, "skipROM", "n", false, "Do not generate .rom files. It still validates mame2mra.toml vs mame.xml")
 	flag.BoolVarP(&mra_args.MainOnly, "mainonly", "o", false, "Only parse the main version of each game")
-	flag.BoolVar(&mra_args.Nodbg, "nodbg", false, "Do not parse games in debug phase")
+	flag.BoolVar(&mra_args.Nodbg, "nodbg", false, "Release mode: skip the games in the debug section")
 	flag.BoolVarP(&mra_args.Md5, "md5", "m", false, "Calculate MD5 sum even if the ROM is not saved")
 	flag.BoolVar(&mra_args.PrintNames, "names", false, "Print out the title of each game supported")
 	flag.BoolVar(&mra_args.GeneratePatches, "patch", false, "Regenerate patch TOMLs and binaries from assembly and local MAME ZIPs")
@@ -52,14 +52,14 @@ func init() {
 }
 
 func runMRA(cmd *cobra.Command, args []string) {
-	mra.Verbose = verbose
+	mra_args.Verbose = verbose
 	if cmd_args.reduce {
 		if len(args) < 1 {
 			fmt.Println("Expected one argument with the path mame.xml")
 			os.Exit(1)
 		}
 		mame_xml_path := args[0]
-		Must(mra.Reduce(mame_xml_path))
+		Must(mra.Reduce(mame_xml_path, verbose))
 	} else { // regular operation, each core name is an argument
 		cores, e := get_corenames(args)
 		Must(e)
@@ -86,7 +86,7 @@ func validate_mra_core_args(cores []string) {
 func clear_folders() {
 	e1 := os.RemoveAll(MakeJTpath("release"))
 	e2 := os.RemoveAll(MakeJTpath("rom"))
-	if mra.Verbose {
+	if verbose {
 		ShowErrors(e1, e2)
 	}
 }

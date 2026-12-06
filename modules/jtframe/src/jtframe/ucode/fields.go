@@ -346,17 +346,6 @@ func bus_kind_name(tk string) string {
 	return strings.ToUpper(tk)
 }
 
-// ext_prefix holds the output prefix in extension mode, so that exits from
-// the older code paths also remove stale outputs
-var ext_prefix string
-
-func exit_error() {
-	if ext_prefix != "" {
-		remove_outputs(ext_prefix)
-	}
-	os.Exit(1)
-}
-
 var re_ident = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9]*$`)
 
 var verilog_keywords = map[string]bool{}

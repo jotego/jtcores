@@ -9,12 +9,13 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"time"
 )
 
-var Verbose bool
-
+// Args holds the options of jtframe mra and the state of one Convert run
 type Args struct {
 	Core                string
+	Verbose             bool
 	Xml_path            string
 	outdir, altdir      string
 	cheatdir, pocketdir string
@@ -37,6 +38,11 @@ type Args struct {
 	stale_patch_mras map[string]bool
 	// restore the macros of each target
 	mra_macros, pocket_macros func()
+	// per-run state, reset by Convert
+	mame_version string
+	now          time.Time
+	roms         *rom_builder
+	pck          *pocket_run
 }
 
 // MRA files are built with the MiSTer macros, Pocket files with the Pocket ones
@@ -184,9 +190,7 @@ type HeaderCfg struct {
 	Embed  []string
 	Frames []FrameCfg // indicates that the game draws a black frame around the active video
 	// Filled automatically
-	len      int
-	embedded int // bytes of embedded regions in this machine
-	node     *XMLNode
+	len int
 }
 
 type HeaderData struct {
@@ -286,8 +290,9 @@ type Mame2MRA struct {
 		Names []ButtonCfg
 	}
 
-	Dipsw DipswCfg
-	rbf   string
+	Dipsw   DipswCfg
+	rbf     string
+	verbose bool // copy of Args.Verbose
 
 	Header HeaderCfg
 	Video  struct {

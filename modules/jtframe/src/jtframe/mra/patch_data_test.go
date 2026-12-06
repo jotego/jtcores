@@ -29,7 +29,7 @@ patches = [
 		t.Fatal(err)
 	}
 	root := xmlnode.MakeNode("rom")
-	make_patches(&root, &MachineXML{Name: "test"}, cfg, Args{})
+	make_patches(&root, &MachineXML{Name: "test"}, cfg, &Args{})
 	patches := root.FindAll("patch")
 	if len(patches) != 3 || patches[0].GetAttr("offset") != "0x5" ||
 		patches[1].GetAttr("offset") != "0x8" || patches[2].GetText() != "DD  EE" {

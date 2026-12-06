@@ -72,7 +72,7 @@ const (
 )
 
 type checker interface {
-	check(bytenum, lsb, msb int)
+	check(bytenum, lsb, msb int) error
 }
 
 func GetMMRPath(name string, module bool) (mmrpath string) {
@@ -98,7 +98,9 @@ func Generate(corename string, module bool) (e error) {
 	if e != nil {
 		return e
 	}
-	sanity_check(mmr.cfg)
+	if e = sanity_check(mmr.cfg); e != nil {
+		return e
+	}
 	e = mmr.generate()
 	if e != nil {
 		return e
@@ -401,30 +403,31 @@ func (reg *Register) parse_chunks(ck checker) error {
 		}
 		aux := &reg.Chunks[m]
 		aux.Byte, aux.Msb, aux.Lsb = loc.byte_addr, loc.msb, loc.lsb
-		ck.check(aux.Byte, aux.Lsb, aux.Msb)
+		if e := ck.check(aux.Byte, aux.Lsb, aux.Msb); e != nil {
+			return e
+		}
 	}
 	return nil
 }
 
-func (mmr *mmr_gen) check(bytenum, lsb, msb int) {
+func (mmr *mmr_gen) check(bytenum, lsb, msb int) error {
 	if bytenum < 0 || bytenum >= 1024 {
-		panic("jtframe mmr: Cannot allocate more than 1kB")
+		return fmt.Errorf("jtframe mmr: Cannot allocate more than 1kB")
 	}
 	if msb < lsb {
-		msg := fmt.Sprintf("jtframe mmr: Wrong MSB-LSB order, got %d->%d", lsb, msb)
-		panic(msg)
+		return fmt.Errorf("jtframe mmr: Wrong MSB-LSB order, got %d->%d", lsb, msb)
 	}
 	if msb > 7 {
-		panic("jtframe mmr: MSB must be less than 8")
+		return fmt.Errorf("jtframe mmr: MSB must be less than 8")
 	}
 	for i := lsb; i <= msb; i++ {
 		pos := bytenum<<3 + i
 		if mmr.bits[pos] == 1 {
-			msg := fmt.Sprintf("MMR bit %d of byte %d is already in use", i, bytenum)
-			panic(msg)
+			return fmt.Errorf("MMR bit %d of byte %d is already in use", i, bytenum)
 		}
 		mmr.bits[pos] = 1
 	}
+	return nil
 }
 
 func (cfg MMRdef) convert() (conv string, e error) {
@@ -448,33 +451,28 @@ func (mmr *mmr_gen) dump(k int) error {
 	return os.WriteFile(outpath, []byte(mmr.converted[k]), 0644)
 }
 
-func sanity_check(cfg []MMRdef) {
+func sanity_check(cfg []MMRdef) error {
 	for _, each := range cfg {
 		if each.Name == "" {
-			fmt.Println("Error: MMR without name")
-			os.Exit(1)
+			return fmt.Errorf("Error: MMR without name")
 		}
 		if each.Size < 4 {
-			fmt.Printf("Error: %s's MMR size is less than 4\n", each.Name)
-			os.Exit(1)
+			return fmt.Errorf("Error: %s's MMR size is less than 4", each.Name)
 		}
 		if len(each.Regs) == 0 {
-			fmt.Printf("Error: %s's MMR does not have any output", each.Name)
-			os.Exit(1)
+			return fmt.Errorf("Error: %s's MMR does not have any output", each.Name)
 		}
 		for _, reg := range each.Regs {
 			if reg.Name == "" {
-				fmt.Printf("Error: %s's MMR has unnamed registers\n", each.Name)
-				os.Exit(1)
+				return fmt.Errorf("Error: %s's MMR has unnamed registers", each.Name)
 			}
 			if reg.Dw == 0 && (reg.Event == "" || reg.Event == event_none) {
-				fmt.Printf("Error: %s's MMR has register %s with no size\n", each.Name, reg.Name)
-				os.Exit(1)
+				return fmt.Errorf("Error: %s's MMR has register %s with no size", each.Name, reg.Name)
 			}
 			if reg.At == "" {
-				fmt.Printf("Error: %s's MMR has register %s with no location\n", each.Name, reg.Name)
-				os.Exit(1)
+				return fmt.Errorf("Error: %s's MMR has register %s with no location", each.Name, reg.Name)
 			}
 		}
 	}
+	return nil
 }

@@ -8,7 +8,6 @@ import (
 	"strings"
 
 	"github.com/spf13/cobra"
-	"jotego/jtframe/common"
 	"jotego/jtframe/ucode"
 )
 
@@ -26,15 +25,17 @@ var ucodeCmd = &cobra.Command{
 		if !strings.HasSuffix(fname, ".yaml") {
 			fname = fname + ".yaml"
 		}
-		ucode.Args.Verbose = verbose
-		common.Must(ucode.Make(args[0], fname))
+		ucode_opts.Verbose = verbose
+		Must(ucode.Make(args[0], fname, ucode_opts))
 	},
 }
 
+var ucode_opts ucode.Options
+
 func init() {
 	rootCmd.AddCommand(ucodeCmd)
-	ucodeCmd.Flags().BoolVarP(&ucode.Args.Report, "report", "r", false, "Report cycle count")
-	ucodeCmd.Flags().BoolVarP(&ucode.Args.List, "list", "l", false, "Generate list file")
-	ucodeCmd.Flags().BoolVarP(&ucode.Args.GTKWave, "gtkwave", "w", false, "Generate GTKWave files for readable waveform traces")
-	ucodeCmd.Flags().StringVarP(&ucode.Args.Output, "output", "o", "", "Prefix to use for output files")
+	ucodeCmd.Flags().BoolVarP(&ucode_opts.Report, "report", "r", false, "Report cycle count")
+	ucodeCmd.Flags().BoolVarP(&ucode_opts.List, "list", "l", false, "Generate list file")
+	ucodeCmd.Flags().BoolVarP(&ucode_opts.GTKWave, "gtkwave", "w", false, "Generate GTKWave files for readable waveform traces")
+	ucodeCmd.Flags().StringVarP(&ucode_opts.Output, "output", "o", "", "Prefix to use for output files")
 }

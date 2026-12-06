@@ -18,16 +18,20 @@ import (
 	"jotego/jtframe/mra"
 )
 
-var verbose bool
-
 type RunOptions struct {
+	Verbose  bool
 	ApplySim bool
 	Target   string
 	Undef    []string
 }
 
-func RunWithOptions(args []string, v bool, opts RunOptions) error {
-	verbose = v
+// sdram_run holds the options of one conversion
+type sdram_run struct {
+	RunOptions
+}
+
+func RunWithOptions(args []string, opts RunOptions) error {
+	r := &sdram_run{opts}
 	if opts.Target == "" {
 		opts.Target = "mister"
 	}
@@ -48,20 +52,18 @@ func RunWithOptions(args []string, v bool, opts RunOptions) error {
 	if err != nil {
 		return err
 	}
-	macros.MakeMacros(core, opts.Target)
-	macros.Remove(opts.Undef...)
-	if err := macros.CheckMacros(); err != nil {
+	if err := macros.MakeMacrosWithout(core, opts.Target, opts.Undef); err != nil {
 		return err
 	}
 	memCfg, err := parseMemConfig(core)
 	if err != nil {
 		return err
 	}
-	if err := extractSDRAM(memCfg, core, game); err != nil {
+	if err := r.extractSDRAM(memCfg, core, game); err != nil {
 		return err
 	}
 	if opts.ApplySim {
-		if err := applySimFiles(memCfg); err != nil {
+		if err := r.applySimFiles(memCfg); err != nil {
 			return err
 		}
 	}
@@ -120,22 +122,22 @@ func swapBytes(rom []byte, start int) {
 	}
 }
 
-func readROM(game string) []byte {
+func readROM(game string) ([]byte, error) {
 	rom, err := os.ReadFile(common.MakeJTpath("rom", game+".rom"))
 	if err != nil {
-		fmt.Println(err)
-		os.Exit(1)
+		return nil, err
 	}
 	if (len(rom) & 1) != 0 {
-		fmt.Println("The ROM length must be even")
-		os.Exit(1)
+		return nil, fmt.Errorf("The ROM length must be even")
 	}
-	return rom
+	return rom, nil
 }
 
-func extractSDRAM(memCfg *mem.MemConfig, core, game string) error {
-	rom := readROM(game)
-	var err error
+func (r *sdram_run) extractSDRAM(memCfg *mem.MemConfig, core, game string) error {
+	rom, err := readROM(game)
+	if err != nil {
+		return err
+	}
 	if memCfg.Download.Pre_addr || memCfg.Download.Post_addr || memCfg.Download.Post_data {
 		return fmt.Errorf("jtutil sdram does not support download address/data transforms (pre_addr/post_addr/post_data) in mem.yaml")
 	}
@@ -149,16 +151,16 @@ func extractSDRAM(memCfg *mem.MemConfig, core, game string) error {
 		return err
 	}
 	if memCfg.Region_map.Enabled {
-		return extract_mapped(memCfg, hinfo, rom)
+		return r.extract_mapped(memCfg, hinfo, rom)
 	}
-	offsets, reg, err := bankOffset(regCnt, hinfo, rom)
+	offsets, reg, err := r.bankOffset(regCnt, hinfo, rom)
 	if err != nil {
 		return err
 	}
-	if err = applyGfxSort(memCfg, game, rom, offsets, mraCfg.Header.Registers); err != nil {
+	if err = r.applyGfxSort(memCfg, game, rom, offsets, mraCfg.Header.Registers); err != nil {
 		return err
 	}
-	if err = dumpBRAMROMs(memCfg, rom, offsets); err != nil {
+	if err = r.dumpBRAMROMs(memCfg, rom, offsets); err != nil {
 		return err
 	}
 	// Swap the bytes so sdram.bin files get written correctly as 16-bit words.
@@ -177,7 +179,7 @@ func extractSDRAM(memCfg *mem.MemConfig, core, game string) error {
 	for bank := range bankCount {
 		nx := bankEndOffset(bank, bankCount, offsets, promStart)
 		name := sdramBankName(bank)
-		nxStart, err = dump(name, rom, nxStart, nx, promStart, bankFill)
+		nxStart, err = r.dump(name, rom, nxStart, nx, promStart, bankFill)
 		if err != nil {
 			return fmt.Errorf("%w for bank %d", err, bank)
 		}
@@ -196,7 +198,7 @@ func extractSDRAM(memCfg *mem.MemConfig, core, game string) error {
 		if k+1 < len(reg) {
 			nx = offsets[k+1]
 		}
-		if _, err = dump(reg[k], rom, offsets[k], nx, len(rom), 0); err != nil {
+		if _, err = r.dump(reg[k], rom, offsets[k], nx, len(rom), 0); err != nil {
 			return err
 		}
 	}
@@ -207,7 +209,7 @@ func extractSDRAM(memCfg *mem.MemConfig, core, game string) error {
 // jtframe_bram_rom loads it: <name>.bin for 8-bit data, <name>_lo.bin and
 // <name>_hi.bin for 16-bit data. rom.offset is {prog_ba,prog_addr} of the
 // download, with prog_addr counting 16-bit words. rom must not be byte-swapped
-func dumpBRAMROMs(cfg *mem.MemConfig, rom []byte, offsets []int) error {
+func (r *sdram_run) dumpBRAMROMs(cfg *mem.MemConfig, rom []byte, offsets []int) error {
 	symbols := mem.ParamSymbols(cfg.Params)
 	ba_lsb := 22
 	if macros.IsSet("JTFRAME_SDRAM_XL") {
@@ -258,7 +260,7 @@ func dumpBRAMROMs(cfg *mem.MemConfig, rom []byte, offsets []int) error {
 				return err
 			}
 		}
-		if verbose {
+		if r.Verbose {
 			fmt.Printf("BRAM ROM %-10s from ROM file offset %X, %X bytes\n", bram.Name, start, len(data))
 		}
 	}
@@ -344,13 +346,13 @@ type sim_file_entry struct {
 	big_endian bool
 }
 
-func applySimFiles(cfg *mem.MemConfig) error {
+func (r *sdram_run) applySimFiles(cfg *mem.MemConfig) error {
 	all, err := collectSimFiles(cfg)
 	if err != nil {
 		return err
 	}
 	for _, each := range all {
-		if err := applySimFile(each); err != nil {
+		if err := r.applySimFile(each); err != nil {
 			return err
 		}
 	}
@@ -493,7 +495,7 @@ func validateSimBoundsChip(bank, chip, offset, length int, kind, name string) er
 	return nil
 }
 
-func applySimFile(each sim_file_entry) (err error) {
+func (r *sdram_run) applySimFile(each sim_file_entry) (err error) {
 	data, err := os.ReadFile(each.path)
 	if err != nil {
 		return fmt.Errorf("cannot read simfile %s for %s %s: %w", each.path, each.kind, each.name, err)
@@ -514,7 +516,7 @@ func applySimFile(each sim_file_entry) (err error) {
 	if err := os.WriteFile(name, bank_data, 0664); err != nil {
 		return err
 	}
-	if verbose {
+	if r.Verbose {
 		fmt.Printf("Applied simfile %-16s to chip=%d bank=%d offset=%X length=%X", each.path, each.chip, each.bank, each.offset, each.length)
 		if byte_swapped {
 			fmt.Printf(" (bytes swapped)")
@@ -569,7 +571,7 @@ func sdramBankSize() int {
 	return eightMB
 }
 
-func bankOffset(regCnt int, hinfo mra.HeaderOffset, rom []byte) ([]int, []string, error) {
+func (r *sdram_run) bankOffset(regCnt int, hinfo mra.HeaderOffset, rom []byte) ([]int, []string, error) {
 	header := macros.GetInt("JTFRAME_HEADER")
 	if regCnt < 5 {
 		regCnt = 5
@@ -608,11 +610,11 @@ func bankOffset(regCnt int, hinfo mra.HeaderOffset, rom []byte) ([]int, []string
 			return nil, nil, fmt.Errorf("wrong header: computed offset %X for %s exceeds ROM length %X", pos+header, hinfo.Regions[k], len(rom))
 		}
 		offsets[k] = pos + header
-		if verbose {
+		if r.Verbose {
 			fmt.Printf("%-4d %-20s %X\n", k, hinfo.Regions[k], offsets[k])
 		}
 	}
-	if verbose {
+	if r.Verbose {
 		fmt.Println("Offsets")
 		for k := 1; k < len(offsets); k++ {
 			fmt.Printf("%d %X\n", k, offsets[k])
@@ -651,7 +653,7 @@ func parseMemConfig(core string) (*mem.MemConfig, error) {
 	return &cfg, nil
 }
 
-func applyGfxSort(cfg *mem.MemConfig, game string, rom []byte, offsets []int, regs []mra.HeaderReg) error {
+func (r *sdram_run) applyGfxSort(cfg *mem.MemConfig, game string, rom []byte, offsets []int, regs []mra.HeaderReg) error {
 	if len(cfg.SDRAM.Banks) == 0 {
 		return nil
 	}
@@ -669,7 +671,7 @@ func applyGfxSort(cfg *mem.MemConfig, game string, rom []byte, offsets []int, re
 			}
 			if strings.TrimSpace(bus.Gfx_en) != "" {
 				if !shouldApplyGfxEn(bus.Gfx_en, game, rom, regs) {
-					if verbose {
+					if r.Verbose {
 						fmt.Printf("Skipping conditional gfx_sort %-8s on bus=%s (gfx_sort_en=%s)\n", gfx, bus.Name, bus.Gfx_en)
 					}
 					continue
@@ -716,7 +718,7 @@ func applyGfxSort(cfg *mem.MemConfig, game string, rom []byte, offsets []int, re
 			if err := applyGfxSortRange(rom, busStart, busEnd, gfx); err != nil {
 				return fmt.Errorf("cannot apply gfx_sort %s on bus %s in bank %d: %w", gfx, bus.Name, bankIdx, err)
 			}
-			if verbose {
+			if r.Verbose {
 				fmt.Printf("Applied gfx_sort %-8s to bank=%d bus=%s range=%X-%X\n", gfx, bankIdx, bus.Name, busStart, busEnd)
 			}
 		}
@@ -882,14 +884,14 @@ func remapBits(addr, b0 int, dstToSrc []int) int {
 	return out
 }
 
-func dump(name string, rom []byte, p0, p1, lim, fill int) (int, error) {
-	if verbose {
+func (r *sdram_run) dump(name string, rom []byte, p0, p1, lim, fill int) (int, error) {
+	if r.Verbose {
 		fmt.Printf("%10s p0=%08X p1=%08X lim=%08X fill=%08X\n", name, p0, p1, lim, fill)
 	}
 	if p1 <= 0 {
 		p1 = lim
 	}
-	if verbose {
+	if r.Verbose {
 		fmt.Printf("%s %X -> %X\n", name, p0, p1)
 	}
 	if p1 < p0 {
@@ -931,7 +933,7 @@ func dump(name string, rom []byte, p0, p1, lim, fill int) (int, error) {
 	if err != nil {
 		return 0, err
 	}
-	if verbose {
+	if r.Verbose {
 		fmt.Printf("%s done. Next starts at %x\n", name, p1)
 	}
 	return p1, nil

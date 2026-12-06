@@ -15,7 +15,7 @@ func Test_optional_binary_region(t *testing.T) {
 	machine := embed_machine()
 	cfg := embed_cfg(t, []string{"key"}, []string{"maincpu", "gfx"}, "64")
 	original := MakeNode("misterromdescription")
-	if e := make_ROM(&original, machine, cfg, Args{}); e != nil {
+	if e := make_ROM(&original, machine, cfg, &Args{}); e != nil {
 		t.Fatal(e)
 	}
 
@@ -29,7 +29,7 @@ func Test_optional_binary_region(t *testing.T) {
 	region := rom_region_key{setname: machine.Name, altversion: "Variant", region: "extra"}
 	cfg.ROM.region_data = map[rom_region_key][]byte{region: {0x70, 0x2a, 0x4e, 0x75}}
 	stock := MakeNode("misterromdescription")
-	if e := make_ROM(&stock, machine, cfg, Args{}); e != nil {
+	if e := make_ROM(&stock, machine, cfg, &Args{}); e != nil {
 		t.Fatal(e)
 	}
 	if original.Dump() != stock.Dump() {
@@ -37,7 +37,7 @@ func Test_optional_binary_region(t *testing.T) {
 	}
 
 	variant := MakeNode("misterromdescription")
-	if e := make_ROM(&variant, machine, cfg, Args{cur_alt_version: "Variant"}); e != nil {
+	if e := make_ROM(&variant, machine, cfg, &Args{cur_alt_version: "Variant"}); e != nil {
 		t.Fatal(e)
 	}
 	if header_text(&variant)[:20] != "000001000200FFFFFFFF" {
@@ -56,7 +56,7 @@ func Test_optional_binary_region(t *testing.T) {
 	}
 
 	cfg.ROM.region_data[region] = make([]byte, 1025)
-	if e := make_ROM(&variant, machine, cfg, Args{cur_alt_version: "Variant"}); e == nil || !strings.Contains(e.Error(), "extra") {
+	if e := make_ROM(&variant, machine, cfg, &Args{cur_alt_version: "Variant"}); e == nil || !strings.Contains(e.Error(), "extra") {
 		t.Fatalf("oversized region should fail, got %v", e)
 	}
 }

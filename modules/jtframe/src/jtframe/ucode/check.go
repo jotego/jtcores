@@ -302,7 +302,9 @@ func (desc *UcDesc) run_checks(code []string) (*checker, error) {
 		return nil, e
 	}
 	if !desc.Cfg.Strict && !desc.Cfg.IgnoreCycles {
-		chk.pad(roots)
+		if e = chk.pad(roots); e != nil {
+			return nil, e
+		}
 	}
 	for k := range roots {
 		chk.check_root(&roots[k])
@@ -589,7 +591,7 @@ func (chk *checker) make_roots() ([]check_root, error) {
 		return nil
 	}
 	for _, op := range desc.Ops {
-		if find_chunk(op.Name, desc) < 0 {
+		if k, _ := find_chunk(op.Name, desc); k < 0 {
 			continue
 		}
 		e := add(check_root{id: op.Id(), ua: op.Op * elen, iter: op.Iter * chk.k, decl: op.decl, entry: true})
@@ -727,7 +729,7 @@ func sorted_keys[V any](m map[string]V) []string {
 // pad applies the legacy leading-idle padding to the paths that the legacy
 // counter understands. Paths with dynamic or conditional jumps, rep loops or
 // per-mode cycles are only checked
-func (chk *checker) pad(roots []check_root) {
+func (chk *checker) pad(roots []check_root) error {
 	desc := chk.desc
 	desc.nopad = make(map[int]bool)
 	for k := range roots {
@@ -747,7 +749,7 @@ func (chk *checker) pad(roots []check_root) {
 			desc.nopad[ch.Start*desc.Cfg.EntryLen] = true
 		}
 	}
-	fix_cycles(chk.code, desc, Args.Verbose)
+	return fix_cycles(chk.code, desc, desc.opts.Verbose)
 }
 
 func (chk *checker) walk(r *check_root, trial int) []path_result {
@@ -1325,21 +1327,18 @@ func (chk *checker) verdict(modname, fname string) error {
 	fname = strings.TrimSuffix(fname, ".yaml")
 	if desc.Cfg.Strict {
 		if bad == 0 && len(chk.errs) == 0 && desc.missing == 0 {
-			if Args.Report {
+			if desc.opts.Report {
 				chk.report(true)
 			}
 			return nil
 		}
-		chk.report(Args.Report)
+		chk.report(desc.opts.Report)
 		return fmt.Errorf("%s/%s (strict): %d cycle mismatches, %d check errors, %d ops without ucode. No files written",
 			modname, fname, bad, len(chk.errs), desc.missing)
 	}
-	if Args.Report || len(chk.errs) > 0 {
-		chk.report(Args.Report)
+	if desc.opts.Report || len(chk.errs) > 0 {
+		chk.report(desc.opts.Report)
 	}
-	if bad != 0 && !Args.Report {
-		fmt.Printf("Warning: %d paths are not cycle-accurate in %s/%s\n", bad, modname, fname)
-		fmt.Printf("         See details with: jtframe ucode --report %s %s\n", modname, fname)
-	}
+	warn_inaccurate(bad, "paths", modname, fname, desc.opts.Report)
 	return nil
 }

@@ -96,6 +96,19 @@ func (mra_cfg *Mame2MRA) apply_macros() {
 // For each ROM region, set the no_offset flag if a
 // sorting option was selected
 // And translate the Start macro to the private start integer value
+func (mra_cfg *Mame2MRA) report_regions() {
+	for _, this := range mra_cfg.ROM.Regions {
+		if this.Start == "" {
+			continue
+		}
+		fmt.Printf("Start in .ROM set to %X for region %s", this.start, this.Name)
+		if this.Rename != "" {
+			fmt.Printf(" (%s)", this.Rename)
+		}
+		fmt.Println()
+	}
+}
+
 func (mra_cfg *Mame2MRA) prepare_regions() error {
 	for k := 0; k < len(mra_cfg.ROM.Regions); k++ {
 		this := &mra_cfg.ROM.Regions[k]
@@ -105,13 +118,6 @@ func (mra_cfg *Mame2MRA) prepare_regions() error {
 					this.Name, this.Start)
 			}
 			this.start = macros.GetInt(this.Start)
-			if Verbose {
-				fmt.Printf("Start in .ROM set to %X for region %s", this.start, this.Name)
-				if this.Rename != "" {
-					fmt.Printf(" (%s)", this.Rename)
-				}
-				fmt.Println()
-			}
 		}
 		if this.Sort_even ||
 			this.Singleton ||

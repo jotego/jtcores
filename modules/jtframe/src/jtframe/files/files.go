@@ -20,55 +20,67 @@ import (
 	"gopkg.in/yaml.v2"
 )
 
-var parsed []string
-var args Args
+// file_list holds the state of one run, so Run can be called again
+type file_list struct {
+	args   Args
+	parsed []string
+}
 
-func Run(set_args Args) {
-	args = set_args
-	prepare_macros()
+func Run(args Args) error {
+	fl := file_list{args: args, parsed: make([]string, 0, 128)}
+	return fl.run()
+}
 
-	filenames, e := parse_yaml_file(common.ConfigFilePath(args.Corename, "files.yaml"))
-	common.Must(e)
-
+func (fl *file_list) run() error {
+	e := fl.prepare_macros()
+	if e != nil {
+		return e
+	}
+	filenames, e := fl.parse_yaml_file(common.ConfigFilePath(fl.args.Corename, "files.yaml"))
+	if e != nil {
+		return e
+	}
 	jtframe_cfg := common.FrameworkPath("cfg", "files.yaml")
-	all_jtframe, e := parse_yaml_file(jtframe_cfg)
-	common.Must(e)
-
+	all_jtframe, e := fl.parse_yaml_file(jtframe_cfg)
+	if e != nil {
+		return e
+	}
 	filenames = merge(filenames, all_jtframe)
-	target_files, e := collect_target()
-	common.Must(e)
-
+	target_files, e := fl.collect_target()
+	if e != nil {
+		return e
+	}
 	filenames = merge(filenames, target_files)
-	if mem_file := get_mem_file(); mem_file != "" {
+	if mem_file := fl.get_mem_file(); mem_file != "" {
 		filenames = append(filenames, mem_file)
 	}
-	if args.Rel {
-		common.Must(make_relative_to_cwd(filenames))
+	if fl.args.Rel {
+		if e = make_relative_to_cwd(filenames); e != nil {
+			return e
+		}
 	}
-	// dump_ucode( files )
-	e = dump_files(filenames)
-	common.Must(e)
+	return fl.dump_files(filenames)
 }
 
-func prepare_macros() {
-	arg_macros := strings.Split(args.AddMacro, ",")
-	macros.MakeMacros(args.Corename, args.Target, arg_macros...)
+func (fl *file_list) prepare_macros() error {
+	arg_macros := strings.Split(fl.args.AddMacro, ",")
+	return macros.MakeMacros(fl.args.Corename, fl.args.Target, arg_macros...)
 }
 
-func collect_target() ([]string, error) {
-	if args.Target == "" {
+func (fl *file_list) collect_target() ([]string, error) {
+	if fl.args.Target == "" {
 		return nil, nil
 	}
-	target_cfg := get_target_cfg_filepath("files.yaml")
-	files, e := parse_yaml_file(target_cfg)
+	target_cfg := fl.get_target_cfg_filepath("files.yaml")
+	files, e := fl.parse_yaml_file(target_cfg)
 	if e != nil {
 		return nil, e
 	}
 
 	var sim_files []string
-	if args.Format == "sim" {
-		sim_cfg := get_target_cfg_filepath("sim.yaml")
-		sim_files, e = parse_yaml_file(sim_cfg)
+	if fl.args.Format == "sim" {
+		sim_cfg := fl.get_target_cfg_filepath("sim.yaml")
+		sim_files, e = fl.parse_yaml_file(sim_cfg)
 		if e != nil {
 			return nil, e
 		}
@@ -76,8 +88,8 @@ func collect_target() ([]string, error) {
 	return merge(files, sim_files), nil
 }
 
-func get_target_cfg_filepath(filename string) string {
-	return common.FrameworkPath("target", args.Target, "cfg", filename)
+func (fl *file_list) get_target_cfg_filepath(filename string) string {
+	return common.FrameworkPath("target", fl.args.Target, "cfg", filename)
 }
 
 func merge(a, b []string) []string {
@@ -85,15 +97,15 @@ func merge(a, b []string) []string {
 	return append(a, new_in_b...)
 }
 
-func get_mem_file() string {
+func (fl *file_list) get_mem_file() string {
 	cwd, _ := os.Getwd()
-	memcfg := common.ConfigFilePath(args.Corename, "mem.yaml")
+	memcfg := common.ConfigFilePath(fl.args.Corename, "mem.yaml")
 	if !common.FileExists(memcfg) {
 		return ""
 	}
 	game_file := macros.Get("GAMETOP") + ".v"
-	if args.Target != "" && !args.Local {
-		syn_folder := common.CorePath(args.Corename, args.Target)
+	if fl.args.Target != "" && !fl.args.Local {
+		syn_folder := common.CorePath(fl.args.Corename, fl.args.Target)
 		syn_folder, _ = filepath.Rel(cwd, syn_folder)
 		game_file = filepath.Join(syn_folder, game_file)
 	}
@@ -109,8 +121,8 @@ func make_relative_to_cwd(filenames []string) (e error) {
 	return e
 }
 
-func parse_yaml_file(filepath string) (filepaths []string, e error) {
-	newfiles, order, e := readin_yaml(filepath)
+func (fl *file_list) parse_yaml_file(filepath string) (filepaths []string, e error) {
+	newfiles, order, e := fl.readin_yaml(filepath)
 	if e != nil {
 		return nil, e
 	}
@@ -118,7 +130,7 @@ func parse_yaml_file(filepath string) (filepaths []string, e error) {
 	if e != nil {
 		return nil, e
 	}
-	filepaths, e = find_paths(newfiles, order)
+	filepaths, e = fl.find_paths(newfiles, order)
 	if e != nil {
 		return nil, fmt.Errorf("%w while parsing %s", e, filepath)
 	}
@@ -126,12 +138,12 @@ func parse_yaml_file(filepath string) (filepaths []string, e error) {
 }
 
 // readin_yaml returns the file contents and the path aliases in document order
-func readin_yaml(filename string) (JTFiles, []string, error) {
+func (fl *file_list) readin_yaml(filename string) (JTFiles, []string, error) {
 	buf, e := os.ReadFile(filename)
 	if e != nil {
 		return nil, nil, fmt.Errorf("jtframe files: cannot open referenced file %s\n%w", filename, e)
 	}
-	parsed = append(parsed, filename)
+	fl.parsed = append(fl.parsed, filename)
 	jtfiles, e := unmarshall(buf)
 	if e != nil {
 		return nil, nil, fmt.Errorf("While parsing file %s, %w", filename, e)
@@ -190,7 +202,7 @@ func ordered_aliases(jtfile JTFiles, order []string) (aliases []string) {
 	return append(aliases, missing...)
 }
 
-func find_paths(jtfile JTFiles, order []string) (filepaths []string, e error) {
+func (fl *file_list) find_paths(jtfile JTFiles, order []string) (filepaths []string, e error) {
 	filepaths = make([]string, 0, 32)
 	for _, path_alias := range ordered_aliases(jtfile, order) {
 		content := jtfile[path_alias]
@@ -202,7 +214,7 @@ func find_paths(jtfile JTFiles, order []string) (filepaths []string, e error) {
 		if e != nil {
 			return nil, e
 		}
-		filepaths, e = append_or_expand(filepaths, newfiles)
+		filepaths, e = fl.append_or_expand(filepaths, newfiles)
 		if e != nil {
 			return nil, e
 		}
@@ -212,14 +224,14 @@ func find_paths(jtfile JTFiles, order []string) (filepaths []string, e error) {
 	return filepaths, nil
 }
 
-func append_or_expand(oldfiles, newfiles []string) (merged []string, e error) {
+func (fl *file_list) append_or_expand(oldfiles, newfiles []string) (merged []string, e error) {
 	merged = make([]string, len(oldfiles), len(oldfiles)+len(newfiles))
 	copy(merged, oldfiles)
 	for _, filename := range newfiles {
 		if slices.Contains(merged, filename) {
 			continue
 		}
-		expanded, e := expand_references(filename)
+		expanded, e := fl.expand_references(filename)
 		if e != nil {
 			return nil, e
 		}
@@ -233,14 +245,14 @@ func append_or_expand(oldfiles, newfiles []string) (merged []string, e error) {
 	return merged, nil
 }
 
-func expand_references(filename string) ([]string, error) {
+func (fl *file_list) expand_references(filename string) ([]string, error) {
 	if filepath.Ext(filename) != ".yaml" {
 		return []string{filename}, nil
 	}
-	if slices.Contains(parsed, filename) {
+	if slices.Contains(fl.parsed, filename) {
 		return nil, nil
 	}
-	return parse_yaml_file(filename)
+	return fl.parse_yaml_file(filename)
 }
 
 func get_base_path(name string) (basepath string, e error) {
@@ -429,8 +441,7 @@ func make_ucode(files JTFiles, order []string) error {
 			if uc.Src == "" {
 				continue
 			}
-			ucode.Args.Output = uc.Output
-			e := ucode.Make(path_alias, uc.Src)
+			e := ucode.Make(path_alias, uc.Src, ucode.Options{Output: uc.Output})
 			if e != nil {
 				return e
 			}
@@ -439,19 +450,15 @@ func make_ucode(files JTFiles, order []string) error {
 	return nil
 }
 
-func dump_files(filenames []string) error {
-	switch args.Format {
+func (fl *file_list) dump_files(filenames []string) error {
+	switch fl.args.Format {
 	case "syn", "qip":
-		return dump_qip(filenames)
+		return fl.dump_qip(filenames)
 	case "sim":
 		return dump_sim(filenames)
 	case "plain":
 		return dump_plain(filenames)
 	default:
-		return fmt.Errorf("Unknown dump format %s", args.Format)
+		return fmt.Errorf("Unknown dump format %s", fl.args.Format)
 	}
-}
-
-func init() {
-	parsed = make([]string, 0, 128)
 }

@@ -510,7 +510,7 @@ func run_bustest_run(cmd *cobra.Command, args []string) error {
 		return e
 	}
 	if !res.Complete {
-		os.Exit(picorom_incomplete)
+		return silent_exit(cmd, picorom_incomplete, "bus test incomplete")
 	}
 	return nil
 }

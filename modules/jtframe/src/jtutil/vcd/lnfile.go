@@ -6,7 +6,7 @@ package vcd
 
 import (
 	"bufio"
-	"log"
+	"fmt"
 	"os"
 )
 
@@ -26,17 +26,15 @@ type LnFile struct {
 // scopes or wide signals
 const lnfile_max_line = 1 << 30
 
-// A read error ends the program, like an error in Open. Tests replace it
-var lnfile_fatal = log.Fatalf
-
-func (ln *LnFile) Open(fname string) {
+func (ln *LnFile) Open(fname string) error {
 	var e error
 	ln.f, e = os.Open(fname)
 	if e != nil {
-		log.Fatal(e)
+		return e
 	}
 	ln.fname = fname
 	ln.make_scanner()
+	return nil
 }
 
 func (ln *LnFile) make_scanner() {
@@ -67,13 +65,13 @@ func (ln *LnFile) Scan() bool {
 		return true
 	}
 	if e := ln.scn.Err(); e != nil {
-		ln.err = e
-		lnfile_fatal("%s: line %d: %v", ln.fname, ln.line+1, e)
+		ln.err = fmt.Errorf("%s: line %d: %w", ln.fname, ln.line+1, e)
 	}
 	return false
 }
 
-// Err returns the read error that ended scanning, if any
+// Err returns the read error that ended scanning, if any. Scan stops at a
+// read error, so callers check Err once they finish reading
 func (ln *LnFile) Err() error {
 	return ln.err
 }

@@ -7,7 +7,7 @@ import (
 	"strings"
 )
 
-func dump_qip(all []string) error {
+func (fl *file_list) dump_qip(all []string) error {
 	fout, err := os.Create("files.qip")
 	if err != nil {
 		return err
@@ -30,7 +30,7 @@ func dump_qip(all []string) error {
 			return fmt.Errorf("JTFILES: unsupported file extension %s in file %s", filepath.Ext(each), each)
 		}
 		aux := "set_global_assignment -name " + filetype
-		if args.Rel {
+		if fl.args.Rel {
 			aux = aux + " [file join $::quartus(qip_path) " + each + "]"
 		} else {
 			aux = aux + " " + each

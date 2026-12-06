@@ -122,7 +122,7 @@ func dump_bin(fname string, data []byte) {
 	}
 }
 
-func picoasm(filename string, args Args) []byte {
+func picoasm(filename string, args *Args) []byte {
 	olddir, _ := os.Getwd()
 	path := common.CorePath(args.Core, "cheat")
 	// Check if the cheat folder exists
@@ -132,7 +132,7 @@ func picoasm(filename string, args Args) []byte {
 	e = os.Chdir(path)
 	defer os.Chdir(olddir)
 	if e != nil {
-		if folder_ok || Verbose { // only warns when the core/cheat folder exists but the file was not present
+		if folder_ok || args.Verbose { // only warns when the core/cheat folder exists but the file was not present
 			log.Printf("Warning: cannot open %s/%s\n", path, filename)
 		}
 		return nil

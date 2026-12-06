@@ -8,7 +8,6 @@ import (
 	"bufio"
 	"fmt"
 	"github.com/spf13/cobra"
-	"log"
 	"os"
 	"strconv"
 	"strings"
@@ -16,7 +15,6 @@ import (
 
 var flags struct {
 	a0, size int
-	verbose  bool
 	fout     string
 }
 
@@ -25,7 +23,7 @@ var log2binCmd = &cobra.Command{
 	Use:   "log2bin",
 	Short: "Converts debug.log, made of address=data line to a binary file",
 	Long:  man_blurb("jtutil-log2bin", "Convert MAME debug.log output into a binary file."),
-	Run:   log2bin,
+	RunE:  log2bin,
 	Args:  cobra.MaximumNArgs(1),
 }
 
@@ -34,22 +32,22 @@ func init() {
 	flg := log2binCmd.Flags()
 	flg.IntVarP(&flags.a0, "start", "a", 0, "address start of region")
 	flg.IntVarP(&flags.size, "size", "s", 0x400, "region length")
-	flg.BoolVarP(&flags.verbose, "verbose", "v", false, "verbose")
 	flg.StringVarP(&flags.fout, "output", "o", "debug.bin", "name of output file")
 
 }
 
-func log2bin(cmd *cobra.Command, args []string) {
+func log2bin(cmd *cobra.Command, args []string) error {
+	cmd.SilenceUsage = true
 	fname := "debug.log"
 	if len(args) == 1 {
 		fname = args[0]
 	}
 	f, e := os.Open(fname)
 	if e != nil {
-		log.Fatal(e)
+		return e
 	}
 	defer f.Close()
-	if flags.verbose {
+	if verbose {
 		fmt.Printf("Parsing %s for writes to %X (%X long)\n",
 			fname, flags.a0, flags.size)
 	}
@@ -81,7 +79,8 @@ func log2bin(cmd *cobra.Command, args []string) {
 	// Dump the buffer
 	e = os.WriteFile(flags.fout, mem, 0666)
 	if e != nil {
-		log.Fatal(e)
+		return e
 	}
 	fmt.Printf("Parsed %d lines of %d\n", lparsed, lcnt)
+	return nil
 }

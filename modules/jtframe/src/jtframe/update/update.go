@@ -8,7 +8,6 @@ import (
 	"bufio"
 	"fmt"
 	"jotego/jtframe/common"
-	"log"
 	"os"
 	"path/filepath"
 	"strings"
@@ -36,7 +35,7 @@ func make_key(target, core string) string {
 	return core + "." + target
 }
 
-func parse_cfgfile(cfg *Config, file *os.File) {
+func parse_cfgfile(cfg *Config, file *os.File) error {
 	scanner := bufio.NewScanner(file)
 	scanner.Split(bufio.ScanLines)
 	linecnt := 0
@@ -62,14 +61,13 @@ func parse_cfgfile(cfg *Config, file *os.File) {
 		if line[0] == '[' {
 			idx := strings.Index(line, "]")
 			if idx == -1 {
-				fmt.Println("jtupdate: Malformed expression at .jtupdate line ", linecnt)
-				log.Fatal("Bad .jtupdate file")
+				return fmt.Errorf("jtupdate: Malformed expression at .jtupdate line %d\nBad .jtupdate file", linecnt)
 			}
 			parts := strings.SplitN(strings.TrimSpace(line[1:idx]), ":", 2)
 			if len(parts) == 1 { // Group specification
 				_, ok := cfg.groups[parts[0]]
 				if ok {
-					log.Fatal(fmt.Sprintf("jtupdate: error in .jtupdate line %d the group %s had already been defined", linecnt, parts))
+					return fmt.Errorf("jtupdate: error in .jtupdate line %d the group %s had already been defined", linecnt, parts)
 				}
 				cfg.groups[parts[0]] = ""
 				cur_group = parts[0]
@@ -84,7 +82,7 @@ func parse_cfgfile(cfg *Config, file *os.File) {
 					}
 				default:
 					{
-						log.Fatal(fmt.Sprintf("jtupdate: error in .jtupdate line %d. Unrecognized keyword %s", linecnt, parts[0]))
+						return fmt.Errorf("jtupdate: error in .jtupdate line %d. Unrecognized keyword %s", linecnt, parts[0])
 					}
 				}
 			}
@@ -106,24 +104,25 @@ func parse_cfgfile(cfg *Config, file *os.File) {
 			{
 				s := strings.SplitN(line, " ", 2)
 				if len(s) < 2 {
-					log.Fatal(fmt.Sprintf("jtupdate: error in .jtupdate line %d. Custom command is empty", linecnt))
+					return fmt.Errorf("jtupdate: error in .jtupdate line %d. Custom command is empty", linecnt)
 				}
 				for _, t := range cur_custom {
 					cfg.customs[make_key(t, s[0])] = s[1]
 				}
 			}
 		default:
-			log.Fatal(fmt.Sprintf("jtupdate: error in .jtupdate line %d. Dangling text", linecnt))
+			return fmt.Errorf("jtupdate: error in .jtupdate line %d. Dangling text", linecnt)
 		}
 	}
+	return scanner.Err()
 }
 
-func dump_output(cfg Config) {
+func dump_output(cfg Config) error {
 	var all_cores []string
 	if len(cfg.Group) != 0 {
 		s, e := cfg.groups[cfg.Group]
 		if !e {
-			log.Fatal("Specified group cannot be found in .jtupdate file")
+			return fmt.Errorf("Specified group cannot be found in .jtupdate file")
 		}
 		all_cores = strings.Split(s, ",")
 	} else {
@@ -150,7 +149,7 @@ func dump_output(cfg Config) {
 	}
 	// Update the RBF files
 	if cfg.Skip {
-		return
+		return nil
 	}
 	// Prepare the build macros
 	defs := make([]string, 0, 16)
@@ -203,62 +202,69 @@ func dump_output(cfg Config) {
 			fmt.Println(jtcore)
 		}
 	}
+	return nil
 }
 
-func require_folder(path string) {
+func require_folder(path string) error {
 	if !common.FileExists(path) {
-		log.Fatal("jtframe update: ERROR. Cannot access path ", path)
+		return fmt.Errorf("jtframe update: ERROR. Cannot access path %s", path)
 	}
+	return nil
 }
 
-func parse_args(cfg *Config, cores_folder string) {
+func parse_args(cfg *Config, cores_folder string) error {
 	for each := range strings.SplitSeq(cfg.CoreList, ",") {
 		if each == "" {
 			continue
 		}
 		// try to append name as core
-		require_folder(filepath.Join(cores_folder, each, "cfg"))
+		if e := require_folder(filepath.Join(cores_folder, each, "cfg")); e != nil {
+			return e
+		}
 		cfg.cores = append(cfg.cores, each)
 	}
 	if cfg.cores == nil {
 		// Get all folders in $JTROOT/cores
-		f, err := os.Open(cores_folder)
+		folders, err := os.ReadDir(cores_folder)
 		if err != nil {
-			log.Fatal("jtframe update:", err)
-		}
-		folders, err := f.ReadDir(-1)
-		if err != nil {
-			log.Fatal("jtframe update:", err)
+			return fmt.Errorf("jtframe update: %w", err)
 		}
 		for _, each := range folders {
 			if common.FileExists(filepath.Join(cores_folder, each.Name(), "cfg")) {
 				cfg.cores = append(cfg.cores, each.Name())
 			}
 		}
-		f.Close()
 	}
 	if cfg.cores == nil {
-		log.Fatal("jtframe update: no cores Specified")
+		return fmt.Errorf("jtframe update: no cores Specified")
 	}
+	return nil
 }
 
 // Run prints the update jobs. The extra arguments go to jtcore
-func Run(cfg *Config, extra []string) {
+func Run(cfg *Config, extra []string) error {
 	cfg.extra = strings.Join(extra, " ")
 	cfg.customs = make(Customs)
 	cfg.groups = make(Groups)
 
 	cores_folder := common.CoresDir()
 	jtroot := os.Getenv("JTROOT")
-	require_folder(jtroot)
-	require_folder(cores_folder)
-	parse_args(cfg, cores_folder)
+	for _, path := range []string{jtroot, cores_folder} {
+		if e := require_folder(path); e != nil {
+			return e
+		}
+	}
+	if e := parse_args(cfg, cores_folder); e != nil {
+		return e
+	}
 
 	// parse .jtupdate file
 	file, err := os.Open(jtroot + "/.jtupdate")
 	if err == nil {
 		defer file.Close()
-		parse_cfgfile(cfg, file)
+		if e := parse_cfgfile(cfg, file); e != nil {
+			return e
+		}
 	}
-	dump_output(*cfg)
+	return dump_output(*cfg)
 }

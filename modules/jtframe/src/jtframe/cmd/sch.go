@@ -58,9 +58,7 @@ func get_core_folder_names(names []string) (folders []string) {
 func find_core_folder_names() (folders []string) {
 	cores_fs := os.DirFS(common.CoresDir())
 	all_entries, e := fs.ReadDir(cores_fs, ".")
-	if e != nil {
-		panic(e)
-	}
+	Must(e)
 	folders = make([]string, 0, 128)
 	for _, entry := range all_entries {
 		if !entry.IsDir() {

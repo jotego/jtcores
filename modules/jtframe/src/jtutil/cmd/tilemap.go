@@ -7,6 +7,7 @@ package cmd
 import (
 	"crypto/sha1"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"image"
 	"image/color"
@@ -29,8 +30,9 @@ var tilemapCmd = &cobra.Command{
 	Short: "Converts a PNG image to a tile map",
 	Long:  man_blurb("jtutil-tilemap", "Convert a PNG image into tilemap and tile data outputs."),
 	Args:  cobra.MinimumNArgs(1),
-	Run: func(cmd *cobra.Command, args []string) {
-		png2tilemap(args[0], tilemap_args.name)
+	RunE: func(cmd *cobra.Command, args []string) error {
+		cmd.SilenceUsage = true
+		return png2tilemap(args[0], tilemap_args.name)
 	},
 }
 
@@ -41,21 +43,18 @@ func init() {
 	tilemapCmd.Flags().BoolVarP(&tilemap_args.wround, "width", "w", true, "Round up map width to nearest power of 2")
 }
 
-func png2tilemap(fname, ofname string) {
+func png2tilemap(fname, ofname string) error {
 	f, e := os.Open(fname)
 	if e != nil {
-		fmt.Println(e)
-		os.Exit(1)
+		return e
 	}
 	defer f.Close()
 	img, e := png.Decode(f)
 	if e != nil {
-		fmt.Println(e)
-		os.Exit(1)
+		return e
 	}
 	if img.Bounds().Dx()%8 != 0 || img.Bounds().Dy()%8 != 0 {
-		fmt.Println("The image width and height must be a multiple of 8")
-		os.Exit(1)
+		return fmt.Errorf("The image width and height must be a multiple of 8")
 	}
 
 	uniqueBlocks := make(map[string]image.Image)
@@ -100,24 +99,28 @@ func png2tilemap(fname, ofname string) {
 
 	pal := makePal(uniqueBlocks)
 	bpp := int(math.Ceil(math.Log2(float64(len(pal)))))
-	tileData := packTiles(dumpTiles(tiles, pal), bpp)
+	tileData, e := packTiles(dumpTiles(tiles, pal), bpp)
+	if e != nil {
+		return e
+	}
 	if tilemap_args.array {
-		arraydump(ofname+"map.sv", tilemap, 1)
-		arraydump(ofname+"data.sv", tileData, bpp)
+		e = errors.Join(arraydump(ofname+"map.sv", tilemap, 1), arraydump(ofname+"data.sv", tileData, bpp))
 	} else {
-		hexdump(ofname+"map.hex", tilemap, 1)
-		hexdump(ofname+"data.hex", tileData, bpp)
+		e = errors.Join(hexdump(ofname+"map.hex", tilemap, 1), hexdump(ofname+"data.hex", tileData, bpp))
+	}
+	if e != nil {
+		return e
 	}
 	if verbose {
 		fmt.Printf("Total unique 8x8 tiles: %d\n", len(uniqueBlocks))
 		fmt.Println("Total", len(pal), "colors")
 	}
+	return nil
 }
 
-func packTiles(tiles []int, bpp int) []byte {
+func packTiles(tiles []int, bpp int) ([]byte, error) {
 	if bpp == 0 || bpp != 2 || 8%bpp != 0 {
-		fmt.Println("Unsupported bpp encoding")
-		os.Exit(1)
+		return nil, fmt.Errorf("Unsupported bpp encoding")
 	}
 
 	pack := 8 / bpp
@@ -133,7 +136,7 @@ func packTiles(tiles []int, bpp int) []byte {
 			data[ish+j] |= byte(((each >> j) & 1) << imod)
 		}
 	}
-	return data
+	return data, nil
 }
 
 func dumpTiles(tiles []image.Image, pal map[int]int) []int {
@@ -176,11 +179,10 @@ func makePal(tiles map[string]image.Image) map[int]int {
 }
 
 // input data is truncated to 8 bits
-func hexdump[E int | byte](fname string, data []E, bpp int) {
+func hexdump[E int | byte](fname string, data []E, bpp int) error {
 	f, e := os.Create(fname)
 	if e != nil {
-		fmt.Println(e)
-		os.Exit(1)
+		return e
 	}
 	defer f.Close()
 	format := fmt.Sprintf("%%0%dX\n", bpp<<1)
@@ -189,8 +191,7 @@ func hexdump[E int | byte](fname string, data []E, bpp int) {
 		for j := range bpp {
 			v := int(data[k+j])
 			if v > 255 {
-				fmt.Println("Error: only 1-byte numbers allowed")
-				os.Exit(1)
+				return fmt.Errorf("only 1-byte numbers allowed")
 			}
 			v8 |= v << (j << 3)
 		}
@@ -202,13 +203,13 @@ func hexdump[E int | byte](fname string, data []E, bpp int) {
 	for k := len(data); k < rounded; k += bpp {
 		fmt.Fprintf(f, format, 0)
 	}
+	return nil
 }
 
-func arraydump[E int | byte](fname string, data []E, bpp int) {
+func arraydump[E int | byte](fname string, data []E, bpp int) error {
 	f, e := os.Create(fname)
 	if e != nil {
-		fmt.Println(e)
-		os.Exit(1)
+		return e
 	}
 	defer f.Close()
 	fmt.Fprintf(f, "'{\n")
@@ -225,14 +226,14 @@ func arraydump[E int | byte](fname string, data []E, bpp int) {
 		for j := range bpp {
 			v := int(data[k+j])
 			if v > 255 {
-				fmt.Println("Error: only 1-byte numbers allowed")
-				os.Exit(1)
+				return fmt.Errorf("only 1-byte numbers allowed")
 			}
 			v8 |= v << (j << 3)
 		}
 		fmt.Fprintf(f, format, dw, v8)
 	}
 	fmt.Fprintf(f, "  };\n")
+	return nil
 }
 
 func hashImage(img image.Image) string {

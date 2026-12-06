@@ -36,7 +36,7 @@ func Test_custom_firmware_for_clone(t *testing.T) {
 		args := Args{firmware_dir: fwdir}
 		p := xmlnode.MakeNode("rom")
 		pos := 0
-		if !parse_custom(&reg_cfg, &p, &machine, &pos, args) {
+		if !parse_custom(&reg_cfg, &p, &machine, &pos, &args) {
 			t.Fatalf("%s: the firmware was not assembled", each.dev)
 		}
 		part := p.GetNode("part")

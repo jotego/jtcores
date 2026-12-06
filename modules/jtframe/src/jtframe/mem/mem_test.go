@@ -58,7 +58,7 @@ func TestDelete_optional_IOCTL(t *testing.T) {
 		"POCKET": "",
 	}
 	macros.MakeFromMap(macros_debug_pocket)
-	delete_optional_ioctl(cfg.BRAM)
+	delete_optional_ioctl(cfg.BRAM, false)
 	if count_ioctl_buses(cfg.BRAM, t) != 2 {
 		show_ioctl(cfg.BRAM, t)
 		t.Error("Expected only entries for POCKET and debug")
@@ -75,7 +75,7 @@ func TestDelete_optional_IOCTL(t *testing.T) {
 		return
 	}
 	macros.MakeFromMap(macros_release_mister)
-	delete_optional_ioctl(cfg.BRAM)
+	delete_optional_ioctl(cfg.BRAM, false)
 	if count := count_ioctl_buses(cfg.BRAM, t); count != 1 {
 		t.Logf("Found %d IOCTL buses.\nDump", count)
 		show_ioctl(cfg.BRAM, t)
@@ -2314,8 +2314,7 @@ func Test_check_sdram_warns_about_big_endian_non32_cache_lanes(t *testing.T) {
 		{Name: "LINE64", Value: "22'h200"},
 	}
 	macros.MakeFromMap(map[string]string{"JTFRAME_SDRAM_LARGE": ""})
-	Verbose = true
-	defer func() { Verbose = false }()
+	cfg.verbose = true
 	out := capture_stdout(t, func() {
 		if e := cfg.check_sdram(); e != nil {
 			t.Fatal(e)
@@ -2359,12 +2358,9 @@ func Test_fill_gfx_sort_rejects_conflicting_gfx16b0(t *testing.T) {
 			},
 		},
 	}
-	defer func() {
-		if recover() == nil {
-			t.Fatal("fill_gfx_sort should panic when gfx16 and gfx16c require different bit0")
-		}
-	}()
-	cfg.fill_gfx_sort()
+	if e := cfg.fill_gfx_sort(); e == nil {
+		t.Fatal("fill_gfx_sort should fail when gfx16 and gfx16c require different bit0")
+	}
 }
 
 // A sorted bus that is not the first one of its bank ends where the next bus
@@ -2392,7 +2388,7 @@ func Test_gfx_sort_end_is_next_bus_offset_from_bank_start(t *testing.T) {
 	if e := unmarshal([]byte(sample), &cfg); e != nil {
 		t.Fatal(e)
 	}
-	ranges, _ := cfg.make_gfx_ranges("hvvv")
+	ranges, _, _ := cfg.make_gfx_ranges("hvvv")
 	if len(ranges) != 2 {
 		t.Fatalf("expected two ranges, got %v", ranges)
 	}
@@ -2436,22 +2432,17 @@ func Test_fill_implicit_ports_stable_order(t *testing.T) {
 	}
 }
 
-// The panic value must carry the message, not the byte count of a Printf
-func Test_solve_bit0_panic_message(t *testing.T) {
-	check := func(name string, f func()) {
-		defer func() {
-			msg, ok := recover().(string)
-			if !ok || !strings.Contains(msg, "different bit 0 settings") {
-				t.Errorf("%s: wrong panic value %#v", name, msg)
-			}
-		}()
-		f()
+// The error must carry the message
+func Test_solve_bit0_message(t *testing.T) {
+	check := func(name string, e error) {
+		if e == nil || !strings.Contains(e.Error(), "different bit 0 settings") {
+			t.Errorf("%s: wrong error %v", name, e)
+		}
 	}
-	var cfg MemConfig
-	check("solve_bit0", func() { cfg.solve_bit0("gfx4/8", "a", "b", 0, 1) })
-	check("solve_bit0_3", func() {
-		cfg.solve_bit0_3("gfx16", NOGFXRANGE, "b", "c", 0, 0, 1)
-	})
+	_, e := solve_bit0("gfx4/8", "a", "b", 0, 1)
+	check("solve_bit0", e)
+	_, e = solve_bit0_3("gfx16", NOGFXRANGE, "b", "c", 0, 0, 1)
+	check("solve_bit0_3", e)
 }
 
 // An include that is missing or does not parse stops the generation

@@ -16,8 +16,8 @@ import (
 	"jotego/jtframe/macros"
 )
 
-func Reduce(xml_in string) error {
-	src, e := collect_sources()
+func Reduce(xml_in string, verbose bool) error {
+	src, e := collect_sources(verbose)
 	if e != nil {
 		return e
 	}
@@ -29,7 +29,7 @@ func Reduce(xml_in string) error {
 	return filter(fin, os.Stdout, src)
 }
 
-func collect_sources() ([]string, error) {
+func collect_sources(verbose bool) ([]string, error) {
 	sources := make([]string, 0, 16)
 	cores := common.CoresDir()
 	cores_dir, e := os.ReadDir(cores)
@@ -50,7 +50,9 @@ func collect_sources() ([]string, error) {
 				log.Println("Skipping", each.Name(), " despite having TOML file as .def file was not found")
 				continue
 			}
-			macros.MakeMacros(core, blank_target)
+			if e := macros.MakeMacros(core, blank_target); e != nil {
+				return nil, fmt.Errorf("%s: %w", core, e)
+			}
 			cfg, e := ParseTomlFile(core)
 			if e != nil {
 				return nil, e
@@ -58,7 +60,7 @@ func collect_sources() ([]string, error) {
 			sources = append(sources, cfg.Parse.Sourcefile...)
 		}
 	}
-	if Verbose {
+	if verbose {
 		log.SetFlags(0)
 		log.Println("Source files:\n", sources)
 	}

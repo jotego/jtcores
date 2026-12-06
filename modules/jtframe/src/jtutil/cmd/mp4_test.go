@@ -77,7 +77,7 @@ func TestMP4_run_reads_JTFRAME_RATE(t *testing.T) {
 		}
 	}
 	files := map[string]string{
-		filepath.Join(cfg, "macros.def"):               "CORENAME=FOO\nJTFRAME_RATE=57.5\n",
+		filepath.Join(cfg, "macros.def"):               "CORENAME=FOO\nJTFRAME_RATE=57.5\nJTFRAME_WIDTH=320\nJTFRAME_HEIGHT=240\n",
 		filepath.Join(sim, "frames", "frame_0001.png"): "frame",
 		filepath.Join(sim, "test.wav"):                 "audio",
 	}

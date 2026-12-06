@@ -7,7 +7,6 @@ package vcd
 import (
 	"fmt"
 	"math/big"
-	"os"
 	"regexp"
 	"slices"
 	"sort"
@@ -606,14 +605,17 @@ func (file *LnFile) MoveTo(ss VCDData, t0 uint64) bool {
 	return good
 }
 
-func LoadVCD(filename string) (*LnFile, VCDData) {
+func LoadVCD(filename string) (*LnFile, VCDData, error) {
 	ln_file := &LnFile{}
-	ln_file.Open(filename)
-	vcd_data := GetSignals(ln_file)
-	return ln_file, vcd_data
+	if e := ln_file.Open(filename); e != nil {
+		return nil, nil, e
+	}
+	vcd_data, e := GetSignals(ln_file)
+	return ln_file, vcd_data, e
 }
 
-func GetSignals(file *LnFile) VCDData {
+// GetSignals reads the VCD header and the initial values
+func GetSignals(file *LnFile) (VCDData, error) {
 	ss := make(VCDData)
 	scope := ""
 	type Mode int
@@ -643,7 +645,7 @@ scan_through:
 					// data start at this time stamp
 					file.reset_line = stamp_line - 1
 					file.Reset()
-					return ss
+					return ss, file.Err()
 				}
 				switch tokens[0] {
 				case "$date", "$version", "$timescale":
@@ -732,15 +734,15 @@ scan_through:
 		}
 	}
 	file.SetResetLine()
-	return ss
+	return ss, file.Err()
 }
 
 func assign(v parsedVCDValue, ss VCDData) {
 	p, _ := ss[v.alias]
 	if p == nil {
 		if v.alias == "" || v.alias == " " {
-			fmt.Println("vcd_parser: called assign with no signal alias")
-			os.Exit(1)
+			fmt.Println("Warning: VCD value without a signal alias")
+			return
 		}
 		fmt.Printf("Warning: signal VCDData aliased as -> %s <- not found\n", v.alias)
 		return

@@ -67,6 +67,7 @@ set vcd-name=value  alters the value of a simulation signal
 st,step-trace       forwards MAME trace by one relevant change`
 
 type VCDPrompt struct {
+	Verbose          bool
 	vcd              *LnFile
 	trace            *TraceReader
 	ss               VCDData
@@ -97,9 +98,11 @@ func NewVCDPrompt(vcd *LnFile, trace *TraceReader, ss VCDData, mame_alias mameAl
 }
 
 // Run starts the interactive REPL used to inspect and step through VCD/trace sync.
-func (p *VCDPrompt) Run() {
+func (p *VCDPrompt) Run() error {
 	fses, e := os.Create("trace.ses") // echo all session commands to a file
-	must(e)
+	if e != nil {
+		return e
+	}
 	defer fses.Close()
 	// Read from stdin initially
 	p.sources = make([]prompt.Source, 1)
@@ -112,6 +115,7 @@ func (p *VCDPrompt) Run() {
 	p.scn = p.sources[len(p.sources)-1]
 	p.pcName = find_similar("pc", p.ss)
 	p.cmp = NewComparator(p.ss, p.vcd, p.trace)
+	p.cmp.verbose = p.Verbose
 	if e := p.cmp.load_options(jtutil_config_name); e != nil {
 		fmt.Println(e)
 	}
@@ -125,6 +129,7 @@ func (p *VCDPrompt) Run() {
 	p.set_reset_point()
 	p.promptLoop()
 	fmt.Println()
+	return nil
 }
 
 func (p *VCDPrompt) promptLoop() {

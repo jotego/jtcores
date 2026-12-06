@@ -29,11 +29,11 @@ func init() {
 
 	flag.StringP("target", "t", "mist", "Target platform, one of the folders in $JTFRAME/target")
 	flag.String("tpl", "", "Path to template file")
-	flag.Bool("nodbg", false, "No debug features")
+	flag.Bool("nodbg", false, "Release mode: defines JTFRAME_RELEASE, without debug features")
 	flag.StringSliceP("def", "d", nil, "Defines macros, separated by comma")
 	flag.StringSliceP("undef", "u", nil, "Undefines macros, separated by comma")
 	flag.StringP("output", "o", "cfgstr",
-		"Type of output: \n\tcfgstr -> config string\n\tbash -> bash script\n\tquartus -> quartus tcl\n\tsimulator name as specified in jtsim")
+		"Type of output: \n\tcfgstr -> config string\n\tbash -> bash script\n\tcpp -> C preprocessor defines\n\tquartus -> quartus tcl\n\tsimulator name as specified in jtsim")
 }
 
 func cfgstr_cmd(cmd *cobra.Command, args []string) {
@@ -50,7 +50,7 @@ func new_cfgstr_runner(flags *pflag.FlagSet, args []string) (cfg *cfgstr.Config,
 		return nil, e
 	}
 	target, _ := flags.GetString("target")
-	if e = validate_target(target); e != nil {
+	if e = validate_target("cfgstr", target); e != nil {
 		return nil, e
 	}
 	cfg.Target = target
@@ -58,18 +58,19 @@ func new_cfgstr_runner(flags *pflag.FlagSet, args []string) (cfg *cfgstr.Config,
 	cfg.Add, _ = flags.GetStringSlice("def")
 	cfg.Discard, _ = flags.GetStringSlice("undef")
 	cfg.Output, _ = flags.GetString("output")
-	cfgstr.Verbose = verbose
+	cfg.Verbose = verbose
 	if nodbg, _ := flags.GetBool("nodbg"); nodbg {
 		cfg.SetReleaseMode()
 	}
 	return cfg, nil
 }
 
-func validate_target(target string) (e error) {
+// validate_target checks that the target is a folder in $JTFRAME/target
+func validate_target(command, target string) (e error) {
 	folderpath := FrameworkPath("target", target)
 	folderInfo, e := os.Stat(folderpath)
-	if os.IsNotExist(e) || !folderInfo.IsDir() {
-		return fmt.Errorf("jtframe cfgstr: unsupported target '%s'", target)
+	if e != nil || !folderInfo.IsDir() || target == "" {
+		return fmt.Errorf("jtframe %s: unsupported target '%s'", command, target)
 	}
 	return nil
 }

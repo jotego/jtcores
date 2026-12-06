@@ -24,7 +24,7 @@ var mraCmd = &cobra.Command{
 	Use:   "mra",
 	Short: "MRA inspection utilities",
 	Long:  man_blurb("jtutil-mra", "Inspect MRA data and related ZIP usage."),
-	Run:   runMRA,
+	RunE:  runMRA,
 }
 
 func init() {
@@ -35,23 +35,21 @@ func init() {
 	mra_args.main_only = mraCmd.Flags().BoolP("main-only", "m", false, "Parse only the main games")
 }
 
-func runMRA(cmd *cobra.Command, args []string) {
+func runMRA(cmd *cobra.Command, args []string) error {
+	cmd.SilenceUsage = true
 	if *mra_args.core && *mra_args.zip {
-		list_cores(true)
-		return
+		return list_cores(true)
 	}
 	if *mra_args.zip {
-		list_zip()
-		return
+		return list_zip()
 	}
 	if *mra_args.core {
-		list_cores(false)
-		return
+		return list_cores(false)
 	}
-	cmd.Help()
+	return cmd.Help()
 }
 
-func list_zip() {
+func list_zip() error {
 	zipuse := make(map[string]bool)
 
 	get_mradata := func(fname string, fi os.DirEntry, err error) error {
@@ -77,8 +75,7 @@ func list_zip() {
 	}
 	e := filepath.WalkDir(filepath.Join(os.Getenv("JTBIN"), "mra"), get_mradata)
 	if e != nil {
-		fmt.Println(e)
-		os.Exit(1)
+		return e
 	}
 	first := true
 	for each, _ := range zipuse {
@@ -88,6 +85,7 @@ func list_zip() {
 		fmt.Print(each)
 		first = false
 	}
+	return nil
 }
 
 // readin_mra returns the MRA data, or a blank MRA for other files
@@ -119,16 +117,16 @@ func cmp_games(a, b game_info) int {
 	return strings.Compare(a.name, b.name)
 }
 
-func list_cores(include_zip bool) {
+func list_cores(include_zip bool) error {
 	const delim = "|"
 	games, e := get_coregames(delim)
 	if e != nil {
-		fmt.Println(e)
-		os.Exit(1)
+		return e
 	}
 	sorted_cores := sort_cores(games)
 	sort_games(games)
 	report_games(sorted_cores, games, include_zip)
+	return nil
 }
 
 func get_coregames(delim string) (jtcores, error) {
