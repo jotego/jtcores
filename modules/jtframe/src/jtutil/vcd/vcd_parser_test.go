@@ -62,7 +62,7 @@ r0.25 "
 		t.Fatal(err)
 	}
 
-	ln, ss := LoadVCD(path)
+	ln, ss, _ := LoadVCD(path)
 	defer ln.Close()
 
 	sig := ss.Get("TOP.tiles_data")
@@ -122,7 +122,7 @@ $end
 	if err := os.WriteFile(path, []byte(content), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	ln, ss := LoadVCD(path)
+	ln, ss, _ := LoadVCD(path)
 	defer ln.Close()
 	if !ln.NextVCD(ss) {
 		t.Fatal("expected first timestamp")

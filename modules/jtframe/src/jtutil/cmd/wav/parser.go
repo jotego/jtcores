@@ -2,7 +2,6 @@ package wav
 
 import (
 	"fmt"
-	"os"
 	"strings"
 
 	"github.com/spf13/cobra"
@@ -19,7 +18,8 @@ type wav_parser_t struct {
 	skip, skip_silence       bool
 }
 
-func RunWavCmd(cmd *cobra.Command, args []string) {
+func RunWavCmd(cmd *cobra.Command, args []string) error {
+	cmd.SilenceUsage = true
 	parser := wav_parser_t{
 		lnfile:      &vcd.LnFile{},
 		input_fname: "test.vcd",
@@ -31,17 +31,18 @@ func RunWavCmd(cmd *cobra.Command, args []string) {
 
 	parser.signal_name, _ = cmd.Flags().GetString("signal")
 	parser.skip, _ = cmd.Flags().GetBool("skip")
-	e := parser.Parse()
-	if e != nil {
-		fmt.Println(e)
-		os.Exit(1)
-	}
+	return parser.Parse()
 }
 
 func (w *wav_parser_t) Parse() error {
-	w.lnfile.Open(w.input_fname)
+	if e := w.lnfile.Open(w.input_fname); e != nil {
+		return e
+	}
 	defer w.lnfile.Close()
-	w.ss = vcd.GetSignals(w.lnfile)
+	var e error
+	if w.ss, e = vcd.GetSignals(w.lnfile); e != nil {
+		return e
+	}
 	for _, each := range w.ss {
 		each.Save() // initial values, restored for each signal dumped
 	}

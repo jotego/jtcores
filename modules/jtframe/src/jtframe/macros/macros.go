@@ -79,16 +79,48 @@ func str2macro(a string) string {
 	return strings.ToUpper(a)
 }
 
-func MakeMacros(core, target string, extra ...string) {
+// MakeMacros reads the target and core macros, derives the framework ones
+// and validates the result. The macro table is a process-wide singleton.
+func MakeMacros(core, target string, extra ...string) error {
+	return MakeMacrosWithout(core, target, nil, extra...)
+}
+
+// MakeMacrosWithout removes the discarded macros before validating them
+func MakeMacrosWithout(core, target string, discard []string, extra ...string) error {
+	e := read_macros(core, target, extra...)
+	if e != nil {
+		return e
+	}
+	e = derive_macros(core, target)
+	if e != nil {
+		return e
+	}
+	Remove(discard...)
+	return CheckMacros()
+}
+
+// command-line definitions go first, so release and debug lines see them,
+// and again after the .def files, so they win over them
+func read_macros(core, target string, extra ...string) error {
 	macros = make(map[string]string)
 	bare_macros = make(map[string]bool)
-	// command-line definitions go first, so release and debug lines see them,
-	// and again after the .def files, so they win over them
 	AddKeyValPairs(extra...)
-	read_target_macros(target)
-	core_def := ConfigFilePath(core, "macros.def")
-	parse_def(core_def, target)
+	e := read_target_macros(target)
+	if e != nil {
+		return e
+	}
+	e = parse_def(ConfigFilePath(core, "macros.def"), target)
+	if e != nil {
+		return e
+	}
 	AddKeyValPairs(extra...)
+	return nil
+}
+
+// derive_macros adds the framework macros. The order matters: the clock
+// macros need the defaults, and the regression removal needs the LF buffer
+// decision of make_mr_lf_bram_macro
+func derive_macros(core, target string) error {
 	make_credits_pages(core)
 	make_mr_lf_bram_macro(target)
 	remove_lf_buffer_rotation_conflict()
@@ -107,23 +139,40 @@ func MakeMacros(core, target string, extra ...string) {
 	if uses_sdram_cache(core) {
 		Set("JTFRAME_SDRAM_CACHE", "")
 	}
-	make_commit_macro()
-	fill_defaults(core, target)
+	e := make_commit_macro()
+	if e != nil {
+		return e
+	}
+	if e = fill_defaults(core, target); e != nil {
+		return e
+	}
 	make_gametop_macro()
 	if IsSet("JTFRAME_VERTICAL") {
 		Set("MISTER_FB", "")
 	}
 	prepare_input_record()
 	clean_osd_macro()
-	check_colorw()
-	mclk := make_clocks(target)
+	if e = check_colorw(); e != nil {
+		return e
+	}
+	mclk, e := make_clocks(target)
+	if e != nil {
+		return e
+	}
 	warn_hsize_clock(core)
-	set_hsize_params(mclk)
+	e = set_hsize_params(mclk)
+	if e != nil {
+		return e
+	}
 	set_sdram_refresh_rate(int64(mclk))
 	add_subcarrier_clk(int64(mclk))
-	make_beta_macros(core, target)
+	e = make_beta_macros(core, target)
+	if e != nil {
+		return e
+	}
 	remove_regression_without_hdmi(target)
 	remove_regression_with_ddr_video(target)
+	return nil
 }
 
 func remove_regression_without_hdmi(target string) {
@@ -157,20 +206,21 @@ func make_mr_lf_bram_macro(target string) {
 	}
 }
 
-func read_target_macros(target string) {
+func read_target_macros(target string) error {
 	fname := FrameworkPath("target", target, "target.def")
-	if FileExists(fname) {
-		parse_def(fname, target)
+	if !FileExists(fname) {
+		return nil
 	}
+	return parse_def(fname, target)
 }
 
-func parse_def(path string, target string) {
+func parse_def(path string, target string) error {
 	if path == "" {
-		return
+		return nil
 	}
 	f, err := os.Open(path)
 	if err != nil {
-		log.Fatal("Cannot open " + path)
+		return fmt.Errorf("Cannot open %s", path)
 	}
 	defer f.Close()
 	scanner := bufio.NewScanner(f)
@@ -191,9 +241,7 @@ func parse_def(path string, target string) {
 			continue
 		}
 		if e != nil {
-			fmt.Println("Malformed expression at line ", linecnt, " of file ", path)
-			fmt.Println(e)
-			os.Exit(1)
+			return fmt.Errorf("Malformed expression at line %d of file %s\n%w", linecnt, path, e)
 		}
 		if section != target {
 			continue
@@ -210,7 +258,9 @@ func parse_def(path string, target string) {
 			if slash != -1 && inc[0] != '/' {
 				inc = path[0:slash+1] + inc
 			}
-			parse_def(inc, target)
+			if e := parse_def(inc, target); e != nil {
+				return e
+			}
 			continue
 		}
 		// lines starting with debug are not parsed for release builds
@@ -259,7 +309,7 @@ func parse_def(path string, target string) {
 		}
 		Set(key, val)
 	}
-	return
+	return nil
 }
 
 func is_mem_managed(corename string) bool {
@@ -320,19 +370,24 @@ func set_separator(target string) {
 	Set("SEPARATOR", separator)
 }
 
-func make_commit_macro() {
+func make_commit_macro() error {
 	commit, e := GetCommit()
 	if e != nil {
-		panic(fmt.Errorf("Cannot retrieve git commit. Using 'unknown' instead.\n%s\n", e.Error()))
+		return fmt.Errorf("Cannot retrieve git commit: %w", e)
 	}
 	Set("JTFRAME_COMMIT", commit)
 	as_int, _ := strconv.ParseInt(commit, 16, 64)
 	as_dec := fmt.Sprintf("%d", as_int)
 	Set("JTFRAME_COMMIT_DEC", as_dec)
+	return nil
 }
 
-func fill_defaults(core, target string) {
-	year, month, day := Now().Date()
+func fill_defaults(core, target string) error {
+	now, e := Now()
+	if e != nil {
+		return e
+	}
+	year, month, day := now.Date()
 	default_values := map[string]string{
 		str2macro(core):         "", // the core is always set
 		"JTFRAME_180SHIFT":      "0",
@@ -349,7 +404,7 @@ func fill_defaults(core, target string) {
 		"JTFRAME_SHIFT":         "0",
 		"JTFRAME_MR_FASTIO":     "0",
 		"JTFRAME_SIGNED_SND":    "1",
-		"JTFRAME_TIMESTAMP":     fmt.Sprintf("%d", Now().Unix()),
+		"JTFRAME_TIMESTAMP":     fmt.Sprintf("%d", now.Unix()),
 		"CORENAME":              core,
 		"DATE":                  fmt.Sprintf("%d%02d%02d", year%100, month, day),
 		"TARGET":                target,
@@ -365,6 +420,7 @@ func fill_defaults(core, target string) {
 			Set(key, val)
 		}
 	}
+	return nil
 }
 
 // Derives the number of 1 KiB credits pages from the 32-character rows in cfg/msg.
@@ -408,10 +464,7 @@ func prepare_input_record() {
 	}
 }
 
-func make_clocks(target string) (mclk int) {
-	if e := check_pxlclk(); e != nil {
-		log.Fatal(e)
-	}
+func make_clocks(target string) (mclk int, e error) {
 	// JTFRAME_PLL is defined as the PLL name
 	// in the .def file. This will define that
 	// name as a macro on its own too
@@ -455,7 +508,7 @@ func make_clocks(target string) (mclk int) {
 				Set(pll, "")
 				khz, e := PLLkHz(pll)
 				if e != nil {
-					log.Fatal("JTFRAME: macro JTFRAME_PLL=", pll, " is not well formed. It should contain the pixel clock in kHz")
+					return 0, fmt.Errorf("JTFRAME: macro JTFRAME_PLL=%s is not well formed. It should contain the pixel clock in kHz", pll)
 				}
 				freq = khz * 1000
 			}
@@ -469,7 +522,7 @@ func make_clocks(target string) (mclk int) {
 		mclk *= 2
 	}
 	Set("JTFRAME_MCLK", fmt.Sprintf("%d", mclk))
-	return mclk
+	return mclk, nil
 }
 
 // prevent the CORE_OSD from having two ;; in a row or starting with ;
@@ -508,18 +561,18 @@ func warn_hsize_clock(core string) {
 // so the re-timer needs the clk-to-pixel-clock ratio. It also needs a FIFO able
 // to hold the peak lead between writer and reader, which is at most
 // JTFRAME_WIDTH*8/JTFRAME_HSIZE_STEP samples (8 = the largest scale step).
-func set_hsize_params(mclk int) {
+func set_hsize_params(mclk int) error {
 	if !IsSet("JTFRAME_HSIZE_STEP") {
 		Set("JTFRAME_HSIZE_STEP", "64")
 	}
 	step, e := strconv.Atoi(Get("JTFRAME_HSIZE_STEP"))
 	if e != nil || step < 16 || step&(step-1) != 0 {
-		log.Fatal("JTFRAME: JTFRAME_HSIZE_STEP must be a power of two of 16 or more, got ", Get("JTFRAME_HSIZE_STEP"))
+		return fmt.Errorf("JTFRAME: JTFRAME_HSIZE_STEP must be a power of two of 16 or more, got %s", Get("JTFRAME_HSIZE_STEP"))
 	}
 	if IsSet("JTFRAME_HSIZE_DIV") {
 		div, e := strconv.Atoi(Get("JTFRAME_HSIZE_DIV"))
 		if e != nil || div < 2 {
-			log.Fatal("JTFRAME: JTFRAME_HSIZE_DIV must be an integer of at least 2")
+			return fmt.Errorf("JTFRAME: JTFRAME_HSIZE_DIV must be an integer of at least 2")
 		}
 	} else {
 		// JTFRAME_PXLCLK is the pixel frequency in MHz. The master clock is set
@@ -553,14 +606,16 @@ func set_hsize_params(mclk int) {
 		depth <<= 1
 	}
 	Set("JTFRAME_HSIZE_DEPTH", fmt.Sprintf("%d", depth))
+	return nil
 }
 
-func check_colorw() {
+func check_colorw() error {
 	// Do not accept less than 4bpp
 	colorw, _ := strconv.Atoi(Get("JTFRAME_COLORW"))
 	if colorw < 4 || colorw > 8 {
-		log.Fatal("JTFRAME: macro JTFRAME_COLORW must be between 4 and 8")
+		return fmt.Errorf("JTFRAME: macro JTFRAME_COLORW must be between 4 and 8")
 	}
+	return nil
 }
 
 func set_sdram_refresh_rate(mclk int64) {
@@ -599,15 +654,17 @@ func add_subcarrier_clk(mclk int64) {
 	Set("JTFRAME_PAL_LEN", fmt.Sprintf("%d", calc_len(4433618.75)))
 }
 
-func make_beta_macros(core, target string) {
-	if betas.IsBetaFor(core, target) {
-		_, _, key, e := betas.Key()
-		if e != nil {
-			log.Fatal(e)
-		}
-		Set("JTFRAME_UNLOCKKEY", fmt.Sprintf("%d", key))
-		Set("BETA", "")
+func make_beta_macros(core, target string) error {
+	if !betas.IsBetaFor(core, target) {
+		return nil
 	}
+	_, _, key, e := betas.Key()
+	if e != nil {
+		return e
+	}
+	Set("JTFRAME_UNLOCKKEY", fmt.Sprintf("%d", key))
+	Set("BETA", "")
+	return nil
 }
 
 func init() {

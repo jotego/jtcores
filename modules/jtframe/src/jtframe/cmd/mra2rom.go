@@ -39,7 +39,7 @@ func runMRA2ROM(cmd *cobra.Command, args []string) {
 		os.Exit(1)
 	}
 	save2disk := true
-	e = mra.Mra2rom(mraxml, save2disk, rom_path)
+	e = mra.Mra2rom(mraxml, save2disk, rom_path, verbose)
 	if e != nil {
 		fmt.Println(e)
 		os.Exit(1)

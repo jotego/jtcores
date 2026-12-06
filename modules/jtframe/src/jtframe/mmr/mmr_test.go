@@ -325,15 +325,30 @@ func compare(ref_str, rslt_str string, t *testing.T) {
 // Byte 1024 is past the 1kB limit and gets the size message
 func Test_check_byte_limit(t *testing.T) {
 	mmr := mmr_gen{bits: make([]int, 1024*8)}
-	mmr.check(1023, 0, 7)
-	defer func() {
-		r := recover()
-		msg, _ := r.(string)
-		if !strings.Contains(msg, "1kB") {
-			t.Errorf("unexpected panic: %v", r)
-		}
-	}()
-	mmr.check(1024, 0, 0)
+	if e := mmr.check(1023, 0, 7); e != nil {
+		t.Fatal(e)
+	}
+	if e := mmr.check(1024, 0, 0); e == nil || !strings.Contains(e.Error(), "1kB") {
+		t.Errorf("unexpected error: %v", e)
+	}
+}
+
+// broken mmr.yaml entries are returned as errors
+func Test_broken_mmr_errors(t *testing.T) {
+	mmr := mmr_gen{bits: make([]int, 1024*8)}
+	mmr.check(0, 0, 3)
+	if e := mmr.check(0, 2, 2); e == nil || !strings.Contains(e.Error(), "already in use") {
+		t.Errorf("Expected an overlap error, got %v", e)
+	}
+	if e := mmr.check(1, 5, 2); e == nil {
+		t.Error("Expected an MSB-LSB order error")
+	}
+	if e := sanity_check([]MMRdef{{Name: "a", Size: 2}}); e == nil || !strings.Contains(e.Error(), "less than 4") {
+		t.Errorf("Expected a size error, got %v", e)
+	}
+	if e := sanity_check([]MMRdef{{Name: "a", Size: 4, Regs: []Register{{Name: "r", Dw: 8}}}}); e == nil || !strings.Contains(e.Error(), "no location") {
+		t.Errorf("Expected a location error, got %v", e)
+	}
 }
 
 // the fields that jtframe derives cannot be set in mmr.yaml

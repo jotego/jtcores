@@ -7,6 +7,7 @@ package mra
 import (
 	"encoding/xml"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -138,15 +139,19 @@ type MameXML struct {
 	Machine []MachineXML
 }
 
+// Extractor reads machines from a MAME XML dump. Version holds the MAME
+// build of the last <mame> header read
 type Extractor struct {
+	Version string
 	decoder *xml.Decoder
 	file    *os.File
 }
 
-var mame_version string = "0.232"
+const default_mame_version = "0.232"
 
-func Mame_version() string {
-	return "0" + mame_version[2:] // converts 0.232 to 0232
+// converts 0.232 to 0232
+func mra_mame_version(version string) string {
+	return "0" + version[2:]
 }
 
 func (this *MachineXML) Dial() bool {
@@ -171,17 +176,15 @@ func (this *MachineXML) HasPaddle() bool {
 
 // Extracts Machine structs from MAME XML dumps
 // call it with the path to mame.xml
-func NewExtractor(path string) *Extractor {
+func NewExtractor(path string) (*Extractor, error) {
 	var err error
-	var ex Extractor
+	ex := Extractor{Version: default_mame_version}
 	ex.file, err = os.Open(path)
 	if err != nil {
-		fmt.Printf("ERROR: cannot open MAME XML file '%s'\n", path)
-		os.Exit(1)
+		return nil, fmt.Errorf("cannot open MAME XML file '%s': %w", path, err)
 	}
-
 	ex.decoder = xml.NewDecoder(ex.file)
-	return &ex
+	return &ex, nil
 }
 
 func (ex *Extractor) Close() {
@@ -190,15 +193,18 @@ func (ex *Extractor) Close() {
 	}
 }
 
-func (ex *Extractor) Extract(cfg ParseCfg) *MachineXML {
+// Extract returns the next machine that matches cfg, or nil at the end
+func (ex *Extractor) Extract(cfg ParseCfg) (*MachineXML, error) {
 	var machine MachineXML
-
 	dump := false
 loop_machines:
 	for {
-		token, _ := ex.decoder.Token()
-		if token == nil {
+		token, e := ex.decoder.Token()
+		if e == io.EOF {
 			break
+		}
+		if e != nil {
+			return nil, e
 		}
 		switch se := token.(type) {
 		case xml.StartElement:
@@ -207,7 +213,7 @@ loop_machines:
 				{
 					for _, a := range se.Attr {
 						if a.Name.Local == "build" {
-							mame_version = a.Value[0:5]
+							ex.Version = a.Value[0:5]
 						}
 					}
 				}
@@ -221,7 +227,9 @@ loop_machines:
 						}
 					}
 					if dump {
-						ex.decoder.DecodeElement(&machine, &se)
+						if e := ex.decoder.DecodeElement(&machine, &se); e != nil {
+							return nil, e
+						}
 						device_ok := len(cfg.Mustbe.Devices) == 0
 					device_check:
 						for _, each := range cfg.Mustbe.Devices {
@@ -246,10 +254,9 @@ loop_machines:
 		}
 	}
 	if dump {
-		return &machine
-	} else {
-		return nil
+		return &machine, nil
 	}
+	return nil, nil
 }
 
 // match_sourcefile tells whether the base name of a MAME source file

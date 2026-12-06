@@ -332,8 +332,6 @@ func Test_findSyncCandidate_failure_restores_start_and_reports_missing(t *testin
 }
 
 func Test_print_recovery_only_in_verbose_mode(t *testing.T) {
-	old_verbose := Verbose
-	defer func() { Verbose = old_verbose }()
 	cmp := Comparator{
 		last_recovery: recoveryResult{
 			found:       true,
@@ -345,11 +343,11 @@ func Test_print_recovery_only_in_verbose_mode(t *testing.T) {
 			vcd_time1:   20,
 		},
 	}
-	Verbose = false
+	cmp.verbose = false
 	if got := capture_stdout(func() { cmp.print_recovery() }); got != "" {
 		t.Fatalf("recovery output should be quiet without verbose: %q", got)
 	}
-	Verbose = true
+	cmp.verbose = true
 	got := capture_stdout(func() { cmp.print_recovery() })
 	if !strings.Contains(got, "Trace recovered by exact match:") {
 		t.Fatalf("missing verbose recovery output: %q", got)

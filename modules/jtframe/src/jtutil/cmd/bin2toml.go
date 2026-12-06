@@ -19,10 +19,14 @@ var bin2tomlCmd = &cobra.Command{
 	Short: "Convert binary files to data statements, usable in mame2mra.toml files",
 	Long:  man_blurb("jtutil-bin2toml", "Convert binary files into TOML data statements."),
 	Args:  cobra.MinimumNArgs(1),
-	Run: func(cmd *cobra.Command, args []string) {
+	RunE: func(cmd *cobra.Command, args []string) error {
+		cmd.SilenceUsage = true
 		for _, each := range args {
-			bin2toml(each)
+			if e := bin2toml(each); e != nil {
+				return e
+			}
 		}
+		return nil
 	},
 }
 
@@ -30,9 +34,11 @@ func init() {
 	rootCmd.AddCommand(bin2tomlCmd)
 }
 
-func bin2toml(fname string) {
+func bin2toml(fname string) error {
 	data, e := os.ReadFile(fname)
-	must(e)
+	if e != nil {
+		return e
+	}
 	var b strings.Builder
 	for k, each := range data {
 		if k != 0 {
@@ -50,4 +56,5 @@ func bin2toml(fname string) {
 	}
 	setname = strings.ReplaceAll(setname, "_", "")
 	fmt.Printf("\t{ setname=\"%s\", data=\"\"\"\\\n\t%s\"\"\"},\n", setname, b.String())
+	return nil
 }

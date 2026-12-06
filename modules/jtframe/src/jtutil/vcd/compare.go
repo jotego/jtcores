@@ -7,13 +7,11 @@ package vcd
 import (
 	"errors"
 	"fmt"
-	"os"
 	"strings"
 )
 
-var Verbose bool
-
 type CmpArgs struct {
+	Verbose        bool
 	Ignore_rst     bool
 	Mismatch_n     int
 	Time0a, Time0b uint64
@@ -55,16 +53,22 @@ func CompareAll(fnames []string, args CmpArgs) error {
 		if !strings.HasSuffix(fnames[k], ".vcd") {
 			fnames[k] += ".vcd"
 		}
-		c[k].file.Open(fnames[k])
-		c[k].data = GetSignals(c[k].file)
+		if e := c[k].file.Open(fnames[k]); e != nil {
+			return e
+		}
+		defer c[k].file.Close()
+		var e error
+		if c[k].data, e = GetSignals(c[k].file); e != nil {
+			return e
+		}
 		c[k].resets = c[k].data.GetAll("rst", false)
 	}
 	if c[0].resets != nil {
 		fmt.Println("rst signals found")
 	}
-	pairs, e := match_signals(c)
+	pairs, e := match_signals(c, args.Verbose)
 	if e != nil {
-		return e
+		return fmt.Errorf("cannot match these signals: %w", e)
 	}
 	// function to compare the two sets
 	equal := func() (bool, string, uint64, uint64) {
@@ -108,10 +112,10 @@ func CompareAll(fnames []string, args CmpArgs) error {
 			break
 		}
 	}
-	return nil
+	return errors.Join(c[0].file.Err(), c[1].file.Err())
 }
 
-func match_signals(c [2]cmpData) (pairs map[string]*VCDSignal, e error) {
+func match_signals(c [2]cmpData, verbose bool) (pairs map[string]*VCDSignal, e error) {
 	pairs = make(map[string]*VCDSignal)
 	unmatched := make([]*VCDSignal, 0, len(c[0].data))
 	// find each signal pair in the other set
@@ -125,7 +129,7 @@ func match_signals(c [2]cmpData) (pairs map[string]*VCDSignal, e error) {
 			case 1:
 				{
 					pairs[signal.alias] = all_with_same_name[0]
-					if Verbose {
+					if verbose {
 						fmt.Println("Partial match:", signal.FullName(), all_with_same_name[0].FullName())
 					}
 				}
@@ -154,8 +158,11 @@ func format_unmatched_error(unmatched []*VCDSignal) error {
 }
 
 // Compare prints the differences of one signal and returns how many it found
-func Compare(fnames []string, sname string, args CmpArgs) int {
-	d, _ := cmpReadin(fnames, sname)
+func Compare(fnames []string, sname string, args CmpArgs) (int, error) {
+	d, _, e := cmpReadin(fnames, sname)
+	if e != nil {
+		return 0, e
+	}
 	defer d[0].file.Close()
 	defer d[1].file.Close()
 	mismatches := 0
@@ -198,45 +205,55 @@ func Compare(fnames []string, sname string, args CmpArgs) int {
 	if mismatches == 0 {
 		fmt.Println("No differences found")
 	}
-	return mismatches
+	return mismatches, errors.Join(d[0].file.Err(), d[1].file.Err())
 }
 
 // Open the VCD files, get the VCD signal information and
 // find the required signal to compare. Caller must close the files
-func cmpReadin(fnames []string, sname string) ([2]cmpData, [2]cmpData) {
-	var c, r [2]cmpData // compare and reset signals
-
+func cmpReadin(fnames []string, sname string) (c, r [2]cmpData, e error) {
 	for k := range 2 {
 		c[k].file = &LnFile{}
 		if !strings.HasSuffix(fnames[k], ".vcd") {
 			fnames[k] += ".vcd"
 		}
-		c[k].file.Open(fnames[k])
-		c[k].data = GetSignals(c[k].file)
-		c[k].signal = getOne(c[k], sname, true)
-		r[k].signal = getOne(c[k], "rst", false)
+		if e = c[k].file.Open(fnames[k]); e != nil {
+			break
+		}
+		if c[k].data, e = GetSignals(c[k].file); e != nil {
+			break
+		}
+		if c[k].signal, e = getOne(c[k], sname, true); e != nil {
+			break
+		}
+		if r[k].signal, e = getOne(c[k], "rst", false); e != nil {
+			break
+		}
 	}
-	return c, r
+	if e != nil {
+		c[0].file.Close()
+		if c[1].file != nil {
+			c[1].file.Close()
+		}
+	}
+	return c, r, e
 }
 
-func getOne(cd cmpData, sname string, must bool) *VCDSignal {
+func getOne(cd cmpData, sname string, must bool) (*VCDSignal, error) {
 	matchScope := strings.Index(sname, ".") > -1
 	all := cd.data.GetAll(sname, matchScope)
 	if all == nil {
 		if must {
-			fmt.Println("Cannot find any signal named", sname, "in", cd.file.fname)
-			os.Exit(1)
+			return nil, fmt.Errorf("Cannot find any signal named %s in %s", sname, cd.file.fname)
 		}
-		return nil
+		return nil, nil
 	}
 	if len(all) > 1 {
-		fmt.Println("Found multiple signals named similarly to", sname)
+		var sb strings.Builder
 		for _, k := range all {
-			fmt.Println("\t", k.Name)
+			sb.WriteString("\n\t " + k.Name)
 		}
-		fmt.Println("Please specify the name better")
-		os.Exit(1)
+		return nil, fmt.Errorf("Found multiple signals named similarly to %s%s\nPlease specify the name better", sname, sb.String())
 	}
 	fmt.Println("Found", all[0].FullName(), "in", cd.file.fname)
-	return all[0]
+	return all[0], nil
 }

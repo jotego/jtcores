@@ -6,10 +6,7 @@ import (
 	"fmt"
 	"jotego/jtframe/common"
 	"os"
-	"os/exec"
 	"path/filepath"
-	"strconv"
-	"strings"
 
 	"jtutil/regression"
 
@@ -52,48 +49,6 @@ func init() {
 	home, _ := os.UserHomeDir()
 	flag.StringVar(&mame_frames_opts.ROMPath, "rompath", filepath.Join(home, ".mame", "roms"), "MAME ROM folder")
 	rootCmd.AddCommand(mameFramesCmd)
-	rootCmd.AddCommand(mameColorwCmd)
-}
-
-// mameColorwCmd runs the macro parser of one core in a process of its own,
-// so that a broken core cannot stop mame-frames
-var mameColorwCmd = &cobra.Command{
-	Use:    "mame-frames-colorw <core>",
-	Hidden: true,
-	Args:   cobra.ExactArgs(1),
-	RunE: func(cmd *cobra.Command, args []string) error {
-		cmd.SilenceUsage = true
-		root, e := project_root()
-		if e != nil {
-			return e
-		}
-		bits, e := regression.CoreColorW(root, args[0])
-		if e != nil {
-			return e
-		}
-		fmt.Fprintln(cmd.OutOrStdout(), bits)
-		return nil
-	},
-}
-
-func mame_colorw(core string) (int, error) {
-	exe, e := os.Executable()
-	if e != nil {
-		return 0, e
-	}
-	out, e := exec.Command(exe, "mame-frames-colorw", core).Output()
-	if exit, ok := e.(*exec.ExitError); ok {
-		lines := strings.Split(strings.TrimSpace(string(exit.Stderr)), "\n")
-		return 0, fmt.Errorf("JTFRAME_COLORW: %v: %s", e, lines[len(lines)-1])
-	}
-	if e != nil {
-		return 0, e
-	}
-	fields := strings.Fields(string(out)) // the macro parser may print too
-	if len(fields) == 0 {
-		return 0, fmt.Errorf("JTFRAME_COLORW: no output")
-	}
-	return strconv.Atoi(fields[len(fields)-1])
 }
 
 func run_mame_frames_cmd(cmd *cobra.Command, args []string) error {
@@ -112,7 +67,6 @@ func run_mame_frames_cmd(cmd *cobra.Command, args []string) error {
 		return e
 	}
 	opts.Root, opts.Out = filepath.Join(jotego, "regression"), cmd.OutOrStdout()
-	opts.ColorW = mame_colorw
 	ctx, stop := interrupt_ctx()
 	defer stop()
 	results, e := regression.RunMameFrames(ctx, opts)

@@ -22,11 +22,11 @@ func (tr *TraceReader) Header() []string {
 	return tr.header
 }
 
-func (tr *TraceReader) Open(fname string) {
+func (tr *TraceReader) Open(fname string) error {
 	tr.LnFile = &LnFile{}
-	tr.LnFile.Open(fname)
 	tr.header = nil
 	tr.previous = nil
+	return tr.LnFile.Open(fname)
 }
 
 func (tr *TraceReader) Next() (TraceRow, bool) {

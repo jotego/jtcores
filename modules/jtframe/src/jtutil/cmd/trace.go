@@ -19,7 +19,7 @@ func init() {
 		Use:   "trace",
 		Short: "Compare VCD file with CSV MAME trace output",
 		Long:  man_blurb("jtutil-trace", "Compare a VCD file with MAME trace output."),
-		Run:   run_trace_cmd,
+		RunE:  run_trace_cmd,
 	}
 	rootCmd.AddCommand(traceCmd)
 	flg := traceCmd.Flags()
@@ -28,46 +28,55 @@ func init() {
 	flg.StringP("base-name", "b", "debug", "Use <name>.csv and <name>.vcd files (defaults: debug.csv/debug.vcd)")
 }
 
-func run_trace_cmd(cmd *cobra.Command, args []string) {
+func run_trace_cmd(cmd *cobra.Command, args []string) error {
+	cmd.SilenceUsage = true
 	if make_sample_file, _ := cmd.Flags().GetString("make"); make_sample_file != "" {
 		makeMAME(make_sample_file)
-		return
+		return nil
 	}
 	basename, _ := cmd.Flags().GetString("base-name")
-	run_trace_comparison(basename)
+	return run_trace_comparison(basename)
 }
 
-func run_trace_comparison(basename string) {
+func run_trace_comparison(basename string) error {
 	vcdf := &vcd.LnFile{}
-	vcd.Verbose = verbose
 	if !is_vcd_file(basename + ".vcd") {
 		fmt.Printf("%s.vcd does not look like a VCD file; MAME CSV traces belong in %s.csv\n", basename, basename)
-		return
+		return nil
 	}
-	vcdf.Open(basename + ".vcd")
+	if e := vcdf.Open(basename + ".vcd"); e != nil {
+		return e
+	}
 	defer vcdf.Close()
-	signals := vcd.GetSignals(vcdf)
+	signals, e := vcd.GetSignals(vcdf)
+	if e != nil {
+		return e
+	}
 	vcd.RenameRegs(signals)
 
 	trace_file := &vcd.TraceReader{}
-	trace_file.Open(basename + ".csv")
+	if e := trace_file.Open(basename + ".csv"); e != nil {
+		return e
+	}
 	defer trace_file.Close()
 
 	// MakeCSV parser requires the first non-empty line to be the register header.
 	if _, ok := trace_file.Next(); !ok {
 		fmt.Printf("No trace data in %s.csv\n", basename)
-		return
+		return nil
 	}
 	if len(trace_file.Header()) == 0 {
 		fmt.Printf("%s.csv does not start with a CSV header\n", basename)
-		return
+		return nil
 	}
 	if !trace_file.RewindTo(1, 0) {
 		fmt.Printf("Cannot restart %s.csv at line 1\n", basename)
-		return
+		return nil
 	}
 	mame_alias := vcd.MakeAlias(trace_file, signals)
-	vcd.NewVCDPrompt(vcdf, trace_file, signals, mame_alias).Run()
+	prompt := vcd.NewVCDPrompt(vcdf, trace_file, signals, mame_alias)
+	prompt.Verbose = verbose
+	return prompt.Run()
 }
 
 func is_vcd_file(fname string) bool {

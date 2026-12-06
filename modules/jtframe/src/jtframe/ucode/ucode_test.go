@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"io"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"regexp"
 	"sort"
@@ -30,7 +29,7 @@ func Test_fix_cycles_adds_leading_idle_cycles(t *testing.T) {
 	if code[0] != "" || code[7] != "DO NI" {
 		t.Fatalf("expected the instruction to be delayed by seven microcycles: %#v", code[:8])
 	}
-	if actual := calc_cycles(0, code, true, &desc, nil); actual != 8 {
+	if actual, _ := calc_cycles(0, code, true, &desc, nil); actual != 8 {
 		t.Fatalf("expected 8 microcycles after padding, got %d", actual)
 	}
 }
@@ -83,10 +82,9 @@ func run_yaml_in(t *testing.T, dir, text string) ext_run {
 	}
 	t.Setenv("MODULES", dir)
 	t.Setenv("JTFRAME", fw)
-	Args.Report, Args.Verbose, Args.List, Args.GTKWave = test_report, false, test_list, false
-	Args.Output = filepath.Join(dir, "out")
-	r := ext_run{prefix: Args.Output}
-	r.out = capture(t, func() { r.err = Make("demo", "demo.yaml") })
+	opts := Options{Report: test_report, List: test_list, Output: filepath.Join(dir, "out")}
+	r := ext_run{prefix: opts.Output}
+	r.out = capture(t, func() { r.err = Make("demo", "demo.yaml", opts) })
 	return r
 }
 
@@ -947,37 +945,43 @@ func Test_selector_width(t *testing.T) {
 	}
 }
 
-// Test_exit_cleanup runs Make in a child process, because the older code
-// paths exit instead of returning an error
-func Test_exit_cleanup(t *testing.T) {
-	if prefix := os.Getenv("UCODE_EXIT_TEST"); prefix != "" {
-		Args.Output = prefix
-		Make("demo", "demo.yaml")
-		return
-	}
+// Errors from the expansion code return through Make, which removes the
+// outputs of extension mode
+func Test_error_cleanup(t *testing.T) {
 	dir := t.TempDir()
 	src, _ := os.ReadFile(filepath.Join("testdata", "demo", "ucode", "demo.yaml"))
 	r := run_yaml_in(t, dir, string(src))
 	if r.err != nil {
 		t.Fatal(r.err)
 	}
-	// an undefined ${var} in a procedure makes the older code exit
+	// an undefined ${var} in a procedure
 	bad := string(src) + "  - name: oops\n    steps: 1\n    seq: [ \"${nothere}\" ]\n"
-	os.WriteFile(filepath.Join(dir, "demo", "ucode", "demo.yaml"), []byte(bad), 0644)
-	cmd := exec.Command(os.Args[0], "-test.run=^Test_exit_cleanup$")
-	fw, _ := filepath.Abs(filepath.Join("..", "..", ".."))
-	cmd.Env = append(os.Environ(), "UCODE_EXIT_TEST="+r.prefix, "MODULES="+dir, "JTFRAME="+fw)
-	out, e := cmd.CombinedOutput()
-	if e == nil {
-		t.Fatalf("the child must fail:\n%s", out)
-	}
-	if !strings.Contains(string(out), "Cannot find ucode parameter nothere") {
-		t.Errorf("unexpected failure:\n%s", out)
+	r = run_yaml_in(t, dir, bad)
+	if r.err == nil || !strings.Contains(r.err.Error(), "Cannot find ucode parameter nothere") {
+		t.Errorf("unexpected result: %v", r.err)
 	}
 	for _, ext := range []string{".uc", ".vh", "_param.vh", "_dec.vh"} {
 		if _, e := os.Stat(r.prefix + ext); e == nil {
-			t.Errorf("%s left behind after an exit", ext)
+			t.Errorf("%s left behind after an error", ext)
 		}
+	}
+}
+
+// broken YAML files are returned as errors, not process exits
+func Test_broken_yaml_errors(t *testing.T) {
+	dir := t.TempDir()
+	for text, msg := range map[string]string{
+		"config: [": "yaml",
+		"config: { entries: 4, entry_len: 4 }\nops: [ { name: A, op: 0, cycles: 1 } ]\nucode: [ { mnemo: [ B ], seq: [ x ] } ]\n":     "Missing OP definition for mnemonic B",
+		"config: { entries: 4, entry_len: 4 }\nops: [ { name: A, op: 0, cycles: 1 } ]\nucode: [ { mnemo: [ A ], seq: [ x_y_z ] } ]\n": "Only one _ is allowed",
+	} {
+		r := run_yaml_in(t, dir, text)
+		if r.err == nil || !strings.Contains(r.err.Error(), msg) {
+			t.Errorf("%q: expected an error with %q, got %v", text, msg, r.err)
+		}
+	}
+	if e := Make("nosuchmodule", "none.yaml", Options{}); e == nil {
+		t.Error("expected an error for a missing file")
 	}
 }
 

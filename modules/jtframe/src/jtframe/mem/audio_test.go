@@ -61,11 +61,11 @@ func Test_sallen_key_fir(t *testing.T) {
 			if math.Abs(dc-1) > 1e-10 {
 				t.Errorf("DC gain = %f", dc)
 			}
-			r1 := eng2float(ch.SallenKey.R1)
+			r1 := must_eng(t, ch.SallenKey.R1)
 			if tc.r3 != "" {
-				r1 = r1 * eng2float(tc.r3) / (r1 + eng2float(tc.r3))
+				r1 = r1 * must_eng(t, tc.r3) / (r1 + must_eng(t, tc.r3))
 			}
-			r2, c1, c2 := eng2float(ch.SallenKey.R2), eng2float(ch.SallenKey.C1), eng2float(ch.SallenKey.C2)
+			r2, c1, c2 := must_eng(t, ch.SallenKey.R2), must_eng(t, ch.SallenKey.C1), must_eng(t, ch.SallenKey.C2)
 			for _, freq := range []float64{1000, tc.at_fc, 2 * tc.at_fc} {
 				var real, imag float64
 				for k, c := range coeff {
@@ -141,7 +141,7 @@ func TestCalcA(t *testing.T) {
 	const bits = 15
 	var a string
 	var fc int
-	a, fc = calc_a(rc, fs, bits)
+	a, fc, _ = calc_a(rc, fs, bits, 0)
 	if fc != 1000 {
 		t.Errorf("Got %d expected 1000", fc)
 	}
@@ -150,7 +150,7 @@ func TestCalcA(t *testing.T) {
 	}
 	rc.R = "1k"
 	rc.C = "15.915n"
-	a, fc = calc_a(rc, fs, bits)
+	a, fc, _ = calc_a(rc, fs, bits, 0)
 	if fc != 10000 {
 		t.Errorf("Got %d expected 10000", fc)
 	}
@@ -160,7 +160,7 @@ func TestCalcA(t *testing.T) {
 	// higher than fs/2
 	rc.R = "1k"
 	rc.C = "1n"
-	a, fc = calc_a(rc, fs, bits)
+	a, fc, _ = calc_a(rc, fs, bits, 0)
 	if fc != 159155 {
 		t.Errorf("Got %d expected 159155", fc)
 	}
@@ -253,20 +253,53 @@ func Test_normalize_gains(t *testing.T) {
 	}
 }
 
+func must_eng(t *testing.T, s string) float64 {
+	t.Helper()
+	f, e := eng2float(s)
+	if e != nil {
+		t.Fatal(e)
+	}
+	return f
+}
+
+// broken audio settings are returned as errors
+func Test_audio_errors(t *testing.T) {
+	if _, e := eng2float("10x"); e == nil || !strings.Contains(e.Error(), "unknown suffix") {
+		t.Errorf("Expected an unknown suffix error, got %v", e)
+	}
+	if _, e := Gain2dec("8'hZZ"); e == nil {
+		t.Error("Expected a Gain2dec error")
+	}
+	ch := AudioCh{Name: "ch", RC: []AudioRC{{R: "1q", C: "1n"}}}
+	if e := make_rc(&ch, 192000); e == nil {
+		t.Error("Expected make_rc to reject a bad resistor")
+	}
+	fir := filepath.Join(t.TempDir(), "bad.csv")
+	os.WriteFile(fir, []byte("0.5\nabc\n"), 0644)
+	ch = AudioCh{Name: "ch", Fir: "bad.csv"}
+	if e := make_fir("nosuchcore", filepath.Dir(fir), &ch, 192000); e == nil {
+		t.Error("Expected make_fir to reject a bad coefficient")
+	}
+	cfg := MemConfig{Clocks: map[string][]ClockCfg{"clk48": {{Freq: "1MHz"}}}}
+	if e := make_clocks(&cfg); e == nil || !strings.Contains(e.Error(), "no outputs") {
+		t.Errorf("Expected a clock error, got %v", e)
+	}
+}
+
 func Test_gain2dec(t *testing.T) {
-	if Gain2dec("8'h80") != "1.00" {
+	if g, _ := Gain2dec("8'h80"); g != "1.00" {
 		t.Error("Bad conversion")
 	}
-	if Gain2dec("8'h40") != "0.50" {
+	if g, _ := Gain2dec("8'h40"); g != "0.50" {
 		t.Error("Bad conversion")
 	}
-	if Gain2dec("8'h20") != "0.25" {
+	if g, _ := Gain2dec("8'h20"); g != "0.25" {
 		t.Error("Bad conversion")
 	}
-	if Gain2dec("8'hC0") != "1.50" {
+	if g, _ := Gain2dec("8'hC0"); g != "1.50" {
 		t.Error("Bad conversion")
 	}
-	if Gain2dec("8'hE0") != "1.75" {
+	if g, _ := Gain2dec("8'hE0"); g != "1.75" {
 		t.Error("Bad conversion")
 	}
 }

@@ -13,20 +13,13 @@ import (
 	"strings"
 )
 
-type zipfiles_t map[string]*zip.ReadCloser
-
-var zipfiles zipfiles_t
-
-func get_zipfile(name, zippath string) (zipfile *zip.ReadCloser, e error) {
-	if zipfiles == nil {
-		zipfiles = make(zipfiles_t)
-	}
-	zf, ok := zipfiles[name]
+func (bld *rom_builder) get_zipfile(name string) (zipfile *zip.ReadCloser, e error) {
+	zf, ok := bld.zips[name]
 	if ok {
 		return zf, nil
 	}
 	// Try to open the zipfile
-	path := filepath.Join(zippath, name)
+	path := filepath.Join(bld.zippath, name)
 	zf, e = zip.OpenReader(path)
 	if e != nil {
 		// As both merged and unmerged sets may be specified, it is
@@ -35,15 +28,15 @@ func get_zipfile(name, zippath string) (zipfile *zip.ReadCloser, e error) {
 		// fmt.Println(e)
 		return nil, e
 	}
-	zipfiles[name] = zf
+	bld.zips[name] = zf
 	return zf, nil
 }
 
-func close_allzip() {
-	for _, each := range zipfiles {
+func (bld *rom_builder) close() {
+	for _, each := range bld.zips {
 		each.Close()
 	}
-	zipfiles = nil
+	clear(bld.zips)
 }
 
 // ReadZipEntry returns the file name from the first zip that holds it.

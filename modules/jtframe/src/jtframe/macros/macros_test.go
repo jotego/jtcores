@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"log"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -31,7 +30,7 @@ func Test_make_clocks_pll7000_sdram96(t *testing.T) {
 		"JTFRAME_PLL":     "jtframe_pll7000",
 		"JTFRAME_SDRAM96": "1",
 	})
-	mclk := make_clocks("mister")
+	mclk := must_clocks(t, "mister")
 	if mclk != 112000000 {
 		t.Fatalf("Bad JTFRAME_MCLK for jtframe_pll7000 with SDRAM96. Got %d", mclk)
 	}
@@ -47,13 +46,13 @@ func Test_make_clocks_pll6048(t *testing.T) {
 	MakeFromMap(map[string]string{
 		"JTFRAME_PLL": "jtframe_pll6048",
 	})
-	if mclk := make_clocks("mister"); mclk != 48379624 {
+	if mclk := must_clocks(t, "mister"); mclk != 48379624 {
 		t.Fatalf("Bad JTFRAME_MCLK for jtframe_pll6048 on MiSTer. Got %d", mclk)
 	}
 	MakeFromMap(map[string]string{
 		"JTFRAME_PLL": "jtframe_pll6048",
 	})
-	if mclk := make_clocks("mist"); mclk != 48384000 {
+	if mclk := must_clocks(t, "mist"); mclk != 48384000 {
 		t.Fatalf("Bad JTFRAME_MCLK for jtframe_pll6048 on MiST. Got %d", mclk)
 	}
 	if !IsSet("JTFRAME_PLL6048") {
@@ -382,28 +381,52 @@ func Test_pixel_clock_16_requires_sdram96(t *testing.T) {
 }
 
 func Test_make_clocks_rejects_pixel_16_without_sdram96(t *testing.T) {
-	const childEnv = "JTFRAME_TEST_INVALID_PXLCLK"
-	if os.Getenv(childEnv) == "1" {
-		MakeFromMap(map[string]string{
-			"JTFRAME_PXLCLK":    "16",
-			"JTFRAME_HSIZE_DIV": "6",
-		})
-		make_clocks("mister")
-		t.Fatal("make_clocks accepted JTFRAME_PXLCLK=16 without JTFRAME_SDRAM96")
+	MakeFromMap(map[string]string{
+		"JTFRAME_PXLCLK":    "16",
+		"JTFRAME_HSIZE_DIV": "6",
+	})
+	e := check_pxlclk()
+	if e == nil || !strings.Contains(e.Error(), "JTFRAME_PXLCLK=16 requires JTFRAME_SDRAM96") {
+		t.Fatalf("Expected 16 MHz without SDRAM96 to be rejected, got %v", e)
 	}
-	cmd := exec.Command(os.Args[0], "-test.run=^Test_make_clocks_rejects_pixel_16_without_sdram96$")
-	cmd.Env = append(os.Environ(), childEnv+"=1")
-	output, err := cmd.CombinedOutput()
-	if err == nil || !strings.Contains(string(output), "JTFRAME_PXLCLK=16 requires JTFRAME_SDRAM96") {
-		t.Fatalf("Expected make_clocks to reject 16 MHz without SDRAM96, got err=%v output=%s", err, output)
-	}
-
 	MakeFromMap(map[string]string{
 		"JTFRAME_PXLCLK":  "16",
 		"JTFRAME_SDRAM96": "1",
 	})
-	if got := make_clocks("mister"); got != 96000000 {
+	if got := must_clocks(t, "mister"); got != 96000000 {
 		t.Fatalf("Expected 96 MHz clock with valid 16 MHz pixel setup, got %d", got)
+	}
+}
+
+func must_clocks(t *testing.T, target string) int {
+	t.Helper()
+	mclk, e := make_clocks(target)
+	if e != nil {
+		t.Fatal(e)
+	}
+	return mclk
+}
+
+// broken macros.def files and settings are returned as errors
+func Test_make_macros_errors(t *testing.T) {
+	def := filepath.Join(t.TempDir(), "macros.def")
+	os.WriteFile(def, []byte("[mister\nFOO=1\n"), 0644)
+	if e := parse_def(def, "mister"); e == nil || !strings.Contains(e.Error(), "Malformed expression") {
+		t.Errorf("Expected a malformed section error, got %v", e)
+	}
+	if e := parse_def(def+".missing", "mister"); e == nil {
+		t.Error("Expected an error for a missing file")
+	}
+	if e := MakeMacros("gng", "mister", "JTFRAME_COLORW=9"); e == nil || !strings.Contains(e.Error(), "JTFRAME_COLORW") {
+		t.Errorf("Expected a JTFRAME_COLORW error, got %v", e)
+	}
+	MakeFromMap(map[string]string{"JTFRAME_HSIZE_STEP": "20"})
+	if e := set_hsize_params(48000000); e == nil {
+		t.Error("Expected a JTFRAME_HSIZE_STEP error")
+	}
+	MakeFromMap(map[string]string{"JTFRAME_PLL": "jtframe_pllbad"})
+	if _, e := make_clocks("mister"); e == nil {
+		t.Error("Expected a malformed JTFRAME_PLL error")
 	}
 }
 
@@ -502,7 +525,7 @@ func Test_make_clocks_per_target(t *testing.T) {
 		{"jtframe_pll6671", "pocket", 6673295 * 8},
 	} {
 		MakeFromMap(map[string]string{"JTFRAME_PLL": tc.pll})
-		if got := make_clocks(tc.target); got != tc.mclk {
+		if got := must_clocks(t, tc.target); got != tc.mclk {
 			t.Errorf("%s on %s: JTFRAME_MCLK=%d, expected %d", tc.pll, tc.target, got, tc.mclk)
 		}
 	}
@@ -510,7 +533,9 @@ func Test_make_clocks_per_target(t *testing.T) {
 
 // MakeMacros passes the target as given on the command line
 func Test_make_macros_mister_pll(t *testing.T) {
-	MakeMacros("fround", "mister") // JTFRAME_PLL=jtframe_pll6144
+	if e := MakeMacros("fround", "mister"); e != nil { // JTFRAME_PLL=jtframe_pll6144
+		t.Fatal(e)
+	}
 	if got := Get("JTFRAME_MCLK"); got != "49147720" {
 		t.Errorf("fround on MiSTer: JTFRAME_MCLK=%s, expected 49147720", got)
 	}

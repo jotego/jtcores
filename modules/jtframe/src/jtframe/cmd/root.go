@@ -27,7 +27,7 @@ Use "man jtframe" for the overview. Use "man jtframe-<command>" for
 command-specific documentation, for example "man jtframe-mem" or
 "man jtframe-mra".`,
 	PersistentPreRun: func(cmd *cobra.Command, args []string) {
-		common.Must(common.CheckEnv())
+		Must(common.CheckEnv())
 	},
 }
 
@@ -36,6 +36,14 @@ command-specific documentation, for example "man jtframe-mem" or
 func Execute() {
 	err := rootCmd.Execute()
 	if err != nil {
+		os.Exit(1)
+	}
+}
+
+// Must ends the program when e is not nil. Only cmd ends the program
+func Must(e error) {
+	if e != nil {
+		fmt.Fprintln(os.Stderr, e)
 		os.Exit(1)
 	}
 }

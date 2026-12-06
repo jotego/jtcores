@@ -84,7 +84,7 @@ func Test_extract_mapped_offset_prom_and_interleave(t *testing.T) {
 	t.Chdir(t.TempDir())
 	cfg, hinfo := regions_setup(t, nil)
 	rom := regions_rom([]int{0, 1, 2, 3, 0xb})
-	if e := extract_mapped(cfg, hinfo, rom); e != nil {
+	if e := quiet.extract_mapped(cfg, hinfo, rom); e != nil {
 		t.Fatal(e)
 	}
 	b0, b1, b2, b3 := read_bank(t, 0), read_bank(t, 1), read_bank(t, 2), read_bank(t, 3)
@@ -149,7 +149,7 @@ func Test_extract_mapped_optional_prom(t *testing.T) {
 	copy(rom, []byte{0, 0, 1, 0, 2, 0, 3, 0, 0xb, 0, 0xc, 0})
 	copy(rom[16+0xb00:], []byte{0x19, 0x23})
 	copy(rom[16+0xc00:], []byte{0x70, 0x2a, 0x4e, 0x75})
-	if e := extract_mapped(cfg, hinfo, rom); e != nil {
+	if e := quiet.extract_mapped(cfg, hinfo, rom); e != nil {
 		t.Fatal(e)
 	}
 	extra, e := os.ReadFile("extra")
@@ -162,7 +162,7 @@ func Test_extract_mapped_optional_prom(t *testing.T) {
 
 	rom[10], rom[11] = 0xff, 0xff
 	stock := rom[:16+0xc00]
-	if e := extract_mapped(cfg, hinfo, stock); e != nil {
+	if e := quiet.extract_mapped(cfg, hinfo, stock); e != nil {
 		t.Fatal(e)
 	}
 	firmware, e := os.ReadFile("firmware")
@@ -183,7 +183,7 @@ func Test_extract_mapped_head_and_large(t *testing.T) {
 	// entry 0 starts at 0x100: the first 256 bytes (head) go to bank 0 offset 0.
 	// maincpu is absent, so it has the start of audiocpu, which wins
 	rom := regions_rom([]int{1, 1, 2, 3, 0xb})
-	if e := extract_mapped(cfg, hinfo, rom); e != nil {
+	if e := quiet.extract_mapped(cfg, hinfo, rom); e != nil {
 		t.Fatal(e)
 	}
 	b0, b1 := read_bank(t, 0), read_bank(t, 1)
@@ -208,7 +208,7 @@ func Test_extract_mapped_head_and_large(t *testing.T) {
 	}
 	// a start of FFFF is an ordinary start: it lies beyond this ROM, so gfx takes the rest
 	rom = regions_rom([]int{0, 1, 2, 3, 0xffff})
-	if e := extract_mapped(cfg, hinfo, rom); e != nil {
+	if e := quiet.extract_mapped(cfg, hinfo, rom); e != nil {
 		t.Fatal(e)
 	}
 	if at(read_bank(t, 3), 0x200) != rom[8+0x300+0x600] {
@@ -228,7 +228,7 @@ func Test_extract_mapped_not_reversed(t *testing.T) {
 	for k := range regions_list {
 		rom[2*k], rom[2*k+1] = rom[2*k+1], rom[2*k]
 	}
-	if e := extract_mapped(cfg, hinfo, rom); e != nil {
+	if e := quiet.extract_mapped(cfg, hinfo, rom); e != nil {
 		t.Fatal(e)
 	}
 	if at(read_bank(t, 1), 5) != rom[8+0x205] {
@@ -249,7 +249,7 @@ func Test_extract_mapped_offset_truncation(t *testing.T) {
 	cfg, hinfo := regions_setup(t, nil)
 	cfg.Params[0].Value = "24'hc0_0100" // bit 22 and 23 are outside an 8 MB bank (22 bits of words)
 	rom := regions_rom([]int{0, 1, 2, 3, 0xb})
-	if e := extract_mapped(cfg, hinfo, rom); e != nil {
+	if e := quiet.extract_mapped(cfg, hinfo, rom); e != nil {
 		t.Fatal(e)
 	}
 	if at(read_bank(t, 0), 0x200+7) != rom[8+0x107] {
@@ -262,7 +262,7 @@ func Test_extract_mapped_rejects_offset_start(t *testing.T) {
 	t.Chdir(t.TempDir())
 	cfg, hinfo := regions_setup(t, nil)
 	hinfo.Start = 2
-	if e := extract_mapped(cfg, hinfo, regions_rom([]int{0, 1, 2, 3, 0xb})); e == nil {
+	if e := quiet.extract_mapped(cfg, hinfo, regions_rom([]int{0, 1, 2, 3, 0xb})); e == nil {
 		t.Error("a table that does not start at byte 0 must fail")
 	}
 }
@@ -270,7 +270,7 @@ func Test_extract_mapped_rejects_offset_start(t *testing.T) {
 func Test_extract_mapped_rejects_bad_setups(t *testing.T) {
 	t.Chdir(t.TempDir())
 	cfg, hinfo := regions_setup(t, nil)
-	if e := extract_mapped(cfg, hinfo, regions_rom([]int{0, 1, 2, 3, 0xb})[:3]); e == nil {
+	if e := quiet.extract_mapped(cfg, hinfo, regions_rom([]int{0, 1, 2, 3, 0xb})[:3]); e == nil {
 		t.Error("a ROM without the whole header table must fail")
 	}
 	// graphics are not placed above the bank size
@@ -278,7 +278,7 @@ func Test_extract_mapped_rejects_bad_setups(t *testing.T) {
 	rom := regions_rom([]int{0, 1, 2, 3, 0xb})
 	rom = append(rom, make([]byte, 16<<20)...)
 	rom[2*4], rom[2*4+1] = 0xff, 0xff // firmware at FFFF00: the gfx entry, in bank 2 only, takes 16 MB
-	if e := extract_mapped(cfg, hinfo, rom); e == nil {
+	if e := quiet.extract_mapped(cfg, hinfo, rom); e == nil {
 		t.Error("data beyond the bank size must fail")
 	}
 }

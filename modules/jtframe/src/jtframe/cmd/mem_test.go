@@ -16,7 +16,7 @@ func make_mem_test_core(t *testing.T, memyaml string) string {
 	if e := os.MkdirAll(cfg, 0755); e != nil {
 		t.Fatal(e)
 	}
-	if e := os.WriteFile(filepath.Join(cfg, "macros.def"), []byte("CORENAME=MEMTEST\n"), 0644); e != nil {
+	if e := os.WriteFile(filepath.Join(cfg, "macros.def"), []byte("CORENAME=MEMTEST\nJTFRAME_WIDTH=320\nJTFRAME_HEIGHT=240\n"), 0644); e != nil {
 		t.Fatal(e)
 	}
 	if e := os.WriteFile(filepath.Join(cfg, "mem.yaml"), []byte(memyaml), 0644); e != nil {
@@ -38,11 +38,11 @@ sdram:
 func Test_mem_verbose(t *testing.T) {
 	core := make_mem_test_core(t, mem_test_yaml)
 	old_args, old_verbose := mem_args, verbose
-	defer func() { mem_args, verbose, mem.Verbose = old_args, old_verbose, false }()
+	defer func() { mem_args, verbose = old_args, old_verbose }()
 	mem_args = mem.Args{Target: "mist", Local: true}
 	verbose = true
 	run_mem_cmd(nil, []string{core})
-	if !mem.Verbose {
+	if !mem_args.Verbose {
 		t.Error("jtframe mem -v did not reach the mem package")
 	}
 }

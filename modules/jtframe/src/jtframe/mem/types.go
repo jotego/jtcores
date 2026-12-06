@@ -13,8 +13,6 @@ import (
 	"jotego/jtframe/macros"
 )
 
-var Verbose bool
-
 type Args struct {
 	Core    string
 	Target  string
@@ -266,8 +264,9 @@ type MemConfig struct {
 	// Like DDR, BRAM, etc.
 	// This part does not go in the YAML file
 	// But is acquired from the .def or the Args
-	Core   string                `yaml:"-"`
-	Clocks map[string][]ClockCfg `yaml:"clocks"`
+	Core    string `yaml:"-"`
+	verbose bool
+	Clocks  map[string][]ClockCfg `yaml:"clocks"`
 	// Precalculated values
 	Unused [4]bool `yaml:"-"` // true for unused banks
 	// Derived information

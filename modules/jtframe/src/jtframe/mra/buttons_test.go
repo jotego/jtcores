@@ -27,7 +27,7 @@ func Test_button_defaults(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			cfg := button_test_cfg(t, tc.names, tc.mapping, tc.core)
 			root := MakeNode("misterromdescription")
-			make_buttons(&root, &MachineXML{Name: "test"}, cfg, Args{})
+			make_buttons(&root, &MachineXML{Name: "test"}, cfg, &Args{})
 			b := root.GetNode("buttons")
 			if got := b.GetAttr("names"); got != tc.want_names+",Start,Coin,Core credits,Test,Service" {
 				t.Errorf("names: %s", got)
@@ -84,7 +84,7 @@ names=[{names=""}]`, "Shot,Jump"},
 		}
 		cfg.Buttons.Core = 2
 		root := MakeNode("misterromdescription")
-		make_buttons(&root, &MachineXML{Name: "test"}, cfg, Args{})
+		make_buttons(&root, &MachineXML{Name: "test"}, cfg, &Args{})
 		if got := root.GetNode("buttons").GetAttr("names"); got != tc.names+",Start,Coin,Core credits,Test,Service" {
 			t.Errorf("names: %s", got)
 		}
@@ -114,7 +114,7 @@ names=[{names="` + tc.names + `", map="` + tc.mapping + `"}]`))
 func Test_button_command_override(t *testing.T) {
 	cfg := button_test_cfg(t, "Left,Centre,Right", "YXA", 3)
 	root := MakeNode("misterromdescription")
-	make_buttons(&root, &MachineXML{Name: "test"}, cfg, Args{Buttons: "One,Two,Three"})
+	make_buttons(&root, &MachineXML{Name: "test"}, cfg, &Args{Buttons: "One,Two,Three"})
 	b := root.GetNode("buttons")
 	if b.GetAttr("names") != "One,Two,Three,Start,Coin,Core credits,Test,Service" || b.GetAttr("default") != "A,B,X,Start,Select,L2,R2,L3" {
 		t.Fatal("command-line buttons did not replace the configured names and map")

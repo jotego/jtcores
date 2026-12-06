@@ -113,7 +113,7 @@ later seeds rarely help. Seeds failing setup and hold together are bad placement
 often pass on a later seed, so they do not count towards --give-up.
 
 Create a jtseed.last file in the current folder to stop after the current batch.`),
-	Run:  run_seed,
+	RunE: run_seed,
 	Args: cobra.ArbitraryArgs,
 }
 
@@ -129,11 +129,13 @@ func init() {
 	rootCmd.AddCommand(seedCmd)
 }
 
-func run_seed(cmd *cobra.Command, args []string) {
+func run_seed(cmd *cobra.Command, args []string) error {
+	cmd.SilenceUsage = true
 	cfg, e := new_config(cmd.Flags(), args)
-	must(e)
-	e = cfg.run()
-	must(e)
+	if e != nil {
+		return e
+	}
+	return cfg.run()
 }
 
 func new_config(flags *pflag.FlagSet, args []string) (*seed_config, error) {
@@ -218,7 +220,9 @@ func (cfg *seed_config) prepare() error {
 		return e
 	}
 	cfg.release = info
-	cfg.load_core_macros()
+	if e = cfg.load_core_macros(); e != nil {
+		return e
+	}
 	cfg.release.rbf = strings.ToLower(macros.Get("CORENAME"))
 	cfg.nosta = macros.IsSet("JTFRAME_NOSTA")
 	cfg.limit_nosta_trials()
@@ -528,8 +532,8 @@ func write_seed_stats(fname string, stats seed_stats) error {
 	return os.WriteFile(fname, []byte(text), 0664)
 }
 
-func (cfg *seed_config) load_core_macros() {
-	macros.MakeMacros(cfg.release.core, cfg.release.target, cfg.convert_args_to_macros()...)
+func (cfg *seed_config) load_core_macros() error {
+	return macros.MakeMacros(cfg.release.core, cfg.release.target, cfg.convert_args_to_macros()...)
 }
 
 func (cfg *seed_config) convert_args_to_macros() []string {

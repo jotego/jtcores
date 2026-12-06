@@ -101,14 +101,20 @@ func (hdr HeaderCfg) make_reg_info() (info []reg_info) {
 	return info
 }
 
-func (hdr *HeaderCfg) MakeNode(parent *XMLNode) bool {
+// header_part is the header of one machine: the XML node that holds the
+// inline bytes and the bytes taken by embedded regions
+type header_part struct {
+	node     *XMLNode
+	embedded int
+}
+
+func (hdr *HeaderCfg) MakeNode(parent *XMLNode) (part header_part) {
 	if hdr.len > 0 {
 		hdr.make_info_comment(parent)
-		hdr.node = parent.AddNode("part")
-		hdr.node.SetIndent()
-		return true
+		part.node = parent.AddNode("part")
+		part.node.SetIndent()
 	}
-	return false
+	return part
 }
 
 func (cfg *HeaderCfg) make_info_comment(parent *XMLNode) {
@@ -125,14 +131,14 @@ func (cfg *HeaderCfg) make_info_comment(parent *XMLNode) {
 	parent.AddComment(info.String())
 }
 
-func (hdr *HeaderCfg) FillData(reg_offsets map[string]int, total int, machine *MachineXML) (e error) {
-	if hdr.node == nil {
+func (hdr *HeaderCfg) FillData(part header_part, reg_offsets map[string]int, total int, machine *MachineXML) (e error) {
+	if part.node == nil {
 		return nil
 	}
-	if hdr.embedded > hdr.len {
-		return fmt.Errorf("Embedded regions need %d bytes but JTFRAME_HEADER=%d", hdr.embedded, hdr.len)
+	if part.embedded > hdr.len {
+		return fmt.Errorf("Embedded regions need %d bytes but JTFRAME_HEADER=%d", part.embedded, hdr.len)
 	}
-	headbytes := make_byte_slice(byte(hdr.Fill), hdr.len-hdr.embedded) // inline bytes
+	headbytes := make_byte_slice(byte(hdr.Fill), hdr.len-part.embedded) // inline bytes
 	if e = hdr.bank_offset(headbytes, reg_offsets, total); e != nil {
 		return e
 	}
@@ -146,7 +152,7 @@ func (hdr *HeaderCfg) FillData(reg_offsets map[string]int, total int, machine *M
 	if e != nil {
 		return e
 	}
-	hdr.node.SetText(hexdump(headbytes, 8))
+	part.node.SetText(hexdump(headbytes, 8))
 	return nil
 }
 
@@ -329,26 +335,27 @@ func (reg *HeaderReg) calc_pos() (e error) {
 	return nil
 }
 
+var header_pos_re = regexp.MustCompile("^([0-9]+)\\[([0-7]):?([0-7])?\\]$")
+
 func (reg *HeaderReg) parse_pos(k int, pos string) error {
 	var aux int64
-	rebyte, e := regexp.Compile("^([0-9]+)\\[([0-7]):?([0-7])?\\]$")
-	common.Must(e)
-	chunks := rebyte.FindStringSubmatch(pos)
+	var e error
+	chunks := header_pos_re.FindStringSubmatch(pos)
 	if total := len(chunks); total != 4 {
 		return fmt.Errorf("Wrong position specification for header register %s. Expecting byte[MSB:LSB] or byte[bit], found %s (%d chunks)",
 			reg.Name, pos, total)
 	}
 	part := &reg.parts[k]
 	aux, e = strconv.ParseInt(chunks[1], 10, 32)
-	common.Must(e)
+	if e != nil {
+		return fmt.Errorf("header register %s: %w", reg.Name, e)
+	}
 	part.offset = int(aux)
-	aux, e = strconv.ParseInt(chunks[2], 10, 32)
-	common.Must(e)
+	aux, _ = strconv.ParseInt(chunks[2], 10, 32) // one digit 0-7
 	part.msb = int(aux)
 	part.lsb = part.msb
 	if chunks[3] != "" {
-		aux, e = strconv.ParseInt(chunks[3], 10, 32)
-		common.Must(e)
+		aux, _ = strconv.ParseInt(chunks[3], 10, 32)
 		part.lsb = int(aux)
 	}
 	e = reg.validate_pos(part)

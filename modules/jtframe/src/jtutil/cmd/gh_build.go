@@ -40,7 +40,7 @@ var ghBuildCmd = &cobra.Command{
 	Long: man_blurb("jtutil-gh-build", `Triggers the compile-custom GitHub Actions workflow for one or more
 cores and a comma-separated target list, waits for the run to finish, and
 downloads the matching release artifacts into $JTROOT/release.`),
-	Run:  run_gh_build,
+	RunE: run_gh_build,
 	Args: cobra.MinimumNArgs(1),
 }
 
@@ -52,11 +52,13 @@ func init() {
 	rootCmd.AddCommand(ghBuildCmd)
 }
 
-func run_gh_build(cmd *cobra.Command, args []string) {
+func run_gh_build(cmd *cobra.Command, args []string) error {
+	cmd.SilenceUsage = true
 	cfg, e := new_gh_build_config(args, gh_build_targets)
-	must(e)
-	e = cfg.run()
-	must(e)
+	if e != nil {
+		return e
+	}
+	return cfg.run()
 }
 
 type gh_build_config struct {

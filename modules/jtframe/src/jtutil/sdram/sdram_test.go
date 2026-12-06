@@ -12,6 +12,9 @@ import (
 	"jotego/jtframe/mra"
 )
 
+// quiet runs the conversion steps without verbose output
+var quiet = &sdram_run{}
+
 func TestSwapBytes(t *testing.T) {
 	rom := []byte{0, 1, 2, 3, 4, 5}
 	swapBytes(rom, 0)
@@ -131,7 +134,7 @@ func TestDumpWritesAndPads(t *testing.T) {
 	t.Chdir(dir)
 
 	rom := []byte{0, 1, 2, 3, 4, 5, 6, 7}
-	next, err := dump("sdram_bank0.bin", rom, 2, 6, len(rom), 8)
+	next, err := quiet.dump("sdram_bank0.bin", rom, 2, 6, len(rom), 8)
 	if err != nil {
 		t.Fatalf("dump returned error: %v", err)
 	}
@@ -154,7 +157,7 @@ func TestDumpUsesLimitWhenEndIsZero(t *testing.T) {
 	t.Chdir(dir)
 
 	rom := []byte{10, 11, 12, 13, 14}
-	next, err := dump("sdram_bank1.bin", rom, 1, 0, 4, 0)
+	next, err := quiet.dump("sdram_bank1.bin", rom, 1, 0, 4, 0)
 	if err != nil {
 		t.Fatalf("dump returned error: %v", err)
 	}
@@ -178,7 +181,7 @@ func TestDumpErrorsWhenBoundsAreInvalid(t *testing.T) {
 
 	rom := []byte{0, 1, 2, 3}
 
-	_, err := dump("bad.bin", rom, 3, 2, len(rom), 0)
+	_, err := quiet.dump("bad.bin", rom, 3, 2, len(rom), 0)
 	if err == nil {
 		t.Fatalf("dump should fail when p1 < p0")
 	}
@@ -186,7 +189,7 @@ func TestDumpErrorsWhenBoundsAreInvalid(t *testing.T) {
 		t.Fatalf("unexpected error: %v", err)
 	}
 
-	_, err = dump("bad2.bin", rom, 0, 10, len(rom), 0)
+	_, err = quiet.dump("bad2.bin", rom, 0, 10, len(rom), 0)
 	if err == nil {
 		t.Fatalf("dump should fail when p1 > len(rom)")
 	}
@@ -204,7 +207,7 @@ func TestDumpRemovesEmptyRegionFile(t *testing.T) {
 		t.Fatalf("setup failed: %v", err)
 	}
 
-	next, err := dump("empty.bin", rom, 2, 2, len(rom), 0)
+	next, err := quiet.dump("empty.bin", rom, 2, 2, len(rom), 0)
 	if err != nil {
 		t.Fatalf("dump returned error: %v", err)
 	}
@@ -226,7 +229,7 @@ func TestDumpAcceptsMissingEmptyRegionFile(t *testing.T) {
 	var next int
 	var err error
 	output := captureStdout(t, func() {
-		next, err = dump("empty.bin", rom, 2, 2, len(rom), 0)
+		next, err = quiet.dump("empty.bin", rom, 2, 2, len(rom), 0)
 	})
 	if err != nil {
 		t.Fatalf("dump returned error: %v", err)
@@ -277,7 +280,7 @@ func TestBankOffsetReadsReversedHeaderEntries(t *testing.T) {
 		Regions: []string{"maincpu", "audiocpu", "k052109", "obj"},
 	}
 
-	offsets, regions, err := bankOffset(len(hinfo.Regions), hinfo, rom)
+	offsets, regions, err := quiet.bankOffset(len(hinfo.Regions), hinfo, rom)
 	if err != nil {
 		t.Fatalf("bankOffset returned error: %v", err)
 	}
@@ -315,7 +318,7 @@ func TestBankOffsetSkipsHeaderEntryZeroForBankLUT(t *testing.T) {
 		Regions: []string{"simm1.0", "simm3.0", "simm4.0", "simm5.0", "simm2.0", "simm6.0"},
 	}
 
-	offsets, _, err := bankOffset(len(hinfo.Regions), hinfo, rom)
+	offsets, _, err := quiet.bankOffset(len(hinfo.Regions), hinfo, rom)
 	if err != nil {
 		t.Fatalf("bankOffset returned error: %v", err)
 	}
@@ -597,7 +600,7 @@ func TestApplySimFileCreatesAndPatchesBank(t *testing.T) {
 		data_width: 16,
 		big_endian: true,
 	}
-	if err := applySimFile(entry); err != nil {
+	if err := quiet.applySimFile(entry); err != nil {
 		t.Fatalf("applySimFile returned error: %v", err)
 	}
 	got, err := os.ReadFile("sdram_bank2.bin")
@@ -629,7 +632,7 @@ func TestApplySimFileRejectsWrongSize(t *testing.T) {
 		length:     4,
 		data_width: 16,
 	}
-	err := applySimFile(entry)
+	err := quiet.applySimFile(entry)
 	if err == nil {
 		t.Fatalf("applySimFile should reject wrong-sized simfiles")
 	}
@@ -765,7 +768,7 @@ func TestDumpBRAMROMsSplitsBanksAndBytes(t *testing.T) {
 	cfg.BRAM[1].Name, cfg.BRAM[1].Addr_width, cfg.BRAM[1].Data_width = "low", 3, 8
 	cfg.BRAM[1].ROM.Offset = "1"
 	offsets := []int{0, 0x30, 0x30, 0x12, 0x30}
-	if err := dumpBRAMROMs(cfg, rom, offsets); err != nil {
+	if err := quiet.dumpBRAMROMs(cfg, rom, offsets); err != nil {
 		t.Fatalf("dumpBRAMROMs returned error: %v", err)
 	}
 	for name, want := range map[string][]byte{
@@ -780,5 +783,21 @@ func TestDumpBRAMROMsSplitsBanksAndBytes(t *testing.T) {
 		if !bytes.Equal(got, want) {
 			t.Fatalf("%s mismatch: got=%v want=%v", name, got, want)
 		}
+	}
+}
+
+// broken inputs come back as errors, not as a process exit
+func TestBrokenInputErrors(t *testing.T) {
+	t.Setenv("JTROOT", t.TempDir())
+	if _, e := readROM("missing"); e == nil {
+		t.Error("readROM accepted a missing file")
+	}
+	os.MkdirAll(filepath.Join(os.Getenv("JTROOT"), "rom"), 0755)
+	os.WriteFile(filepath.Join(os.Getenv("JTROOT"), "rom", "odd.rom"), []byte{1, 2, 3}, 0644)
+	if _, e := readROM("odd"); e == nil {
+		t.Error("readROM accepted an odd-length ROM")
+	}
+	if e := RunWithOptions([]string{"odd"}, RunOptions{}); e == nil {
+		t.Error("RunWithOptions accepted a folder outside ver/game")
 	}
 }

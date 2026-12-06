@@ -20,13 +20,11 @@ var inputsCmd = &cobra.Command{
 }
 
 var inputArgs struct {
-	Verbose      *bool
 	Offset, Skip *int
 }
 
 func init() {
 	rootCmd.AddCommand(inputsCmd)
-	inputArgs.Verbose = inputsCmd.Flags().BoolP("verbose", "v", false, "verbose")
 	inputArgs.Offset = inputsCmd.Flags().IntP("offset", "o", 0, "Add a frame offset to the output (may be negative).")
 	inputArgs.Skip = inputsCmd.Flags().IntP("skip", "s", 0, "Completely skip the given number of data points")
 }
@@ -94,7 +92,7 @@ func inputs_run(cmd *cobra.Command, args []string) error {
 		}
 	}
 	fmt.Printf("Input data for %d frames\n", ftotal+*inputArgs.Offset)
-	if *inputArgs.Verbose {
+	if verbose {
 		fmt.Println(`Remember to match the DIP switches in simulation.
 Look in $ROM/*.dip for the default values. Run jtsim -dipsw hex-value`)
 	}

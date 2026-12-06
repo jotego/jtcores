@@ -19,7 +19,7 @@ import (
 )
 
 // make_DIP
-func make_switches(root *XMLNode, machine *MachineXML, cfg Mame2MRA, args Args) string {
+func make_switches(root *XMLNode, machine *MachineXML, cfg Mame2MRA, args *Args) string {
 	if len(machine.Dipswitch) == 0 {
 		if len(cfg.Dipsw.Extra) > 0 {
 			add_extra_dip(root, true, machine, cfg, args).AddAttr("default", "ff,ff")
@@ -33,7 +33,7 @@ func make_switches(root *XMLNode, machine *MachineXML, cfg Mame2MRA, args Args) 
 	def_all := 0xffffffff // 32 bits
 	game_bitcnt := cfg.Dipsw.Bitcnt
 	for _, ds := range cfg.Dipsw.user_dips(machine) {
-		if Verbose {
+		if args.Verbose {
 			fmt.Printf("\tDIP %s (%s) %d:%d - default = %06X.\n",
 				ds.Name, ds.Tag, ds.msb, ds.lsb, uint(def_all))
 		}
@@ -42,20 +42,20 @@ func make_switches(root *XMLNode, machine *MachineXML, cfg Mame2MRA, args Args) 
 			m := n.AddNode(last_tag)
 			m.SetIndent()
 		}
-		options, opt_dev := dip_option_string(ds.Mask, ds.Dipvalue)
+		options, opt_dev := dip_option_string(ds.Mask, ds.Dipvalue, cfg.verbose)
 		if !ds.deleted {
 			dip_add_node(machine.Name, ds.Name, options, n, ds.lsb, ds.msb, &game_bitcnt)
 		}
 		// apply the default value
 		def_all &= ^ds.full_mask
 		def_all |= opt_dev << ds.offset
-		if Verbose {
+		if args.Verbose {
 			fmt.Printf("\t\tMask %X (MAME %X) this one %x -> all =%X (base=%d)\n",
 				uint(ds.full_mask), ds.Mask, uint(opt_dev<<ds.offset), uint(def_all&0xffffff), base)
 		}
 	}
 	def_str := dip_int2str(def_all, game_bitcnt)
-	if Verbose {
+	if args.Verbose {
 		fmt.Printf("Default string before applying TOML overrides: %s (bit count=%d)\n",
 			def_str, game_bitcnt)
 	}
@@ -63,7 +63,7 @@ func make_switches(root *XMLNode, machine *MachineXML, cfg Mame2MRA, args Args) 
 	for _, each := range cfg.Dipsw.Defaults {
 		if each.Match(machine) > 0 {
 			def_str = each.Value
-			if Verbose {
+			if args.Verbose {
 				fmt.Printf("DIP sw default overriden to %s\n", def_str)
 			}
 		}
@@ -120,7 +120,7 @@ func dip_int2str(def, maxbit int) string {
 	return s
 }
 
-func dip_option_string(mask int, all MAMEDIPValues) (string, int) {
+func dip_option_string(mask int, all MAMEDIPValues, verbose bool) (string, int) {
 	total := mask
 	offset := 0
 	def := 0
@@ -138,7 +138,7 @@ func dip_option_string(mask int, all MAMEDIPValues) (string, int) {
 		options[v] = strings.ReplaceAll(each.Name, ",", " ")
 		if each.Default == "yes" {
 			def = each.Value
-			if Verbose {
+			if verbose {
 				fmt.Printf("\t\tDefault = %s. %X -> %X \n", each.Name, each.Value, uint(def))
 			}
 		}
@@ -218,9 +218,6 @@ func (del DIPswDelete) is_deleted(dip_name string) bool {
 		// replace it for comparison
 		globMatch, _ := filepath.Match(strings.ReplaceAll(patternLwr, "/", "_"), strings.ReplaceAll(dipLwr, "/", "_"))
 		if baseMatch || globMatch {
-			if Verbose {
-				fmt.Printf("DIP switch '%s' skipped\n", dip_name)
-			}
 			return true
 		}
 	}
@@ -252,14 +249,14 @@ func (rename *DipswCfgRename) overwrite_dipsw_values(mame MAMEDIPValues) {
 	}
 }
 
-func add_extra_dip(n *XMLNode, create_parent bool, machine *MachineXML, cfg Mame2MRA, args Args) *XMLNode {
+func add_extra_dip(n *XMLNode, create_parent bool, machine *MachineXML, cfg Mame2MRA, args *Args) *XMLNode {
 	// Add DIP switches in the extra section, note that these
 	// one will always have a default value of 1
 	for _, each := range cfg.Dipsw.Extra {
 		if !each.for_target(mra_target) {
 			continue
 		}
-		if Verbose {
+		if args.Verbose {
 			fmt.Printf("\tChecking extra DIPSW %s for %s/%s (current %s/%s)\n",
 				each.Name, each.Machine, each.Setname, machine.Cloneof, machine.Name)
 		}

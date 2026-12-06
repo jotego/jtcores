@@ -363,7 +363,9 @@ func CoreColorW(source, core string) (int, error) {
 			return 0, e
 		}
 	}
-	macros.MakeMacros(core, "mister")
+	if e := macros.MakeMacros(core, "mister"); e != nil {
+		return 0, e
+	}
 	bits, e := strconv.Atoi(macros.Get("JTFRAME_COLORW"))
 	if e != nil {
 		return 0, e

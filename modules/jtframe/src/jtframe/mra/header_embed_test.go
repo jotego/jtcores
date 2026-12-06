@@ -38,13 +38,13 @@ func Test_header_embed(t *testing.T) {
 	// reference: key inside the stream, header of 44 bytes
 	ref := MakeNode("misterromdescription")
 	cfg := embed_cfg(t, nil, []string{"key", "maincpu", "gfx"}, "44")
-	if e := make_ROM(&ref, embed_machine(), cfg, Args{}); e != nil {
+	if e := make_ROM(&ref, embed_machine(), cfg, &Args{}); e != nil {
 		t.Fatal(e)
 	}
 	// embedded: header of 64 bytes, 44 inline
 	emb := MakeNode("misterromdescription")
 	cfg = embed_cfg(t, []string{"key"}, []string{"maincpu", "gfx"}, "64")
-	if e := make_ROM(&emb, embed_machine(), cfg, Args{}); e != nil {
+	if e := make_ROM(&emb, embed_machine(), cfg, &Args{}); e != nil {
 		t.Fatal(e)
 	}
 	rh, eh := header_text(&ref), header_text(&emb)
@@ -74,7 +74,7 @@ func Test_header_embed(t *testing.T) {
 func Test_header_embed_too_big(t *testing.T) {
 	root := MakeNode("misterromdescription")
 	cfg := embed_cfg(t, []string{"key"}, []string{"maincpu", "gfx"}, "16")
-	if e := make_ROM(&root, embed_machine(), cfg, Args{}); e == nil {
+	if e := make_ROM(&root, embed_machine(), cfg, &Args{}); e == nil {
 		t.Error("embedded region larger than JTFRAME_HEADER must fail")
 	}
 }
@@ -84,7 +84,7 @@ func Test_header_embed_missing_region_keeps_length(t *testing.T) {
 	m.Rom = m.Rom[1:]
 	root := MakeNode("misterromdescription")
 	cfg := embed_cfg(t, []string{"key"}, []string{"maincpu", "gfx"}, "64")
-	if e := make_ROM(&root, m, cfg, Args{}); e != nil {
+	if e := make_ROM(&root, m, cfg, &Args{}); e != nil {
 		t.Fatal(e)
 	}
 	if got := len(header_text(&root)); got != 64*2 {
@@ -121,7 +121,7 @@ func Test_header_embed_table(t *testing.T) {
 	root := MakeNode("misterromdescription")
 	cfg := embed_cfg(t, []string{"key"}, []string{"maincpu", "gfx"}, "64")
 	cfg.Header.Offset.Bits = 0
-	if e := make_ROM(&root, embed_machine(), cfg, Args{}); e != nil {
+	if e := make_ROM(&root, embed_machine(), cfg, &Args{}); e != nil {
 		t.Fatal(e)
 	}
 	// maincpu at 0, gfx at 0x400, low byte first, then FFFF up to five entries
@@ -137,7 +137,7 @@ func Test_header_offset_overflow(t *testing.T) {
 	cfg.Header.Offset.Bits = 0
 	m := embed_machine()
 	m.Rom[1].Size = 0x10000 // gfx starts at 0x10014
-	if e := make_ROM(&root, m, cfg, Args{}); e == nil || !strings.Contains(e.Error(), "gfx") {
+	if e := make_ROM(&root, m, cfg, &Args{}); e == nil || !strings.Contains(e.Error(), "gfx") {
 		t.Errorf("a start that does not fit in the header table must fail, got %v", e)
 	}
 }

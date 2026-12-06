@@ -2,7 +2,6 @@ package vcd
 
 import (
 	"fmt"
-	"log"
 	"maps"
 	"slices"
 	"strconv"
@@ -11,6 +10,7 @@ import (
 
 // keep making this class bigger as refactoring progress
 type Comparator struct {
+	verbose                        bool
 	alu_busy, str_busy, stack_busy *VCDSignal
 	trace_seq, trace_valid         *VCDSignal
 	kmax, mame_lookahead           int
@@ -386,7 +386,7 @@ func (cmp *Comparator) restore_vcd(snap vcdSnapshot) {
 }
 
 func (cmp *Comparator) print_recovery() {
-	if !Verbose || !cmp.last_recovery.found {
+	if !cmp.verbose || !cmp.last_recovery.found {
 		return
 	}
 	match_type := "exact"
@@ -476,7 +476,7 @@ func (cmp *Comparator) nxVCDChange(sim_st *SimState, mame_alias mameAlias) (int,
 		assign(parsed, sim_st.data)
 		p, _ := sim_st.data[parsed.alias]
 		if p == nil {
-			log.Fatal("Error: bad pointer to VCDSignal\n")
+			continue // assign has warned about the unknown alias
 		}
 		// Skip busy sections
 		if cmp.alu_busy != nil && cmp.alu_busy.Value == 1 {

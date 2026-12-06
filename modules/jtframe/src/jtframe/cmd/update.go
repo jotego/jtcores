@@ -40,12 +40,12 @@ var updateCmd = &cobra.Command{
 		}
 		if up_all {
 			targets, e := common.Targets()
-			common.Must(e)
+			Must(e)
 			for _, each := range targets {
 				up_cfg.Targets[each] = true
 			}
 		}
-		update.Run(&up_cfg, extra)
+		Must(update.Run(&up_cfg, extra))
 	},
 	Args: cobra.ArbitraryArgs,
 }
@@ -64,7 +64,7 @@ func init() {
 	// Actual flags
 	flag.BoolVar(&up_cfg.Nohdmi, "nohdmi", false, "HDMI disabled in MiSTer")
 	flag.BoolVar(&up_cfg.Nosnd, "nosnd", false, "define the NOSOUND macro")
-	flag.BoolVar(&up_cfg.Nodbg, "nodbg", false, "defines the JTFRAME_RELEASE macro")
+	flag.BoolVar(&up_cfg.Nodbg, "nodbg", false, "Release mode: defines JTFRAME_RELEASE, without debug features")
 	flag.BoolVar(&up_cfg.Git, "git", false, "Sets $JTBIN as the output and defines JTFRAME_RELEASE")
 	flag.BoolVar(&up_cfg.Seed, "seed", false, "Random seed iteration used for compilation")
 	flag.BoolVar(&up_cfg.Private, "private", false, "Build for JTALPHA team (defines JTFRAME_RELEASE and a red OSD)")

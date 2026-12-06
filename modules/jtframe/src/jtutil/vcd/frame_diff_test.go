@@ -88,7 +88,7 @@ b11 #
 		t.Fatal(err)
 	}
 
-	ln, ss := LoadVCD(path)
+	ln, ss, _ := LoadVCD(path)
 	defer ln.Close()
 
 	frameSig := findFrameCountSignal(ss)
@@ -168,7 +168,7 @@ $end
 		t.Fatal(err)
 	}
 
-	ln, ss := LoadVCD(path)
+	ln, ss, _ := LoadVCD(path)
 	defer ln.Close()
 
 	scopeRoot, err := resolveFrameDiffScope(ss, "u_obj/data")
@@ -250,7 +250,7 @@ b00000101 "
 		t.Fatal(err)
 	}
 
-	ln, ss := LoadVCD(path)
+	ln, ss, _ := LoadVCD(path)
 	defer ln.Close()
 
 	frameSig := findFrameCountSignal(ss)
@@ -336,7 +336,7 @@ $end
 		t.Fatal(err)
 	}
 
-	ln, ss := LoadVCD(path)
+	ln, ss, _ := LoadVCD(path)
 	defer ln.Close()
 
 	scopeRoot, err := resolveFrameDiffScope(ss, "u_obj/wr_*")
@@ -413,7 +413,7 @@ $end
 		t.Fatal(err)
 	}
 
-	ln, ss := LoadVCD(path)
+	ln, ss, _ := LoadVCD(path)
 	defer ln.Close()
 
 	scopeRoot, err := resolveFrameDiffScope(ss, "u_video.u_obj/wr_*")

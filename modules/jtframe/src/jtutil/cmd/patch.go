@@ -35,7 +35,7 @@ var patchCmd = &cobra.Command{
 	Short: "Generate TOML patches from a hacked .rom file",
 	Long:  man_blurb("jtutil-patch", "Generate TOML patches from a hacked .rom file."),
 	Args:  cobra.ExactArgs(1),
-	Run:   run_patch,
+	RunE:  run_patch,
 }
 
 func init() {
@@ -45,17 +45,19 @@ func init() {
 	patchCmd.Flags().StringVar(&patchArgs.setname, "setname", "", "MRA setname to patch")
 	patchCmd.Flags().StringVar(&patchArgs.name, "name", "", "Altversion name to store in TOML")
 	patchCmd.Flags().StringVar(&patchArgs.rom_path, "path", mame_roms, "Path to MAME .zip files")
-	must(patchCmd.MarkFlagRequired("hack"))
-	must(patchCmd.MarkFlagRequired("setname"))
-	must(patchCmd.MarkFlagRequired("name"))
+	_ = patchCmd.MarkFlagRequired("hack")
+	_ = patchCmd.MarkFlagRequired("setname")
+	_ = patchCmd.MarkFlagRequired("name")
 }
 
-func run_patch(cmd *cobra.Command, args []string) {
+func run_patch(cmd *cobra.Command, args []string) error {
+	cmd.SilenceUsage = true
 	core := args[0]
 	patches, e := make_patch_data(core)
-	must(e)
-	e = update_toml_file(core, patches)
-	must(e)
+	if e != nil {
+		return e
+	}
+	return update_toml_file(core, patches)
 }
 
 func make_patch_data(core string) ([]rom_patch, error) {
@@ -67,14 +69,18 @@ func make_patch_data(core string) ([]rom_patch, error) {
 	if e != nil {
 		return nil, e
 	}
-	return build_patches(base_rom, hacked_rom, core_header_len(core))
+	header, e := core_header_len(core)
+	if e != nil {
+		return nil, e
+	}
+	return build_patches(base_rom, hacked_rom, header)
 }
 
 // core_header_len loads the core macros as jtframe mra does, because TOML
 // patch offsets do not count the MRA header
-func core_header_len(core string) int {
-	macros.MakeMacros(core, "mister", macros.JTFRAME_RELEASE)
-	return macros.GetInt("JTFRAME_HEADER")
+func core_header_len(core string) (int, error) {
+	e := macros.MakeMacros(core, "mister", macros.JTFRAME_RELEASE)
+	return macros.GetInt("JTFRAME_HEADER"), e
 }
 
 func create_base_rom(core string) ([]byte, error) {

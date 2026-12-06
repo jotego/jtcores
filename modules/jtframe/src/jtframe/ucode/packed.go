@@ -128,7 +128,7 @@ func (desc *UcDesc) pack(code []string) {
 	pk := &packing{base: make(map[int]int), names: make(map[int]string)}
 	used := make(map[int]string)
 	for _, op := range desc.Ops {
-		if find_chunk(op.Name, desc) >= 0 {
+		if k, _ := find_chunk(op.Name, desc); k >= 0 {
 			used[op.Op] = op.Name
 		}
 	}
@@ -336,11 +336,14 @@ type dictionary struct {
 
 func (desc *UcDesc) is_dict() bool { return strings.EqualFold(desc.Cfg.Rom, "dict") }
 
-func make_dict(code []string, params []UcParam) *dictionary {
+func make_dict(code []string, params []UcParam) (*dictionary, error) {
 	d := &dictionary{words: []uint64{0}}
 	seen := map[uint64]int{0: 0}
 	for _, line := range code {
-		w := encode(line, params)
+		w, e := encode(line, params)
+		if e != nil {
+			return nil, e
+		}
 		k, f := seen[w]
 		if !f {
 			k = len(d.words)
@@ -350,7 +353,7 @@ func make_dict(code []string, params []UcParam) *dictionary {
 		d.index = append(d.index, k)
 	}
 	d.iw = clog2(len(d.words))
-	return d
+	return d, nil
 }
 
 func dict_func(fname string) string { return strings.ToLower(cfg_prefix(fname)) + "_dict" }

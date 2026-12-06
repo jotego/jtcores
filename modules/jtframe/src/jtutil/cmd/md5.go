@@ -21,28 +21,37 @@ func init() {
 		Use:   "md5",
 		Short: "Update the MD5 sum value of all MRA files in $JTBIN/md5.md",
 		Long:  man_blurb("jtutil-md5", "Update the MD5 sum values recorded for MRA files."),
-		Run:   run_md5_command,
+		RunE:  run_md5_command,
 	}
 
-	jtbin := os.Getenv("JTBIN")
 	md5Cmd.Flags().StringP("compare", "c", "", "json file to compare with")
-	md5Cmd.Flags().StringP("path", "p", jtbin, "path to the mra folder to explore")
+	md5Cmd.Flags().StringP("path", "p", "", "path to the mra folder to explore (default $JTBIN)")
 	rootCmd.AddCommand(md5Cmd)
 }
 
-func run_md5_command(cmd *cobra.Command, args []string) {
+func run_md5_command(cmd *cobra.Command, args []string) error {
+	cmd.SilenceUsage = true
 	mrapath, _ := cmd.Flags().GetString("path")
-	newfile, e := list_md5(mrapath)
-	must(e, fmt.Errorf("while listing md5"))
-	reference, _ := cmd.Flags().GetString("compare")
-	if reference != "" {
-		diff, e := compare(newfile, reference)
-		must(e)
-		if len(diff) != 0 {
-			report_comparison(diff)
-			os.Exit(1)
-		}
+	if mrapath == "" {
+		mrapath = os.Getenv("JTBIN")
 	}
+	newfile, e := list_md5(mrapath)
+	if e != nil {
+		return fmt.Errorf("while listing md5: %w", e)
+	}
+	reference, _ := cmd.Flags().GetString("compare")
+	if reference == "" {
+		return nil
+	}
+	diff, e := compare(newfile, reference)
+	if e != nil {
+		return e
+	}
+	if len(diff) != 0 {
+		report_comparison(diff)
+		return silent_exit(cmd, 1, "MD5 sums differ")
+	}
+	return nil
 }
 
 func list_md5(mrafolder string) (filename string, e error) {

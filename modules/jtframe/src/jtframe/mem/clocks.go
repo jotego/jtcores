@@ -7,41 +7,38 @@ package mem
 import (
 	"fmt"
 	"math"
-	"os"
 	"strconv"
 	"strings"
 
 	"jotego/jtframe/macros"
 )
 
-func make_clocks(cfg *MemConfig) {
+func make_clocks(cfg *MemConfig) error {
 	for base_clk, cen_entries := range cfg.Clocks {
 		for k, cen_cfg := range cen_entries {
-			cen_cfg.parse_settings(base_clk)
+			if e := cen_cfg.parse_settings(base_clk); e != nil {
+				return e
+			}
 			cen_entries[k] = cen_cfg
 		}
 	}
+	return nil
 }
 
-func (cen_cfg *ClockCfg) parse_settings(base_clk string) {
+func (cen_cfg *ClockCfg) parse_settings(base_clk string) error {
 	if e := cen_cfg.parse_freq(); e != nil {
-		fmt.Printf("Error: %s for clock %s in mem.yaml\n", e.Error(), base_clk)
-		os.Exit(1)
+		return fmt.Errorf("Error: %s for clock %s in mem.yaml", e.Error(), base_clk)
 	}
 	cen_cfg.set_name(base_clk)
 	cen_cfg.set_output_string()
 
 	cen_cfg.W = len(cen_cfg.Outputs)
 	if cen_cfg.W == 0 {
-		fmt.Printf("Error: no outputs specified for clock enable in mem.yaml")
-		os.Exit(1)
+		return fmt.Errorf("Error: no outputs specified for clock enable in mem.yaml")
 	}
 	cen_cfg.set_gate_signal()
 	// Either the mul/div pair or the frequency may be specified
-	if e := cen_cfg.set_factors(); e != nil {
-		fmt.Println(e)
-		os.Exit(1)
-	}
+	return cen_cfg.set_factors()
 }
 
 func (cen_cfg *ClockCfg) set_name(base_clk string) {

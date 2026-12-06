@@ -27,6 +27,9 @@ func MakeCompiler(core_name string) (cmp Compiler) {
 }
 
 func (msg *Compiler) Convert() (e error) {
+	if e = common.CheckSourceEnv(); e != nil {
+		return e
+	}
 	msgpath := common.ConfigFilePath(msg.core, "msg")
 	fmsg, e := os.Open(msgpath)
 	if e != nil {
@@ -113,7 +116,10 @@ func (line *line_parser) process_escape_char(c rune) (e error) {
 	// add the date
 	case 'D':
 		{
-			date := get_date()
+			date, de := get_date()
+			if de != nil {
+				return de
+			}
 			e = line.push_str(date)
 		}
 	// add the commit
@@ -129,9 +135,9 @@ func (line *line_parser) process_escape_char(c rune) (e error) {
 	return e
 }
 
-func get_date() string {
-	now := common.Now()
-	return fmt.Sprintf("%d-%d-%d", now.Year(), now.Month(), now.Day())
+func get_date() (string, error) {
+	now, e := common.Now()
+	return fmt.Sprintf("%d-%d-%d", now.Year(), now.Month(), now.Day()), e
 }
 
 func (line *line_parser) push_str(s string) error {

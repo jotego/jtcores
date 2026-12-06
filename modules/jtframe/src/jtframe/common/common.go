@@ -17,13 +17,6 @@ import (
 	"time"
 )
 
-func Must(e error) {
-	if e != nil {
-		fmt.Fprintln(os.Stderr, e)
-		os.Exit(1)
-	}
-}
-
 // RequiredEnv lists the environment variables that jtframe needs
 var RequiredEnv = []string{"JTROOT", "JTFRAME", "CORES", "MODULES", "JTBIN"}
 
@@ -140,14 +133,8 @@ func FileExists(fname string) bool {
 
 // Now returns the current time, or the time set in SOURCE_DATE_EPOCH
 // (seconds since the Unix epoch, as defined by reproducible-builds.org)
-// An invalid SOURCE_DATE_EPOCH value is a fatal error
-func Now() time.Time {
-	t, e := source_date()
-	Must(e)
-	return t
-}
-
-func source_date() (time.Time, error) {
+// An invalid SOURCE_DATE_EPOCH value is an error
+func Now() (time.Time, error) {
 	epoch := os.Getenv("SOURCE_DATE_EPOCH")
 	if epoch == "" {
 		return time.Now(), nil
@@ -157,6 +144,16 @@ func source_date() (time.Time, error) {
 		return time.Time{}, fmt.Errorf("Invalid SOURCE_DATE_EPOCH value %q", epoch)
 	}
 	return time.Unix(n, 0).UTC(), nil
+}
+
+// CheckSourceEnv validates SOURCE_DATE_EPOCH and JTFRAME_SOURCE_COMMIT,
+// for callers that ignore the git errors of GetCommit
+func CheckSourceEnv() error {
+	if _, e := Now(); e != nil {
+		return e
+	}
+	_, e := source_commit()
+	return e
 }
 
 var source_date_re = regexp.MustCompile("^[0-9]+$")
@@ -178,12 +175,12 @@ func source_commit() (string, error) {
 
 // returns the first 7 hex digits of the commit
 // JTFRAME_SOURCE_COMMIT overrides the git commit
-// An invalid JTFRAME_SOURCE_COMMIT value is a fatal error
+// An invalid JTFRAME_SOURCE_COMMIT value is an error, see CheckSourceEnv
 func GetCommit() (string, error) {
-	// fatal, not returned: callers such as msg ignore the error and would
-	// fall back to git, which defeats the purpose of the override
 	override, e := source_commit()
-	Must(e)
+	if e != nil {
+		return "", e
+	}
 	if override != "" {
 		return override, nil
 	}

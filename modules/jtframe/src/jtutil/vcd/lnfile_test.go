@@ -1,7 +1,6 @@
 package vcd
 
 import (
-	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -32,16 +31,38 @@ func TestLnFile_long_line(t *testing.T) {
 }
 
 func TestLnFile_read_error_is_reported(t *testing.T) {
-	original := lnfile_fatal
-	var reported string
-	lnfile_fatal = func(format string, args ...any) { reported = fmt.Sprintf(format, args...) }
-	defer func() { lnfile_fatal = original }()
 	ln := lnfile_test_open(t, "first\n")
 	ln.f.Close()
 	for ln.Scan() {
 	}
-	if ln.Err() == nil || reported == "" {
+	if ln.Err() == nil {
 		t.Fatalf("read error was not reported")
+	}
+	if _, e := GetSignals(ln); e == nil {
+		t.Fatalf("GetSignals ignored the read error")
+	}
+}
+
+// broken input comes back as errors, not as a process exit
+func TestBrokenInputErrors(t *testing.T) {
+	var ln LnFile
+	if e := ln.Open(filepath.Join(t.TempDir(), "missing.vcd")); e == nil {
+		t.Error("Open accepted a missing file")
+	}
+	if _, _, e := LoadVCD(filepath.Join(t.TempDir(), "missing.vcd")); e == nil {
+		t.Error("LoadVCD accepted a missing file")
+	}
+	dir := t.TempDir()
+	for _, name := range []string{"a.vcd", "b.vcd"} {
+		vcd := "$scope module TOP $end\n$var wire 1 ! clk $end\n$upscope $end\n$enddefinitions $end\n#0\n0!\n"
+		os.WriteFile(filepath.Join(dir, name), []byte(vcd), 0644)
+	}
+	fnames := []string{filepath.Join(dir, "a.vcd"), filepath.Join(dir, "b.vcd")}
+	if _, e := Compare(fnames, "nosuchsignal", CmpArgs{Mismatch_n: 1}); e == nil {
+		t.Error("Compare accepted a missing signal")
+	}
+	if _, e := Compare([]string{fnames[0], filepath.Join(dir, "none")}, "clk", CmpArgs{Mismatch_n: 1}); e == nil {
+		t.Error("Compare accepted a missing file")
 	}
 }
 
@@ -53,7 +74,7 @@ $var wire 1 ! clk $end
 $upscope $end
 $enddefinitions $end
 `)
-	ss := GetSignals(ln)
+	ss, _ := GetSignals(ln)
 	if len(ss) != 1 {
 		t.Fatalf("found %d signals, want 1", len(ss))
 	}
@@ -70,7 +91,7 @@ b11 !
 #200
 b101 !
 `)
-	ss := GetSignals(ln)
+	ss, _ := GetSignals(ln)
 	if len(ss) != 1 {
 		t.Fatalf("found %d signals, want 1", len(ss))
 	}

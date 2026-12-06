@@ -48,7 +48,10 @@ func RunFrameDiff(opt FrameDiffOptions) error {
 	}
 	defer cleanupInput()
 
-	ln, signals := LoadVCD(inputFile)
+	ln, signals, err := LoadVCD(inputFile)
+	if err != nil {
+		return err
+	}
 	defer ln.Close()
 
 	frameSignal := findFrameCountSignal(signals)
@@ -454,6 +457,9 @@ func collectFrameDiffData(file *LnFile, ss VCDData, frameSig *VCDSignal, selecte
 			}
 			lastValues = values
 		}
+	}
+	if e := file.Err(); e != nil {
+		return nil, e
 	}
 	if len(current.rows) > 0 {
 		frameRows[currentFrame] = current

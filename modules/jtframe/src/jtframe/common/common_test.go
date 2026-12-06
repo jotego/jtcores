@@ -112,7 +112,7 @@ func Test_JoinErrors(t *testing.T) {
 func Test_source_date(t *testing.T) {
 	t.Setenv("SOURCE_DATE_EPOCH", "")
 	before := time.Now()
-	got, e := source_date()
+	got, e := Now()
 	if e != nil {
 		t.Fatal(e)
 	}
@@ -120,19 +120,16 @@ func Test_source_date(t *testing.T) {
 		t.Errorf("Unset SOURCE_DATE_EPOCH must give the current time. Got %v", got)
 	}
 	t.Setenv("SOURCE_DATE_EPOCH", "1700000000")
-	got, e = source_date()
+	got, e = Now()
 	if e != nil {
 		t.Fatal(e)
 	}
 	if got.Unix() != 1700000000 || got.Location() != time.UTC {
 		t.Errorf("Got %v, wanted 1700000000 UTC", got)
 	}
-	if Now() != got {
-		t.Errorf("Now() does not follow SOURCE_DATE_EPOCH")
-	}
 	for _, bad := range []string{"abc", "1.5", "0x10", " 12", "+12", "-1", "99999999999999999999"} {
 		t.Setenv("SOURCE_DATE_EPOCH", bad)
-		_, e = source_date()
+		_, e = Now()
 		if e == nil {
 			t.Errorf("SOURCE_DATE_EPOCH=%q must be rejected", bad)
 		}
@@ -159,6 +156,12 @@ func Test_source_commit(t *testing.T) {
 		_, e = source_commit()
 		if e == nil {
 			t.Errorf("JTFRAME_SOURCE_COMMIT=%q must be rejected", bad)
+		}
+		if _, e = GetCommit(); e == nil {
+			t.Errorf("GetCommit must return an error for JTFRAME_SOURCE_COMMIT=%q", bad)
+		}
+		if e = CheckSourceEnv(); e == nil {
+			t.Errorf("CheckSourceEnv must reject JTFRAME_SOURCE_COMMIT=%q", bad)
 		}
 	}
 }

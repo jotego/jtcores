@@ -34,7 +34,10 @@ func (csv *CSVConverter) Convert(filename string) (e error) {
 			return fmt.Fprintf(f, format, a...)
 		}
 	}
-	csv.ln_file, csv.signals = LoadVCD(filename)
+	csv.ln_file, csv.signals, e = LoadVCD(filename)
+	if e != nil {
+		return e
+	}
 	if csv.OutputFileName == "" {
 		csv.make_output_filename(filename)
 	}
@@ -114,7 +117,7 @@ func (csv *CSVConverter) convert() error {
 		}
 		csv.dump_line()
 	}
-	return nil
+	return csv.ln_file.Err()
 }
 
 func (csv *CSVConverter) skip() bool {

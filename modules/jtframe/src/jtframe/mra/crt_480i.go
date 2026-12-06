@@ -10,9 +10,9 @@ import (
 	. "jotego/jtframe/xmlnode"
 )
 
-func (args Args) dump_crt_480i_mra(machine *MachineXML, cfg Mame2MRA, root *XMLNode, coremod int, parent_names map[string]string) {
+func (args *Args) dump_crt_480i_mra(machine *MachineXML, cfg Mame2MRA, root *XMLNode, coremod int, parent_names map[string]string) error {
 	if cfg.Video.Interleaved_MRAs == nil || !machine.IsMatch(cfg.Video.Interleaved_MRAs) {
-		return
+		return nil
 	}
 	name := root.GetNode("name")
 	rom := rom_by_index(root, "1")
@@ -26,7 +26,7 @@ func (args Args) dump_crt_480i_mra(machine *MachineXML, cfg Mame2MRA, root *XMLN
 	name.SetText(crt_480i_name(native_name))
 	mod := coreMOD{coremod: uint(coremod) | COREMOD_CRT480I}
 	part.SetText(mod.hex_string())
-	dump_mra(args, machine, cfg, root, parent_names)
+	return dump_mra(args, machine, cfg, root, parent_names)
 }
 
 func crt_480i_name(name string) string {

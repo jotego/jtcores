@@ -16,6 +16,7 @@ type Config struct {
 	Template string
 	Add     []string // new definitions in command line
 	Discard []string // definitions to be discarded
+	Verbose bool
 }
 
 func (cfg *Config) SetReleaseMode() {

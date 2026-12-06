@@ -5,12 +5,12 @@ import (
 	_ "embed"
 	"encoding/json"
 	"fmt"
-	"log"
 	"os"
 	"path/filepath"
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 
 	"jotego/jtframe/betas"
 	"jotego/jtframe/common"
@@ -20,8 +20,19 @@ import (
 
 const DIP_LIMIT = 14
 
-var meta CoreMetadata
-var pck_dir struct {
+// pocket_run holds the Pocket files of one core while Convert runs
+type pocket_run struct {
+	meta                         CoreMetadata
+	dir                          pocket_dirs
+	platform_name, platform_type string
+	now                          time.Time
+	instances                    []CoreInstMeta
+	interacts                    []Interact
+	mappers                      []InputMap
+	verbose                      bool
+}
+
+type pocket_dirs struct {
 	root,
 	cores, // JSON files defining the core go here
 	common, // .rom files produced by the mra tool go here
@@ -31,7 +42,6 @@ var pck_dir struct {
 	saves, // .sav files for NVRAM go here
 	platform string // The platform name and image go here
 }
-var platform_name, platform_type string
 
 const APF_Version string = "APF_VER_1"
 
@@ -226,28 +236,25 @@ type Platform struct {
 	Manufacturer string `json:"manufacturer"`
 }
 
-var pck_instances []CoreInstMeta
-var pck_interacts []Interact
-var pck_mappers []InputMap
-
-func make_dir(dir string, delete_first bool) {
+func (pck *pocket_run) make_dir(dir string, delete_first bool) error {
 	if dir != "." && dir != "" {
 		if delete_first {
-			if Verbose {
+			if pck.verbose {
 				fmt.Println("First delete the path ", dir)
 			}
 			if e := os.RemoveAll(dir); e != nil {
 				fmt.Println("Couldn't delete path ", dir, "\n\t", e)
 			}
 		}
-		if Verbose {
+		if pck.verbose {
 			fmt.Println("Creating path ", dir)
 		}
 		err := os.MkdirAll(dir, 0777)
 		if err != nil && !os.IsExist(err) {
-			log.Fatal("(pocket.go) Error while creating Pocket folders:\n", err)
+			return fmt.Errorf("while creating Pocket folders: %w", err)
 		}
 	}
+	return nil
 }
 
 func copy_image(dst, src string) {
@@ -282,12 +289,11 @@ func set_display_modes(cfg Mame2MRA, video *Video) {
 	}
 }
 
-func pocket_init(cfg Mame2MRA, args Args) {
-	platform_type = "Arcade"
-	platform_name = cfg.Global.Platform
-	MakeMetaData(&meta, cfg.ROM.Carts, cfg.ROM.Firmware, args, betas.IsBetaFor(cfg.rbf[2:], "pocket"))
-	// Create the output directory
-	full_name := "jotego." + platform_name
+func (pck *pocket_run) init(cfg Mame2MRA, args *Args) error {
+	pck.platform_type = "Arcade"
+	pck.platform_name = cfg.Global.Platform
+	pck.make_meta_data(cfg.ROM.Carts, cfg.ROM.Firmware, args, betas.IsBetaFor(cfg.rbf[2:], "pocket"))
+	meta, platform_name := &pck.meta, pck.platform_name
 	meta.Core.Metadata.Shortname = platform_name
 	meta.Core.Metadata.Url = args.URL
 	meta.Core.Metadata.Version = macros.Get("JTFRAME_COMMIT")
@@ -318,29 +324,41 @@ func pocket_init(cfg Mame2MRA, args Args) {
 	meta.Video.Scaler_modes[6].Width -= 32
 	meta.Video.Scaler_modes[7].Height -= 32
 	set_display_modes(cfg, &meta.Video)
-	// Prepare Pocket folders
-	pck_dir.root = args.pocketdir
-	pck_dir.cores = filepath.Join(args.pocketdir, "Cores", full_name)
-	pck_dir.common = filepath.Join(args.pocketdir, "Assets", platform_name, "common")
-	pck_dir.assets = filepath.Join(args.pocketdir, "Assets", platform_name, full_name)
-	pck_dir.presets = filepath.Join(args.pocketdir, "Presets", full_name,
+	return pck.make_dirs(args.pocketdir)
+}
+
+func (pck *pocket_run) make_dirs(pocketdir string) error {
+	full_name := "jotego." + pck.platform_name
+	platform_name := pck.platform_name
+	pck_dir := &pck.dir
+	pck_dir.root = pocketdir
+	pck_dir.cores = filepath.Join(pocketdir, "Cores", full_name)
+	pck_dir.common = filepath.Join(pocketdir, "Assets", platform_name, "common")
+	pck_dir.assets = filepath.Join(pocketdir, "Assets", platform_name, full_name)
+	pck_dir.presets = filepath.Join(pocketdir, "Presets", full_name,
 		"Interact", platform_name, full_name)
-	pck_dir.inputs = filepath.Join(args.pocketdir, "Presets", full_name,
+	pck_dir.inputs = filepath.Join(pocketdir, "Presets", full_name,
 		"Input", platform_name, full_name)
-	pck_dir.platform = filepath.Join(args.pocketdir, "Platforms")
-	pck_dir.saves = filepath.Join(args.pocketdir, "Saves", platform_name, "common")
-	make_dir(pck_dir.cores, false)
-	make_dir(pck_dir.common, true)
-	make_dir(pck_dir.assets, true)
-	make_dir(pck_dir.platform, false)
-	make_dir(pck_dir.presets, true)
-	make_dir(pck_dir.inputs, true)
+	pck_dir.platform = filepath.Join(pocketdir, "Platforms")
+	pck_dir.saves = filepath.Join(pocketdir, "Saves", platform_name, "common")
+	images := filepath.Join(pocketdir, "Platforms", "_images")
+	for _, each := range []struct {
+		dir   string
+		clear bool
+	}{{pck_dir.cores, false}, {pck_dir.common, true}, {pck_dir.assets, true}, {pck_dir.platform, false},
+		{pck_dir.presets, true}, {pck_dir.inputs, true}} {
+		if e := pck.make_dir(each.dir, each.clear); e != nil {
+			return e
+		}
+	}
 	saveLicense(pck_dir.common)
 	// Copy images
-	images := filepath.Join(args.pocketdir, "Platforms", "_images")
-	make_dir(images, false)
+	if e := pck.make_dir(images, false); e != nil {
+		return e
+	}
 	copy_image(filepath.Join(images, platform_name+".bin"), "jt-white.bin")
 	copy_image(filepath.Join(pck_dir.cores, "icon.bin"), "jt-icon.bin")
+	return nil
 }
 
 // pocket_def_dipsw converts the MRA default string, which lists the bytes
@@ -381,7 +399,7 @@ func pocket_mame_dips(machine *MachineXML, cfg Mame2MRA, def_dipsw, def_bits int
 		if each.deleted {
 			continue
 		}
-		if Verbose {
+		if cfg.verbose {
 			fmt.Printf("\t%-16s %02d:%02d -> 0x%06x\n", each.Name, each.msb, each.lsb, each.full_mask)
 		}
 		tr := func(v int) int {
@@ -515,7 +533,7 @@ func pocket_extra_dips(machine *MachineXML, cfg Mame2MRA, def_dipsw int, dipcnt 
 	}
 }
 
-func pocket_pico(data []byte) {
+func (pck *pocket_run) pico(data []byte) {
 	fname := filepath.Join(os.Getenv("JTROOT"), "release", "pocket", "raw", "Assets", "jtpatreon", "common")
 	os.MkdirAll(fname, 0775)
 	fname = filepath.Join(fname, "cheat.bin")
@@ -524,14 +542,8 @@ func pocket_pico(data []byte) {
 	f.Close()
 }
 
-func pocket_clear() {
-	// forgets about the previously done core
-	pck_instances = make([]CoreInstMeta, 0)
-	pck_interacts = make([]Interact, 0)
-	pck_mappers = make([]InputMap, 0)
-}
-
-func pocket_add(machine *MachineXML, cfg Mame2MRA, args Args, def_dipsw string, coremod int, mra *XMLNode, rom_md5 string) {
+func (pck *pocket_run) add(machine *MachineXML, cfg Mame2MRA, args *Args, def_dipsw string, coremod int, mra *XMLNode, rom_md5 string) error {
+	meta := &pck.meta
 	meta.Core.Cores[0].Name = cfg.rbf
 	meta.Core.Cores[0].Filename = strings.ToLower(cfg.rbf) + ".rbf_r"
 	// Do not require input files for cores with no ROM set associated
@@ -539,10 +551,6 @@ func pocket_add(machine *MachineXML, cfg Mame2MRA, args Args, def_dipsw string, 
 		meta.Data.Data_slots[0].Required = false
 		meta.Data.Data_slots[0].Extensions = []string{"bin"} // this will hide it from the options menu
 		meta.Data.Data_slots[1].Required = false
-	}
-	// New instance
-	if pck_instances == nil {
-		pck_instances = make([]CoreInstMeta, 0)
 	}
 	setname := get_setname_from_mra(mra)
 	desc := machine.Description
@@ -589,7 +597,7 @@ func pocket_add(machine *MachineXML, cfg Mame2MRA, args Args, def_dipsw string, 
 	if betas.IsBetaFor(cfg.rbf[2:], "pocket") {
 		md5sum, _, _, e := betas.Key()
 		if e != nil {
-			log.Fatal(e)
+			return e
 		}
 		inst_meta.inst.Data_slots = append(inst_meta.inst.Data_slots, InstSlot{
 			Id:       17,
@@ -597,42 +605,43 @@ func pocket_add(machine *MachineXML, cfg Mame2MRA, args Args, def_dipsw string, 
 			Md5:      md5sum,
 		})
 	}
-	pck_instances = append(pck_instances, inst_meta)
+	pck.instances = append(pck.instances, inst_meta)
 	// New interact
 	interact := pocket_parse_dips(machine, cfg, def_dipsw, clone, coremod)
 	interact.desc, interact.setname = desc, setname
-	pck_interacts = append(pck_interacts, interact)
+	pck.interacts = append(pck.interacts, interact)
 	// New controller
 	mapper := pocket_parse_inputs(machine, cfg)
 	mapper.desc, mapper.clone = desc, clone
-	pck_mappers = append(pck_mappers, mapper)
-	pocket_nvram(machine, cfg, args.Core, setname)
+	pck.mappers = append(pck.mappers, mapper)
+	return pck.nvram(machine, cfg, args.Core, setname)
 }
 
 // Creates a .nvm file if there are default values for the NVRAM
-func pocket_nvram(machine *MachineXML, cfg Mame2MRA, corename, setname string) {
+func (pck *pocket_run) nvram(machine *MachineXML, cfg Mame2MRA, corename, setname string) error {
 	if cfg.ROM.Nvram.length == 0 {
-		return
+		return nil
 	}
-	save := func(data []byte) {
-		os.MkdirAll(pck_dir.saves, 0775)
-		fname := filepath.Join(pck_dir.saves, setname+".sav")
-		common.Must(os.WriteFile(fname, nvram_fit(data, machine, cfg), 0664))
+	save := func(data []byte) error {
+		os.MkdirAll(pck.dir.saves, 0775)
+		fname := filepath.Join(pck.dir.saves, setname+".sav")
+		return os.WriteFile(fname, nvram_fit(data, machine, cfg), 0664)
 	}
 	// Is there a .nvm file in the cfg folder matching the machine name?
 	if rawbytes, e := nvram_file(machine, corename); e == nil {
 		if len(rawbytes) != 0 {
-			save(rawbytes)
+			return save(rawbytes)
 		}
-		return
+		return nil
 	}
 	// Are there explicit default data in the TOML?
 	if cfg.ROM.Nvram.Match(machine) == 0 {
-		return
+		return nil
 	}
 	if rawbytes := nvram_bytes(machine, cfg); rawbytes != nil {
-		save(rawbytes)
+		return save(rawbytes)
 	}
+	return nil
 }
 
 // Interact id of the JTFRAME_LEVER option. Like the Default entry (1015), it
@@ -859,12 +868,9 @@ func pocket_parse_inputs(machine *MachineXML, cfg Mame2MRA) (i InputMap) {
 	return i
 }
 
-func pocket_save() {
-	meta.SavePocket()
-}
-
-func MakeMetaData(meta *CoreMetadata, carts []string, firmware string, args Args, beta bool) {
-	now := common.Now()
+func (pck *pocket_run) make_meta_data(carts []string, firmware string, args *Args, beta bool) {
+	meta := &pck.meta
+	now := pck.now
 	if beta {
 		meta.Updaters.Filename = "beta.bin"
 	} else {
@@ -872,7 +878,7 @@ func MakeMetaData(meta *CoreMetadata, carts []string, firmware string, args Args
 	}
 	meta.Core.Magic = APF_Version
 	meta.Core.Metadata.Author = "jotego" // lower case, needed by the Pocket
-	meta.Core.Metadata.Description = platform_type
+	meta.Core.Metadata.Description = pck.platform_type
 	meta.Core.Metadata.Url = args.URL
 	meta.Core.Metadata.Date_release = fmt.Sprintf("%04d-%02d-%02d", now.Year(), now.Month(), now.Day())
 	meta.Core.Metadata.Platform_ids = []string{"", "jtpatreon"}
@@ -936,8 +942,8 @@ func MakeMetaData(meta *CoreMetadata, carts []string, firmware string, args Args
 		},
 	}
 	if macros.GetInt("JTFRAME_CART_OFFSET") != 0 || len(carts) != 0 {
-		platform_type = "Handheld"
-		meta.Core.Metadata.Description = platform_type
+		pck.platform_type = "Handheld"
+		meta.Core.Metadata.Description = pck.platform_type
 		meta.Data.Data_slots[0] = Data_slots{
 			Name:       "Cartridge",
 			Id:         4,
@@ -1015,8 +1021,10 @@ func saveLicense(path string) {
 	os.WriteFile(filepath.Join(path, "LICENSE"), []byte(pocket_license), 0644)
 }
 
-func (meta *CoreMetadata) SavePocket() {
+func (pck *pocket_run) save_pocket() error {
 	var bytestream []byte
+	meta, pck_dir := &pck.meta, &pck.dir
+	platform_name, platform_type := pck.platform_name, pck.platform_type
 
 	// File that defines the platform
 	bytestream, _ = json.MarshalIndent(
@@ -1024,7 +1032,7 @@ func (meta *CoreMetadata) SavePocket() {
 			Category:     platform_type,
 			Name:         platform_name,
 			Manufacturer: "JT FPGA",
-			Year:         common.Now().Year(),
+			Year:         pck.now.Year(),
 		},
 		"\t", "\t")
 	saveJSON(filepath.Join(pck_dir.platform, platform_name+".json"), "platform", bytestream)
@@ -1057,7 +1065,7 @@ func (meta *CoreMetadata) SavePocket() {
 	// Files that define each game for the core
 	var rom_readme strings.Builder
 	rom_readme.WriteString("Place the following files in this folder:\n\n")
-	for _, each := range pck_instances {
+	for _, each := range pck.instances {
 		bytestream, _ = json.MarshalIndent(each.inst, "\t", "\t")
 		dest_folder := pck_dir.assets
 		if each.clone {
@@ -1071,7 +1079,7 @@ func (meta *CoreMetadata) SavePocket() {
 	rom_readme.WriteString(pocket_mra_tool + pocket_disclaimer)
 	os.WriteFile(filepath.Join(pck_dir.common, "README"), []byte(rom_readme.String()), 0644)
 
-	for _, each := range pck_interacts {
+	for _, each := range pck.interacts {
 		bytestream, _ = json.MarshalIndent(each, "\t", "\t")
 		dest_folder := pck_dir.presets
 		if each.clone {
@@ -1081,7 +1089,7 @@ func (meta *CoreMetadata) SavePocket() {
 		saveJSON(filepath.Join(dest_folder, json_name(each.desc)), "interact", bytestream)
 	}
 
-	for _, each := range pck_mappers {
+	for _, each := range pck.mappers {
 		bytestream, _ = json.MarshalIndent(each, "\t", "\t")
 		dest_folder := pck_dir.inputs
 		if each.clone {
@@ -1100,7 +1108,7 @@ the required .rom file using the mra tool (read below).
 Place the *.rom files in `)
 	file_readme.WriteString("Assets/" + platform_name + "/common\n\n")
 
-	for _, each := range pck_instances {
+	for _, each := range pck.instances {
 		file_readme.WriteString(fmt.Sprintf("%s --> %s\n", each.desc, each.inst.Data_slots[0].Filename))
 	}
 	file_readme.WriteString("\n" + pocket_mra_tool + pocket_orca + pocket_disclaimer)
@@ -1121,7 +1129,7 @@ if [ ! -z "$1" ]; then
 	fi
 fi
 `)
-	for _, each := range pck_instances {
+	for _, each := range pck.instances {
 		cp_script.WriteString(fmt.Sprintf("cp $CPUPD $SRC/%s /media/$USER/POCKET/Assets/%s/common\n", each.inst.Data_slots[0].Filename, platform_name))
 	}
 	cp_fname := fmt.Sprintf("%s/rom/cp_%s.sh", os.Getenv("JTROOT"), platform_name[2:])
@@ -1134,6 +1142,7 @@ fi
 	saveLicense(pck_dir.assets)
 	saveLicense(pck_dir.presets)
 	saveLicense(pck_dir.inputs)
+	return nil
 }
 
 func find_md5(mra *XMLNode, index string) string {
