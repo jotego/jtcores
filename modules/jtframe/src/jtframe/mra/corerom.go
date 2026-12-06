@@ -8,7 +8,6 @@ import (
 	"fmt"
 	"log"
 	"math"
-	"math/rand"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -16,6 +15,7 @@ import (
 	"strconv"
 	"strings"
 
+	"jotego/jtframe/common"
 	"jotego/jtframe/macros"
 	. "jotego/jtframe/xmlnode"
 )
@@ -355,16 +355,19 @@ func is_rom_dump_missing(reg_roms []MameROM) bool {
 	return false
 }
 
+// sdram_bank_comment marks where the SDRAM banks and the ROM regions named
+// by *_START macros start. Comments for macros at the same position are
+// sorted by name, so they do not depend on map order
 func sdram_bank_comment(root *XMLNode, pos int, macros map[string]string) {
-	// sorted names, so the comments do not depend on map order
-	names := make([]string, 0, len(macros))
+	names := make([]string, 0, 16)
 	for k := range macros {
-		names = append(names, k)
+		if strings.HasSuffix(k, "_START") {
+			names = append(names, k)
+		}
 	}
 	slices.Sort(names)
-	for _, k := range names { // []string{"JTFRAME_BA1_START","JTFRAME_BA2_START","JTFRAME_BA3_START"} {
-		v := macros[k]
-		start, _ := strconv.ParseInt(v, 0, 32)
+	for _, k := range names {
+		start, _ := strconv.ParseInt(macros[k], 0, 32)
 		if start == 0 {
 			continue
 		}
@@ -892,93 +895,82 @@ func parse_straight_dump(split_offset, split_minlen int, reg string, reg_roms []
 	}
 }
 
-func parse_i8751(reg_cfg *RegCfg, p *XMLNode, machine *MachineXML, pos *int, args Args) bool {
-	path := filepath.Join(args.firmware_dir, machine.Name+".s")
-	f, e := os.Open(path)
-	if e != nil {
-		path := filepath.Join(args.firmware_dir, machine.Cloneof+".s")
-		f, e = os.Open(path)
-		if e != nil {
-			log.Println("jtframe mra: cannot find custom firmware for ", machine.Name)
-			return false
-		}
-	}
-	f.Close()
-	binname := fmt.Sprintf("mra%X%X.bin", rand.Int(), rand.Int())
-	cmd := exec.Command("as31", "-Fbin", "-O"+binname, path)
-	cmd.Stdout = os.Stdout
-	e = cmd.Run()
-	if e != nil {
-		fmt.Printf("\tjtframe mra, as31 returned %v for %s:\n", e, path)
-		return false
-	}
-	// Read the result and add it as data
-	bin, e := os.ReadFile(binname)
-	if e != nil {
-		log.Println("jtframe mra, problem reading as31 output:\n\t", e)
-		return false
-	}
-	*pos += len(bin)
-	p.AddComment("Using custom firmware (no known dump)")
-	node := p.AddNode("part")
-	node.SetIndent()
-	node.SetText(hexdump(bin, 16))
-	return true
-}
-
-func parse_asl(reg_cfg *RegCfg, p *XMLNode, machine *MachineXML, pos *int, args Args) bool {
-	path := filepath.Join(args.firmware_dir, machine.Name+".s")
-	f, e := os.Open(path)
-	if e != nil {
-		path = filepath.Join(args.firmware_dir, machine.Cloneof+".s")
-		f, e = os.Open(path)
-		if e != nil {
-			log.Println("jtframe mra: cannot find custom firmware for ", machine.Name)
-			return false
-		}
-	}
-	f.Close()
-	binname := strings.TrimSuffix(path, ".s") + ".bin"
-	// Assemble
-	cmd := exec.Command("asl", "-cpu", reg_cfg.Custom.Dev, path)
-	//cmd.Stdout = os.Stdout
-	e = cmd.Run()
-	if e != nil {
-		fmt.Printf("\tjtframe mra: asl returned %v for %s:\n", e, path)
-		return false
-	}
-	// Convert to binary
-	cmd = exec.Command("p2bin", strings.TrimSuffix(path, ".s")+".p")
-	//cmd.Stdout = os.Stdout
-	e = cmd.Run()
-	if e != nil {
-		fmt.Printf("\tjtframe mra: p2bin returned %v for %s:\n", e, path)
-		return false
-	}
-	// Read the result and add it as data
-	bin, e := os.ReadFile(binname)
-	if e != nil {
-		log.Println("jtframe mra, problem reading asl/p2bin output:\n\t", e)
-		return false
-	}
-	*pos += len(bin)
-	p.AddComment("Using custom firmware (no known dump)")
-	node := p.AddNode("part")
-	node.SetIndent()
-	node.SetText(hexdump(bin, 16))
-	return true
-}
-
 func parse_custom(reg_cfg *RegCfg, p *XMLNode, machine *MachineXML, pos *int, args Args) bool {
 	if reg_cfg.Custom.Dev == "" {
 		return false
 	}
-	switch reg_cfg.Custom.Dev {
-	case "i8751":
-		return parse_i8751(reg_cfg, p, machine, pos, args)
-	default:
-		return parse_asl(reg_cfg, p, machine, pos, args)
+	bin, e := assemble_firmware(reg_cfg.Custom.Dev, machine, args.firmware_dir)
+	if e != nil {
+		log.Printf("jtframe mra: custom firmware for %s: %v\n", machine.Name, e)
+		return false
 	}
+	*pos += len(bin)
+	p.AddComment("Using custom firmware (no known dump)")
+	node := p.AddNode("part")
+	node.SetIndent()
+	node.SetText(hexdump(bin, 16))
+	return true
+}
+
+// assemble_firmware assembles the firmware source of the machine, or of its
+// parent, in a temporary folder and returns the binary
+func assemble_firmware(dev string, machine *MachineXML, firmware_dir string) ([]byte, error) {
+	src, e := find_firmware_source(machine, firmware_dir)
+	if e != nil {
+		return nil, e
+	}
+	tmpdir, e := os.MkdirTemp("", "jtframe-firmware")
+	if e != nil {
+		return nil, e
+	}
+	defer os.RemoveAll(tmpdir)
+	binname := filepath.Join(tmpdir, "firmware.bin")
+	if dev == "i8751" {
+		e = run_as31(src, binname)
+	} else {
+		e = run_asl(dev, src, binname)
+	}
+	if e != nil {
+		return nil, e
+	}
+	return os.ReadFile(binname)
+}
+
+func find_firmware_source(machine *MachineXML, firmware_dir string) (string, error) {
+	names := []string{machine.Name}
+	if machine.Cloneof != "" {
+		names = append(names, machine.Cloneof)
+	}
+	for _, name := range names {
+		path := filepath.Join(firmware_dir, name+".s")
+		if common.FileExists(path) {
+			return path, nil
+		}
+	}
+	return "", fmt.Errorf("cannot find %s.s in %s", strings.Join(names, ".s or "), firmware_dir)
+}
+
+func run_as31(src, binname string) error {
+	cmd := exec.Command("as31", "-Fbin", "-O"+binname, src)
+	cmd.Stdout = os.Stdout
+	e := cmd.Run()
+	if e != nil {
+		return fmt.Errorf("as31 returned %w for %s", e, src)
+	}
+	return nil
+}
+
+func run_asl(dev, src, binname string) error {
+	pname := strings.TrimSuffix(binname, ".bin") + ".p"
+	e := exec.Command("asl", "-cpu", dev, "-o", pname, src).Run()
+	if e != nil {
+		return fmt.Errorf("asl returned %w for %s", e, src)
+	}
+	e = exec.Command("p2bin", pname, binname).Run()
+	if e != nil {
+		return fmt.Errorf("p2bin returned %w for %s", e, src)
+	}
+	return nil
 }
 
 func reg_used(reg_roms []MameROM) bool {

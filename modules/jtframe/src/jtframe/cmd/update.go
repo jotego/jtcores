@@ -24,12 +24,16 @@ var updateCmd = &cobra.Command{
 	Short: "Updates compiled files for cores or prepares GitHub action files",
 	Long:  man_blurb("jtframe-update", "List or launch update tasks for builds, MRA files, and schematics."),
 	Run: func(cmd *cobra.Command, args []string) {
-		if len(args) > 0 && up_cfg.CoreList != "" {
+		cores, extra := args, []string(nil)
+		if dash := cmd.ArgsLenAtDash(); dash >= 0 { // arguments after -- go to jtcore
+			cores, extra = args[:dash], args[dash:]
+		}
+		if len(cores) > 0 && up_cfg.CoreList != "" {
 			fmt.Fprintln(os.Stderr, "Error: you cannot specify cores using --cores and arguments at the same time")
 			os.Exit(1)
 		}
-		if len(args) > 0 {
-			up_cfg.CoreList = strings.Join(args, ",")
+		if len(cores) > 0 {
+			up_cfg.CoreList = strings.Join(cores, ",")
 		}
 		up_cfg.Targets = make(map[string]bool)
 		for _, each := range up_targets {
@@ -48,7 +52,7 @@ var updateCmd = &cobra.Command{
 			up_cfg.Targets["de1soc"] = true
 			up_cfg.Targets["de10std"] = true
 		}
-		update.Run(&up_cfg, args)
+		update.Run(&up_cfg, extra)
 	},
 	Args: cobra.ArbitraryArgs,
 }

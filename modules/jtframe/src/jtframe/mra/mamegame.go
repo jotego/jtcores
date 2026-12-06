@@ -223,13 +223,8 @@ loop_machines:
 				{
 					if len(cfg.Sourcefile) != 0 {
 						for _, v := range se.Attr {
-							if v.Name.Local == "sourcefile" {
-								for _, each := range cfg.Sourcefile {
-									re := regexp.MustCompile(each)
-									if re.MatchString(filepath.Base(v.Value)) {
-										dump = true
-									}
-								}
+							if v.Name.Local == "sourcefile" && match_sourcefile(cfg.Sourcefile, v.Value) {
+								dump = true
 							}
 						}
 					}
@@ -271,6 +266,18 @@ loop_machines:
 	} else {
 		return nil
 	}
+}
+
+// match_sourcefile tells whether the base name of a MAME source file
+// matches the whole of any regular expression in [parse] sourcefile
+func match_sourcefile(patterns []string, sourcefile string) bool {
+	base := filepath.Base(sourcefile)
+	for _, each := range patterns {
+		if regexp.MustCompile("^(?:" + each + ")$").MatchString(base) {
+			return true
+		}
+	}
+	return false
 }
 
 func tidyup(machine *MachineXML) {

@@ -6,7 +6,6 @@ package update
 
 import (
 	"bufio"
-	"flag"
 	"fmt"
 	"log"
 	"os"
@@ -181,7 +180,7 @@ func dump_output(cfg Config) {
 			}
 			jtcore := fmt.Sprintf("%s %s -%s %s %s", cmd, c, target, cfg.customs[key], cfg.extra)
 			if cfg.Stamp != "" {
-				jtcore += "--corestamp " + cfg.Stamp
+				jtcore += " --corestamp " + cfg.Stamp
 			}
 			if cfg.Git {
 				jtcore += " --git" // jtcore will define JTFRAME_RELEASE automatically
@@ -201,16 +200,6 @@ func dump_output(cfg Config) {
 					jtcore += " -d " + each
 				}
 			}
-			copy := false
-			for _, each := range os.Args {
-				if each == "--" {
-					copy = true
-					continue
-				}
-				if copy {
-					jtcore += " " + each
-				}
-			}
 			fmt.Println(jtcore)
 		}
 	}
@@ -228,18 +217,7 @@ func require_folder(path string) {
 	}
 }
 
-func parse_args(cfg *Config, cores_folder string, all_args []string) {
-
-	flag.Parse()
-
-	for k, arg := range all_args {
-		if arg == "--" {
-			for j := k + 1; j < len(all_args); j++ {
-				cfg.extra += all_args[j] + " "
-			}
-			break
-		}
-	}
+func parse_args(cfg *Config, cores_folder string) {
 	for each := range strings.SplitSeq(cfg.CoreList, ",") {
 		if each == "" {
 			continue
@@ -270,7 +248,9 @@ func parse_args(cfg *Config, cores_folder string, all_args []string) {
 	}
 }
 
-func Run(cfg *Config, all_args []string) {
+// Run prints the update jobs. The extra arguments go to jtcore
+func Run(cfg *Config, extra []string) {
+	cfg.extra = strings.Join(extra, " ")
 	cfg.customs = make(Customs)
 	cfg.groups = make(Groups)
 
@@ -289,7 +269,7 @@ func Run(cfg *Config, all_args []string) {
 		log.Fatal("jtupdate: JTROOT was undefined")
 	}
 
-	parse_args(cfg, cores_folder, all_args)
+	parse_args(cfg, cores_folder)
 
 	// parse .jtupdate file
 	file, err := os.Open(jtroot + "/.jtupdate")

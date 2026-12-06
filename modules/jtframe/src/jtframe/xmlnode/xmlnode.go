@@ -244,7 +244,7 @@ func xml_str(in string) string {
 	out = strings.ReplaceAll(out, "'", "&apos;")
 	out = strings.ReplaceAll(out, "<", "&lt;")
 	out = strings.ReplaceAll(out, ">", "&gt;")
-	out = strings.ReplaceAll(out, `\`, "&quot;")
+	out = strings.ReplaceAll(out, `"`, "&quot;")
 	return out
 }
 

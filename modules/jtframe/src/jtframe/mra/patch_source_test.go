@@ -128,7 +128,7 @@ altversion="Scores"
 		write_manifest(name, fingerprint, code)
 	}
 
-	args := Args{Core: "audit", Target: "mister", SkipROM: true, SkipPocket: true, Xml_path: filepath.Join(root, "doc/mame.xml")}
+	args := Args{Core: "audit", SkipROM: true, SkipPocket: true, Xml_path: filepath.Join(root, "doc/mame.xml")}
 	if err := args.Convert(); err != nil {
 		t.Fatal(err)
 	}

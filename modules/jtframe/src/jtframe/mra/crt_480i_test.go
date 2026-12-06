@@ -97,7 +97,7 @@ patches=[{offset=1, data="AA"}, {altversion="test", offset=0, data="FF"}]
 <dipswitch name="Demo Sounds" tag="DSW" mask="1"><dipvalue name="On" value="1" default="yes"/><dipvalue name="Off" value="0"/></dipswitch></machine>
 <machine name="video1" cloneof="video" sourcefile="video.cpp"><description>Video (rev 1)</description><rom name="code.bin" size="16" region="maincpu" offset="0"/><display width="512" height="400" rotate="0"/></machine>
 </mame>`)
-	args := Args{Core: "video", Target: "mister", SkipROM: true, SkipPocket: true, Xml_path: filepath.Join(root, "doc/mame.xml")}
+	args := Args{Core: "video", SkipROM: true, SkipPocket: true, Xml_path: filepath.Join(root, "doc/mame.xml")}
 	for _, selection := range []struct {
 		name, selector          string
 		parent, clone, promoted bool

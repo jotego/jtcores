@@ -16,7 +16,9 @@ part of the source file committed in git.
 The output will either be created in $JTROOT/release or in $JTBIN
 depending on the --git argument.
 
-Macros in macros.def are parsed by the MRA flow before conversion.
+Macros in macros.def are parsed by the MRA flow before conversion: MRA files
+use the macros of the `mister` target and Pocket files those of the `pocket`
+target.
 
 From `$JTROOT/cores`, run `jtframe mra --skipROM *` to audit all cores after
 updating MAME XML. The command validates ROM region names and builds and checks each set's MRA ROM layout, without opening ROM ZIP files or writing `.rom` files. It continues after TOML, region-name and ROM-layout errors and exits nonzero if any core or set fails. Errors identify the core and, for layout errors, the set.
@@ -68,6 +70,7 @@ TOML elements (see full reference in mame2mra.go)
 Orientation={ Fixed=true } # use when rotation CW/CCW information from MAME is not reliable
 
 [parse]
+# each entry is a regular expression that must match the whole file name
 sourcefile=[ "mamefile1.cpp", "mamefile2.cpp"... ]
 # Explicit parent sets to keep clone families together when the parent
 # is not part of the selected sourcefile list. The description is used
@@ -115,9 +118,10 @@ delete=[ { machine="..." names=[ "Name*", "match??" ] }, ... ] # use */? for mat
 offset=[
 	{ machine="", setname="", name="", value=0 },...
 ]
-# Add more options
+# Add more options. target="mister" limits an entry to MRA files and
+# target="pocket" to Pocket files. Without target, it goes to both
 extra=[
-	{ machine="", setname="", name="", options="", bits="" },...
+	{ machine="", setname="", name="", options="", bits="", target="" },...
 ]
 # specify default values, useful when different settings
 # affect common bits

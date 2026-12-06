@@ -511,7 +511,7 @@ diploop:
 
 func pocket_extra_dips(machine *MachineXML, cfg Mame2MRA, def_dipsw int, dipcnt *int, maxdip int, i *Interact) {
 	for _, each := range cfg.Dipsw.Extra {
-		if each.Match(machine) == 0 {
+		if each.Match(machine) == 0 || !each.for_target(pocket_target) {
 			continue
 		}
 		o := OSDVariable{

@@ -139,7 +139,9 @@ func (hdr *HeaderCfg) FillData(reg_offsets map[string]int, total int, machine *M
 	if e = hdr.check_data_offset_overlap(machine); e != nil {
 		return e
 	}
-	headbytes = hdr.parse_data(headbytes, machine)
+	if headbytes, e = hdr.parse_data(headbytes, machine); e != nil {
+		return e
+	}
 	headbytes, e = hdr.parse_regs(headbytes, machine)
 	if e != nil {
 		return e
@@ -220,7 +222,7 @@ func (cfg HeaderCfg) set_offset(headbytes []byte, pos int, reverse bool, bits, o
 	}
 }
 
-func (hdr HeaderCfg) parse_data(headbytes []byte, machine *MachineXML) []byte {
+func (hdr HeaderCfg) parse_data(headbytes []byte, machine *MachineXML) ([]byte, error) {
 	for _, each := range hdr.Data {
 		if each.Match(machine) == 0 {
 			continue
@@ -230,9 +232,13 @@ func (hdr HeaderCfg) parse_data(headbytes []byte, machine *MachineXML) []byte {
 		}
 		rawbytes := hdr.get_entry_bytes(each, machine)
 		pos := each.Offset
+		if pos < 0 || pos+len(rawbytes) > len(headbytes) {
+			return nil, fmt.Errorf("header data at offset %d (%d bytes) does not fit in the %d inline header bytes",
+				pos, len(rawbytes), len(headbytes))
+		}
 		copy(headbytes[pos:], rawbytes)
 	}
-	return headbytes
+	return headbytes, nil
 }
 
 func has_dev(name string, devs []MameDevice) bool {
@@ -360,7 +366,7 @@ func (reg *HeaderReg) update_bitwidth(k int) {
 
 func (reg *HeaderReg) apply_value_to_header(headbytes []byte, value int) error {
 	for _, chunk := range reg.parts {
-		if chunk.offset > len(headbytes) {
+		if chunk.offset >= len(headbytes) {
 			return fmt.Errorf("Header register offset %d too big for header length %d", chunk.offset, len(headbytes))
 		}
 		value_mask := 1<<(chunk.msb-chunk.lsb+1) - 1

@@ -427,7 +427,7 @@ func (reg *Register) parse_chunks(ck checker) error {
 }
 
 func (mmr *mmr_gen) check(bytenum, lsb, msb int) {
-	if bytenum > 1024 {
+	if bytenum < 0 || bytenum >= 1024 {
 		panic("jtframe mmr: Cannot allocate more than 1kB")
 	}
 	if msb < lsb {

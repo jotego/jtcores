@@ -27,14 +27,9 @@ func (args *Args) Convert() error {
 	pocket_clear()
 	defer close_allzip()
 	parse_args(args)
-	// MRA files go with release cores: debug lines in macros.def do not apply
-	macros.MakeMacros(args.Core, args.Target, macros.JTFRAME_RELEASE)
-	e := macros.CheckMacros()
+	e := args.make_macros()
 	if e != nil {
 		return e
-	}
-	if args.Target == "pocket" && macros.IsSet("JTFRAME_SKIP") {
-		args.SkipPocket = true
 	}
 	args.mra_cfg, e = ParseTomlFile(args.Core)
 	if e != nil {
@@ -53,7 +48,7 @@ func (args *Args) Convert() error {
 		return args.convert_romless()
 	}
 	if !args.SkipPocket {
-		pocket_init(args.mra_cfg, *args)
+		args.with_pocket_macros(func() { pocket_init(args.mra_cfg, *args) })
 	}
 	parsed_machines, parent_names := collect_machines(args.mra_cfg, *args)
 	if len(args.mra_cfg.Parse.Sourcefile) == 0 {
@@ -85,9 +80,33 @@ func (args *Args) Convert() error {
 		log.Printf("Warning (%s): No single MRA was highlighted as the main one.\nSet it in the TOML file parse.main key\n", args.Core)
 	}
 	if !args.SkipPocket {
-		pocket_save()
+		args.with_pocket_macros(pocket_save)
 	}
 	return all_errors
+}
+
+// make_macros leaves the MiSTer macros active and keeps the Pocket ones,
+// unless the core skips the Pocket. MRA files go with release cores: debug
+// lines in macros.def do not apply
+func (args *Args) make_macros() error {
+	if !args.SkipPocket {
+		macros.MakeMacros(args.Core, pocket_target, macros.JTFRAME_RELEASE)
+		if e := macros.CheckMacros(); e != nil {
+			return fmt.Errorf("%s target: %w", pocket_target, e)
+		}
+		args.SkipPocket = macros.IsSet("JTFRAME_SKIP")
+		args.pocket_macros = macros.Backup()
+	}
+	macros.MakeMacros(args.Core, mra_target, macros.JTFRAME_RELEASE)
+	args.mra_macros = macros.Backup()
+	return macros.CheckMacros()
+}
+
+// with_pocket_macros runs f with the Pocket macros active
+func (args *Args) with_pocket_macros(f func()) {
+	args.pocket_macros()
+	defer args.mra_macros()
+	f()
 }
 
 func (args *Args) convert_romless() error {
@@ -131,7 +150,6 @@ func make_romless_mra(machine *MachineXML, cfg Mame2MRA, args Args) *XMLNode {
 }
 
 func (args *Args) dump_setnames(parsed_machines []ParsedMachine, parent_names map[string]string) (all_errors error) {
-	valid_setnames := make([]string, 0, 32)
 	count := 0
 	for _, d := range parsed_machines {
 		_, good := parent_names[d.machine.Cloneof]
@@ -155,10 +173,11 @@ func (args *Args) dump_setnames(parsed_machines []ParsedMachine, parent_names ma
 			if !args.SkipMRA {
 				args.produce_mra_rom_nvram(d, parent_names, args.mra_cfg)
 				args.main_copied = args.main_copied || is_main(d.machine, args.mra_cfg)
-				valid_setnames = append(valid_setnames, d.machine.Name)
 			}
 			if !args.SkipPocket {
-				pocket_add(d.machine, args.mra_cfg, *args, d.def_dipsw, d.coremod, d.mra_xml, find_md5(d.mra_xml, "0"))
+				args.with_pocket_macros(func() {
+					pocket_add(d.machine, args.mra_cfg, *args, d.def_dipsw, d.coremod, d.mra_xml, find_md5(d.mra_xml, "0"))
+				})
 			}
 		} else {
 			fmt.Printf("Skipping derivative '%s' as parent '%s' was not found\n",
@@ -213,7 +232,9 @@ func (args *Args) dump_alt_versions(d ParsedMachine, parent_names map[string]str
 		}
 		rom_md5 := alt_args.produce_mra_rom_nvram(variant, parent_names, args.mra_cfg)
 		if !alt_args.SkipPocket {
-			pocket_add(d.machine, args.mra_cfg, alt_args, d.def_dipsw, d.coremod, variant.mra_xml, rom_md5)
+			args.with_pocket_macros(func() {
+				pocket_add(d.machine, args.mra_cfg, alt_args, d.def_dipsw, d.coremod, variant.mra_xml, rom_md5)
+			})
 		}
 	}
 	return all_errors
@@ -420,6 +441,9 @@ func (parsed *ParsedMachine) has_paddle() bool {
 	return parsed.machine.Dial() || parsed.machine.HasPaddle()
 }
 
+// produce_mra_rom_nvram writes the MRA files and, when requested, the .rom
+// file. A set whose ROM cannot be built gets an error message, no .rom file
+// and no asm_md5, but it does not stop the other sets or change the exit status
 func (args *Args) produce_mra_rom_nvram(d ParsedMachine, parent_names map[string]string, mra_cfg Mame2MRA) (rom_md5 string) {
 	save_rom := !args.SkipMRA && !args.SkipROM
 	if save_rom || args.Md5 {
@@ -430,11 +454,13 @@ func (args *Args) produce_mra_rom_nvram(d ParsedMachine, parent_names map[string
 		var e error
 		rom_md5, e = convert_rom(d.mra_xml, save_rom, args.Rom_path, args.cur_alt_version != "" && !args.SkipPocket)
 		if e != nil {
-			fmt.Println(e)
+			fmt.Fprintf(os.Stderr, "Error (%s): %v\n", args.Core, e)
 		}
 	}
 	if !args.SkipMRA {
-		save_nvram(d.mra_xml)
+		if !save_rom { // convert_rom saves it with the .rom file
+			save_nvram(d.mra_xml)
+		}
 		dump_mra(*args, d.machine, mra_cfg, d.mra_xml, parent_names)
 		args.dump_crt_480i_mra(d.machine, mra_cfg, d.mra_xml, d.coremod, parent_names)
 	}
@@ -650,29 +676,14 @@ func guess_world_region(name string) string {
 		return "World"
 	}
 	name = strings.ToLower(name[:p1])
-	if strings.Index(name, "world") > 0 {
-		return "World"
+	regions := []struct{ key, region string }{
+		{"world", "World"}, {"japan", "Japan"}, {"euro", "Europe"}, {"asia", "Asia"},
+		{"korea", "Korea"}, {"taiwan", "Taiwan"}, {"hispanic", "Hispanic"}, {"brazil", "Brazil"},
 	}
-	if strings.Index(name, "japan") > 0 {
-		return "Japan"
-	}
-	if strings.Index(name, "euro") > 0 {
-		return "Europe"
-	}
-	if strings.Index(name, "asia") > 0 {
-		return "Asia"
-	}
-	if strings.Index(name, "korea") > 0 {
-		return "Korea"
-	}
-	if strings.Index(name, "taiwan") > 0 {
-		return "Taiwan"
-	}
-	if strings.Index(name, "hispanic") > 0 {
-		return "Hispanic"
-	}
-	if strings.Index(name, "brazil") > 0 {
-		return "Brazil"
+	for _, each := range regions {
+		if strings.Contains(name, each.key) {
+			return each.region
+		}
 	}
 	return "World"
 }

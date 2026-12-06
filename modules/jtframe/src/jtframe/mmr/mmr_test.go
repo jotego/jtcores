@@ -320,3 +320,17 @@ func compare(ref_str, rslt_str string, t *testing.T) {
 		}
 	}
 }
+
+// Byte 1024 is past the 1kB limit and gets the size message
+func Test_check_byte_limit(t *testing.T) {
+	mmr := mmr_gen{bits: make([]int, 1024*8)}
+	mmr.check(1023, 0, 7)
+	defer func() {
+		r := recover()
+		msg, _ := r.(string)
+		if !strings.Contains(msg, "1kB") {
+			t.Errorf("unexpected panic: %v", r)
+		}
+	}()
+	mmr.check(1024, 0, 0)
+}

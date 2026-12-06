@@ -14,7 +14,7 @@ import (
 var Verbose bool
 
 type Args struct {
-	Core, Target        string
+	Core                string
 	Toml_path, Xml_path string
 	outdir, altdir      string
 	cheatdir, pocketdir string
@@ -36,7 +36,15 @@ type Args struct {
 	mra_cfg          Mame2MRA
 	main_copied      bool
 	stale_patch_mras map[string]bool
+	// restore the macros of each target
+	mra_macros, pocket_macros func()
 }
+
+// MRA files are built with the MiSTer macros, Pocket files with the Pocket ones
+const (
+	mra_target    = "mister"
+	pocket_target = "pocket"
+)
 
 type Selectable struct {
 	Machine, Setname   string
@@ -354,11 +362,17 @@ type DipswCfg struct {
 		Selectable
 		Value string // bytes in hex, comma separated, bits 7-0 first
 	}
-	Extra []struct {
-		Selectable
-		Name, Options, Bits, Target string
-	}
+	Extra  []DipswExtra
 	Rename []DipswCfgRename
+}
+
+type DipswExtra struct {
+	Selectable
+	Name, Options, Bits, Target string // a blank target applies to all
+}
+
+func (extra DipswExtra) for_target(target string) bool {
+	return extra.Target == "" || extra.Target == target
 }
 
 type DIPswDelete struct {
