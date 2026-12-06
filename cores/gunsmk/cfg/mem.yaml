@@ -6,13 +6,11 @@ params:
   - { name: OBJ_OFFSET,  value: "(`OBJ_START-`JTFRAME_BA3_START)>>1"  }
 clocks:
   clk:
-    - name: cpus
-      freq: 3M
+    - freq: 3M # cpus
       outputs:
         - cen3
         - cen1p5
-    - name: video
-      freq: 8M
+    - freq: 8M # video
       outputs:
         - cen8
 sdram:

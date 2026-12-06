@@ -1,10 +1,6 @@
 [global]
 author=["jotego"]
 
-[features]
-# qsound=true
-# debug=true
-
 [parse]
 sourcefile=[ "shaolins.cpp" ]
 skip.setname="shaolinb"     # corrupted sprites

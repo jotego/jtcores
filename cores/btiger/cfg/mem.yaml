@@ -1,7 +1,7 @@
 params:
   - { name: CHAR_OFFSET, value: "(`CHAR_START-`JTFRAME_BA1_START)>>1" }
 audio:
-  missing_info: true # unknown value for PSG resistors, assuming same filtering as gng
+  # missing information: unknown value for PSG resistors, assuming same filtering as gng
   channels:
     - { name: psg0, module: jt03_psg, rsum: 68k }
     - { name: psg1, module: jt03_psg, rsum: 68k }

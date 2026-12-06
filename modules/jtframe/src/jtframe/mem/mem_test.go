@@ -18,7 +18,6 @@ import (
 	"jotego/jtframe/macros"
 
 	"github.com/Masterminds/sprig/v3"
-	"gopkg.in/yaml.v2"
 )
 
 func TestDelete_optional_IOCTL(t *testing.T) {
@@ -109,7 +108,7 @@ unless: [ UNLESS_MACRO ]
 rw: true
 `
 	var bram BRAMBus
-	if e := yaml.Unmarshal([]byte(sample), &bram); e != nil {
+	if e := unmarshal([]byte(sample), &bram); e != nil {
 		t.Error(e)
 	}
 	if bram.Name != "sample_BRAM" {
@@ -151,7 +150,7 @@ func Test_BRAMBus_Size_To_AddrWidth(t *testing.T) {
   - { name: max_size, size: 512kB }
 `
 	var cfg MemConfig
-	if e := yaml.Unmarshal([]byte(sample), &cfg); e != nil {
+	if e := unmarshal([]byte(sample), &cfg); e != nil {
 		t.Fatal(e)
 	}
 	if e := cfg.normalize_bram(); e != nil {
@@ -208,7 +207,7 @@ func Test_BRAMBus_Size_Rejections(t *testing.T) {
 
 	for _, sample := range cases {
 		var cfg MemConfig
-		if e := yaml.Unmarshal([]byte(sample), &cfg); e != nil {
+		if e := unmarshal([]byte(sample), &cfg); e != nil {
 			t.Errorf("Unexpected YAML error for %s: %v", sample, e)
 			continue
 		}
@@ -224,7 +223,7 @@ func Test_BRAMBus_Simfile_Unmarshal(t *testing.T) {
   - { name: explicit_big, size: 1kB, simfile: { big_endian: true } }
 `
 	var cfg MemConfig
-	if e := yaml.Unmarshal([]byte(sample), &cfg); e != nil {
+	if e := unmarshal([]byte(sample), &cfg); e != nil {
 		t.Fatal(e)
 	}
 	if cfg.BRAM[0].Simfile.Enabled {
@@ -243,11 +242,11 @@ func Test_BRAMBus_Unmarshal_RejectsOldSimFields(t *testing.T) {
   - { name: old, size: 1kB, sim_file: true, sim_big_endian: true }
 `
 	var cfg MemConfig
-	e := yaml.Unmarshal([]byte(sample), &cfg)
+	e := unmarshal([]byte(sample), &cfg)
 	if e == nil {
 		t.Fatal("Expected old BRAM sim fields to be rejected")
 	}
-	if !strings.Contains(e.Error(), "Unexpected field sim_") {
+	if !strings.Contains(e.Error(), "field sim_") {
 		t.Fatalf("Wrong error for old BRAM sim schema. Got %v", e)
 	}
 }
@@ -292,7 +291,7 @@ func Test_BRAMBus_Latch_Unmarshal_Validation(t *testing.T) {
       latch: outputs
 `
 	var cfg MemConfig
-	if e := yaml.Unmarshal([]byte(sample), &cfg); e != nil {
+	if e := unmarshal([]byte(sample), &cfg); e != nil {
 		t.Fatal(e)
 	}
 	if got := cfg.BRAM[0].Latch; got != "inputs" {
@@ -323,16 +322,7 @@ func Test_fill_implicit_ports_expands_32bit_bram_write_enable(t *testing.T) {
 				Addr_width: 11,
 				Data_width: 32,
 				Rw:         true,
-				Dual_port: struct {
-					Name     string `yaml:"name"`
-					Addr     string `yaml:"addr"`
-					Din      string `yaml:"din"`
-					Dout     string `yaml:"dout"`
-					Rw       bool   `yaml:"rw"`
-					We       string `yaml:"we"`
-					Latch    string `yaml:"latch"`
-					AddrFull string
-				}{
+				Dual_port: BRAMDualPort{
 					Name: "video",
 					Rw:   true,
 					We:   "video_we",
@@ -408,7 +398,7 @@ func Test_SDRAMCacheLine_Unmarshal(t *testing.T) {
       simfile: { name: tilechar.bin, big_endian: true, data_type: u32 }
 `
 	var cfg MemConfig
-	if e := yaml.Unmarshal([]byte(sample), &cfg); e != nil {
+	if e := unmarshal([]byte(sample), &cfg); e != nil {
 		t.Fatal(e)
 	}
 	if len(cfg.SDRAM.Cache_lanes) != 1 {
@@ -543,7 +533,7 @@ func parse_cache_blocks(t *testing.T, macro_map map[string]string, blocks string
       at: { bank: 3, offset: TILES, length: 8MB }
 `
 	var cfg MemConfig
-	if e := yaml.Unmarshal([]byte(sample), &cfg); e != nil {
+	if e := unmarshal([]byte(sample), &cfg); e != nil {
 		t.Fatal(e)
 	}
 	if len(cfg.SDRAM.Cache_lanes) != 1 {
@@ -560,7 +550,7 @@ func Test_SDRAMCacheLine_Unmarshal_AllowsMissingAt(t *testing.T) {
       blocks: { count: 8, size: 1kB }
 `
 	var cfg MemConfig
-	if e := yaml.Unmarshal([]byte(sample), &cfg); e != nil {
+	if e := unmarshal([]byte(sample), &cfg); e != nil {
 		t.Fatal(e)
 	}
 	if len(cfg.SDRAM.Cache_lanes) != 1 {
@@ -581,7 +571,7 @@ func Test_SDRAMCacheLine_Unmarshal_RejectsStart(t *testing.T) {
       at:    { bank: 3, start: CHAR, length: 8MB }
 `
 	var cfg MemConfig
-	if e := yaml.Unmarshal([]byte(sample), &cfg); e == nil {
+	if e := unmarshal([]byte(sample), &cfg); e == nil {
 		t.Fatal("Expected cache-lane start field to be rejected")
 	}
 }
@@ -596,11 +586,11 @@ func Test_SDRAMCacheLine_Unmarshal_RejectsWrAlias(t *testing.T) {
       wr: true
 `
 	var cfg MemConfig
-	e := yaml.Unmarshal([]byte(sample), &cfg)
+	e := unmarshal([]byte(sample), &cfg)
 	if e == nil {
 		t.Fatal("Expected cache-lane wr alias to be rejected")
 	}
-	if !strings.Contains(e.Error(), "Unexpected field wr in cache line") {
+	if !strings.Contains(e.Error(), "field wr not found in type mem.cache_line") {
 		t.Fatalf("Wrong error for cache-lane wr alias. Got %v", e)
 	}
 }
@@ -613,11 +603,11 @@ func Test_SDRAMCacheLine_Unmarshal_RejectsOldCacheWrapper(t *testing.T) {
       at:    { bank: 3, offset: CHAR, length: 8MB }
 `
 	var cfg MemConfig
-	e := yaml.Unmarshal([]byte(sample), &cfg)
+	e := unmarshal([]byte(sample), &cfg)
 	if e == nil {
 		t.Fatal("Expected old cache wrapper schema to be rejected")
 	}
-	if !strings.Contains(e.Error(), "Unexpected field cache in cache line") {
+	if !strings.Contains(e.Error(), "field cache not found in type mem.cache_line") {
 		t.Fatalf("Wrong error for old cache wrapper. Got %v", e)
 	}
 }
@@ -632,7 +622,7 @@ func Test_SDRAMBus_Simfile_Unmarshal(t *testing.T) {
           simfile: { name: tiles.bin, big_endian: true, data_type: u16 }
 `
 	var cfg MemConfig
-	if e := yaml.Unmarshal([]byte(sample), &cfg); e != nil {
+	if e := unmarshal([]byte(sample), &cfg); e != nil {
 		t.Fatal(e)
 	}
 	if got := cfg.SDRAM.Banks[0].Buses[0].Simfile.Name; got != "tiles.bin" {
@@ -657,11 +647,11 @@ func Test_SDRAMBus_Unmarshal_RejectsOldSimBigEndian(t *testing.T) {
           sim_big_endian: true
 `
 	var cfg MemConfig
-	e := yaml.Unmarshal([]byte(sample), &cfg)
+	e := unmarshal([]byte(sample), &cfg)
 	if e == nil {
 		t.Fatal("Expected old SDRAM bus sim_big_endian field to be rejected")
 	}
-	if !strings.Contains(e.Error(), "Unexpected field sim_big_endian in SDRAM bus") {
+	if !strings.Contains(e.Error(), "field sim_big_endian not found in type mem.SDRAMBus") {
 		t.Fatalf("Wrong error for old SDRAM bus sim schema. Got %v", e)
 	}
 }
@@ -854,7 +844,7 @@ func Test_check_sdram_cache_lanes_accepts_xl_chip_one(t *testing.T) {
       at: { bank: 2, chip: 1, offset: 0x1000, length: 8MB }
 `
 	var cfg MemConfig
-	if e := yaml.Unmarshal([]byte(sample), &cfg); e != nil {
+	if e := unmarshal([]byte(sample), &cfg); e != nil {
 		t.Fatal(e)
 	}
 	macros.MakeFromMap(map[string]string{"JTFRAME_SDRAM_XL": ""})
@@ -951,7 +941,7 @@ func Test_check_sdram_cache_lanes_rejects(t *testing.T) {
 					Data_width: 8,
 					Blocks:     SDRAMCacheCfg{Count: 1, Size: "512B"},
 					At:         SDRAMCacheAddr{Length: "8MB"},
-					Simfile:    SDRAMCacheSimfile{Name: "tiles.bin", Big_endian: true},
+					Simfile:    SDRAMSimfile{Name: "tiles.bin", Big_endian: true},
 				}},
 			},
 		},
@@ -962,7 +952,7 @@ func Test_check_sdram_cache_lanes_rejects(t *testing.T) {
 					Data_width: 128,
 					Blocks:     SDRAMCacheCfg{Count: 1, Size: "512B"},
 					At:         SDRAMCacheAddr{Length: "8MB"},
-					Simfile:    SDRAMCacheSimfile{Name: "tiles.bin", Big_endian: true},
+					Simfile:    SDRAMSimfile{Name: "tiles.bin", Big_endian: true},
 				}},
 			},
 		},
@@ -990,7 +980,7 @@ func Test_check_sdram_rejects_8bit_big_endian_bank_simfile(t *testing.T) {
 				Buses: []SDRAMBus{{
 					Name:       "tiles",
 					Data_width: 8,
-					Simfile:    SDRAMBusSimfile{Name: "tiles.bin", Big_endian: true},
+					Simfile:    SDRAMSimfile{Name: "tiles.bin", Big_endian: true},
 				}},
 			}},
 		},
@@ -1007,7 +997,7 @@ func Test_check_sdram_rejects_wide_big_endian_bank_simfile_without_data_type(t *
 				Buses: []SDRAMBus{{
 					Name:       "tiles",
 					Data_width: 64,
-					Simfile:    SDRAMBusSimfile{Name: "tiles.bin", Big_endian: true},
+					Simfile:    SDRAMSimfile{Name: "tiles.bin", Big_endian: true},
 				}},
 			}},
 		},
@@ -1205,7 +1195,7 @@ func Test_delete_optional_bram(t *testing.T) {
   - {name: only_pocket, when: [ POCKET ] }
 `
 	var cfg MemConfig
-	if e := yaml.Unmarshal([]byte(sample), &cfg); e != nil {
+	if e := unmarshal([]byte(sample), &cfg); e != nil {
 		t.Error(e)
 		return
 	}
@@ -1253,7 +1243,7 @@ func Test_delete_optional_sdram(t *testing.T) {
       - {name: not_pocket3, unless: [ POCKET ] }
 `
 	var cfg MemConfig
-	if e := yaml.Unmarshal([]byte(sample), &cfg); e != nil {
+	if e := unmarshal([]byte(sample), &cfg); e != nil {
 		t.Error(e)
 		return
 	}
@@ -1577,7 +1567,7 @@ func Test_game_sdram_template_uses_32bit_bram_wrappers(t *testing.T) {
       rw: true
 `
 	var cfg MemConfig
-	if e := yaml.Unmarshal([]byte(sample), &cfg); e != nil {
+	if e := unmarshal([]byte(sample), &cfg); e != nil {
 		t.Fatal(e)
 	}
 	cfg.Core = "test"
@@ -1638,7 +1628,7 @@ func Test_game_sdram_template_uses_32bit_ioctl_dump_restore(t *testing.T) {
     ioctl: { save: true, restore: true }
 `
 	var cfg MemConfig
-	if e := yaml.Unmarshal([]byte(sample), &cfg); e != nil {
+	if e := unmarshal([]byte(sample), &cfg); e != nil {
 		t.Fatal(e)
 	}
 	cfg.Core = "test"
@@ -1705,7 +1695,7 @@ func Test_game_sdram_template_emits_bram_latch_parameters(t *testing.T) {
       latch: inputs
 `
 	var cfg MemConfig
-	if e := yaml.Unmarshal([]byte(sample), &cfg); e != nil {
+	if e := unmarshal([]byte(sample), &cfg); e != nil {
 		t.Fatal(e)
 	}
 	cfg.Core = "test"
@@ -1755,7 +1745,7 @@ func Test_game_sdram_template_passes_cache_endian_to_mux(t *testing.T) {
       at:    { bank: 2, offset: CHARS, length: 2MB }
 `
 	var cfg MemConfig
-	if e := yaml.Unmarshal([]byte(sample), &cfg); e != nil {
+	if e := unmarshal([]byte(sample), &cfg); e != nil {
 		t.Fatal(e)
 	}
 	cfg.Core = "test"
@@ -1807,7 +1797,7 @@ func Test_game_sdram_template_marks_full_range_cache_lanes(t *testing.T) {
       at:    { bank: 2, offset: CHARS, length: 2MB }
 `
 	var cfg MemConfig
-	if e := yaml.Unmarshal([]byte(sample), &cfg); e != nil {
+	if e := unmarshal([]byte(sample), &cfg); e != nil {
 		t.Fatal(e)
 	}
 	cfg.Core = "test"
@@ -1854,7 +1844,7 @@ func Test_game_sdram_template_emits_cache_write_ports(t *testing.T) {
       at:    { bank: 1, offset: 0x100, length: 256kB }
 `
 	var cfg MemConfig
-	if e := yaml.Unmarshal([]byte(sample), &cfg); e != nil {
+	if e := unmarshal([]byte(sample), &cfg); e != nil {
 		t.Fatal(e)
 	}
 	cfg.Core = "test"
@@ -1911,7 +1901,7 @@ func Test_game_sdram_template_emits_cache_flush_ports(t *testing.T) {
       at:    { bank: 1, offset: 0x100, length: 256kB }
 `
 	var cfg MemConfig
-	if e := yaml.Unmarshal([]byte(sample), &cfg); e != nil {
+	if e := unmarshal([]byte(sample), &cfg); e != nil {
 		t.Fatal(e)
 	}
 	cfg.Core = "test"
@@ -1966,7 +1956,7 @@ func Test_game_sdram_template_emits_sdram_bus_latch_parameters(t *testing.T) {
           rw: true
 `
 	var cfg MemConfig
-	if e := yaml.Unmarshal([]byte(sample), &cfg); e != nil {
+	if e := unmarshal([]byte(sample), &cfg); e != nil {
 		t.Fatal(e)
 	}
 	cfg.Core = "test"
@@ -1998,7 +1988,7 @@ func Test_check_banks_large_cache(t *testing.T) {
         - { name: tiles, addr_width: 20, data_width: 16, cache_size: 4 }
 `
 	var cfg MemConfig
-	if e := yaml.Unmarshal([]byte(sample), &cfg); e != nil {
+	if e := unmarshal([]byte(sample), &cfg); e != nil {
 		t.Fatal(e)
 	}
 	old_macros := macros.CopyToMap()
@@ -2040,7 +2030,7 @@ func Test_check_banks_64bit_bus_requires_large_cache_and_burst64(t *testing.T) {
 	make_config := func(cache_size string) MemConfig {
 		sample := "sdram:\n  banks:\n    - buses:\n        - { name: sprites, addr_width: 20, data_width: 64, cache_size: " + cache_size + " }\n"
 		var cfg MemConfig
-		if e := yaml.Unmarshal([]byte(sample), &cfg); e != nil {
+		if e := unmarshal([]byte(sample), &cfg); e != nil {
 			t.Fatal(e)
 		}
 		return cfg
@@ -2085,7 +2075,7 @@ func Test_check_banks_rejects_invalid_large_cache(t *testing.T) {
 	for _, item := range cases {
 		sample := "sdram:\n  banks:\n    - buses:\n        - name: main\n          addr_width: 20\n          data_width: 16\n          " + item + "\n"
 		var cfg MemConfig
-		if e := yaml.Unmarshal([]byte(sample), &cfg); e != nil {
+		if e := unmarshal([]byte(sample), &cfg); e != nil {
 			t.Fatal(e)
 		}
 		macros.MakeFromMap(nil)
@@ -2099,7 +2089,7 @@ func Test_check_banks_rejects_invalid_large_cache(t *testing.T) {
         - { name: main, addr_width: 13, data_width: 16, cache_size: 2kB }
 `
 	var cfg MemConfig
-	if e := yaml.Unmarshal([]byte(limited_bus), &cfg); e != nil {
+	if e := unmarshal([]byte(limited_bus), &cfg); e != nil {
 		t.Fatal(e)
 	}
 	macros.MakeFromMap(nil)
@@ -2122,7 +2112,7 @@ func Test_mem_ports_template_emits_cache_write_ports(t *testing.T) {
       at:    { bank: 1, offset: 0x100, length: 256kB }
 `
 	var cfg MemConfig
-	if e := yaml.Unmarshal([]byte(sample), &cfg); e != nil {
+	if e := unmarshal([]byte(sample), &cfg); e != nil {
 		t.Fatal(e)
 	}
 	cfg.Core = "test"
@@ -2173,7 +2163,7 @@ func Test_mem_ports_template_emits_cache_flush_ports(t *testing.T) {
       at:    { bank: 1, offset: 0x100, length: 256kB }
 `
 	var cfg MemConfig
-	if e := yaml.Unmarshal([]byte(sample), &cfg); e != nil {
+	if e := unmarshal([]byte(sample), &cfg); e != nil {
 		t.Fatal(e)
 	}
 	cfg.Core = "test"
@@ -2218,7 +2208,7 @@ func Test_mem_ports_template_uses_wide_cache_addr_ranges(t *testing.T) {
       at:    { bank: 3, offset: LINE128, length: 4MB }
 `
 	var cfg MemConfig
-	if e := yaml.Unmarshal([]byte(sample), &cfg); e != nil {
+	if e := unmarshal([]byte(sample), &cfg); e != nil {
 		t.Fatal(e)
 	}
 	cfg.Core = "test"
@@ -2260,7 +2250,7 @@ func Test_mem_ports_template_uses_full_range_cache_addr_ranges(t *testing.T) {
       blocks: { count: 1, size: 512B }
 `
 	var cfg MemConfig
-	if e := yaml.Unmarshal([]byte(sample), &cfg); e != nil {
+	if e := unmarshal([]byte(sample), &cfg); e != nil {
 		t.Fatal(e)
 	}
 	cfg.Core = "test"
@@ -2296,7 +2286,7 @@ func Test_check_sdram_rejects_sub_16b_cache_lanes(t *testing.T) {
       at:    { bank: 3, offset: TINY, length: 4MB }
 `
 	var cfg MemConfig
-	if e := yaml.Unmarshal([]byte(sample), &cfg); e != nil {
+	if e := unmarshal([]byte(sample), &cfg); e != nil {
 		t.Fatal(e)
 	}
 	cfg.Params = []Param{{Name: "TINY", Value: "22'h80"}}
@@ -2324,7 +2314,7 @@ func Test_check_sdram_warns_about_big_endian_non32_cache_lanes(t *testing.T) {
       at:    { bank: 2, offset: LINE64, length: 4MB }
 `
 	var cfg MemConfig
-	if e := yaml.Unmarshal([]byte(sample), &cfg); e != nil {
+	if e := unmarshal([]byte(sample), &cfg); e != nil {
 		t.Fatal(e)
 	}
 	cfg.Params = []Param{
@@ -2407,7 +2397,7 @@ func Test_gfx_sort_end_is_next_bus_offset_from_bank_start(t *testing.T) {
         offset: ROAD_OFFSET
 `
 	var cfg MemConfig
-	if e := yaml.Unmarshal([]byte(sample), &cfg); e != nil {
+	if e := unmarshal([]byte(sample), &cfg); e != nil {
 		t.Fatal(e)
 	}
 	ranges, _ := cfg.make_gfx_ranges("hvvv")

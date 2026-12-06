@@ -7,6 +7,7 @@ package mmr
 import (
 	"bytes"
 	"fmt"
+	"jotego/jtframe/common"
 	"math"
 	"os"
 	"path/filepath"
@@ -16,7 +17,6 @@ import (
 	"text/template"
 
 	"github.com/Masterminds/sprig/v3" // more template functions
-	"gopkg.in/yaml.v2"
 )
 
 type mmr_gen struct {
@@ -44,9 +44,9 @@ type MMRdef struct {
 	No_core_name bool `yaml:"no_core_name"`
 	Dw           int
 	// Added by jtframe
-	AMSB   int
-	Module string
-	Seq    []int
+	AMSB   int    `yaml:"-"`
+	Module string `yaml:"-"`
+	Seq    []int  `yaml:"-"`
 }
 
 type Register struct {
@@ -55,8 +55,8 @@ type Register struct {
 	At         string
 	Event      string
 	// Added by jtframe
-	Chunks    []Chunk
-	EventCond string
+	Chunks    []Chunk `yaml:"-"`
+	EventCond string  `yaml:"-"`
 }
 
 type Chunk struct {
@@ -90,7 +90,7 @@ func Generate(corename string, verbose, module bool) (e error) {
 		hdl_path: filepath.Join(get_root(module), corename, "hdl"),
 	}
 	var entries []mmr_entry
-	e = yaml.Unmarshal(buf, &entries)
+	e = common.UnmarshalYAML(buf, &entries)
 	if e != nil {
 		return e
 	}
@@ -165,7 +165,7 @@ func (mmr *mmr_gen) loadImportedFromCore(core string, includes map[string]bool) 
 	}
 
 	var entries []mmr_entry
-	if e = yaml.Unmarshal(buf, &entries); e != nil {
+	if e = common.UnmarshalYAML(buf, &entries); e != nil {
 		return nil, fmt.Errorf("Error: cannot parse mmr from %q: %w", core, e)
 	}
 	imported := mmr_gen{

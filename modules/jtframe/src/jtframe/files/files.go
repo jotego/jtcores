@@ -147,7 +147,7 @@ func readin_yaml(filename string) (JTFiles, []string, error) {
 
 func unmarshall(buf []byte) (JTFiles, error) {
 	var newfiles JTFiles
-	e := yaml.Unmarshal(buf, &newfiles)
+	e := common.UnmarshalYAML(buf, &newfiles)
 	if e != nil {
 		return nil, fmt.Errorf("YAML error: %w", e)
 	}

@@ -63,7 +63,8 @@ If a generated asset fails validation, JTFRAME removes earlier MRAs for that
 variant and exits with an error after writing the stock MRAs and valid
 alternatives.
 
-TOML elements (see full reference in mame2mra.go)
+TOML elements (see full reference in mame2mra.go). Keys that match no
+field are errors, so a typo or an obsolete key stops the parsing.
 
 ```
 [global]

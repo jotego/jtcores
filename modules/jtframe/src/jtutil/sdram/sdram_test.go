@@ -522,7 +522,7 @@ func TestCollectSimFiles(t *testing.T) {
 					Offset:     "TILES",
 					Addr_width: 4,
 					Data_width: 16,
-					Simfile:    mem.SDRAMBusSimfile{Name: "tiles.bin", Big_endian: true},
+					Simfile:    mem.SDRAMSimfile{Name: "tiles.bin", Big_endian: true},
 				}},
 			}},
 			Cache_lanes: []mem.SDRAMCacheLine{{
@@ -530,7 +530,7 @@ func TestCollectSimFiles(t *testing.T) {
 				Data_width: 32,
 				Blocks:     mem.SDRAMCacheCfg{Count: 1, Size: "64B"},
 				At:         mem.SDRAMCacheAddr{Bank: 3, Offset: "0x20", Length: "64B"},
-				Simfile:    mem.SDRAMCacheSimfile{Name: "line.bin", Big_endian: true},
+				Simfile:    mem.SDRAMSimfile{Name: "line.bin", Big_endian: true},
 			}},
 		},
 	}
@@ -557,7 +557,7 @@ func TestCollectSimFilesRejects8BitBigEndian(t *testing.T) {
 					Name:       "tiles",
 					Addr_width: 4,
 					Data_width: 8,
-					Simfile:    mem.SDRAMBusSimfile{Name: "tiles.bin", Big_endian: true},
+					Simfile:    mem.SDRAMSimfile{Name: "tiles.bin", Big_endian: true},
 				}},
 			}},
 		},
@@ -576,7 +576,7 @@ func TestCollectSimFilesUsesExplicitWideCacheLaneSimDataType(t *testing.T) {
 				Data_width: 128,
 				Blocks:     mem.SDRAMCacheCfg{Count: 1, Size: "64B"},
 				At:         mem.SDRAMCacheAddr{Bank: 3, Offset: "0x20", Length: "64B"},
-				Simfile:    mem.SDRAMCacheSimfile{Name: "tiles.bin", Big_endian: true, Data_type: "u32"},
+				Simfile:    mem.SDRAMSimfile{Name: "tiles.bin", Big_endian: true, Data_type: "u32"},
 			}},
 		},
 	}
@@ -600,7 +600,7 @@ func TestCollectSimFilesRejectsWideBigEndianWithoutDataType(t *testing.T) {
 				Data_width: 128,
 				Blocks:     mem.SDRAMCacheCfg{Count: 1, Size: "64B"},
 				At:         mem.SDRAMCacheAddr{Bank: 3, Offset: "0x20", Length: "64B"},
-				Simfile:    mem.SDRAMCacheSimfile{Name: "tiles.bin", Big_endian: true},
+				Simfile:    mem.SDRAMSimfile{Name: "tiles.bin", Big_endian: true},
 			}},
 		},
 	}

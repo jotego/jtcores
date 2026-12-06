@@ -2,7 +2,7 @@
 author=["jotego"]
 
 [cheat]
-enable=true
+# enable=true # never applied, see http://gitea.jotego.es/jotego/jtcores/issues/355
 files=[
     { skip=true },
     { machine="hbarrel",asmfile="hbarrel.s"}
@@ -34,7 +34,6 @@ Names = [
 
 [dipsw]
 bitcnt = 16
-base = 17
 delete=[{names=["Unused","Unknown"]}]
 rename = [
     { name="Enemy Power Decrease on Continue", to="Player strenght"},

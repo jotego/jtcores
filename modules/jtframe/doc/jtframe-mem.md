@@ -198,7 +198,7 @@ bram:
 
 ### Validation and defaults
 
-- Unknown keys are rejected with an error. `mem.yaml` keys are strict.
+- Unknown and repeated keys are rejected with an error that gives the key and its line. `mem.yaml` keys are strict, and so are those of `files.yaml`, `mmr.yaml` and the ucode YAML files.
 - `sdram.banks` and `sdram.cache-lanes` are mutually exclusive.
 - `sdram.banks` must contain **1–4** banks.
 - `sdram.cache-lanes` must contain **1–8** entries.

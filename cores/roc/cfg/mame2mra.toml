@@ -1,10 +1,6 @@
 [global]
 author=["jotego"]
 overrule=[ {rotate=90} ]
-[features]
-# debug=true
-# beta=true
-
 [parse]
 sourcefile=[ "rocnrope.cpp" ]
 skip.setnames=[

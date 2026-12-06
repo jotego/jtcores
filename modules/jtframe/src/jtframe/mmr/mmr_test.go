@@ -2,6 +2,7 @@ package mmr
 
 import (
 	"bufio"
+	"jotego/jtframe/common"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -333,4 +334,22 @@ func Test_check_byte_limit(t *testing.T) {
 		}
 	}()
 	mmr.check(1024, 0, 0)
+}
+
+// the fields that jtframe derives cannot be set in mmr.yaml
+func Test_derived_fields_rejected(t *testing.T) {
+	cases := map[string]string{
+		"- { name: a, size: 4, amsb: 1 }\n":                             "amsb",
+		"- { name: a, size: 4, module: x }\n":                           "module",
+		"- { name: a, size: 4, seq: [ 1 ] }\n":                          "seq",
+		"- { name: a, size: 4, regs: [ { name: r, chunks: [] } ] }\n":   "chunks",
+		"- { name: a, size: 4, regs: [ { name: r, eventcond: x } ] }\n": "eventcond",
+	}
+	for text, key := range cases {
+		var entries []mmr_entry
+		e := common.UnmarshalYAML([]byte(text), &entries)
+		if e == nil || !strings.Contains(e.Error(), "field "+key+" not found") {
+			t.Errorf("%q: want key %s rejected, got %v", text, key, e)
+		}
+	}
 }

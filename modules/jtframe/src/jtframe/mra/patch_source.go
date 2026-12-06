@@ -176,7 +176,7 @@ func read_patch_toml(file io.Reader, setname, altversion string, limit int, fing
 			}
 		}
 	}
-	if err := decode_toml_exact(file, &document); err != nil {
+	if err := decode_toml(file, &document); err != nil {
 		return nil, err
 	}
 	if document.ROM.Fingerprint != fingerprint {

@@ -77,7 +77,7 @@ func (args *Args) Convert() error {
 	bad_header := dump_verilog_header(args.Core, args.mra_cfg.Header)
 	all_errors = common.JoinErrors(all_errors, bad_header)
 	if !args.main_copied {
-		log.Printf("Warning (%s): No single MRA was highlighted as the main one.\nSet it in the TOML file parse.main key\n", args.Core)
+		log.Printf("Warning (%s): No single MRA was highlighted as the main one.\nSet it in the TOML file parse.main_setnames key\n", args.Core)
 	}
 	if !args.SkipPocket {
 		args.with_pocket_macros(pocket_save)

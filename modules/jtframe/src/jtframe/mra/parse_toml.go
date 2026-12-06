@@ -65,11 +65,8 @@ func NewMRAcfgFromTOML(toml_file io.Reader) (mra_cfg Mame2MRA, e error) {
 	return mra_cfg, mra_cfg.validate_button_maps()
 }
 
+// decode_toml rejects keys that do not match a field of target
 func decode_toml(source io.Reader, target any) error {
-	return json.NewDecoder(toml.New(source)).Decode(target)
-}
-
-func decode_toml_exact(source io.Reader, target any) error {
 	decoder := json.NewDecoder(toml.New(source))
 	decoder.DisallowUnknownFields()
 	return decoder.Decode(target)
