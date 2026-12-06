@@ -133,6 +133,7 @@ scenes/
 !/cores/*/ver/**/
 !*.cab
 !sim.sh
+!/cores/toobin/ver/game/boot.sh
 !/cores/shdfrc/ver/game/replay.sh
 !/cores/shdfrc/ver/game/rest2bin.sh
 !/cores/shdfrc/ver/shadfrce/mamedump.sh

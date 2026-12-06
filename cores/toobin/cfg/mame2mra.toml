@@ -1,23 +1,44 @@
+# SPDX-FileCopyrightText: 2026 Andrea Bogazzi
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Date: 02-12-2026
+
 [global]
-author=["jotego"]
+author=["Andrea Bogazzi"]
 
 [parse]
-sourcefile=[ "toobin.cpp" ]
+sourcefile=["toobin.cpp"]
 
 [buttons]
-names = [
-    { names="Throw,R Paddle Fwd,L Paddle Fwd,L Paddle Back,R Paddle Back" },
+names=[
+    { names="Throw,Right Forward,Left Forward,Left Back,Right Back" },
 ]
 
-# Region order = SDRAM bank order (mem.yaml). START macros come from macros.def so
-# the MRA image matches the bank map exactly (a region overrunning its bank pads to
-# the boundary instead of silently shifting).
 [ROM]
-regions = [
-    { name="maincpu", width=16, reverse=true, no_offset=true },
-    { name="jsa:cpu", start="JTFRAME_BA1_START", no_offset=true },
-    { name="chars",   start="CHARS_START",       no_offset=true },
-    { name="tiles",   start="JTFRAME_BA2_START", no_offset=true },
-    { name="sprites", start="JTFRAME_BA3_START", no_offset=true },
+regions=[
+    { name="maincpu", width=16, reverse=true },
+    { name="jsa:cpu", start="JTFRAME_BA1_START" },
+    { name="chars", start="CHARS_START" },
+    { name="tiles", start="JTFRAME_BA2_START" },
+    { name="sprites", start="JTFRAME_BA3_START", no_offset=true, sequence=[0,1,2,3,4,5,6,7,4,5,6,7,8,9,10,11,12,13,14,15,12,13,14,15] },
 ]
 order=["maincpu","jsa:cpu","chars","tiles","sprites"]
+
+[[ROM.nvram.defaults]]
+data="""
+FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF
+FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF
+FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF
+FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF
+FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF
+FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF
+FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF
+FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF
+FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF
+FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF
+FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF
+FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF
+FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF
+FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF
+FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF
+FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF
+"""
