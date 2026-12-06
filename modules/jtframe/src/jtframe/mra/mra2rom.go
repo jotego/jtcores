@@ -45,10 +45,6 @@ func convert_rom(root *XMLNode, save2disk bool, zippath string, patched_md5 bool
 	return fmt.Sprintf("%x", md5.Sum(rombytes)), nil
 }
 
-func RomBytes(root *XMLNode, zippath string, apply_patches bool) ([]byte, error) {
-	return build_rom(root, zippath, apply_patches)
-}
-
 func save_coremod(root *XMLNode) {
 	setname := root.GetNode("setname")
 	xml_rom := root.FindMatch(func(n *XMLNode) bool { return n.GetName() == "rom" && n.GetAttr("index") == "1" })

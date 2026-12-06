@@ -31,16 +31,6 @@ var log2binCmd = &cobra.Command{
 
 func init() {
 	rootCmd.AddCommand(log2binCmd)
-
-	// Here you will define your flags and configuration settings.
-
-	// Cobra supports Persistent Flags which will work for this command
-	// and all subcommands, e.g.:
-	// log2binCmd.PersistentFlags().String("foo", "", "A help for foo")
-
-	// Cobra supports local flags which will only run when this command
-	// is called directly, e.g.:
-	// log2binCmd.Flags().BoolP("toggle", "t", false, "Help message for toggle")
 	flg := log2binCmd.Flags()
 	flg.IntVarP(&flags.a0, "start", "a", 0, "address start of region")
 	flg.IntVarP(&flags.size, "size", "s", 0x400, "region length")

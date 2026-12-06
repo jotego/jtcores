@@ -1,16 +1,9 @@
 package common
 
 import (
-	"bytes"
 	"fmt"
 	"golang.org/x/exp/constraints"
-	"io"
 )
-
-func MakeHexReader[S ~[]E, E constraints.Integer](data S) io.Reader {
-	bytechunk := MakeHexBytes(data)
-	return bytes.NewReader(bytechunk)
-}
 
 func MakeHexBytes[S ~[]E, E constraints.Integer](data S) []byte {
 	chars := make([]byte, 0, len(data)*4)
@@ -34,11 +27,6 @@ func hex_format(data any) string {
 	default:
 		panic(fmt.Sprintf("unsupported type %T", t))
 	}
-}
-
-func MakeBinReader[S ~[]E, E constraints.Integer](data S) io.Reader {
-	bytechunk := MakeBinBytes(data)
-	return bytes.NewReader(bytechunk)
 }
 
 func MakeBinBytes[S ~[]E, E constraints.Integer](data S) []byte {

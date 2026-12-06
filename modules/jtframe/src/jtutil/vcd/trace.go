@@ -18,18 +18,8 @@ type TraceReader struct {
 	previous NameValue
 }
 
-func NewTraceReader() *TraceReader {
-	return &TraceReader{}
-}
-
 func (tr *TraceReader) Header() []string {
 	return tr.header
-}
-
-func NewTraceReaderFromFile(fname string) *TraceReader {
-	tr := NewTraceReader()
-	tr.Open(fname)
-	return tr
 }
 
 func (tr *TraceReader) Open(fname string) {

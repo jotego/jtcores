@@ -152,9 +152,6 @@ func CheckMacros() error {
 	// last used status bit
 	dipbase, _ := strconv.Atoi(Get("JTFRAME_DIPBASE"))
 	if target_uses_dipbase(Get("TARGET")) {
-		if IsSet("JTFRAME_AUTOFIRE0") && dipbase < 17 {
-			return fmt.Errorf("MiST DIP base is smaller than the required value by JTFRAME_AUTOFIRE0")
-		}
 		if IsSet("JTFRAME_OSD_TEST") && dipbase < 11 {
 			return fmt.Errorf("MiST DIP base is smaller than the required value by JTFRAME_OSD_TEST")
 		}

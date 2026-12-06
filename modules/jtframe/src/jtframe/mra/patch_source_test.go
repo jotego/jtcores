@@ -79,8 +79,6 @@ JTFRAME_LF_VW=8
 	write("cores/audit/cfg/mame2mra.toml", []byte(`
 [parse]
 sourcefile=["audit.cpp"]
-[cheat]
-disable=true
 [header]
 embed=["key"]
 offset={regions=["scorecode"], optional=["scorecode"]}

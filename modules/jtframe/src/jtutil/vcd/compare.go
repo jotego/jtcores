@@ -26,10 +26,6 @@ type cmpData struct {
 	resets []*VCDSignal
 }
 
-func (this cmpData) next() bool {
-	return this.file.NextVCD(this.data)
-}
-
 func in_reset(cmpd *cmpData) bool {
 	for _, rst := range cmpd.resets {
 		if rst.Value == 1 {

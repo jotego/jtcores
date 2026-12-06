@@ -247,22 +247,6 @@ func (state traceSessionState) format_session() string {
 	return b.String()
 }
 
-func parse_options_file(data string) ([]string, error) {
-	options := make([]string, 0, 4)
-	section_values, e := parse_section(data, trace_options_section)
-	if e != nil {
-		return nil, e
-	}
-	for name, value := range section_values {
-		option, e := format_loaded_option(name, value)
-		if e != nil {
-			return nil, e
-		}
-		options = append(options, option)
-	}
-	return options, nil
-}
-
 func strip_comment(line string) string {
 	if before, _, ok := strings.Cut(line, "#"); ok {
 		return before

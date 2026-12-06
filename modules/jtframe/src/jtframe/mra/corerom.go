@@ -127,7 +127,7 @@ func make_rom_parts(p *XMLNode, machine *MachineXML, cfg Mame2MRA, args Args) er
 		if Verbose {
 			fmt.Printf("\tbefore sorting %s:\n\t%v\n", reg_cfg.Name, reg_roms)
 		}
-		reg_roms = apply_sort(reg_cfg, reg_roms, machine.Name)
+		reg_roms = apply_sort(reg_cfg, reg_roms)
 		if Verbose {
 			fmt.Println("\tafter sorting:\n\t", reg_roms)
 		}

@@ -284,7 +284,7 @@ func set_display_modes(cfg Mame2MRA, video *Video) {
 func pocket_init(cfg Mame2MRA, args Args) {
 	platform_type = "Arcade"
 	platform_name = cfg.Global.Platform
-	MakeMetaData(&meta, cfg.ROM.Carts, cfg.ROM.Firmware, args, betas.IsBetaFor(cfg.rbf[2:], "pocket"), cfg.Global.Author[0])
+	MakeMetaData(&meta, cfg.ROM.Carts, cfg.ROM.Firmware, args, betas.IsBetaFor(cfg.rbf[2:], "pocket"))
 	// Create the output directory
 	full_name := "jotego." + platform_name
 	meta.Core.Metadata.Shortname = platform_name
@@ -911,7 +911,7 @@ func pocket_save() {
 	meta.SavePocket()
 }
 
-func MakeMetaData(meta *CoreMetadata, carts []string, firmware string, args Args, beta bool, author string) {
+func MakeMetaData(meta *CoreMetadata, carts []string, firmware string, args Args, beta bool) {
 	now := common.Now()
 	if beta {
 		meta.Updaters.Filename = "beta.bin"
@@ -919,7 +919,7 @@ func MakeMetaData(meta *CoreMetadata, carts []string, firmware string, args Args
 		meta.Updaters.Filename = ""
 	}
 	meta.Core.Magic = APF_Version
-	meta.Core.Metadata.Author = "jotego" // strings.ToLower(author) -- not a satisfying solution but needed to make the Pocket read the files correctly
+	meta.Core.Metadata.Author = "jotego" // lower case, needed by the Pocket
 	meta.Core.Metadata.Description = platform_type
 	meta.Core.Metadata.Url = args.URL
 	meta.Core.Metadata.Date_release = fmt.Sprintf("%04d-%02d-%02d", now.Year(), now.Month(), now.Day())

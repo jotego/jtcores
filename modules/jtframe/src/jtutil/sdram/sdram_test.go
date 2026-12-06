@@ -568,31 +568,7 @@ func TestCollectSimFilesRejects8BitBigEndian(t *testing.T) {
 	}
 }
 
-func TestCollectSimFilesUsesExplicitWideCacheLaneSimDataType(t *testing.T) {
-	cfg := &mem.MemConfig{
-		SDRAM: mem.SDRAMCfg{
-			Cache_lanes: []mem.SDRAMCacheLine{{
-				Name:       "tiles",
-				Data_width: 128,
-				Blocks:     mem.SDRAMCacheCfg{Count: 1, Size: "64B"},
-				At:         mem.SDRAMCacheAddr{Bank: 3, Offset: "0x20", Length: "64B"},
-				Simfile:    mem.SDRAMSimfile{Name: "tiles.bin", Big_endian: true, Data_type: "u32"},
-			}},
-		},
-	}
-	all, err := collectSimFiles(cfg)
-	if err != nil {
-		t.Fatalf("collectSimFiles returned error: %v", err)
-	}
-	if len(all) != 1 {
-		t.Fatalf("collectSimFiles length mismatch: got=%d want=1", len(all))
-	}
-	if all[0].data_width != 32 {
-		t.Fatalf("wrong resolved simfile data width: got=%d want=32", all[0].data_width)
-	}
-}
-
-func TestCollectSimFilesRejectsWideBigEndianWithoutDataType(t *testing.T) {
+func TestCollectSimFilesRejectsWideBigEndian(t *testing.T) {
 	cfg := &mem.MemConfig{
 		SDRAM: mem.SDRAMCfg{
 			Cache_lanes: []mem.SDRAMCacheLine{{
@@ -606,10 +582,10 @@ func TestCollectSimFilesRejectsWideBigEndianWithoutDataType(t *testing.T) {
 	}
 	_, err := collectSimFiles(cfg)
 	if err == nil {
-		t.Fatalf("collectSimFiles should reject wide big-endian simfiles without data_type")
+		t.Fatalf("collectSimFiles should reject wide big-endian simfiles")
 	}
-	if !strings.Contains(err.Error(), "simfile.data_type") {
-		t.Fatalf("wrong error for missing data_type: %v", err)
+	if !strings.Contains(err.Error(), "simfile.big_endian") {
+		t.Fatalf("wrong error for wide big-endian simfile: %v", err)
 	}
 }
 

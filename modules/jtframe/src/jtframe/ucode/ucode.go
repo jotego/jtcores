@@ -639,18 +639,6 @@ next:
 	return params
 }
 
-func dump_uclist(fname string, EntryLen int, code []string) {
-	f, e := os.Create(fname + ".ucl")
-	if e != nil {
-		fmt.Println(e)
-		exit_error()
-	}
-	defer f.Close()
-	for k, _ := range code {
-		fmt.Fprintf(f, "%02X:%X - %s\n", k/EntryLen, k%EntryLen, strings.TrimSpace(code[k]))
-	}
-}
-
 func encode(line string, params []UcParam) uint64 {
 	var v uint64
 next:

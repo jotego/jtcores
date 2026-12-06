@@ -26,7 +26,7 @@ func Test_toml_unknown_keys_rejected(t *testing.T) {
 }
 
 func Test_toml_known_keys_accepted(t *testing.T) {
-	_, e := NewMRAcfgFromTOML(strings.NewReader("[parse]\nmain_setnames=[\"x\"]\n[cheat]\ndisable=true\n"))
+	_, e := NewMRAcfgFromTOML(strings.NewReader("[parse]\nmain_setnames=[\"x\"]\n"))
 	if e != nil {
 		t.Error(e)
 	}

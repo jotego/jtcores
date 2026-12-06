@@ -41,7 +41,7 @@ func make_missing_part_mra(zipname string) *xmlnode.XMLNode {
 func Test_RomBytes_missing_part(t *testing.T) {
 	dir := t.TempDir()
 	make_test_zip(t, dir, "missing_part_rombytes.zip", map[string][]byte{"a.bin": {1, 2}})
-	got, e := RomBytes(make_missing_part_mra("missing_part_rombytes.zip"), dir, false)
+	got, e := build_rom(make_missing_part_mra("missing_part_rombytes.zip"), dir, false)
 	if e == nil {
 		t.Fatalf("expected an error, got % X", got)
 	}

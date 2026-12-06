@@ -20,7 +20,7 @@ import (
 )
 
 var rout float64
-var audio_modules map[string]AudioCh
+var audio_modules map[string]AudioModule
 var audio_template_functions template.FuncMap
 
 func init() {
@@ -544,7 +544,7 @@ func find_rlimits(all_channels []AudioCh) (rmin, rmax, rtotal float64) {
 	return rmin, rmax, rtotal
 }
 
-func copy_module_data(src AudioCh, dst *AudioCh) {
+func copy_module_data(src AudioModule, dst *AudioCh) {
 	dst.Data_width = src.Data_width
 	dst.Unsigned = src.Unsigned
 	dst.Stereo = src.Stereo

@@ -15,7 +15,6 @@ import (
 
 type Compiler struct {
 	core     string
-	date     string
 	line_cnt int
 	data     ChData
 }

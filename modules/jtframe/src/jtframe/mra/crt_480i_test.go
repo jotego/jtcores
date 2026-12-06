@@ -81,8 +81,6 @@ func Test_Convert_crt_480i(t *testing.T) {
 	config := `[parse]
 sourcefile=["video.cpp"]
 %s
-[cheat]
-disable=true
 [Audio]
 volume=[{value=0xB5}]
 [dipsw]

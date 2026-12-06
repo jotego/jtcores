@@ -169,14 +169,6 @@ func (this *MachineXML) HasPaddle() bool {
 	return false
 }
 
-func FamilyName(machine *MachineXML) string {
-	if machine.Cloneof != "" {
-		return machine.Cloneof
-	} else {
-		return machine.Name
-	}
-}
-
 // Extracts Machine structs from MAME XML dumps
 // call it with the path to mame.xml
 func NewExtractor(path string) *Extractor {
@@ -228,10 +220,6 @@ loop_machines:
 							}
 						}
 					}
-					// Exclude some machines:
-					if cfg.All {
-						dump = true
-					}
 					if dump {
 						ex.decoder.DecodeElement(&machine, &se)
 						device_ok := len(cfg.Mustbe.Devices) == 0
@@ -245,11 +233,7 @@ loop_machines:
 								}
 							}
 						}
-						year, e := strconv.Atoi(strings.ReplaceAll(machine.Year, "?", "0"))
-						if e != nil {
-							year = 2100
-						}
-						if device_ok && !machine.Ismechanical && year >= cfg.Older {
+						if device_ok && !machine.Ismechanical {
 							tidyup(&machine)
 							break loop_machines
 						} else {

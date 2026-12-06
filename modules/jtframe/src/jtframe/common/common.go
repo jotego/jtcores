@@ -23,13 +23,6 @@ func Must(e error) {
 	}
 }
 
-func MustContext(e error, context string) {
-	if e != nil {
-		fmt.Printf("%s\n%s\n", context, e.Error())
-		os.Exit(1)
-	}
-}
-
 func ConfigFilePath(core, file string) (full_path string) {
 	if core == "" {
 		panic(fmt.Errorf("Blank core name not valid"))
@@ -41,14 +34,6 @@ func MakeJTpath(parts ...string) string {
 	jtroot := os.Getenv("JTROOT")
 	leaf := filepath.Join(parts...)
 	return filepath.Join(jtroot, leaf)
-}
-
-func Doc2string(doc string) string {
-	jtframe := os.Getenv("JTFRAME")
-	fname := filepath.Join(jtframe, "doc", doc)
-	buf, e := os.ReadFile(fname)
-	Must(e)
-	return string(buf)
 }
 
 func FindFileInFolders(fname string, all_paths []string) (string, error) {
@@ -184,4 +169,19 @@ func JoinErrors(all_errors ...error) error {
 	} else {
 		return nil
 	}
+}
+
+// Targets lists the target platforms, one per folder in $JTFRAME/target
+func Targets() ([]string, error) {
+	entries, e := os.ReadDir(filepath.Join(os.Getenv("JTFRAME"), "target"))
+	if e != nil {
+		return nil, e
+	}
+	var targets []string
+	for _, each := range entries {
+		if each.IsDir() {
+			targets = append(targets, each.Name())
+		}
+	}
+	return targets, nil
 }

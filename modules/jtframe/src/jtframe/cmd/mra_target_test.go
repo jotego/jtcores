@@ -46,8 +46,6 @@ func Test_mra_target_macros(t *testing.T) {
 		"[mister]\nJTFRAME_DIPBASE=24\n")
 	write("cores/tgt/cfg/mame2mra.toml", `[parse]
 sourcefile=["tgt.cpp"]
-[cheat]
-disable=true
 [dipsw]
 extra=[
     { name="MisterDip", options="off,on", bits="16", target="mister" },

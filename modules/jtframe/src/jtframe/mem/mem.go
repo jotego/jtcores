@@ -5,7 +5,6 @@
 package mem
 
 import (
-	"bufio"
 	"bytes"
 	"errors"
 	"fmt"
@@ -519,9 +518,6 @@ func make_sdram(finder path_finder, cfg *MemConfig) (e error) {
 }
 
 func add_game_ports(args Args, cfg *MemConfig) (e error) {
-	make_inc := false
-	found := false
-
 	tpath := filepath.Join(os.Getenv("JTFRAME"), "hdl", "inc", "ports.v")
 	t, e := template.New("ports.v").Funcs(funcMap).Funcs(sprig.FuncMap()).ParseFiles(tpath)
 	if e != nil {
@@ -531,55 +527,7 @@ func add_game_ports(args Args, cfg *MemConfig) (e error) {
 	if e = t.Execute(&buffer, cfg); e != nil {
 		return e
 	}
-	outpath := "jt" + args.Core + "_game.v"
-	outpath = filepath.Join(os.Getenv("CORES"), args.Core, "hdl", outpath)
-	f, err := os.Open(outpath)
-	if err != nil {
-		log.Println("jtframe mem: cannot update file ", outpath)
-		make_inc = true
-	} else {
-		make_inc = false
-		scanner := bufio.NewScanner(f)
-		var bout bytes.Buffer
-		ignore := false
-		for scanner.Scan() {
-			line := scanner.Text()
-			if ignore && strings.Index(line, ");") >= 0 {
-				ignore = false
-			}
-			if !ignore {
-				bout.WriteString(line)
-				bout.WriteByte(byte(0xA))
-			}
-			if !found && strings.Index(line, "/* jtframe mem_ports */") >= 0 { // simple comparison for now, change to regex in future
-				found = true
-				bout.Write(buffer.Bytes())
-				ignore = true // will not copy lines until ); is found
-			}
-			if strings.Index(line, "`include \"mem_ports.inc\"") >= 0 || // manually added
-				strings.Index(line, "`include \"jtframe_game_ports.inc\"") >= 0 /* in main JTFRAME include */ {
-				make_inc = true
-				break
-			}
-			if strings.Index(line, "`include \"jtframe_game_ports.inc\"") >= 0 {
-				make_inc = true
-				break
-			}
-		}
-		f.Close()
-		if found {
-			os.WriteFile(outpath, bout.Bytes(), 0644)
-		}
-	}
-	if make_inc || args.Make_inc {
-		//outpath = filepath.Join(os.Getenv("CORES"), args.Core, "hdl/mem_ports.inc")
-		outpath = args.get_path("mem_ports.inc", false)
-		os.WriteFile(outpath, buffer.Bytes(), 0644)
-	}
-	if !found && !make_inc {
-		log.Println("jtframe mem: the game file was not updated. jtframe_mem_ports line not found. Declare /* jtframe_mem_ports */ right before the end of the port list in the game module or include mem_ports.inc in the port list.")
-	}
-	return nil
+	return os.WriteFile(args.get_path("mem_ports.inc", false), buffer.Bytes(), 0644)
 }
 
 func make_dump2bin(corename string, cfg *MemConfig) (e error) {
@@ -688,7 +636,7 @@ Set JTFRAME_HEADER in macros.def and define a [header.offset] in mame2mra.toml`)
 		total_ram := 0
 		for bus_idx := range cfg.SDRAM.Banks[k].Buses {
 			bus := &cfg.SDRAM.Banks[k].Buses[bus_idx]
-			if _, e := ResolveSimfileDataWidth("SDRAM bus", bus.Name, bus.Data_width, bus.Simfile.Data_type, bus.Simfile.Big_endian); e != nil {
+			if _, e := ResolveSimfileDataWidth("SDRAM bus", bus.Name, bus.Data_width, bus.Simfile.Big_endian); e != nil {
 				return fmt.Errorf("jtframe mem: %w", e)
 			}
 			if e := check_bank_cache(bus); e != nil {
@@ -805,7 +753,7 @@ func (cfg *MemConfig) check_cache_lanes() error {
 	if err != nil {
 		return err
 	}
-	if err := cfg.check_cache_invalidation(param_values); err != nil {
+	if err := cfg.check_cache_invalidation(); err != nil {
 		return err
 	}
 	if total_cache > 512*1024 {
@@ -831,7 +779,6 @@ func (cfg *MemConfig) check_cache_lanes() error {
 	if burst_len > burst_limit {
 		return fmt.Errorf("jtframe mem: burst size %d bytes exceeds the %d-byte limit", burst_len, burst_limit)
 	}
-	cfg.SDRAM.Burst_len = burst_len
 	if Verbose {
 		cfg.report_cache_lanes(total_cache)
 	}
@@ -844,22 +791,11 @@ func (cfg *MemConfig) mark_all_banks_unused() {
 	}
 }
 
-func ResolveSimfileDataWidth(kind, name string, data_width int, data_type string, big_endian bool) (int, error) {
+func ResolveSimfileDataWidth(kind, name string, data_width int, big_endian bool) (int, error) {
 	switch data_width {
 	case 8, 16, 32, 64, 128:
 	default:
 		return 0, fmt.Errorf("%s %s uses unsupported data_width %d", kind, name, data_width)
-	}
-
-	data_type = strings.TrimSpace(strings.ToLower(data_type))
-	switch data_type {
-	case "":
-	case "u16":
-		return 16, nil
-	case "u32":
-		return 32, nil
-	default:
-		return 0, fmt.Errorf("%s %s uses unsupported simfile.data_type %q (use u16 or u32)", kind, name, data_type)
 	}
 
 	if !big_endian {
@@ -872,7 +808,7 @@ func ResolveSimfileDataWidth(kind, name string, data_width int, data_type string
 	case 16, 32:
 		return data_width, nil
 	default:
-		return 0, fmt.Errorf("%s %s uses data_width %d with simfile.big_endian; set simfile.data_type to u16 or u32", kind, name, data_width)
+		return 0, fmt.Errorf("%s %s uses data_width %d with simfile.big_endian (use 16 or 32 bits)", kind, name, data_width)
 	}
 }
 
@@ -897,7 +833,7 @@ func (cfg *MemConfig) parse_cache_lanes(param_values map[string]string) (total_c
 		default:
 			return 0, 0, fmt.Errorf("jtframe mem: cache-lane %s uses unsupported data_width %d", line.Name, line.Data_width)
 		}
-		if _, e := ResolveSimfileDataWidth("cache-lane", line.Name, line.Data_width, line.Simfile.Data_type, line.Simfile.Big_endian); e != nil {
+		if _, e := ResolveSimfileDataWidth("cache-lane", line.Name, line.Data_width, line.Simfile.Big_endian); e != nil {
 			return 0, 0, fmt.Errorf("jtframe mem: %w", e)
 		}
 		if Verbose && cfg.SDRAM.Big_endian && line.Data_width != 32 {
@@ -942,7 +878,7 @@ func (cfg *MemConfig) parse_cache_lanes(param_values map[string]string) (total_c
 					return 0, 0, fmt.Errorf("jtframe mem: cache-lane %s offset must match a parameter name or an explicit hexadecimal value", line.Name)
 				}
 			}
-			offset_words, e := resolve_cache_lane_offset_words(line.At.Offset, param_values)
+			offset_words, e := resolve_cache_lane_offset_words(line.At.Offset)
 			if e != nil {
 				return 0, 0, fmt.Errorf("jtframe mem: invalid offset for cache-lane %s: %w", line.Name, e)
 			}
@@ -961,7 +897,7 @@ func (cfg *MemConfig) parse_cache_lanes(param_values map[string]string) (total_c
 	return total_cache, max_cache_size, nil
 }
 
-func (cfg *MemConfig) check_cache_invalidation(param_values map[string]string) error {
+func (cfg *MemConfig) check_cache_invalidation() error {
 	name_idx := make(map[string]int, len(cfg.SDRAM.Cache_lanes))
 	for k, line := range cfg.SDRAM.Cache_lanes {
 		name_idx[line.Name] = k
@@ -973,7 +909,7 @@ func (cfg *MemConfig) check_cache_invalidation(param_values map[string]string) e
 		if !source.Flush.Enable {
 			return fmt.Errorf("jtframe mem: cache-lane %s uses flush.invalidates, but flush.enable must be true", source.Name)
 		}
-		src_start, src_end, err := cache_lane_abs_range(source, param_values)
+		src_start, src_end, err := cache_lane_abs_range(source)
 		if err != nil {
 			return fmt.Errorf("jtframe mem: cache-lane %s flush.invalidates: %w", source.Name, err)
 		}
@@ -989,7 +925,7 @@ func (cfg *MemConfig) check_cache_invalidation(param_values map[string]string) e
 			if target.Rw {
 				return fmt.Errorf("jtframe mem: cache-lane %s invalidates %s, but invalidation targets must be read-only", source.Name, target.Name)
 			}
-			tgt_start, tgt_end, err := cache_lane_abs_range(target, param_values)
+			tgt_start, tgt_end, err := cache_lane_abs_range(target)
 			if err != nil {
 				return fmt.Errorf("jtframe mem: cache-lane %s invalidate target %s: %w", source.Name, target.Name, err)
 			}
@@ -1001,11 +937,11 @@ func (cfg *MemConfig) check_cache_invalidation(param_values map[string]string) e
 	return nil
 }
 
-func cache_lane_abs_range(line SDRAMCacheLine, param_values map[string]string) (start, end int64, err error) {
+func cache_lane_abs_range(line SDRAMCacheLine) (start, end int64, err error) {
 	if line.Full_range {
 		return 0, int64(cache_total_sdram_bytes()), nil
 	}
-	offset_words, err := resolve_cache_lane_offset_words(line.At.Offset, param_values)
+	offset_words, err := resolve_cache_lane_offset_words(line.At.Offset)
 	if err != nil {
 		return 0, 0, err
 	}
@@ -1014,7 +950,7 @@ func cache_lane_abs_range(line SDRAMCacheLine, param_values map[string]string) (
 	return start, end, nil
 }
 
-func resolve_cache_lane_offset_words(offset string, param_values map[string]string) (int64, error) {
+func resolve_cache_lane_offset_words(offset string) (int64, error) {
 	if offset == "" {
 		return 0, nil
 	}

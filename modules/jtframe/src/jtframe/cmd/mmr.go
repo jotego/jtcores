@@ -26,7 +26,7 @@ func init() {
 			Must(e)
 			mmrpath := mmr.GetMMRPath(corename, module)
 			if FileExists(mmrpath) {
-				Must(mmr.Generate(corename, verbose, module))
+				Must(mmr.Generate(corename, module))
 			} else if verbose {
 				fmt.Printf("Skipping MMR for %s (%s not present)\n", corename, mmrpath)
 			}

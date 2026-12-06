@@ -3,7 +3,6 @@ package wav
 import (
 	"fmt"
 	"os"
-	"slices"
 	"strings"
 
 	"github.com/spf13/cobra"
@@ -11,13 +10,13 @@ import (
 )
 
 type wav_parser_t struct {
-	input_fname, signal_name, output_fname string
-	lnfile                                 *vcd.LnFile
-	signal                                 *vcd.VCDSignal
-	ss                                     vcd.VCDData
-	wav_file                               *WavFile
-	repeat                                 float64
-	skip, skip_silence                     bool
+	input_fname, signal_name string
+	lnfile                   *vcd.LnFile
+	signal                   *vcd.VCDSignal
+	ss                       vcd.VCDData
+	wav_file                 *WavFile
+	repeat                   float64
+	skip, skip_silence       bool
 }
 
 func RunWavCmd(cmd *cobra.Command, args []string) {
@@ -75,42 +74,6 @@ func (w *wav_parser_t) Parse() error {
 func (w *wav_parser_t) is_match(name string) bool {
 	dont_filter := w.signal_name == ""
 	return dont_filter || strings.Contains(name, w.signal_name)
-}
-
-func (w *wav_parser_t) validate_signals() error {
-	if len(w.ss) == 0 {
-		return fmt.Errorf("Empty VCD file")
-	}
-	return nil
-}
-
-func (w *wav_parser_t) collect_signal_names() string {
-	names := make([]string, len(w.ss))
-	k := 0
-	for _, sgn := range w.ss {
-		names[k] = sgn.FullName()
-		k++
-	}
-	slices.Sort(names)
-	return strings.Join(names, "\n")
-}
-
-func (w *wav_parser_t) find_signal() error {
-	matches := make([]*vcd.VCDSignal, 0, len(w.ss))
-	for _, sgn := range w.ss {
-		if strings.HasSuffix(sgn.FullName(), w.signal_name) {
-			matches = append(matches, sgn)
-		}
-	}
-	switch len(matches) {
-	case 0:
-		return fmt.Errorf("Signal %s not found", w.signal_name)
-	case 1:
-		w.signal = matches[0]
-	default:
-		return fmt.Errorf("Too many matches for name %s", w.signal_name)
-	}
-	return nil
 }
 
 func (w *wav_parser_t) move_vcd_data_to_wav() {

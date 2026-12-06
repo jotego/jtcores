@@ -33,7 +33,6 @@ type BuildIdentity struct {
 	SHA        string `json:"sha"`
 	Ref        string `json:"ref"`
 	Event      string `json:"event"`
-	PR         int    `json:"pull_request,omitempty"`
 }
 
 type Summary struct {

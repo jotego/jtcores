@@ -43,7 +43,7 @@ func Test_mra_audit_cli(t *testing.T) {
 	xml := `<mame build="0.280">`
 	for _, core := range []string{"abad", "bstale", "zgood"} {
 		write("cores/"+core+"/cfg/macros.def", "CORENAME=JT"+strings.ToUpper(core)+"\nJTFRAME_WIDTH=320\nJTFRAME_HEIGHT=240\nJTFRAME_LF_HW=9\nJTFRAME_LF_VW=8\n")
-		toml := fmt.Sprintf("[parse]\nsourcefile=[%q]\n[cheat]\ndisable=true\n[ROM]\norder=[\"maincpu\"]\n", core+".cpp")
+		toml := fmt.Sprintf("[parse]\nsourcefile=[%q]\n[ROM]\norder=[\"maincpu\"]\n", core+".cpp")
 		if core == "abad" {
 			toml = "invalid TOML ["
 		}

@@ -73,8 +73,8 @@ func TestRomlessSingleCacheLaneWithFlush(t *testing.T) {
 	if e := cfg.check_sdram(); e != nil {
 		t.Fatal(e)
 	}
-	if got := cfg.SDRAM.Burst_len; got != 1024 {
-		t.Fatalf("wrong burst length: got %d, want 1024", got)
+	if cfg.SDRAM.Burst != "1kB" {
+		t.Fatalf("wrong burst: got %s, want 1kB", cfg.SDRAM.Burst)
 	}
 	line := cfg.SDRAM.Cache_lanes[0]
 	if !line.Rw || !line.Flush.Enable {

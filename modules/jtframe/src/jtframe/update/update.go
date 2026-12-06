@@ -17,7 +17,6 @@ type Customs map[string]string
 type Groups map[string]string
 
 type Config struct {
-	Max_jobs                int
 	Git, Nohdmi             bool
 	Nosnd, Seed             bool
 	Private, Nodbg          bool
@@ -264,10 +263,10 @@ func Run(cfg *Config, extra []string) {
 		require_folder(jtroot)
 	}
 
-	require_folder(cores_folder)
 	if len(cores_folder) == 0 {
-		log.Fatal("jtupdate: JTROOT was undefined")
+		log.Fatal("jtupdate: CORES was not defined")
 	}
+	require_folder(cores_folder)
 
 	parse_args(cfg, cores_folder)
 
@@ -277,69 +276,5 @@ func Run(cfg *Config, extra []string) {
 		defer file.Close()
 		parse_cfgfile(cfg, file)
 	}
-	if cfg.cores == nil {
-		// get the core list directly from the cores folder
-		files, _ := os.ReadDir(cores_folder)
-		for _, file := range files {
-			if file.IsDir() {
-				path := cores_folder + "/" + file.Name()
-				if folder_exists(path + "/hdl") {
-					corename := path
-					i := strings.LastIndex(path, "/")
-					if i != -1 {
-						corename = path[i+1:]
-					}
-					cfg.cores = append(cfg.cores, corename)
-				}
-			}
-		}
-	}
-	if cfg.cores == nil {
-		log.Fatal("jtupdate: you must specify at least one core to update")
-	}
 	dump_output(*cfg)
 }
-
-// Keep space indentation for YAML code
-var yaml_code string = `
-name: {{.Corename}} for {{.Target}}
-
-on:
-  push:
-  	{{- if ne .Target "mist" }}
-    branches:
-      - build
-      - {{.Target}}
-      - build_{{.Corename}}{{ if .OtherBranch }}
-      - {{.OtherBranch}}{{ end }}
-  	{{- end}}
-
-  workflow_dispatch:
-
-  repository_dispatch:
-    types: rebuild
-
-jobs:
-
-  {{.Target}}_compilation:
-
-    env:
-      FTPUSER: $¿¿ secrets.FTPUSER ??
-      FTPPASS: $¿¿ secrets.FTPPASS ??
-
-    runs-on: ubuntu-latest
-
-    container:
-      image: jotego/{{.Docker}}
-      credentials:
-        username: jotego
-        password: $¿¿ secrets.DOCKER_LOGIN ??
-
-    steps:
-      - name: Cancel Previous Runs
-        uses: styfle/cancel-workflow-action@0.9.0
-        with:
-          access_token: $¿¿ github.token ??
-      - name: compile for {{.Target}}
-        run: /docked_build.sh {{.Corename}} -{{.Target}} {{.Extra}} {{.Seed}}
-`

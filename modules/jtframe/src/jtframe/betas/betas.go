@@ -33,21 +33,12 @@ var key_cache *beta_key
 var key_path string // resolved by Init, before any command changes folder
 var warn_out io.Writer = os.Stderr
 
-func (this BetaCores) isBeta(core string) bool {
-	_, f := this[core]
-	return f
-}
-
 func (this BetaCores) isBetaFor(core, target string) bool {
 	vv, f := this[core]
 	if !f {
 		return false
 	}
 	return slices.Contains(vv, target)
-}
-
-func IsBeta(core string) bool {
-	return all.isBeta(core)
 }
 
 func IsBetaFor(core, target string) bool {

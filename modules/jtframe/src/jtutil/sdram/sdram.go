@@ -28,10 +28,6 @@ type RunOptions struct {
 	Undef    []string
 }
 
-func Run(args []string, v, apply_sim bool) error {
-	return RunWithOptions(args, v, RunOptions{ApplySim: apply_sim})
-}
-
 func RunWithOptions(args []string, v bool, opts RunOptions) error {
 	verbose = v
 	if opts.Target == "" {
@@ -407,7 +403,7 @@ func makeBusSimFileEntry(resolver *expressionResolver, bank_idx int, bus mem.SDR
 	if simfile == "" {
 		return sim_file_entry{}, false, nil
 	}
-	sim_data_width, err := mem.ResolveSimfileDataWidth("bus", bus.Name, bus.Data_width, bus.Simfile.Data_type, bus.Simfile.Big_endian)
+	sim_data_width, err := mem.ResolveSimfileDataWidth("bus", bus.Name, bus.Data_width, bus.Simfile.Big_endian)
 	if err != nil {
 		return sim_file_entry{}, false, err
 	}
@@ -439,7 +435,7 @@ func makeCacheLaneSimFileEntry(resolver *expressionResolver, line mem.SDRAMCache
 	if simfile == "" {
 		return sim_file_entry{}, false, nil
 	}
-	sim_data_width, err := mem.ResolveSimfileDataWidth("cache-lane", line.Name, line.Data_width, line.Simfile.Data_type, line.Simfile.Big_endian)
+	sim_data_width, err := mem.ResolveSimfileDataWidth("cache-lane", line.Name, line.Data_width, line.Simfile.Big_endian)
 	if err != nil {
 		return sim_file_entry{}, false, err
 	}

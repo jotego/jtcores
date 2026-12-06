@@ -336,7 +336,7 @@ func (cfg *seed_config) wait_batch(jobs []seed_job) (bool, error) {
 			continue
 		}
 		timing := worst_timing_slacks(job.builddir)
-		slack := job.worst_slack(timing)
+		slack := timing.setup
 		cfg.record_sta_slack(slack)
 		copy_msg, e := cfg.copy_if_best(job, slack)
 		if e != nil {
@@ -463,27 +463,16 @@ func read_seed_stats(builddir string) (seed_stats, error) {
 	if e != nil {
 		return seed_stats{}, e
 	}
-	value, ok := parse_seed_sta(string(data))
-	if !ok {
+	setup := parse_seed_timing(string(data)).setup
+	if setup == "n/a" {
 		return seed_stats{}, fmt.Errorf("cannot find setup slack in %s", sta)
 	}
 	return seed_stats{
-		sta:       fmt.Sprintf("%.3fns", value),
+		sta:       setup + "ns",
 		le:        fmt.Sprintf("%d%%", le_percent),
 		bram:      fmt.Sprintf("%d%%", bram_percent),
 		free_bram: bram_total - bram_used,
 	}, nil
-}
-
-func parse_seed_sta(text string) (float64, bool) {
-	worst, valid := 0.0, false
-	for _, match := range seed_sta_re.FindAllStringSubmatch(text, -1) {
-		value, ok := parse_slack_value(match[1])
-		if ok && (!valid || value < worst) {
-			worst, valid = value, true
-		}
-	}
-	return worst, valid
 }
 
 func find_seed_report(builddir, extension string) (string, error) {
@@ -536,11 +525,6 @@ func write_seed_stats(fname string, stats seed_stats) error {
 	}
 	text := fmt.Sprintf("- core: %s\n  target: %s\n  sta: %s\n  LE: %s\n  BRAM: %s\n  Free-BRAM: %d\n", stats.core, stats.target, stats.sta, stats.le, stats.bram, stats.free_bram)
 	return os.WriteFile(fname, []byte(text), 0664)
-}
-
-func (cfg *seed_config) core_has_nosta() bool {
-	cfg.load_core_macros()
-	return macros.IsSet("JTFRAME_NOSTA")
 }
 
 func (cfg *seed_config) load_core_macros() {
@@ -771,19 +755,6 @@ func (job *seed_job) wait() bool {
 	return e == nil
 }
 
-func (job seed_job) worst_slack(timing seed_timing) string {
-	if timing.setup != "n/a" {
-		return timing.setup
-	}
-	if slack := worst_sta_slack(job.builddir); slack != "" {
-		return slack
-	}
-	if slack := worst_log_slack(job.logname); slack != "" {
-		return slack
-	}
-	return "n/a"
-}
-
 func worst_timing_slacks(output string) seed_timing {
 	worst := seed_timing{setup: "n/a", hold: "n/a", recovery: "n/a"}
 	walk := func(fname string, d os.DirEntry, e error) error {
@@ -920,73 +891,6 @@ func (report jtcore_log_report) error_context() string {
 	return strings.Join(report.context, " | ")
 }
 
-func worst_sta_slack(output string) string {
-	worst := ""
-	worst_value := 0.0
-	check_summary := func(fname string) {
-		f, e := os.Open(fname)
-		if e != nil {
-			return
-		}
-		defer f.Close()
-		scan := bufio.NewScanner(f)
-		for scan.Scan() {
-			if value, found := parse_sta_slack(scan.Text()); found {
-				parsed, e := strconv.ParseFloat(value, 64)
-				if e == nil && (worst == "" || parsed < worst_value) {
-					worst = value
-					worst_value = parsed
-				}
-			}
-		}
-	}
-	walk := func(fname string, d os.DirEntry, e error) error {
-		if e != nil || d.IsDir() || !strings.HasSuffix(fname, ".sta.summary") {
-			return nil
-		}
-		check_summary(fname)
-		return nil
-	}
-	filepath.WalkDir(output, walk)
-	return worst
-}
-
-func worst_log_slack(logname string) string {
-	slack := ""
-	f, e := os.Open(logname)
-	if e != nil {
-		return slack
-	}
-	defer f.Close()
-	scan := bufio.NewScanner(f)
-	for scan.Scan() {
-		if value, found := parse_worst_slack(scan.Text()); found {
-			slack = value
-		}
-	}
-	return slack
-}
-
-func parse_sta_slack(line string) (string, bool) {
-	match := sta_slack_re.FindStringSubmatch(line)
-	if match == nil {
-		return "", false
-	}
-	return match[1], true
-}
-
-func parse_worst_slack(line string) (string, bool) {
-	lower := strings.ToLower(line)
-	if !strings.Contains(lower, "worst-case") || !strings.Contains(lower, "slack") {
-		return "", false
-	}
-	match := worst_slack_re.FindStringSubmatch(line)
-	if match == nil {
-		return strings.TrimSpace(line), true
-	}
-	return match[1], true
-}
-
 func parse_jtcore_error(line string) (string, bool) {
 	line = strings.TrimSpace(line)
 	if !strings.Contains(line, "ERROR") || is_bare_jtcore_error(line) {
@@ -1008,9 +912,6 @@ func parse_jtcore_done(line string) bool {
 	return false
 }
 
-var sta_slack_re = regexp.MustCompile(`(?i)^\s*Slack\s*:\s*([-+]?[0-9]+(?:\.[0-9]+)?)`)
-var worst_slack_re = regexp.MustCompile(`(?i)worst-case.*slack[^-+0-9]*([-+]?[0-9]+(?:\.[0-9]+)?)`)
-var seed_sta_re = regexp.MustCompile(`(?i)worst-case\s+setup\s+slack\s+is\s+([-+]?[0-9]+(?:\.[0-9]+)?)`)
 var seed_timing_re = regexp.MustCompile(`(?i)worst-case\s+(setup|hold|recovery)\s+slack\s+is\s+([-+]?[0-9]+(?:\.[0-9]+)?)`)
 var seed_le_re = regexp.MustCompile(`(?mi)^;\s*(?:Total logic elements|Logic utilization \(in ALMs\))\s*;\s*([0-9,]+)\s*/\s*([0-9,]+)\s*\(\s*([0-9]+)\s*%\s*\)`)
 var seed_bram_re = regexp.MustCompile(`(?mi)^;\s*(?:M[0-9]+Ks|Total RAM Blocks)\s*;\s*([0-9,]+)\s*/\s*([0-9,]+)\s*\(\s*([0-9]+)\s*%\s*\)`)

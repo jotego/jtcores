@@ -282,16 +282,3 @@ func Test_extract_mapped_rejects_bad_setups(t *testing.T) {
 		t.Error("data beyond the bank size must fail")
 	}
 }
-
-func Test_extract_mapped_honors_noswab(t *testing.T) {
-	t.Chdir(t.TempDir())
-	cfg, hinfo := regions_setup(t, nil)
-	cfg.Download.Noswab = true
-	rom := regions_rom([]int{0, 1, 2, 3, 0xb})
-	if e := extract_mapped(cfg, hinfo, rom); e != nil {
-		t.Fatal(e)
-	}
-	if b0 := read_bank(t, 0); b0[5] != rom[8+5] {
-		t.Fatal("noswab must keep the byte order")
-	}
-}

@@ -103,8 +103,7 @@ display_modes=[ 0x61 ] # add extra display modes for Analogue Pocket
 
 [cheat]
 # Cheat file is read by default from cores/core/cheat/machine.s
-# It can be disabled globally or skipped based on machine/setname
-disable=false
+# It can be skipped based on machine/setname
 files=[
 	{ filename="sameforall.s" }, # use the same file for all games
 	{ machine="baddudes", setname="", filename="hbarrel.s", skip=false },

@@ -69,15 +69,6 @@ func convert2ps(s string) uint64 {
 
 func init() {
 	vcdCmd.AddCommand(compareCmd)
-
-	// Here you will define your flags and configuration settings.
-
-	// Cobra supports Persistent Flags which will work for this command
-	// and all subcommands, e.g.:
-	// compareCmd.PersistentFlags().String("foo", "", "A help for foo")
-
-	// Cobra supports local flags which will only run when this command
-	// is called directly, e.g.:
 	compareCmd.Flags().BoolVarP(&cmpArgs.Ignore_rst, "rst", "r", false, "ignore while any signal called rst is high")
 	compareCmd.Flags().BoolVarP(&vcd.Verbose, "verbose", "v", false, "verbose")
 	compareCmd.Flags().IntVarP(&cmpArgs.Mismatch_n, "mismatch", "m", 1, "stop at the given mismatch occurence")

@@ -176,8 +176,6 @@ func Test_Convert_skipROM_audit(t *testing.T) {
 	write("cores/audit/cfg/macros.def", "CORENAME=JTAUDIT\nJTFRAME_WIDTH=320\nJTFRAME_HEIGHT=240\nJTFRAME_LF_HW=9\nJTFRAME_LF_VW=8\n")
 	write("cores/audit/cfg/mame2mra.toml", `[parse]
 sourcefile=["audit.cpp"]
-[cheat]
-disable=true
 [ROM]
 order=["maincpu"]
 regions=[

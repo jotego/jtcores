@@ -5,7 +5,6 @@
 package mra
 
 import (
-	"bufio"
 	"errors"
 	"fmt"
 	"log"
@@ -13,7 +12,6 @@ import (
 	"path/filepath"
 	"regexp"
 	"slices"
-	"sort"
 	"strconv"
 	"strings"
 
@@ -52,9 +50,8 @@ func (args *Args) Convert() error {
 	}
 	parsed_machines, parent_names := collect_machines(args.mra_cfg, *args)
 	if len(args.mra_cfg.Parse.Sourcefile) == 0 {
-		machine := &args.mra_cfg.Parse.Machine
-		parsed := args.make_from_name(machine, args.mra_cfg)
-		parsed_machines = append(parsed_machines, parsed)
+		parsed_machines = append(parsed_machines, ParsedMachine{machine: &MachineXML{},
+			err: fmt.Errorf("no sourcefile in the [parse] section")})
 	}
 	patch_errors, e := args.build_patch_sources(parsed_machines)
 	if e != nil {
@@ -128,9 +125,7 @@ func (args *Args) convert_romless() error {
 }
 
 func (cfg Mame2MRA) is_romless() bool {
-	return len(cfg.Parse.Sourcefile) == 0 &&
-		cfg.Parse.Machine.Name == "" &&
-		len(cfg.ROM.Regions) == 0
+	return len(cfg.Parse.Sourcefile) == 0 && len(cfg.ROM.Regions) == 0
 }
 
 func romless_mra_name(cfg Mame2MRA, corename string) string {
@@ -145,7 +140,7 @@ func make_romless_mra(machine *MachineXML, cfg Mame2MRA, args Args) *XMLNode {
 	make_about_node(&root, cfg.Global)
 	root.AddNode("name", machine.Description)
 	root.AddNode("setname", machine.Name)
-	set_rbfname(&root, machine, cfg, args)
+	set_rbfname(&root, cfg)
 	return &root
 }
 
@@ -358,21 +353,6 @@ func rename_rom_regions(all_cfgs []RegCfg, all_mameroms []MameROM, machine Match
 				all_mameroms[k].Region = regcfg.Rename
 			}
 		}
-	}
-}
-
-func (args *Args) make_from_name(machine *MachineXML, mra_cfg Mame2MRA) ParsedMachine {
-	if machine.Name == "" {
-		return ParsedMachine{machine: machine, err: fmt.Errorf("neither sourcefile nor explicit machine definitions in the [parse] section")}
-	}
-	mra_xml, def_dipsw, coremod, e := make_mra(machine, mra_cfg, *args)
-	return ParsedMachine{
-		machine:     machine,
-		mra_xml:     mra_xml,
-		def_dipsw:   def_dipsw,
-		coremod:     coremod,
-		err:         e,
-		rom_regions: add_unlisted_regions(machine.Rom, nil),
 	}
 }
 
@@ -688,7 +668,7 @@ func guess_world_region(name string) string {
 	return "World"
 }
 
-func set_rbfname(root *XMLNode, machine *MachineXML, cfg Mame2MRA, args Args) *XMLNode {
+func set_rbfname(root *XMLNode, cfg Mame2MRA) *XMLNode {
 	return root.AddNode("rbf", cfg.rbf)
 }
 
@@ -724,19 +704,11 @@ func slice2csv(ss []string) string {
 // based on the macros in parse_toml
 func make_mra(machine *MachineXML, cfg Mame2MRA, args Args) (*XMLNode, string, int, error) {
 	root := make_root_node(machine, cfg)
-	corename := set_rbfname(root, machine, cfg, args).GetText()[2:] // corename = RBF, skipping the JT part
+	corename := set_rbfname(root, cfg).GetText()[2:] // corename = RBF, skipping the JT part
 	if len(machine.Input.Control) > 0 {
 		root.AddNode("joystick", machine.Input.Control[0].Ways)
 	}
 	root.AddNode("region", guess_world_region(machine.Description))
-	// Custom tags, sort them first
-	info := append(cfg.Global.Info, args.Info...)
-	sort.Slice(info, func(p, q int) bool {
-		return info[p].Tag[0] < info[q].Tag[0]
-	})
-	for _, t := range info {
-		root.AddNode(t.Tag, t.Value)
-	}
 	// ROM load
 	e := make_ROM(root, machine, cfg, args)
 	if e != nil {
@@ -752,9 +724,7 @@ func make_mra(machine *MachineXML, cfg Mame2MRA, args Args) (*XMLNode, string, i
 			return nil, "", 0, e
 		}
 	}
-	if !cfg.Cheat.Disable {
-		make_cheat_load(root, machine, cfg, args)
-	}
+	make_cheat_load(root, machine, cfg, args)
 	make_nvram(root, machine, cfg, args.Core)
 	// coreMOD
 	coremod := make_coreMOD(root, machine, cfg)
@@ -834,7 +804,7 @@ func make_cheat_load(root *XMLNode, machine *MachineXML, cfg Mame2MRA, args Args
 	if filename == "" {
 		filename = args.Core + ".s"
 	}
-	asmhex := picoasm(filename, cfg, args) // the filename is ignored for betas
+	asmhex := picoasm(filename, args) // the filename is ignored for betas
 	if asmhex != nil && len(asmhex) > 0 && !skip {
 		root.AddComment("Machine code for the Picoblaze CPU")
 		n := root.AddNode("rom").AddAttr("index", "16")
@@ -957,51 +927,6 @@ func is_split(reg string, machine *MachineXML, cfg Mame2MRA) (offset, min_len in
 	return offset, min_len
 }
 
-type flag_info struct {
-	pargs *Args
-}
-
-func (p *flag_info) String() string {
-	s := ""
-	if p.pargs != nil {
-		for _, i := range p.pargs.Info {
-			if len(s) > 0 {
-				s += ";"
-			}
-			s = s + i.Tag + "=" + i.Value
-		}
-	}
-	return s
-}
-
-func (p *flag_info) Set(a string) error {
-	s := strings.Split(a, "=")
-	var i Info
-	i.Tag = s[0]
-	if len(s) > 1 {
-		i.Value = s[1]
-	}
-	p.pargs.Info = append(p.pargs.Info, i)
-	return nil
-}
-
-func Replace_Hex(orig string) string {
-	scanner := bufio.NewScanner(strings.NewReader(orig))
-	var builder strings.Builder
-	re := regexp.MustCompile(`0x[0-9a-fA-F]*`)
-	for scanner.Scan() {
-		t := scanner.Text()
-		matches := re.FindAll([]byte(t), -1)
-		for _, match := range matches {
-			val, _ := strconv.ParseInt(string(match[2:]), 16, 0)
-			conv := fmt.Sprintf("%d", val)
-			t = strings.Replace(t, string(match), conv, -1)
-		}
-		builder.WriteString(t + "\n")
-	}
-	return builder.String()
-}
-
 // //////////////// Devices
 var fd1089_bin = [256]byte{
 	0x00, 0x1c, 0x76, 0x6a, 0x5e, 0x42, 0x24, 0x38, 0x4b, 0x67, 0xad, 0x81,
@@ -1032,14 +957,8 @@ var fd1089_bin = [256]byte{
 
 func parse_args(args *Args) {
 	cores := os.Getenv("CORES")
-	if args.Toml_path == "" && args.Core != "" {
-		if len(cores) == 0 {
-			log.Fatal("JTFILES: environment variable CORES is not defined")
-		}
-		args.Toml_path = TomlPath(args.Core)
-	}
-	if Verbose {
-		fmt.Println("Parsing ", args.Toml_path)
+	if args.Core != "" && len(cores) == 0 {
+		log.Fatal("JTFILES: environment variable CORES is not defined")
 	}
 	release_dir := filepath.Join(os.Getenv("JTROOT"), "release")
 	if args.JTbin {
