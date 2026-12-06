@@ -9,6 +9,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -539,7 +540,7 @@ func selectFrameDiffFrames(frames map[uint64]*frameData, ranges []frameRange, re
 	for frame := range frames {
 		available = append(available, frame)
 	}
-	sort.Slice(available, func(i, j int) bool { return available[i] < available[j] })
+	slices.Sort(available)
 
 	if len(ranges) == 0 {
 		next := ref + 1
@@ -564,7 +565,7 @@ func selectFrameDiffFrames(frames map[uint64]*frameData, ranges []frameRange, re
 			out = append(out, frame)
 		}
 	}
-	sort.Slice(out, func(i, j int) bool { return out[i] < out[j] })
+	slices.Sort(out)
 	return out
 }
 
@@ -648,10 +649,7 @@ func frameDiffSignalDigits(sig *VCDSignal) int {
 	if bits <= 0 {
 		return 1
 	}
-	digits := (bits + 3) / 4
-	if digits < 1 {
-		digits = 1
-	}
+	digits := max((bits+3)/4, 1)
 	return digits
 }
 
@@ -661,8 +659,7 @@ func runSdiff(refPath, comparePath string) (string, bool, error) {
 	if err == nil {
 		return string(out), false, nil
 	}
-	var exitErr *exec.ExitError
-	if errors.As(err, &exitErr) {
+	if exitErr, ok := errors.AsType[*exec.ExitError](err); ok {
 		if exitErr.ExitCode() == 1 {
 			return string(out), true, nil
 		}
@@ -679,7 +676,7 @@ func limitFrameDiffOutput(out string, verbose bool) string {
 		return out
 	}
 	var sb strings.Builder
-	for i := 0; i < 10; i++ {
+	for i := range 10 {
 		sb.WriteString(lines[i])
 		sb.WriteByte('\n')
 	}
@@ -702,11 +699,8 @@ func printFrameDiffMismatch(refFrame, compareFrame uint64, headers []string, sel
 }
 
 func findFirstFrameDiffRow(ref, compare *frameData) (int, []uint64, []uint64, bool) {
-	limit := len(ref.rows)
-	if len(compare.rows) < limit {
-		limit = len(compare.rows)
-	}
-	for i := 0; i < limit; i++ {
+	limit := min(len(compare.rows), len(ref.rows))
+	for i := range limit {
 		if !frameDiffValuesEqual(ref.rows[i].values, compare.rows[i].values) {
 			return i, ref.rows[i].values, compare.rows[i].values, true
 		}

@@ -19,7 +19,7 @@ func Test_sdram_bank_comment_sorted(t *testing.T) {
 		"OTHER":              "0x40000",
 	}
 	expected := "JTFRAME_BA1_START JTFRAME_BA2_START JTFRAME_BA3_START JTFRAME_PROM_START"
-	for k := 0; k < 50; k++ {
+	for k := range 50 {
 		root := xmlnode.MakeNode("rom")
 		sdram_bank_comment(&root, 0x80000, macros)
 		sdram_bank_comment(&root, 0x80000, macros) // added only once

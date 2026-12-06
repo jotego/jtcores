@@ -7,6 +7,7 @@ package mra
 import (
 	. "jotego/jtframe/xmlnode"
 	"path/filepath"
+	"slices"
 	"strings"
 )
 
@@ -30,10 +31,10 @@ type Args struct {
 	Nodbg                bool // do not parse games in the debug section
 	URL, Rom_path        string
 	// private
-	firmware_dir    string
-	cur_alt_version string
-	mra_cfg         Mame2MRA
-	main_copied     bool
+	firmware_dir     string
+	cur_alt_version  string
+	mra_cfg          Mame2MRA
+	main_copied      bool
 	stale_patch_mras map[string]bool
 }
 
@@ -56,10 +57,8 @@ func (this Selectable) Match(x *MachineXML) int {
 	if this.Setname == x.Name || (this.Machine == x.Name && x.Cloneof == "") {
 		return 3
 	}
-	for _, each := range this.Setnames {
-		if each == x.Name {
-			return 3
-		}
+	if slices.Contains(this.Setnames, x.Name) {
+		return 3
 	}
 	if this.Machine == x.Cloneof && x.Cloneof != "" {
 		return 2
@@ -82,7 +81,7 @@ func (this Selectable) Match(x *MachineXML) int {
 func bestMatch(size int, match func(k int) int) int {
 	v := 0  // value
 	i := -1 // index
-	for k := 0; k < size; k++ {
+	for k := range size {
 		cur := match(k)
 		if cur > v {
 			v = cur
@@ -178,9 +177,9 @@ type HeaderCfg struct {
 	Embed  []string
 	Frames []FrameCfg // indicates that the game draws a black frame around the active video
 	// Filled automatically
-	len  int
+	len      int
 	embedded int // bytes of embedded regions in this machine
-	node *XMLNode
+	node     *XMLNode
 }
 
 type HeaderData struct {
@@ -214,10 +213,10 @@ type headerRegPart struct {
 }
 
 type HeaderOffset struct {
-	Bits    int
-	Reverse bool
-	Start   int // Start location for the offset table
-	Regions []string
+	Bits     int
+	Reverse  bool
+	Start    int // Start location for the offset table
+	Regions  []string
 	Optional []string // Trailing generated regions; absent entries are FFFF
 }
 
@@ -299,10 +298,10 @@ type Mame2MRA struct {
 	// }
 
 	Header HeaderCfg
-	Video struct {
+	Video  struct {
 		Interleaved_MRAs *Selectable // Games receiving an additional interlaced-video MRA
 	}
-	Audio  struct {
+	Audio struct {
 		Volume []VolumeCfg
 	}
 	ROM struct {
@@ -328,7 +327,7 @@ type Mame2MRA struct {
 		Patches       []ROMPatch
 		Patch_sources []patchSource
 		region_data   map[rom_region_key][]byte
-		Nvram struct {
+		Nvram         struct {
 			Selectable
 			length   int        // set internally
 			Defaults []RawData  // Initial value for NVRAM
@@ -373,12 +372,12 @@ type DipswCfgRename struct {
 }
 
 type ParsedMachine struct {
-	machine   *MachineXML
-	mra_xml   *XMLNode
-	cloneof   bool
-	def_dipsw string
-	coremod   int
-	err       error
+	machine     *MachineXML
+	mra_xml     *XMLNode
+	cloneof     bool
+	def_dipsw   string
+	coremod     int
+	err         error
 	rom_regions []string // Original MAME region names, before TOML renaming.
 }
 

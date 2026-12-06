@@ -4,20 +4,20 @@
 
 package mra
 
-import(
-	"fmt"
+import (
 	"errors"
+	"fmt"
 	"os"
-	"strings"
 	"strconv"
+	"strings"
 )
 
-func comb_errors( f, e error ) error {
-	if e!=nil {
-		if f==nil {
+func comb_errors(f, e error) error {
+	if e != nil {
+		if f == nil {
 			f = e
 		} else {
-			f = errors.Join(f,e)
+			f = errors.Join(f, e)
 		}
 	}
 	return f
@@ -30,7 +30,7 @@ func rawdata2bytes(rawstr string) []byte {
 	datastr := strings.ReplaceAll(rawstr, "\n", " ")
 	datastr = strings.ReplaceAll(datastr, "\t", " ")
 	datastr = strings.TrimSpace(datastr)
-	for _, hexbyte := range strings.Split(datastr, " ") {
+	for hexbyte := range strings.SplitSeq(datastr, " ") {
 		if hexbyte == "" {
 			continue
 		}
@@ -41,7 +41,7 @@ func rawdata2bytes(rawstr string) []byte {
 }
 
 func must(e error) {
-	if e!=nil {
+	if e != nil {
 		fmt.Println(e)
 		os.Exit(1)
 	}

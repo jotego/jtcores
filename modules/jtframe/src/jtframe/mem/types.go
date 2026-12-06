@@ -43,7 +43,7 @@ type BRAMBus struct {
 	Unless []string `yaml:"unless"`
 
 	Name       string        `yaml:"name"`
-	Size       interface{}   `yaml:"size"`
+	Size       any           `yaml:"size"`
 	Addr_width int           `yaml:"addr_width"` // Width for counting all *bytes*
 	Data_width int           `yaml:"data_width"`
 	Rw         bool          `yaml:"rw"`
@@ -56,12 +56,12 @@ type BRAMBus struct {
 	Prom       bool          `yaml:"prom"` // program contents after JTFRAME_PROM_START
 	Ioctl      BRAMBus_Ioctl `yaml:"ioctl"`
 	Dual_port  struct {
-		Name string `yaml:"name"`
-		Addr string `yaml:"addr"` // may be needed if the RAM is 8 bits, but the dual port comes from a 16-bit address bus, so [...:1] should be added
-		Din  string `yaml:"din"`  // optional name for din signal
-		Dout string `yaml:"dout"` // optional name for dout signal
-		Rw   bool   `yaml:"rw"`
-		We   string `yaml:"we"`
+		Name  string `yaml:"name"`
+		Addr  string `yaml:"addr"` // may be needed if the RAM is 8 bits, but the dual port comes from a 16-bit address bus, so [...:1] should be added
+		Din   string `yaml:"din"`  // optional name for din signal
+		Dout  string `yaml:"dout"` // optional name for dout signal
+		Rw    bool   `yaml:"rw"`
+		We    string `yaml:"we"`
 		Latch string `yaml:"latch"`
 		// filled later
 		AddrFull string // contains the bus indexes
@@ -110,11 +110,11 @@ type BRAMBus_Ioctl struct {
 }
 
 type DownloadCfg struct {
-	Pre_addr  bool `yaml:"pre_addr"`  // Pass some signals to the game so it can remap the download address
-	Post_addr bool `yaml:"post_addr"` // Pass some signals to the game so it can remap the download address
-	Post_data bool `yaml:"post_data"` // Pass some signals to the game so it can remap the download data
-	Noswab    bool `yaml:"noswab"`    // SWAB parameter of jtframe_download
-	Prom      []string `yaml:"prom"` // MAME regions delivered through prom_we
+	Pre_addr  bool     `yaml:"pre_addr"`  // Pass some signals to the game so it can remap the download address
+	Post_addr bool     `yaml:"post_addr"` // Pass some signals to the game so it can remap the download address
+	Post_data bool     `yaml:"post_data"` // Pass some signals to the game so it can remap the download data
+	Noswab    bool     `yaml:"noswab"`    // SWAB parameter of jtframe_download
+	Prom      []string `yaml:"prom"`      // MAME regions delivered through prom_we
 }
 
 // SDRAM bus key "region": MAME region loaded in the bus' bank and offset.
@@ -125,7 +125,7 @@ type BusRegion struct {
 	Interleave_bytes int    // 0 if there is no interleave
 }
 
-func (r BusRegion) Defined() bool { return r.Name!="" }
+func (r BusRegion) Defined() bool { return r.Name != "" }
 
 type Include struct {
 	Core string `yaml:"core"` // if not null, it will load from that game cfg folder
@@ -190,16 +190,16 @@ type AudioSallenKey struct {
 }
 
 type AudioCh struct {
-	Name   string    `yaml:"name"`
-	Module string    `yaml:"module"`
-	Rsum   string    `yaml:"rsum"`
-	Rout   string    `yaml:"rout"` // output impedance
-	Pre    string    `yaml:"pre"`  // pre-amplifier gain
-	Vpp    string    `yaml:"vpp`   // peak-to-peak voltage range, 1.0=>5V
-	RC     []AudioRC `yaml:"rc"`
-	Fir    string    `yaml:"fir"` // CSV file containing filter coefficients
+	Name      string          `yaml:"name"`
+	Module    string          `yaml:"module"`
+	Rsum      string          `yaml:"rsum"`
+	Rout      string          `yaml:"rout"` // output impedance
+	Pre       string          `yaml:"pre"`  // pre-amplifier gain
+	Vpp       string          `yaml:"vpp"`  // peak-to-peak voltage range, 1.0=>5V
+	RC        []AudioRC       `yaml:"rc"`
+	Fir       string          `yaml:"fir"` // CSV file containing filter coefficients
 	SallenKey *AudioSallenKey `yaml:"sallen-key"`
-	DCrm   bool      `yaml:"dcrm"`
+	DCrm      bool            `yaml:"dcrm"`
 	// These two are filled from Module, if the Module is present
 	Stereo     bool `yaml:"stereo"`
 	Unsigned   bool `yaml:"unsigned"`
@@ -296,23 +296,23 @@ type SDRAMBus struct {
 	When   []string `yaml:"when"`
 	Unless []string `yaml:"unless"`
 
-	Name       string          `yaml:"name"`
-	Offset     string          `yaml:"offset"`
-	Latch      string          `yaml:"latch"`
-	Addr       string          `yaml:"addr"`
-	Addr_width int             `yaml:"addr_width"` // Width for counting all *bytes*
-	Data_width int             `yaml:"data_width"`
-	Cache_size interface{}     `yaml:"cache_size"`
+	Name        string `yaml:"name"`
+	Offset      string `yaml:"offset"`
+	Latch       string `yaml:"latch"`
+	Addr        string `yaml:"addr"`
+	Addr_width  int    `yaml:"addr_width"` // Width for counting all *bytes*
+	Data_width  int    `yaml:"data_width"`
+	Cache_size  any    `yaml:"cache_size"`
 	Cache_large bool
-	Rw         bool            `yaml:"rw"`
-	Dont_erase bool            `yaml:"do_not_erase"`
-	Dsn        string          `yaml:"dsn"` // optional name for dsn signal
-	Din        string          `yaml:"din"` // optional name for din signal
-	Cs         string          `yaml:"cs"`
-	Gfx        string          `yaml:"gfx_sort"`
-	Gfx_en     string          `yaml:"gfx_sort_en"`
-	Simfile    SDRAMBusSimfile `yaml:"simfile"`
-	Region     BusRegion       `yaml:"region"` // MAME region loaded at this bus' bank and offset
+	Rw          bool            `yaml:"rw"`
+	Dont_erase  bool            `yaml:"do_not_erase"`
+	Dsn         string          `yaml:"dsn"` // optional name for dsn signal
+	Din         string          `yaml:"din"` // optional name for din signal
+	Cs          string          `yaml:"cs"`
+	Gfx         string          `yaml:"gfx_sort"`
+	Gfx_en      string          `yaml:"gfx_sort_en"`
+	Simfile     SDRAMBusSimfile `yaml:"simfile"`
+	Region      BusRegion       `yaml:"region"` // MAME region loaded at this bus' bank and offset
 }
 
 type SDRAMCacheLine struct {
@@ -376,7 +376,7 @@ type SDRAMCacheAddr struct {
 
 // This function checks the syntax in the mem.yaml file and it applies the
 // read values to *line
-func (line *SDRAMCacheLine) UnmarshalYAML(unmarshal func(interface{}) error) (err error) {
+func (line *SDRAMCacheLine) UnmarshalYAML(unmarshal func(any) error) (err error) {
 	type raw_line struct {
 		When       []string          `yaml:"when"`
 		Unless     []string          `yaml:"unless"`
@@ -414,7 +414,7 @@ func (line *SDRAMCacheLine) UnmarshalYAML(unmarshal func(interface{}) error) (er
 	return nil
 }
 
-func (flush *SDRAMCacheFlush) UnmarshalYAML(unmarshal func(interface{}) error) (err error) {
+func (flush *SDRAMCacheFlush) UnmarshalYAML(unmarshal func(any) error) (err error) {
 	type raw_flush struct {
 		Enable      bool     `yaml:"enable"`
 		Invalidates []string `yaml:"invalidates"`
@@ -435,12 +435,12 @@ func (flush *SDRAMCacheFlush) UnmarshalYAML(unmarshal func(interface{}) error) (
 	return nil
 }
 
-func (bus *BRAMBus) UnmarshalYAML(unmarshal func(interface{}) error) (err error) {
+func (bus *BRAMBus) UnmarshalYAML(unmarshal func(any) error) (err error) {
 	type raw_bram struct {
 		When       []string      `yaml:"when"`
 		Unless     []string      `yaml:"unless"`
 		Name       string        `yaml:"name"`
-		Size       interface{}   `yaml:"size"`
+		Size       any           `yaml:"size"`
 		Addr_width int           `yaml:"addr_width"`
 		Data_width int           `yaml:"data_width"`
 		Rw         bool          `yaml:"rw"`
@@ -498,7 +498,7 @@ func (bus *BRAMBus) UnmarshalYAML(unmarshal func(interface{}) error) (err error)
 	return nil
 }
 
-func (bus *SDRAMBus) UnmarshalYAML(unmarshal func(interface{}) error) (err error) {
+func (bus *SDRAMBus) UnmarshalYAML(unmarshal func(any) error) (err error) {
 	type raw_bus struct {
 		When       []string        `yaml:"when"`
 		Unless     []string        `yaml:"unless"`
@@ -508,7 +508,7 @@ func (bus *SDRAMBus) UnmarshalYAML(unmarshal func(interface{}) error) (err error
 		Addr       string          `yaml:"addr"`
 		Addr_width int             `yaml:"addr_width"`
 		Data_width int             `yaml:"data_width"`
-		Cache_size interface{}     `yaml:"cache_size"`
+		Cache_size any             `yaml:"cache_size"`
 		Rw         bool            `yaml:"rw"`
 		Dont_erase bool            `yaml:"do_not_erase"`
 		Dsn        string          `yaml:"dsn"`
@@ -553,7 +553,7 @@ func (bus *SDRAMBus) UnmarshalYAML(unmarshal func(interface{}) error) (err error
 	return nil
 }
 
-func (dl *DownloadCfg) UnmarshalYAML(unmarshal func(interface{}) error) (err error) {
+func (dl *DownloadCfg) UnmarshalYAML(unmarshal func(any) error) (err error) {
 	type raw_dl struct {
 		Pre_addr  bool     `yaml:"pre_addr"`
 		Post_addr bool     `yaml:"post_addr"`
@@ -587,7 +587,7 @@ func (dl *DownloadCfg) UnmarshalYAML(unmarshal func(interface{}) error) (err err
 	return nil
 }
 
-func (r *BusRegion) UnmarshalYAML(unmarshal func(interface{}) error) (err error) {
+func (r *BusRegion) UnmarshalYAML(unmarshal func(any) error) (err error) {
 	var name string
 	if unmarshal(&name) == nil {
 		if strings.TrimSpace(name) == "" {
@@ -597,8 +597,8 @@ func (r *BusRegion) UnmarshalYAML(unmarshal func(interface{}) error) (err error)
 		return nil
 	}
 	type raw_region struct {
-		Name       string      `yaml:"name"`
-		Interleave interface{} `yaml:"interleave"`
+		Name       string `yaml:"name"`
+		Interleave any    `yaml:"interleave"`
 	}
 	err = common.Validator{
 		Context: "bus region",
@@ -625,7 +625,7 @@ func (r *BusRegion) UnmarshalYAML(unmarshal func(interface{}) error) (err error)
 	return nil
 }
 
-func (sim *BRAMSimfile) UnmarshalYAML(unmarshal func(interface{}) error) (err error) {
+func (sim *BRAMSimfile) UnmarshalYAML(unmarshal func(any) error) (err error) {
 	type raw_sim struct {
 		Big_endian bool `yaml:"big_endian"`
 	}
@@ -645,7 +645,7 @@ func (sim *BRAMSimfile) UnmarshalYAML(unmarshal func(interface{}) error) (err er
 	return nil
 }
 
-func (sim *SDRAMBusSimfile) UnmarshalYAML(unmarshal func(interface{}) error) (err error) {
+func (sim *SDRAMBusSimfile) UnmarshalYAML(unmarshal func(any) error) (err error) {
 	type raw_sim struct {
 		Name       string `yaml:"name"`
 		Big_endian bool   `yaml:"big_endian"`
@@ -653,7 +653,7 @@ func (sim *SDRAMBusSimfile) UnmarshalYAML(unmarshal func(interface{}) error) (er
 	}
 	err = common.Validator{
 		Context: "SDRAM bus simfile",
-		Valid: []string{"name", "big_endian", "data_type"},
+		Valid:   []string{"name", "big_endian", "data_type"},
 	}.Validate(unmarshal)
 	if err != nil {
 		return err
@@ -668,15 +668,15 @@ func (sim *SDRAMBusSimfile) UnmarshalYAML(unmarshal func(interface{}) error) (er
 	return nil
 }
 
-func (cfg *SDRAMCacheCfg) UnmarshalYAML(unmarshal func(interface{}) error) (err error) {
+func (cfg *SDRAMCacheCfg) UnmarshalYAML(unmarshal func(any) error) (err error) {
 	type raw_cfg struct {
 		Count  int                   `yaml:"count"`
-		Size   interface{}           `yaml:"size"`
+		Size   any                   `yaml:"size"`
 		Select []SDRAMCacheCfgSelect `yaml:"select"`
 	}
 	err = common.Validator{
 		Context: "cache blocks",
-		Valid: []string{"count", "size", "select"},
+		Valid:   []string{"count", "size", "select"},
 	}.Validate(unmarshal)
 	if err != nil {
 		return err
@@ -703,16 +703,16 @@ func (cfg *SDRAMCacheCfg) UnmarshalYAML(unmarshal func(interface{}) error) (err 
 	return nil
 }
 
-func (sel *SDRAMCacheCfgSelect) UnmarshalYAML(unmarshal func(interface{}) error) (err error) {
+func (sel *SDRAMCacheCfgSelect) UnmarshalYAML(unmarshal func(any) error) (err error) {
 	type raw_select struct {
-		When   []string    `yaml:"when"`
-		Unless []string    `yaml:"unless"`
-		Count  int         `yaml:"count"`
-		Size   interface{} `yaml:"size"`
+		When   []string `yaml:"when"`
+		Unless []string `yaml:"unless"`
+		Count  int      `yaml:"count"`
+		Size   any      `yaml:"size"`
 	}
 	err = common.Validator{
 		Context: "cache blocks select",
-		Valid: []string{"when", "unless", "count", "size"},
+		Valid:   []string{"when", "unless", "count", "size"},
 	}.Validate(unmarshal)
 	if err != nil {
 		return err
@@ -730,7 +730,7 @@ func (sel *SDRAMCacheCfgSelect) UnmarshalYAML(unmarshal func(interface{}) error)
 	return nil
 }
 
-func (sim *SDRAMCacheSimfile) UnmarshalYAML(unmarshal func(interface{}) error) (err error) {
+func (sim *SDRAMCacheSimfile) UnmarshalYAML(unmarshal func(any) error) (err error) {
 	type raw_sim struct {
 		Name       string `yaml:"name"`
 		Big_endian bool   `yaml:"big_endian"`
@@ -738,7 +738,7 @@ func (sim *SDRAMCacheSimfile) UnmarshalYAML(unmarshal func(interface{}) error) (
 	}
 	err = common.Validator{
 		Context: "simfile",
-		Valid: []string{"name", "big_endian", "data_type"},
+		Valid:   []string{"name", "big_endian", "data_type"},
 	}.Validate(unmarshal)
 	if err != nil {
 		return err
@@ -753,7 +753,7 @@ func (sim *SDRAMCacheSimfile) UnmarshalYAML(unmarshal func(interface{}) error) (
 	return nil
 }
 
-func (addr *SDRAMCacheAddr) UnmarshalYAML(unmarshal func(interface{}) error) (err error) {
+func (addr *SDRAMCacheAddr) UnmarshalYAML(unmarshal func(any) error) (err error) {
 	type raw_addr struct {
 		Bank   int    `yaml:"bank"`
 		Chip   int    `yaml:"chip"`
@@ -762,7 +762,7 @@ func (addr *SDRAMCacheAddr) UnmarshalYAML(unmarshal func(interface{}) error) (er
 	}
 	err = common.Validator{
 		Context: "cache line address",
-		Valid: []string{"bank", "chip", "offset", "length"},
+		Valid:   []string{"bank", "chip", "offset", "length"},
 	}.Validate(unmarshal)
 	if err != nil {
 		return err

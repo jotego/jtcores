@@ -106,10 +106,7 @@ func (td *trace_display) visible_row_count(center_offset int) int {
 func (td *trace_display) collect_entries(center_offset int) []trace_display_entry {
 	current_line := td.trace.line
 	current_time := td.trace.time
-	start_line := current_line + center_offset - 3
-	if start_line < 1 {
-		start_line = 1
-	}
+	start_line := max(current_line+center_offset-3, 1)
 	defer td.trace.RewindTo(current_line, current_time)
 	if !td.trace.RewindTo(start_line, current_time) {
 		return nil
@@ -302,10 +299,7 @@ func (td *trace_display) max_column_width(label_width, cell_count int) int {
 		return len("Current")
 	}
 	overhead := label_width + 2 + cell_count*3
-	width := (td.table_width - overhead) / cell_count
-	if width < 1 {
-		width = 1
-	}
+	width := max((td.table_width-overhead)/cell_count, 1)
 	return width
 }
 

@@ -82,12 +82,9 @@ func cmp_count(a, b string, rmext bool) bool {
 	re := regexp.MustCompile("[0-9]+")
 	asub := re.FindAllString(a, -1)
 	bsub := re.FindAllString(b, -1)
-	kmax := len(asub)
-	if len(bsub) < kmax {
-		kmax = len(bsub)
-	}
+	kmax := min(len(bsub), len(asub))
 	low := true
-	for k := 0; k < kmax; k++ {
+	for k := range kmax {
 		aint, _ := strconv.Atoi(asub[k])
 		bint, _ := strconv.Atoi(bsub[k])
 		if aint > bint {

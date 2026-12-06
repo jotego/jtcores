@@ -13,7 +13,7 @@ RUN apt-get install --yes --quiet python python3-pip && pip install pypng
 
 # Go
 RUN OS=$(uname -s | tr '[:upper:]' '[:lower:]') && \
-    GOVER=1.23.4 && \
+    GOVER=1.27.4 && \
     GONAME=go${GOVER}.${OS}-amd64.tar.gz && \
     curl -LO https://go.dev/dl/${GONAME} && \
     tar -C /usr/local -xzf ${GONAME} && \

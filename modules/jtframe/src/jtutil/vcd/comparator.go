@@ -3,6 +3,7 @@ package vcd
 import (
 	"fmt"
 	"log"
+	"maps"
 	"slices"
 	"strconv"
 	"strings"
@@ -263,10 +264,7 @@ func (cmp *Comparator) select_candidate(mame_st *MAMEState, mames []mameSnapshot
 	}
 	for mi, ms := range mames {
 		for vi := range vcds {
-			last := vi + cmp.merge_window
-			if last > len(vcds) {
-				last = len(vcds)
-			}
+			last := min(vi+cmp.merge_window, len(vcds))
 			for ve := vi + 1; ve < last; ve++ {
 				if cmp.merged_match(mame_st, ms.data, vcds[vi:ve+1]) {
 					return syncCandidate{mame_index: mi, vcd_index: vi, vcd_end: ve, merged: true}, true
@@ -412,9 +410,7 @@ func (cmp *Comparator) print_missing() {
 
 func copy_namevalue(src NameValue) NameValue {
 	dst := make(NameValue, len(src))
-	for name, value := range src {
-		dst[name] = value
-	}
+	maps.Copy(dst, src)
 	return dst
 }
 

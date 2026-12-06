@@ -32,11 +32,11 @@ type game_audio struct {
 }
 
 type volume_advice struct {
-	core, set           string
-	audio               game_audio
-	reach               float64 // level after the suggestion
-	suggest             int
-	peak_limited        bool
+	core, set    string
+	audio        game_audio
+	reach        float64 // level after the suggestion
+	suggest      int
+	peak_limited bool
 }
 
 func vol_db(vol int) float64 { return 20 * math.Log10(float64(vol)/unity_game_vol) }
@@ -44,13 +44,17 @@ func vol_db(vol int) float64 { return 20 * math.Log10(float64(vol)/unity_game_vo
 func advise_volume(games []GameResult) []volume_advice {
 	var list []volume_advice
 	for _, g := range games {
-		if g.Audio == nil { continue }
+		if g.Audio == nil {
+			continue
+		}
 		a := *g.Audio
 		vol := a.GameVol
 		if vol == 0 {
 			vol = unity_game_vol
 		}
-		if math.Abs(a.LUFS-target_lufs) <= lufs_tolerance { continue }
+		if math.Abs(a.LUFS-target_lufs) <= lufs_tolerance {
+			continue
+		}
 		unity := a.LUFS - vol_db(vol)
 		want := unity_game_vol * math.Pow(10, (target_lufs-unity)/20)
 		peak_max := unity_game_vol * math.Pow(10, (vol_db(vol)-a.Peak)/20)
@@ -64,7 +68,9 @@ func advise_volume(games []GameResult) []volume_advice {
 			reach: unity + vol_db(suggest), suggest: suggest, peak_limited: peak_max < want && peak_max < max_game_vol})
 	}
 	sort.Slice(list, func(i, k int) bool {
-		if list[i].core != list[k].core { return list[i].core < list[k].core }
+		if list[i].core != list[k].core {
+			return list[i].core < list[k].core
+		}
 		return list[i].set < list[k].set
 	})
 	return list
@@ -73,7 +79,9 @@ func advise_volume(games []GameResult) []volume_advice {
 // format_volume_advice adds the audio level section, nothing when every game
 // is close to the target
 func format_volume_advice(b *strings.Builder, list []volume_advice) {
-	if len(list) == 0 { return }
+	if len(list) == 0 {
+		return
+	}
 	fmt.Fprintf(b, "\n## Audio levels\n\n%d games play more than %.0f LU away from the %.0f LUFS target. ", len(list), lufs_tolerance, target_lufs)
 	fmt.Fprintln(b, "Loudness and peak are measured with the current `game_vol`.")
 	fmt.Fprintln(b)
@@ -104,11 +112,17 @@ func format_volume_advice(b *strings.Builder, list []volume_advice) {
 func format_start_pops(b *strings.Builder, games []GameResult) {
 	var list []GameResult
 	for _, g := range games {
-		if g.StartPop != nil { list = append(list, g) }
+		if g.StartPop != nil {
+			list = append(list, g)
+		}
 	}
-	if len(list) == 0 { return }
+	if len(list) == 0 {
+		return
+	}
 	sort.Slice(list, func(i, k int) bool {
-		if list[i].Core != list[k].Core { return list[i].Core < list[k].Core }
+		if list[i].Core != list[k].Core {
+			return list[i].Core < list[k].Core
+		}
 		return list[i].Setname < list[k].Setname
 	})
 	fmt.Fprintf(b, "\n## Start-up pops\n\n%d games make a sound in the first 100 ms after reset, peaking above %.0f dBFS. ", len(list), start_pop_dbfs)

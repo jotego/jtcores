@@ -33,8 +33,7 @@ func TestDeriveGameFromWD(t *testing.T) {
 	gameDir := filepath.Join(wd, "bublbobl")
 	mustMkdirAll(t, gameDir)
 
-	restore := chdir(t, gameDir)
-	defer restore()
+	t.Chdir(gameDir)
 
 	got, err := deriveGameFromWD()
 	if err != nil {
@@ -50,8 +49,7 @@ func TestDeriveGameFromWDFailsForGenericFolder(t *testing.T) {
 	gameDir := filepath.Join(wd, "game")
 	mustMkdirAll(t, gameDir)
 
-	restore := chdir(t, gameDir)
-	defer restore()
+	t.Chdir(gameDir)
 
 	_, err := deriveGameFromWD()
 	if err == nil {
@@ -69,15 +67,13 @@ func TestValidateWD(t *testing.T) {
 	mustMkdirAll(t, good)
 	mustMkdirAll(t, bad)
 
-	restore := chdir(t, good)
-	defer restore()
+	t.Chdir(good)
 
 	if err := validateWD(); err != nil {
 		t.Fatalf("validateWD should pass in ver/game folder: %v", err)
 	}
 
-	restore2 := chdir(t, bad)
-	defer restore2()
+	t.Chdir(bad)
 
 	err := validateWD()
 	if err == nil {
@@ -97,8 +93,7 @@ func TestDeriveCoreFromWD(t *testing.T) {
 	wd := filepath.Join(root, "contra", "ver", "g1")
 	mustMkdirAll(t, wd)
 
-	restore := chdir(t, wd)
-	defer restore()
+	t.Chdir(wd)
 
 	got, err := deriveCoreFromWD()
 	if err != nil {
@@ -118,8 +113,7 @@ func TestDeriveCoreFromWDFailsWhenCoreFolderMissing(t *testing.T) {
 	wd := filepath.Join(root, "missingcore", "ver", "g1")
 	mustMkdirAll(t, wd)
 
-	restore := chdir(t, wd)
-	defer restore()
+	t.Chdir(wd)
 
 	_, err := deriveCoreFromWD()
 	if err == nil {
@@ -132,8 +126,7 @@ func TestDeriveCoreFromWDFailsWhenCoreFolderMissing(t *testing.T) {
 
 func TestDumpWritesAndPads(t *testing.T) {
 	dir := t.TempDir()
-	restore := chdir(t, dir)
-	defer restore()
+	t.Chdir(dir)
 
 	rom := []byte{0, 1, 2, 3, 4, 5, 6, 7}
 	next, err := dump("sdram_bank0.bin", rom, 2, 6, len(rom), 8)
@@ -156,8 +149,7 @@ func TestDumpWritesAndPads(t *testing.T) {
 
 func TestDumpUsesLimitWhenEndIsZero(t *testing.T) {
 	dir := t.TempDir()
-	restore := chdir(t, dir)
-	defer restore()
+	t.Chdir(dir)
 
 	rom := []byte{10, 11, 12, 13, 14}
 	next, err := dump("sdram_bank1.bin", rom, 1, 0, 4, 0)
@@ -180,8 +172,7 @@ func TestDumpUsesLimitWhenEndIsZero(t *testing.T) {
 
 func TestDumpErrorsWhenBoundsAreInvalid(t *testing.T) {
 	dir := t.TempDir()
-	restore := chdir(t, dir)
-	defer restore()
+	t.Chdir(dir)
 
 	rom := []byte{0, 1, 2, 3}
 
@@ -204,8 +195,7 @@ func TestDumpErrorsWhenBoundsAreInvalid(t *testing.T) {
 
 func TestDumpRemovesEmptyRegionFile(t *testing.T) {
 	dir := t.TempDir()
-	restore := chdir(t, dir)
-	defer restore()
+	t.Chdir(dir)
 
 	rom := []byte{0, 1, 2, 3}
 	if err := os.WriteFile("empty.bin", []byte{1, 2}, 0664); err != nil {
@@ -228,8 +218,7 @@ func TestDumpRemovesEmptyRegionFile(t *testing.T) {
 
 func TestDumpAcceptsMissingEmptyRegionFile(t *testing.T) {
 	dir := t.TempDir()
-	restore := chdir(t, dir)
-	defer restore()
+	t.Chdir(dir)
 
 	rom := []byte{0, 1, 2, 3}
 	var next int
@@ -455,7 +444,7 @@ func TestApplyGfxSortRangeHvvvx(t *testing.T) {
 	if err != nil {
 		t.Fatalf("parseGfxPattern returned error: %v", err)
 	}
-	for src := 0; src < len(rom); src++ {
+	for src := range rom {
 		dst := remapAddressBits(src, gfx)
 		if rom[dst] != byte(src) {
 			t.Fatalf("wrong byte at dst=%d: got=%d want=%d", dst, rom[dst], src)
@@ -477,7 +466,7 @@ func TestApplyGfxSortRangeHvvvv(t *testing.T) {
 	if err != nil {
 		t.Fatalf("parseGfxPattern returned error: %v", err)
 	}
-	for src := 0; src < len(rom); src++ {
+	for src := range rom {
 		dst := remapAddressBits(src, gfx)
 		if rom[dst] != byte(src) {
 			t.Fatalf("wrong byte at dst=%d: got=%d want=%d", dst, rom[dst], src)
@@ -626,8 +615,7 @@ func TestCollectSimFilesRejectsWideBigEndianWithoutDataType(t *testing.T) {
 
 func TestApplySimFileCreatesAndPatchesBank(t *testing.T) {
 	dir := t.TempDir()
-	restore := chdir(t, dir)
-	defer restore()
+	t.Chdir(dir)
 
 	if err := os.WriteFile("tiles.bin", []byte{0, 1, 2, 3}, 0664); err != nil {
 		t.Fatalf("setup failed: %v", err)
@@ -660,8 +648,7 @@ func TestApplySimFileCreatesAndPatchesBank(t *testing.T) {
 
 func TestApplySimFileRejectsWrongSize(t *testing.T) {
 	dir := t.TempDir()
-	restore := chdir(t, dir)
-	defer restore()
+	t.Chdir(dir)
 
 	if err := os.WriteFile("tiles.bin", []byte{0, 1, 2}, 0664); err != nil {
 		t.Fatalf("setup failed: %v", err)
@@ -718,8 +705,7 @@ func TestValidateSimBoundsAcceptsSecondChipWithXL(t *testing.T) {
 
 func TestMakeSymlinkLinksNvramToRestoreBramNames(t *testing.T) {
 	dir := t.TempDir()
-	restore := chdir(t, dir)
-	defer restore()
+	t.Chdir(dir)
 
 	jtroot := filepath.Join(dir, "jtroot")
 	mustMkdirAll(t, filepath.Join(jtroot, "rom"))
@@ -792,26 +778,9 @@ func mustMkdirAll(t *testing.T, path string) {
 	}
 }
 
-func chdir(t *testing.T, dir string) func() {
-	t.Helper()
-	old, err := os.Getwd()
-	if err != nil {
-		t.Fatalf("getwd failed: %v", err)
-	}
-	if err = os.Chdir(dir); err != nil {
-		t.Fatalf("chdir to %s failed: %v", dir, err)
-	}
-	return func() {
-		if e := os.Chdir(old); e != nil {
-			t.Fatalf("restore chdir failed: %v", e)
-		}
-	}
-}
-
 func TestDumpBRAMROMsSplitsBanksAndBytes(t *testing.T) {
 	dir := t.TempDir()
-	restore := chdir(t, dir)
-	defer restore()
+	t.Chdir(dir)
 	macros.MakeFromMap(map[string]string{
 		"JTFRAME_HEADER":    "2",
 		"JTFRAME_BA3_START": "0x10",

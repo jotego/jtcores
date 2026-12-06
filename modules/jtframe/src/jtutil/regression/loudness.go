@@ -71,9 +71,9 @@ func measure_loudness(pcm []byte, rate int) loudness {
 	}
 	acc := make([]float64, n+1)
 	top := 0.0
-	for i := 0; i < n; i++ {
+	for i := range n {
 		p := 0.0
-		for ch := 0; ch < 2; ch++ {
+		for ch := range 2 {
 			x := float64(int16(binary.LittleEndian.Uint16(pcm[4*i+2*ch:]))) / 32768
 			top = math.Max(top, math.Abs(x))
 			y := filt[ch][1].step(filt[ch][0].step(x))

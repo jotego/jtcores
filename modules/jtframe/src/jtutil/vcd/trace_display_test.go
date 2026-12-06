@@ -170,7 +170,7 @@ func Test_trace_display_selected_row_respects_change_highlight_colors(t *testing
 	}
 	got := new_trace_display(trace, true, trace_table_width_default).render_at_selected(0, 2)
 	selected_line := ""
-	for _, line := range strings.Split(got, "\n") {
+	for line := range strings.SplitSeq(got, "\n") {
 		if strings.Contains(line, trace_display_underline) {
 			selected_line = line
 			break
@@ -198,7 +198,7 @@ func Test_trace_display_does_not_color_assembler_row(t *testing.T) {
 		}
 	}
 	got := new_trace_display(trace, true, trace_table_width_default).render()
-	for _, line := range strings.Split(got, "\n") {
+	for line := range strings.SplitSeq(got, "\n") {
 		if strings.HasPrefix(line, "ASM COD") && strings.Contains(line, trace_display_red) {
 			t.Fatalf("assembler row should not be colored:\n%s", got)
 		}
@@ -235,10 +235,10 @@ func Test_trace_display_places_pc_after_assembler_row(t *testing.T) {
 	defer trace.Close()
 	trace.Next()
 	got := new_trace_display(trace, false, trace_table_width_default).render()
-	asm_at := strings.Index(got, "\nASM COD")
+	found := strings.Contains(got, "\nASM COD")
 	pc_at := strings.Index(got, "\npc")
 	gbr_at := strings.Index(got, "\nGBR")
-	if asm_at == -1 || pc_at == -1 || gbr_at == -1 {
+	if !found || pc_at == -1 || gbr_at == -1 {
 		t.Fatalf("missing expected rows:\n%s", got)
 	}
 	if !(pc_at < gbr_at) {
@@ -256,7 +256,7 @@ func Test_trace_display_sorting_numeric_suffixes(t *testing.T) {
 
 	got := new_trace_display(trace, false, trace_table_width_default).render()
 	rows := make([]string, 0, 8)
-	for _, line := range strings.Split(got, "\n") {
+	for line := range strings.SplitSeq(got, "\n") {
 		if !strings.Contains(line, "|") {
 			continue
 		}
@@ -288,7 +288,7 @@ func open_test_trace(t *testing.T, lines []string) *TraceReader {
 func assert_table_rows_same_width(t *testing.T, text string) {
 	t.Helper()
 	width := -1
-	for _, line := range strings.Split(text, "\n") {
+	for line := range strings.SplitSeq(text, "\n") {
 		if !strings.Contains(line, "|") {
 			continue
 		}
@@ -311,7 +311,7 @@ func strip_trace_display_ansi(text string) string {
 
 func assert_table_rows_fit_width(t *testing.T, text string, width int) {
 	t.Helper()
-	for _, line := range strings.Split(text, "\n") {
+	for line := range strings.SplitSeq(text, "\n") {
 		if !strings.Contains(line, "|") {
 			continue
 		}

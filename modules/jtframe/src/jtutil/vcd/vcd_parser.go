@@ -352,7 +352,7 @@ func RenameRegs(ss VCDData) {
 		}
 	}
 	concatSeries := func(prefix string) {
-		for k := 0; k < 8; k++ {
+		for k := range 8 {
 			L := fmt.Sprintf("%s%d", prefix, k)
 			H := fmt.Sprintf("%s%dH", prefix, k)
 			concatHL(H, L)
@@ -469,8 +469,8 @@ func (this *Hierarchy) Dump(indent string) {
 	}
 }
 
-func HierValues(h *Hierarchy) map[string]interface{} {
-	r := make(map[string]interface{})
+func HierValues(h *Hierarchy) map[string]any {
+	r := make(map[string]any)
 	for name, each := range h.Signals {
 		r[name] = each.Value
 	}

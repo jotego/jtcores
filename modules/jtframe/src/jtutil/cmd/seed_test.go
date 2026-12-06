@@ -64,10 +64,10 @@ func TestSeedTimingMissingValues(t *testing.T) {
 
 func TestSeedNostaTrials(t *testing.T) {
 	cases := []struct {
-		name         string
-		nosta        bool
-		max, limit   int
-		want         int
+		name       string
+		nosta      bool
+		max, limit int
+		want       int
 	}{
 		{"nosta capped", true, 8, 2, 2},
 		{"nosta below cap", true, 1, 2, 1},
@@ -112,7 +112,7 @@ func TestSeedHopeless(t *testing.T) {
 
 func TestSeedGivingUp(t *testing.T) {
 	cfg := &seed_config{give_up: 3}
-	for k := 0; k < 3; k++ {
+	for k := range 3 {
 		if cfg.giving_up() {
 			t.Fatalf("gave up after %d hopeless seeds", k)
 		}

@@ -183,7 +183,7 @@ git config --global core.autocrlf input
 git config --global pull.rebase true
 
 # Go
-GOVER=1.23.4
+GOVER=1.27.4
 if [[ "$arch" == "arch64" ]]; then
     GONAME=go${GOVER}.linux-arm64.tar.gz
 elif [[ "$arch" == "amd64" ]]; then

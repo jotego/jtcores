@@ -253,6 +253,6 @@ func print_header(format string, include_zip bool) {
 			dashline[k] = '-'
 		}
 	}
-	fmt.Printf(header)
-	fmt.Printf(string(dashline))
+	fmt.Print(header)
+	fmt.Print(string(dashline))
 }

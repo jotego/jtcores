@@ -167,7 +167,7 @@ func Compare(fnames []string, sname string, args CmpArgs) {
 	d[0].file.MoveTo(d[0].data, args.Time0a)
 	d[1].file.MoveTo(d[1].data, args.Time0b)
 	if args.Ignore_rst {
-		for k := 0; k < len(d); k++ {
+		for k := range len(d) {
 			d[k].resets = d[k].data.GetAll("rst", false)
 		}
 		if d[0].resets != nil {
@@ -206,7 +206,7 @@ func Compare(fnames []string, sname string, args CmpArgs) {
 func cmpReadin(fnames []string, sname string) ([2]cmpData, [2]cmpData) {
 	var c, r [2]cmpData // compare and reset signals
 
-	for k := 0; k < 2; k++ {
+	for k := range 2 {
 		c[k].file = &LnFile{}
 		if !strings.HasSuffix(fnames[k], ".vcd") {
 			fnames[k] += ".vcd"

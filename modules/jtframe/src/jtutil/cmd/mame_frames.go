@@ -64,22 +64,32 @@ var mameColorwCmd = &cobra.Command{
 	Args:   cobra.ExactArgs(1),
 	RunE: func(cmd *cobra.Command, args []string) error {
 		cmd.SilenceUsage = true
-		bits, e := regression.CoreColorW(project_root(), args[0]); if e != nil { return e }
+		bits, e := regression.CoreColorW(project_root(), args[0])
+		if e != nil {
+			return e
+		}
 		fmt.Fprintln(cmd.OutOrStdout(), bits)
 		return nil
 	},
 }
 
 func mame_colorw(core string) (int, error) {
-	exe, e := os.Executable(); if e != nil { return 0, e }
+	exe, e := os.Executable()
+	if e != nil {
+		return 0, e
+	}
 	out, e := exec.Command(exe, "mame-frames-colorw", core).Output()
 	if exit, ok := e.(*exec.ExitError); ok {
 		lines := strings.Split(strings.TrimSpace(string(exit.Stderr)), "\n")
 		return 0, fmt.Errorf("JTFRAME_COLORW: %v: %s", e, lines[len(lines)-1])
 	}
-	if e != nil { return 0, e }
+	if e != nil {
+		return 0, e
+	}
 	fields := strings.Fields(string(out)) // the macro parser may print too
-	if len(fields) == 0 { return 0, fmt.Errorf("JTFRAME_COLORW: no output") }
+	if len(fields) == 0 {
+		return 0, fmt.Errorf("JTFRAME_COLORW: no output")
+	}
 	return strconv.Atoi(fields[len(fields)-1])
 }
 

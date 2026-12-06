@@ -16,82 +16,86 @@ import (
 	"strings"
 	"text/template"
 
+	"github.com/Masterminds/sprig/v3" // more template functions
 	"jotego/jtframe/macros"
 	. "jotego/jtframe/xmlnode"
-	"github.com/Masterminds/sprig/v3"	// more template functions
 )
 
-func (hdr *HeaderCfg) MakeVerilog(corename string) ([]byte,error) {
-	if len(hdr.Registers)==0 { return nil, nil }
+func (hdr *HeaderCfg) MakeVerilog(corename string) ([]byte, error) {
+	if len(hdr.Registers) == 0 {
+		return nil, nil
+	}
 	addrMSB := 2
 	if hlen := macros.GetInt("JTFRAME_HEADER"); hlen > 8 {
 		addrMSB = bits.Len(uint(hlen-1)) - 1
 	}
-	info := struct{
-		Core string
-		AddrMSB int
-		Names []reg_names
+	info := struct {
+		Core      string
+		AddrMSB   int
+		Names     []reg_names
 		Registers []reg_info
 	}{
-		Core: corename,
-		AddrMSB: addrMSB,
-		Names: hdr.make_reg_names(),
+		Core:      corename,
+		AddrMSB:   addrMSB,
+		Names:     hdr.make_reg_names(),
 		Registers: hdr.make_reg_info(),
 	}
-	tpath := filepath.Join(os.Getenv("JTFRAME"), "hdl", "inc","header.v")
+	tpath := filepath.Join(os.Getenv("JTFRAME"), "hdl", "inc", "header.v")
 	t := template.New("header.v").Funcs(sprig.FuncMap())
 	_, e := t.ParseFiles(tpath)
-	wrap := func() error {return fmt.Errorf("%w while parsing file header.v",e)}
-	if e!=nil {
+	wrap := func() error { return fmt.Errorf("%w while parsing file header.v", e) }
+	if e != nil {
 		return nil, wrap()
 	}
 	var buffer bytes.Buffer
-	if e = t.Execute(&buffer, info); e!= nil { return nil, wrap() }
-	return buffer.Bytes(),nil
+	if e = t.Execute(&buffer, info); e != nil {
+		return nil, wrap()
+	}
+	return buffer.Bytes(), nil
 }
 
-type reg_names struct{
+type reg_names struct {
 	Name string
-	Msb int
+	Msb  int
 }
 
-type reg_info struct{
-	Name, Index string
+type reg_info struct {
+	Name, Index      string
 	Msb, Lsb, Offset int
 }
 
-func (hdr HeaderCfg)make_reg_names() (names []reg_names) {
-	names = make([]reg_names,len(hdr.Registers))
+func (hdr HeaderCfg) make_reg_names() (names []reg_names) {
+	names = make([]reg_names, len(hdr.Registers))
 	for k, reg := range hdr.Registers {
 		reg.calc_pos()
 		names[k].Name = reg.Name
-		names[k].Msb = reg.bitwidth-1
+		names[k].Msb = reg.bitwidth - 1
 	}
 	return names
 }
 
-func (hdr HeaderCfg)make_reg_info() (info []reg_info) {
-	info = make([]reg_info,0,len(hdr.Registers))
+func (hdr HeaderCfg) make_reg_info() (info []reg_info) {
+	info = make([]reg_info, 0, len(hdr.Registers))
 	for _, reg := range hdr.Registers {
 		reg.calc_pos()
 		for _, part := range reg.parts {
 			var r reg_info
-			r.Name   = reg.Name
+			r.Name = reg.Name
 			r.Offset = part.offset
-			if part.msb==part.lsb {
-				r.Index = fmt.Sprintf("[%d]",part.lsb)
+			if part.msb == part.lsb {
+				r.Index = fmt.Sprintf("[%d]", part.lsb)
 			} else {
-				r.Index = fmt.Sprintf("[%d:%d]",part.msb,part.lsb)
+				r.Index = fmt.Sprintf("[%d:%d]", part.msb, part.lsb)
 			}
-			if len(reg.parts)>1 {
-				part_dw := part.msb-part.lsb+1
-				if part_dw==1 {
-					r.Name=fmt.Sprintf("%s[%d]",r.Name,part.at)
+			if len(reg.parts) > 1 {
+				part_dw := part.msb - part.lsb + 1
+				if part_dw == 1 {
+					r.Name = fmt.Sprintf("%s[%d]", r.Name, part.at)
 				} else {
-					r.Name=fmt.Sprintf("%s[%d:%d]",r.Name,part.at+part_dw-1,part.at)
+					r.Name = fmt.Sprintf("%s[%d:%d]", r.Name, part.at+part_dw-1, part.at)
 				}
 			}
-			info=append(info,r)
+			info = append(info, r)
 		}
 	}
 	return info
@@ -107,28 +111,39 @@ func (hdr *HeaderCfg) MakeNode(parent *XMLNode) bool {
 	return false
 }
 
-func (cfg *HeaderCfg)make_info_comment(parent *XMLNode) {
+func (cfg *HeaderCfg) make_info_comment(parent *XMLNode) {
 	var info strings.Builder
 	if len(cfg.Info) > 0 {
 		info.WriteString(cfg.Info)
 	}
 	for _, reg := range cfg.Registers {
-		if reg.Desc=="" { continue }
-		info.WriteString(fmt.Sprintf("\n%6s: %-10s %s",reg.Pos,reg.Name,reg.Desc))
+		if reg.Desc == "" {
+			continue
+		}
+		info.WriteString(fmt.Sprintf("\n%6s: %-10s %s", reg.Pos, reg.Name, reg.Desc))
 	}
 	parent.AddComment(info.String())
 }
 
-func (hdr *HeaderCfg)FillData(reg_offsets map[string]int, total int, machine *MachineXML) (e error) {
-	if hdr.node==nil { return nil }
-	if hdr.embedded > hdr.len {
-		return fmt.Errorf("Embedded regions need %d bytes but JTFRAME_HEADER=%d",hdr.embedded,hdr.len)
+func (hdr *HeaderCfg) FillData(reg_offsets map[string]int, total int, machine *MachineXML) (e error) {
+	if hdr.node == nil {
+		return nil
 	}
-	headbytes := make_byte_slice(byte(hdr.Fill),hdr.len-hdr.embedded) // inline bytes
-	if e = hdr.bank_offset(headbytes, reg_offsets, total); e!=nil { return e }
-	if e = hdr.check_data_offset_overlap(machine); e!=nil { return e }
-	headbytes = hdr.parse_data(headbytes,machine)
-	headbytes, e = hdr.parse_regs(headbytes,machine); if e!=nil { return e }
+	if hdr.embedded > hdr.len {
+		return fmt.Errorf("Embedded regions need %d bytes but JTFRAME_HEADER=%d", hdr.embedded, hdr.len)
+	}
+	headbytes := make_byte_slice(byte(hdr.Fill), hdr.len-hdr.embedded) // inline bytes
+	if e = hdr.bank_offset(headbytes, reg_offsets, total); e != nil {
+		return e
+	}
+	if e = hdr.check_data_offset_overlap(machine); e != nil {
+		return e
+	}
+	headbytes = hdr.parse_data(headbytes, machine)
+	headbytes, e = hdr.parse_regs(headbytes, machine)
+	if e != nil {
+		return e
+	}
 	hdr.node.SetText(hexdump(headbytes, 8))
 	return nil
 }
@@ -142,13 +157,15 @@ func make_byte_slice(fill byte, length int) []byte {
 }
 
 func (cfg HeaderCfg) bank_offset(headbytes []byte, reg_offsets map[string]int, total int) error {
-	if len(cfg.Offset.Regions) == 0 { return nil }
+	if len(cfg.Offset.Regions) == 0 {
+		return nil
+	}
 	if cfg.Offset.Start < 0 || max(10, cfg.Offset.Start+len(cfg.Offset.Regions)*2) > len(headbytes) {
 		return fmt.Errorf("header.offset table does not fit in the %d inline header bytes", len(headbytes))
 	}
-	for fill:=len(cfg.Offset.Regions); fill<5;fill++ {
+	for fill := len(cfg.Offset.Regions); fill < 5; fill++ {
 		// fill in with FFFF to cover 4 banks + PROM start
-		cfg.set_offset( headbytes, fill<<1, false, 0, 0xffff )
+		cfg.set_offset(headbytes, fill<<1, false, 0, 0xffff)
 	}
 	unknown_regions := make([]string, 0)
 	pos := cfg.Offset.Start
@@ -192,7 +209,7 @@ func (o HeaderOffset) AbsentThreshold() int {
 	return (0xffff << o.Bits) & ((1 << 27) - 1)
 }
 
-func (cfg HeaderCfg)set_offset(headbytes []byte, pos int, reverse bool, bits, offset int) {
+func (cfg HeaderCfg) set_offset(headbytes []byte, pos int, reverse bool, bits, offset int) {
 	offset >>= bits
 	headbytes[pos] = byte((offset >> 8) & 0xff)
 	headbytes[pos+1] = byte(offset & 0xff)
@@ -203,18 +220,22 @@ func (cfg HeaderCfg)set_offset(headbytes []byte, pos int, reverse bool, bits, of
 	}
 }
 
-func (hdr HeaderCfg) parse_data( headbytes []byte, machine *MachineXML ) []byte {
+func (hdr HeaderCfg) parse_data(headbytes []byte, machine *MachineXML) []byte {
 	for _, each := range hdr.Data {
-		if each.Match(machine) == 0 { continue }
-		if each.Dev!="" && !has_dev(each.Dev,machine.Devices)  { continue }
-		rawbytes := hdr.get_entry_bytes(each,machine)
+		if each.Match(machine) == 0 {
+			continue
+		}
+		if each.Dev != "" && !has_dev(each.Dev, machine.Devices) {
+			continue
+		}
+		rawbytes := hdr.get_entry_bytes(each, machine)
 		pos := each.Offset
 		copy(headbytes[pos:], rawbytes)
 	}
 	return headbytes
 }
 
-func has_dev(name string, devs []MameDevice ) bool {
+func has_dev(name string, devs []MameDevice) bool {
 	found := false
 	for _, ref := range devs {
 		if name == ref.Name {
@@ -225,7 +246,7 @@ func has_dev(name string, devs []MameDevice ) bool {
 	return found
 }
 
-func (cfg HeaderCfg) get_entry_bytes( data_entry HeaderData, machine *MachineXML ) []byte {
+func (cfg HeaderCfg) get_entry_bytes(data_entry HeaderData, machine *MachineXML) []byte {
 	if data_entry.Pcb_id {
 		id := bestMatch(len(cfg.PCBs), func(k int) int { return cfg.PCBs[k].Match(machine) })
 		return []byte{byte(id)}
@@ -234,43 +255,53 @@ func (cfg HeaderCfg) get_entry_bytes( data_entry HeaderData, machine *MachineXML
 	}
 }
 
-func (hdr *HeaderCfg) parse_regs( headbytes []byte, machine *MachineXML ) ([]byte,error) {
-	filled := make([]byte,len(headbytes))
-	copy(filled,headbytes)
+func (hdr *HeaderCfg) parse_regs(headbytes []byte, machine *MachineXML) ([]byte, error) {
+	filled := make([]byte, len(headbytes))
+	copy(filled, headbytes)
 	for k, _ := range hdr.Registers {
-		e := hdr.Registers[k].apply(filled,machine)
-		if e!=nil { return nil,e }
+		e := hdr.Registers[k].apply(filled, machine)
+		if e != nil {
+			return nil, e
+		}
 	}
-	return filled,nil
+	return filled, nil
 }
 
-func (reg *HeaderReg) apply( headbytes []byte, machine *MachineXML) error {
+func (reg *HeaderReg) apply(headbytes []byte, machine *MachineXML) error {
 	last_match := 0
 	fill := 0
 	for _, value := range reg.Values {
 		match := value.Match(machine)
-		if match!=0 && match>=last_match {
+		if match != 0 && match >= last_match {
 			last_match = match
 			fill = value.Value
 		}
 	}
-	if last_match==0 { return nil }
+	if last_match == 0 {
+		return nil
+	}
 	var e error
-	e=reg.calc_pos(); if e!=nil { return e }
-	e=reg.apply_value_to_header(headbytes,fill)
+	e = reg.calc_pos()
+	if e != nil {
+		return e
+	}
+	e = reg.apply_value_to_header(headbytes, fill)
 	return e
 }
 
 func (reg *HeaderReg) calc_pos() (e error) {
-	pos_expr := strings.Split(reg.Pos,",")
-	if len(pos_expr)==0 {
+	pos_expr := strings.Split(reg.Pos, ",")
+	if len(pos_expr) == 0 {
 		return fmt.Errorf("Header register has no position in TOML file")
 	}
-	reg.parts = make([]headerRegPart,len(pos_expr))
+	reg.parts = make([]headerRegPart, len(pos_expr))
 	reg.bitwidth = 0
-	for k:=len(pos_expr)-1;k>=0;k-- {
-		pos := pos_expr[k]
-		e = reg.parse_pos(k,pos); if e!=nil { return e }
+	for k, pos := range slices.Backward(pos_expr) {
+
+		e = reg.parse_pos(k, pos)
+		if e != nil {
+			return e
+		}
 		reg.update_bitwidth(k)
 	}
 	return nil
@@ -278,67 +309,80 @@ func (reg *HeaderReg) calc_pos() (e error) {
 
 func (reg *HeaderReg) parse_pos(k int, pos string) error {
 	var aux int64
-	rebyte, e := regexp.Compile("^([0-9]+)\\[([0-7]):?([0-7])?\\]$"); must(e)
+	rebyte, e := regexp.Compile("^([0-9]+)\\[([0-7]):?([0-7])?\\]$")
+	must(e)
 	chunks := rebyte.FindStringSubmatch(pos)
-	if total:=len(chunks); total!=4 {
+	if total := len(chunks); total != 4 {
 		return fmt.Errorf("Wrong position specification for header register %s. Expecting byte[MSB:LSB] or byte[bit], found %s (%d chunks)",
-			reg.Name, pos, total )
+			reg.Name, pos, total)
 	}
 	part := &reg.parts[k]
-	aux, e = strconv.ParseInt(chunks[1],10,32); must(e)
+	aux, e = strconv.ParseInt(chunks[1], 10, 32)
+	must(e)
 	part.offset = int(aux)
-	aux, e = strconv.ParseInt(chunks[2],10,32); must(e)
+	aux, e = strconv.ParseInt(chunks[2], 10, 32)
+	must(e)
 	part.msb = int(aux)
 	part.lsb = part.msb
-	if chunks[3]!="" {
-		aux, e = strconv.ParseInt(chunks[3],10,32); must(e)
+	if chunks[3] != "" {
+		aux, e = strconv.ParseInt(chunks[3], 10, 32)
+		must(e)
 		part.lsb = int(aux)
 	}
-	e = reg.validate_pos(part); if e!=nil { return e }
-	if part.msb==part.lsb {
-		part.mask = 1<<part.msb
+	e = reg.validate_pos(part)
+	if e != nil {
+		return e
+	}
+	if part.msb == part.lsb {
+		part.mask = 1 << part.msb
 	} else {
-		part.mask = (1<<(part.msb+1))-1
-		part.mask = part.mask & ^((1<<part.lsb)-1)
+		part.mask = (1 << (part.msb + 1)) - 1
+		part.mask = part.mask & ^((1 << part.lsb) - 1)
 	}
 	return nil
 }
 
 func (reg *HeaderReg) validate_pos(part *headerRegPart) error {
-	if part.lsb>part.msb {
+	if part.lsb > part.msb {
 		return fmt.Errorf("Wrong position specification for header register %s. Expecting byte[MSB:LSB] but found LSB>MSB in %s",
-			reg.Name, reg.Pos )
+			reg.Name, reg.Pos)
 	}
-	if part.msb>7 || part.lsb<0 {
-		return fmt.Errorf("MSB cannot be more than 7 and LSB cannot be less than 0, but found %d:%d in header register %s",part.msb,part.lsb,reg.Name)
+	if part.msb > 7 || part.lsb < 0 {
+		return fmt.Errorf("MSB cannot be more than 7 and LSB cannot be less than 0, but found %d:%d in header register %s", part.msb, part.lsb, reg.Name)
 	}
 	return nil
 }
 
 func (reg *HeaderReg) update_bitwidth(k int) {
 	reg.parts[k].at = reg.bitwidth
-	reg.bitwidth += reg.parts[k].msb-reg.parts[k].lsb+1
+	reg.bitwidth += reg.parts[k].msb - reg.parts[k].lsb + 1
 }
 
-func (reg *HeaderReg) apply_value_to_header(headbytes []byte,value int) error {
+func (reg *HeaderReg) apply_value_to_header(headbytes []byte, value int) error {
 	for _, chunk := range reg.parts {
-		if chunk.offset>len(headbytes) {
-			return fmt.Errorf("Header register offset %d too big for header length %d",chunk.offset,len(headbytes))
+		if chunk.offset > len(headbytes) {
+			return fmt.Errorf("Header register offset %d too big for header length %d", chunk.offset, len(headbytes))
 		}
-		value_mask := 1<<(chunk.msb-chunk.lsb+1)-1
+		value_mask := 1<<(chunk.msb-chunk.lsb+1) - 1
 		valid_bits := byte(value>>chunk.at) & byte(value_mask)
-		headbytes[chunk.offset] = (headbytes[chunk.offset] & byte(^chunk.mask)) | (valid_bits<<chunk.lsb)
+		headbytes[chunk.offset] = (headbytes[chunk.offset] & byte(^chunk.mask)) | (valid_bits << chunk.lsb)
 	}
 	return nil
 }
 func (hdr HeaderCfg) check_data_offset_overlap(machine *MachineXML) error {
-	if len(hdr.Offset.Regions) == 0 { return nil }
+	if len(hdr.Offset.Regions) == 0 {
+		return nil
+	}
 	start := hdr.Offset.Start
 	end := start + (len(hdr.Offset.Regions) << 1)
 	for _, each := range hdr.Data {
-		if each.Match(machine) == 0 { continue }
-		if each.Dev!="" && !has_dev(each.Dev,machine.Devices) { continue }
-		rawbytes := hdr.get_entry_bytes(each,machine)
+		if each.Match(machine) == 0 {
+			continue
+		}
+		if each.Dev != "" && !has_dev(each.Dev, machine.Devices) {
+			continue
+		}
+		rawbytes := hdr.get_entry_bytes(each, machine)
 		data_start := each.Offset
 		data_end := data_start + len(rawbytes)
 		if data_start < end && start < data_end {

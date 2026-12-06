@@ -128,7 +128,10 @@ func (regression_idle) Error() string { return "no regression in progress" }
 func (regression_idle) ExitCode() int { return 1 }
 
 func regression_busy_cmd(cmd *cobra.Command, root string) error {
-	busy, e := regression.Busy(root); if e != nil { return e }
+	busy, e := regression.Busy(root)
+	if e != nil {
+		return e
+	}
 	cmd.SilenceUsage = true
 	if busy {
 		fmt.Fprintln(cmd.OutOrStdout(), "regression in progress")

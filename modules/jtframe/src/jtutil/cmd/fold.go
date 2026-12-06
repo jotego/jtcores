@@ -39,7 +39,7 @@ func init() {
 func swapBits(data []byte, b int) (sorted []byte) {
 	sorted = make([]byte, len(data))
 
-	for i := 0; i < len(data); i++ {
+	for i := range data {
 		newIndex := (i & ^((1 << (b + 1)) - 1)) | // Leave bits b+1 and above unchanged
 			((i >> b) & 1) | // Move bit b to position 0
 			((i & ((1 << b) - 1)) << 1) // Shift bits 0 to b-1 one position to the left

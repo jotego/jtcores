@@ -57,13 +57,13 @@ func Test_SDRAMBus_Without_Region(t *testing.T) {
 
 func Test_SDRAMBus_Region_Rejections(t *testing.T) {
 	cases := map[string]string{
-		"{ name: gfx, interleave: 0 }":        "greater than zero",
-		"{ name: gfx, interleave: 8GB }":      "interleave",
-		"{ name: gfx, interleave: lots }":     "interleave",
-		"{ name: gfx, stripe: 8MB }":          "Unexpected field stripe in bus region",
-		"{ interleave: 8MB }":                 "region name cannot be empty",
-		"\"\"":                                "region name cannot be empty",
-		"[ gfx, oki ]":                        "region must be",
+		"{ name: gfx, interleave: 0 }":    "greater than zero",
+		"{ name: gfx, interleave: 8GB }":  "interleave",
+		"{ name: gfx, interleave: lots }": "interleave",
+		"{ name: gfx, stripe: 8MB }":      "Unexpected field stripe in bus region",
+		"{ interleave: 8MB }":             "region name cannot be empty",
+		"\"\"":                            "region name cannot be empty",
+		"[ gfx, oki ]":                    "region must be",
 	}
 	for region, want := range cases {
 		var cfg MemConfig
@@ -88,9 +88,9 @@ func Test_Download_Prom(t *testing.T) {
 
 func Test_Download_Rejections(t *testing.T) {
 	cases := map[string]string{
-		"download:\n  prom: firmware\n":       "",
-		"download:\n  prom: [ \"\" ]\n":        "cannot be empty",
-		"download:\n  proms: [ firmware ]\n":  "Unexpected field proms in download",
+		"download:\n  prom: firmware\n":      "",
+		"download:\n  prom: [ \"\" ]\n":      "cannot be empty",
+		"download:\n  proms: [ firmware ]\n": "Unexpected field proms in download",
 	}
 	for sample, want := range cases {
 		var cfg MemConfig

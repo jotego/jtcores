@@ -65,9 +65,18 @@ func (cfg *MemConfig) make_region_map() error {
 	if !mapper.in_use() {
 		return nil
 	}
-	e := mapper.check_setup(); if e != nil { return e }
-	e = mapper.collect_claims(); if e != nil { return e }
-	e = mapper.collect_prom(); if e != nil { return e }
+	e := mapper.check_setup()
+	if e != nil {
+		return e
+	}
+	e = mapper.collect_claims()
+	if e != nil {
+		return e
+	}
+	e = mapper.collect_prom()
+	if e != nil {
+		return e
+	}
 	for _, name := range mapper.regions {
 		entry, e := mapper.make_entry(name)
 		if e != nil {
@@ -247,7 +256,7 @@ func (mapper *region_mapper) make_verilog() {
 	ilv := make([]string, region_map_max)
 	prom := 0
 	comments := make([]string, 0, len(rmap.Entries))
-	for k := 0; k < region_map_max; k++ {
+	for k := range region_map_max {
 		pos := region_map_max - 1 - k // Verilog concatenation starts with the last entry
 		ba[pos], ofs[pos], ilv[pos] = "3'd0", "27'd0", "5'd0"
 		if k >= len(rmap.Entries) {

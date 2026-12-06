@@ -9,7 +9,6 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
-	"io/ioutil"
 	"log"
 	"math/bits"
 	"os"
@@ -498,7 +497,7 @@ func make_sdram(finder path_finder, cfg *MemConfig) (e error) {
 	}
 	// Dump the file
 	outpath := finder.get_path("_game_sdram.v", true)
-	ioutil.WriteFile(outpath, buffer.Bytes(), 0644)
+	os.WriteFile(outpath, buffer.Bytes(), 0644)
 	return nil
 }
 
@@ -552,13 +551,13 @@ func add_game_ports(args Args, cfg *MemConfig) (e error) {
 		}
 		f.Close()
 		if found {
-			ioutil.WriteFile(outpath, bout.Bytes(), 0644)
+			os.WriteFile(outpath, bout.Bytes(), 0644)
 		}
 	}
 	if make_inc || args.Make_inc {
 		//outpath = filepath.Join(os.Getenv("CORES"), args.Core, "hdl/mem_ports.inc")
 		outpath = args.get_path("mem_ports.inc", false)
-		ioutil.WriteFile(outpath, buffer.Bytes(), 0644)
+		os.WriteFile(outpath, buffer.Bytes(), 0644)
 	}
 	if !found && !make_inc {
 		log.Println("jtframe mem: the game file was not updated. jtframe_mem_ports line not found. Declare /* jtframe_mem_ports */ right before the end of the port list in the game module or include mem_ports.inc in the port list.")
@@ -583,7 +582,7 @@ func make_dump2bin(corename string, cfg *MemConfig) (e error) {
 	outpath := filepath.Join(os.Getenv("CORES"), corename, "ver", "game")
 	os.MkdirAll(outpath, 0777) // derivative cores may not have a permanent hdl folder
 	outpath = filepath.Join(outpath, "dump2bin.sh")
-	e = ioutil.WriteFile(outpath, buffer.Bytes(), 0755)
+	e = os.WriteFile(outpath, buffer.Bytes(), 0755)
 	if e != nil {
 		return e
 	}
@@ -714,7 +713,7 @@ Set JTFRAME_HEADER in macros.def and define a [header.offset] in mame2mra.toml`)
 		}
 		f.Close()
 	}
-	for k := 0; k < 4; k++ {
+	for k := range 4 {
 		// Mark each bank as used or unused
 		if k < len(cfg.SDRAM.Banks) {
 			cfg.Unused[k] = len(cfg.SDRAM.Banks[k].Buses) == 0
@@ -823,7 +822,7 @@ func (cfg *MemConfig) check_cache_lanes() error {
 }
 
 func (cfg *MemConfig) mark_all_banks_unused() {
-	for k := 0; k < 4; k++ {
+	for k := range 4 {
 		cfg.Unused[k] = true
 	}
 }
@@ -1420,7 +1419,6 @@ func (cfg *MemConfig) solve_bit0(msg, a, b string, a0, b0 int) int {
 	}
 	panic_msg, _ := fmt.Printf("%s have different bit 0 settings. They need to share the same bit 0\nGot\t%s\n\t%s\n", msg, a, b)
 	panic(panic_msg)
-	return 0
 }
 
 func (cfg *MemConfig) solve_bit0_3(msg, a, b, c string, a0, b0, c0 int) int {

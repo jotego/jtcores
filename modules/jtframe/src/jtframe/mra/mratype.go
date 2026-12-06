@@ -10,7 +10,3 @@ type MRA struct {
 	Setname string `xml:"setname"`
 	Rbf     string `xml:"rbf"`
 }
-
-type MRAfile struct {
-	data MRA `xml:"misterromdescription"`
-}

@@ -33,7 +33,7 @@ type mmr_entry struct {
 
 type MMRInclude struct {
 	Core string
-	Name interface{} `yaml:"name"`
+	Name any `yaml:"name"`
 }
 
 type MMRdef struct {
@@ -198,7 +198,7 @@ func (mmr *mmr_gen) selectImportedFrom(core string, all []MMRdef, names []string
 	return cfg, nil
 }
 
-func importNames(nameField interface{}) (names []string, e error) {
+func importNames(nameField any) (names []string, e error) {
 	switch t := nameField.(type) {
 	case nil:
 		return nil, nil
@@ -208,7 +208,7 @@ func importNames(nameField interface{}) (names []string, e error) {
 			return nil, nil
 		}
 		return []string{s}, nil
-	case []interface{}:
+	case []any:
 		names = make([]string, 0, len(t))
 		for _, each := range t {
 			s, ok := each.(string)

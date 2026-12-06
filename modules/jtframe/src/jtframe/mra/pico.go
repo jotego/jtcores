@@ -67,7 +67,6 @@ func encrypt_data(data []byte, code int) {
 
 // convert the hex dump produced by opbasm (Open PicoBlaze Assembler)
 // to an 8-bit hex format
-//
 func pico2hex(filename string, encrypt int16) []byte {
 	file, err := os.Open(filename)
 	if err != nil {

@@ -25,10 +25,14 @@ func (p Pins) Selected() bool { return p.OEn == 0 && p.CEn == 0 }
 
 func DecodeBusState(raw string) (before, after Pins, e error) {
 	f := strings.Split(strings.TrimSpace(raw), ",")
-	if len(f) != 4 { return before, after, fmt.Errorf("unexpected bus_state %q", raw) }
+	if len(f) != 4 {
+		return before, after, fmt.Errorf("unexpected bus_state %q", raw)
+	}
 	gb, e1 := strconv.ParseUint(f[0], 16, 32)
 	ga, e2 := strconv.ParseUint(f[3], 16, 32)
-	if e1 != nil || e2 != nil { return before, after, fmt.Errorf("malformed bus_state %q", raw) }
+	if e1 != nil || e2 != nil {
+		return before, after, fmt.Errorf("malformed bus_state %q", raw)
+	}
 	return gpio_pins(raw, uint32(gb)), gpio_pins(raw, uint32(ga)), nil
 }
 

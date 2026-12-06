@@ -34,8 +34,8 @@ func extract_section(line string, target string, section *string) (bool, error) 
 	if idx == -1 {
 		return false, errors.New("Unclosed bracket. Expecting ]")
 	}
-	sections := strings.Split(strings.TrimSpace(line[1:idx]), "|")
-	for _, name := range sections {
+	sections := strings.SplitSeq(strings.TrimSpace(line[1:idx]), "|")
+	for name := range sections {
 		*section = strings.TrimSpace(name)
 		found, e := filepath.Match(*section, target)
 		if found {
@@ -280,7 +280,7 @@ func uses_sdram_cache_file(corename, filename string, visited map[string]bool) b
 	type mem_probe struct {
 		Include []include_entry `yaml:"include"`
 		SDRAM   struct {
-			Cache_lanes []interface{} `yaml:"cache-lanes"`
+			Cache_lanes []any `yaml:"cache-lanes"`
 		} `yaml:"sdram"`
 	}
 	fullname := ConfigFilePath(corename, filename)
@@ -386,10 +386,7 @@ func make_credits_pages(core string) {
 	if len(data) > 0 && data[len(data)-1] != '\n' {
 		rows++
 	}
-	pages := (rows + 31) / 32
-	if pages < 1 {
-		pages = 1
-	}
+	pages := max((rows+31)/32, 1)
 	Set("JTFRAME_CREDITS_PAGES", strconv.Itoa(pages))
 }
 
@@ -430,7 +427,8 @@ func make_clocks(target string) (mclk int) {
 		var freq int
 		pll = strings.ToUpper(pll)
 		switch pll {
-		case "JTFRAME_PLL7159": freq = 7159090
+		case "JTFRAME_PLL7159":
+			freq = 7159090
 		case "JTFRAME_PLL6048":
 			switch target {
 			case "MISTER":
@@ -469,7 +467,7 @@ func make_clocks(target string) (mclk int) {
 					log.Fatal("JTFRAME: macro JTFRAME_PLL=", pll, " is not well formed. It should contain the pixel clock in kHz")
 				}
 				freq, _ = strconv.Atoi(freq_str)
-				freq*=1000
+				freq *= 1000
 			}
 		}
 		mclk = freq * 8

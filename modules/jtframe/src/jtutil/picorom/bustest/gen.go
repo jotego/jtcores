@@ -56,18 +56,26 @@ type Test struct {
 }
 
 func NewTest(s *Spec) (*Test, error) {
-	b, e := GetBackend(s.Cpu); if e != nil { return nil, e }
+	b, e := GetBackend(s.Cpu)
+	if e != nil {
+		return nil, e
+	}
 	t := &Test{Spec: s, Backend: b}
 	switch s.Rom.CommsLane {
-	case "even": t.Lane = 0
-	case "odd": t.Lane = 1
-	default: return nil, fmt.Errorf("comms_lane %q: use even or odd", s.Rom.CommsLane)
+	case "even":
+		t.Lane = 0
+	case "odd":
+		t.Lane = 1
+	default:
+		return nil, fmt.Errorf("comms_lane %q: use even or odd", s.Rom.CommsLane)
 	}
-	if b.Lanes() == 1 { t.Lane = 0 }
+	if b.Lanes() == 1 {
+		t.Lane = 0
+	}
 	t.Cases = append([]Access{{Name: "baseline", Addr: s.Ram.Base, Access: "none"}}, s.Cases...)
 	k := 0
 	for _, c := range t.Cases {
-		for r := 0; r < Reps; r++ {
+		for r := range Reps {
 			code := MarkCase0 + 2*k
 			t.Brackets = append(t.Brackets, Bracket{Case: c.Name, Access: c.Access,
 				Addr: fmt.Sprintf("0x%x", c.Addr), Rep: r, start: code, end: code + 1,
@@ -83,21 +91,25 @@ func (t *Test) CpuAddr(phys, lane int) int {
 	return t.Rom.CpuBase + t.Backend.Lanes()*phys + lane
 }
 
-func (t *Test) Mark(code int) int  { return t.CpuAddr(PicoBase+tx_offset+code, t.Lane) }
-func (t *Test) Active() int        { return t.CpuAddr(PicoBase+active_offset, t.Lane) }
-func (t *Test) InSeq() int         { return t.CpuAddr(PicoBase+inseq_offset, t.Lane) }
-func (t *Test) RxData() int        { return t.CpuAddr(PicoBase+tx_offset, t.Lane) }
-func (t *Test) Stack() int         { return t.Ram.Base + t.Ram.Size }
+func (t *Test) Mark(code int) int      { return t.CpuAddr(PicoBase+tx_offset+code, t.Lane) }
+func (t *Test) Active() int            { return t.CpuAddr(PicoBase+active_offset, t.Lane) }
+func (t *Test) InSeq() int             { return t.CpuAddr(PicoBase+inseq_offset, t.Lane) }
+func (t *Test) RxData() int            { return t.CpuAddr(PicoBase+tx_offset, t.Lane) }
+func (t *Test) Stack() int             { return t.Ram.Base + t.Ram.Size }
 func (t *Test) MarkWindow() (int, int) { return t.Mark(0), t.Mark(0x1ff) }
 
 // LaneNames names the ROM images: even/odd, or rom for 8-bit buses
 func (t *Test) LaneNames() []string {
-	if t.Backend.Lanes() == 1 { return []string{"rom"} }
+	if t.Backend.Lanes() == 1 {
+		return []string{"rom"}
+	}
 	return []string{"even", "odd"}
 }
 
 func (t *Test) LaneSockets() []string {
-	if t.Backend.Lanes() == 1 { return []string{t.Rom.Socket} }
+	if t.Backend.Lanes() == 1 {
+		return []string{t.Rom.Socket}
+	}
 	return []string{t.Rom.Even, t.Rom.Odd}
 }
 
@@ -127,11 +139,26 @@ type Manifest struct {
 
 // Generate writes the program, its images and manifest.json to dir
 func (t *Test) Generate(dir string) (*Manifest, error) {
-	src, e := t.Backend.Source(t); if e != nil { return nil, e }
-	e = os.MkdirAll(dir, 0o775); if e != nil { return nil, e }
-	e = os.WriteFile(filepath.Join(dir, "test.s"), []byte(src), 0o664); if e != nil { return nil, e }
-	code, lst, e := t.Backend.Assemble(src); if e != nil { return nil, e }
-	e = os.WriteFile(filepath.Join(dir, "test.lst"), []byte(lst), 0o664); if e != nil { return nil, e }
+	src, e := t.Backend.Source(t)
+	if e != nil {
+		return nil, e
+	}
+	e = os.MkdirAll(dir, 0o775)
+	if e != nil {
+		return nil, e
+	}
+	e = os.WriteFile(filepath.Join(dir, "test.s"), []byte(src), 0o664)
+	if e != nil {
+		return nil, e
+	}
+	code, lst, e := t.Backend.Assemble(src)
+	if e != nil {
+		return nil, e
+	}
+	e = os.WriteFile(filepath.Join(dir, "test.lst"), []byte(lst), 0o664)
+	if e != nil {
+		return nil, e
+	}
 	lanes := t.Backend.Lanes()
 	if win := t.CpuAddr(PicoBase, 0) - t.Rom.CpuBase; len(code) >= win {
 		return nil, fmt.Errorf("code is %d bytes and reaches the PicoROM window at 0x%x", len(code), win)
@@ -142,12 +169,17 @@ func (t *Test) Generate(dir string) (*Manifest, error) {
 	pad := bytes.Repeat([]byte{0xFF}, lane_bytes)
 	for k, name := range t.LaneNames() {
 		img := make([]byte, 0, 2*lane_bytes)
-		for i := k; i < len(cpu); i += lanes { img = append(img, cpu[i]) }
+		for i := k; i < len(cpu); i += lanes {
+			img = append(img, cpu[i])
+		}
 		files[name+"_lane.bin"] = append(img, pad...)
 	}
 	m := t.manifest(len(code))
 	for name, data := range files {
-		e = os.WriteFile(filepath.Join(dir, name), data, 0o664); if e != nil { return nil, e }
+		e = os.WriteFile(filepath.Join(dir, name), data, 0o664)
+		if e != nil {
+			return nil, e
+		}
 		m.Sha256[name] = picorom.Sha(data)
 	}
 	js, _ := json.MarshalIndent(m, "", "  ")

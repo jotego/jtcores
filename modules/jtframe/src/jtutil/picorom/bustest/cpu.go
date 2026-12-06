@@ -37,7 +37,9 @@ func GetBackend(name string) (Backend, error) {
 	b, ok := backends[name]
 	if !ok {
 		var names []string
-		for k := range backends { names = append(names, k) }
+		for k := range backends {
+			names = append(names, k)
+		}
 		sort.Strings(names)
 		return nil, fmt.Errorf("no bustest backend for cpu %q (available: %s)", name, strings.Join(names, ", "))
 	}

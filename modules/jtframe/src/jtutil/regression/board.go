@@ -102,13 +102,19 @@ func (b *ssh_board) Status(ctx context.Context) (st BoardStatus, e error) {
 	if e = b.run(ctx, 30*time.Second, "cat /tmp/jtcap/status.json 2>/dev/null; true", &out); e != nil || out.Len() == 0 {
 		return st, e
 	}
-	e = json.Unmarshal(out.Bytes(), &st); if e != nil { return st, fmt.Errorf("status.json: %w", e) }
+	e = json.Unmarshal(out.Bytes(), &st)
+	if e != nil {
+		return st, fmt.Errorf("status.json: %w", e)
+	}
 	return st, nil
 }
 
 func (b *ssh_board) Fetch(ctx context.Context, id, dir string) error {
 	var out bytes.Buffer
-	e := b.run(ctx, 2*time.Minute, "cd /tmp/jtcap/"+sh_quote(id)+" && tar cf - *.png $(ls audio.pcm audio.idx 2>/dev/null)", &out); if e != nil { return e }
+	e := b.run(ctx, 2*time.Minute, "cd /tmp/jtcap/"+sh_quote(id)+" && tar cf - *.png $(ls audio.pcm audio.idx 2>/dev/null)", &out)
+	if e != nil {
+		return e
+	}
 	tr := tar.NewReader(&out)
 	for {
 		hdr, e := tr.Next()
@@ -122,8 +128,14 @@ func (b *ssh_board) Fetch(ctx context.Context, id, dir string) error {
 		if hdr.Typeflag != tar.TypeReg || name != hdr.Name || !strings.HasSuffix(name, ".png") && name != "audio.pcm" && name != "audio.idx" {
 			return fmt.Errorf("unexpected %s in the capture stream", hdr.Name)
 		}
-		data, e := io.ReadAll(tr); if e != nil { return e }
-		e = os.WriteFile(filepath.Join(dir, name), data, 0640); if e != nil { return e }
+		data, e := io.ReadAll(tr)
+		if e != nil {
+			return e
+		}
+		e = os.WriteFile(filepath.Join(dir, name), data, 0640)
+		if e != nil {
+			return e
+		}
 	}
 }
 

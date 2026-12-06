@@ -183,7 +183,7 @@ func writeBodyFile(tempDir, runID, body string) (string, error) {
 }
 
 func parseLastURL(output string) string {
-	for _, field := range strings.Fields(output) {
+	for field := range strings.FieldsSeq(output) {
 		if strings.HasPrefix(field, "https://github.com/") {
 			return strings.TrimRight(field, ".,")
 		}
@@ -229,9 +229,13 @@ func formatGitHubSummary(summary Summary, marker string) string {
 }
 
 func valid_commit(commit string) bool {
-	if len(commit) != 40 { return false }
+	if len(commit) != 40 {
+		return false
+	}
 	for _, c := range commit {
-		if !(c >= '0' && c <= '9' || c >= 'a' && c <= 'f') { return false }
+		if !(c >= '0' && c <= '9' || c >= 'a' && c <= 'f') {
+			return false
+		}
 	}
 	return true
 }

@@ -265,7 +265,7 @@ func gh_build_clean_values(values []string) []string {
 }
 
 func gh_build_run_id(output string) (string, error) {
-	for _, field := range strings.Fields(output) {
+	for field := range strings.FieldsSeq(output) {
 		parsed, e := url.Parse(field)
 		if e != nil || parsed.Host == "" {
 			continue

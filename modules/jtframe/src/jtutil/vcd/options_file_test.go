@@ -84,15 +84,7 @@ value = 1
 }
 
 func Test_option_command_saves_options_to_cwd(t *testing.T) {
-	wd, e := os.Getwd()
-	if e != nil {
-		t.Fatal(e)
-	}
-	e = os.Chdir(t.TempDir())
-	if e != nil {
-		t.Fatal(e)
-	}
-	defer os.Chdir(wd)
+	t.Chdir(t.TempDir())
 	p := &VCDPrompt{
 		tokens: []string{"option", "vcd-lookahead=12"},
 		cmp:    NewComparator(VCDData{}, nil, nil),

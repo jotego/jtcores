@@ -58,7 +58,10 @@ type usb_handle struct {
 
 // ListUsb returns the PicoROM units visible on the USB bus
 func ListUsb() ([]UsbDevice, error) {
-	entries, e := os.ReadDir(sysfs_usb); if e != nil { return nil, e }
+	entries, e := os.ReadDir(sysfs_usb)
+	if e != nil {
+		return nil, e
+	}
 	var found []UsbDevice
 	for _, each := range entries {
 		dir := filepath.Join(sysfs_usb, each.Name())
@@ -74,19 +77,24 @@ func ListUsb() ([]UsbDevice, error) {
 }
 
 func read_sysfs(dir, file string) string {
-	data, e := os.ReadFile(filepath.Join(dir, file)); if e != nil { return "" }
+	data, e := os.ReadFile(filepath.Join(dir, file))
+	if e != nil {
+		return ""
+	}
 	return strings.TrimSpace(string(data))
 }
 
 func open_usb(dev UsbDevice) (*usb_handle, error) {
 	path := fmt.Sprintf("/dev/bus/usb/%03d/%03d", dev.Bus, dev.Dev)
-	f, e := os.OpenFile(path, os.O_RDWR, 0); if e != nil {
+	f, e := os.OpenFile(path, os.O_RDWR, 0)
+	if e != nil {
 		return nil, fmt.Errorf("cannot open %s (%s): %w. Check the udev rule for %s:%s",
 			dev.Name, path, e, usb_vendor, usb_product)
 	}
 	h := &usb_handle{file: f}
 	var iface uint32
-	e = h.ioctl(usbdevfs_claim, unsafe.Pointer(&iface)); if e != nil {
+	e = h.ioctl(usbdevfs_claim, unsafe.Pointer(&iface))
+	if e != nil {
 		f.Close()
 		return nil, fmt.Errorf("cannot claim %s: %w (is another program using it?)", dev.Name, e)
 	}
@@ -102,7 +110,9 @@ func (h *usb_handle) close() {
 func (h *usb_handle) ioctl(req uintptr, arg unsafe.Pointer) error {
 	fd := h.file.Fd()
 	_, _, errno := unix.Syscall(unix.SYS_IOCTL, fd, req, uintptr(arg))
-	if errno != 0 { return errno }
+	if errno != 0 {
+		return errno
+	}
 	return nil
 }
 
@@ -112,7 +122,11 @@ func (h *usb_handle) bulk(ep uint32, buf []byte, timeout_ms int) (int, error) {
 		data: uintptr(unsafe.Pointer(&buf[0]))}
 	n, _, errno := unix.Syscall(unix.SYS_IOCTL, fd, usbdevfs_bulk, uintptr(unsafe.Pointer(&t)))
 	runtime.KeepAlive(buf)
-	if errno == unix.ETIMEDOUT { return 0, ErrTimeout }
-	if errno != 0 { return 0, errno }
+	if errno == unix.ETIMEDOUT {
+		return 0, ErrTimeout
+	}
+	if errno != 0 {
+		return 0, errno
+	}
 	return int(n), nil
 }

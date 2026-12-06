@@ -4,7 +4,7 @@
 
 package files
 
-import(
+import (
 	"jotego/jtframe/macros"
 )
 
@@ -22,17 +22,17 @@ type FileList struct {
 	Unless []string `yaml:"unless"` // parses the section "unless" the macro is defined
 	When   []string `yaml:"when"`   // parses the section "when" the macro is defined
 
-	From   string   `yaml:"from"`
-	Get    []string `yaml:"get"`
+	From string   `yaml:"from"`
+	Get  []string `yaml:"get"`
 
-	Ucode  UcDesc   `yaml:"ucode"`
+	Ucode UcDesc `yaml:"ucode"`
 }
 
 type FileListGroup []FileList
 
 type UcDesc struct {
-	Src		string `yaml:"src"`
-	Output  string `yaml:"output"`
+	Src    string `yaml:"src"`
+	Output string `yaml:"output"`
 	// private
 	modname string
 }
@@ -41,9 +41,9 @@ type UcFiles map[string]UcDesc // if this is changed to a non reference type, up
 type JTFiles map[string]FileListGroup
 
 func (item FileList) Enabled() bool {
-    aux := macros.MacroEnabled{
-        When: item.When,
-        Unless: item.Unless,
-    }
-    return aux.Enabled()
+	aux := macros.MacroEnabled{
+		When:   item.When,
+		Unless: item.Unless,
+	}
+	return aux.Enabled()
 }

@@ -193,7 +193,7 @@ func extractSDRAM(memCfg *mem.MemConfig, core, game string) error {
 	bankCount := sdramDumpBankCount(memCfg, offsets, maxBankCount, promIdx)
 	promStart := promEndOffset(offsets, promIdx, len(rom))
 	nxStart := header
-	for bank := 0; bank < bankCount; bank++ {
+	for bank := range bankCount {
 		nx := bankEndOffset(bank, bankCount, offsets, promStart)
 		name := sdramBankName(bank)
 		nxStart, err = dump(name, rom, nxStart, nx, promStart, bankFill)
@@ -310,10 +310,7 @@ func sdramDumpBankCount(cfg *mem.MemConfig, offsets []int, maxBankCount, promIdx
 	if len(cfg.SDRAM.Cache_lanes) == 0 {
 		return 0
 	}
-	count := len(offsets)
-	if count > promIdx {
-		count = promIdx
-	}
+	count := min(len(offsets), promIdx)
 	for _, line := range cfg.SDRAM.Cache_lanes {
 		if line.At.Defined {
 			laneBank := line.At.Chip*4 + line.At.Bank + 1
@@ -634,17 +631,21 @@ func bankOffset(regCnt int, hinfo mra.HeaderOffset, rom []byte) ([]int, []string
 		}
 	}
 	// Final values from header (if defined).
-	for k := len(hinfo.Regions)-1; k >= 1; k-- {
+	for k := len(hinfo.Regions) - 1; k >= 1; k-- {
 		name := hinfo.Regions[k]
 		pos, e := headerWord(rom, hinfo.Start+(k<<1), hinfo.Reverse, name)
 		if e != nil {
 			return nil, nil, e
 		}
 		absent, e := optional_region_absent(hinfo, name, pos, len(rom)-header)
-		if e != nil { return nil, nil, e }
+		if e != nil {
+			return nil, nil, e
+		}
 		if absent {
 			offsets[k] = len(rom)
-			if k+1 < len(hinfo.Regions) { offsets[k] = offsets[k+1] }
+			if k+1 < len(hinfo.Regions) {
+				offsets[k] = offsets[k+1]
+			}
 			continue
 		}
 		pos <<= hinfo.Bits
@@ -667,7 +668,9 @@ func bankOffset(regCnt int, hinfo mra.HeaderOffset, rom []byte) ([]int, []string
 }
 
 func optional_region_absent(hinfo mra.HeaderOffset, name string, word, payload_size int) (bool, error) {
-	if word != 0xffff || !slices.Contains(hinfo.Optional, name) { return false, nil }
+	if word != 0xffff || !slices.Contains(hinfo.Optional, name) {
+		return false, nil
+	}
 	if payload_size > hinfo.AbsentThreshold() {
 		return false, fmt.Errorf("ROM payload 0x%X reaches absent region %s at 0x%X", payload_size, name, hinfo.AbsentThreshold())
 	}
@@ -775,8 +778,8 @@ func shouldApplyGfxEn(expr, game string, rom []byte, regs []mra.HeaderReg) bool 
 		return value != 0
 	}
 	g := strings.ToLower(game)
-	if strings.HasPrefix(name, "not_") {
-		term := strings.TrimPrefix(name, "not_")
+	if after, ok := strings.CutPrefix(name, "not_"); ok {
+		term := after
 		return !strings.Contains(g, term)
 	}
 	return strings.Contains(g, name)
@@ -797,8 +800,8 @@ func readHeaderRegister(pos string, rom []byte) (int, error) {
 	parts := strings.Split(pos, ",")
 	value := 0
 	at := 0
-	for k := len(parts) - 1; k >= 0; k-- {
-		offset, msb, lsb, err := parseHeaderRegisterPart(strings.TrimSpace(parts[k]))
+	for _, part := range slices.Backward(parts) {
+		offset, msb, lsb, err := parseHeaderRegisterPart(strings.TrimSpace(part))
 		if err != nil {
 			return 0, err
 		}

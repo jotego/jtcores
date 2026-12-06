@@ -51,7 +51,7 @@ patches = [{ offset = 0, data = "AA ?B" }]`)); err == nil {
 
 func TestGeneratedPatchCompactsTwoByteGap(t *testing.T) {
 	path := t.TempDir() + "/test.toml"
-	first := ROMPatch{Selectable: Selectable{Setname: "test"}, Altversion: "Scores", Offset: 2, Data: "BA DC"}
+	first := ROMPatch{Setname: "test", Altversion: "Scores", Offset: 2, Data: "BA DC"}
 	second := first
 	second.Offset, second.Data = 6, "FE DC"
 	code := []byte{0x4e, 0x75}
