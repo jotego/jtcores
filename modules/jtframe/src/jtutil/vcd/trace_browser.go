@@ -12,13 +12,13 @@ import (
 )
 
 type trace_browser struct {
-	trace       *TraceReader
-	color       bool
-	table_width int
-	offset      int
+	trace        *TraceReader
+	color        bool
+	table_width  int
+	offset       int
 	selected_row int
-	in          *os.File
-	out         io.Writer
+	in           *os.File
+	out          io.Writer
 }
 
 type trace_browser_key int

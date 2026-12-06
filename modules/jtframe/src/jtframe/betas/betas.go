@@ -12,8 +12,8 @@ import (
 	"path/filepath"
 	"slices"
 
-	"hash/crc32"
 	"crypto/md5"
+	"hash/crc32"
 
 	"gopkg.in/yaml.v2"
 )
@@ -26,30 +26,34 @@ var Betakey uint32
 var verbose bool
 
 func (this BetaCores) isBeta(core string) bool {
-    _, f := this[core]
-    return f
+	_, f := this[core]
+	return f
 }
 
 func (this BetaCores) isBetaFor(core, target string) bool {
-    vv, f := this[core]
-    if !f { return false }
-    return slices.Contains(vv,target)
+	vv, f := this[core]
+	if !f {
+		return false
+	}
+	return slices.Contains(vv, target)
 }
 
 func IsBeta(core string) bool {
-    return all.isBeta(core)
+	return all.isBeta(core)
 }
 
 func IsBetaFor(core, target string) bool {
-    return all.isBetaFor(core,target)
+	return all.isBetaFor(core, target)
 }
 
 func ListBetas() BetaCores {
-	fp := filepath.Join(os.Getenv("JTROOT"),".beta.yaml")
+	fp := filepath.Join(os.Getenv("JTROOT"), ".beta.yaml")
 	buf, e := os.ReadFile(fp)
 	betas := make(BetaCores)
 	if e != nil {
-		if verbose { fmt.Println(e) }
+		if verbose {
+			fmt.Println(e)
+		}
 	} else {
 		yaml.Unmarshal(buf, betas)
 	}
@@ -69,21 +73,21 @@ func CalcBetaSums() (md5sum string, crcsum string, betakey uint32) {
 }
 
 func get_betakey_path() string {
-	return filepath.Join(os.Getenv("JTUTIL"),"beta.bin")
+	return filepath.Join(os.Getenv("JTUTIL"), "beta.bin")
 }
 
 func make_random_key() (buf []byte) {
-	buf = make([]byte,4)
+	buf = make([]byte, 4)
 	rand.Read(buf)
 	return buf
 }
 
 func make_crc32_string(buf []byte) string {
-	return fmt.Sprintf("%x", crc32.ChecksumIEEE(buf) )
+	return fmt.Sprintf("%x", crc32.ChecksumIEEE(buf))
 }
 
 func make_md5_string(buf []byte) string {
-	return fmt.Sprintf("%x", md5.Sum(buf) )
+	return fmt.Sprintf("%x", md5.Sum(buf))
 }
 
 func Init() {

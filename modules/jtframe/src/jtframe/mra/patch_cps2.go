@@ -311,7 +311,7 @@ func (job *cps2Job) assemble() ([]byte, map[string]int, error) {
 		return nil, nil, err
 	}
 	symbols := make(map[string]int)
-	for _, line := range strings.Split(string(table), "\n") {
+	for line := range strings.SplitSeq(string(table), "\n") {
 		fields := strings.Fields(line)
 		if len(fields) == 3 {
 			if address, err := strconv.ParseUint(fields[0], 16, 32); err == nil {
@@ -421,7 +421,7 @@ func (job *cps2Job) add_patch(cipher *cps2crypt.Cipher, address int, stock, data
 	flush := func() {
 		if len(encoded) != 0 {
 			job.patches = append(job.patches, ROMPatch{
-				Selectable: Selectable{Setname: job.setname},
+				Setname:    job.setname,
 				Altversion: job.source.Altversion,
 				Offset:     start,
 				Data:       strings.TrimSpace(hexdump(encoded, 16)),

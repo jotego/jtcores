@@ -47,14 +47,22 @@ func reduce_audio(ctx context.Context, dir string, from, last uint64) (note stri
 		return "", nil
 	}
 	discard := func() error {
-		if e := os.Remove(pcm_path); e != nil { return e }
+		if e := os.Remove(pcm_path); e != nil {
+			return e
+		}
 		return os.Remove(idx_path)
 	}
-	starts, total, e := read_audio_idx(idx_path); if e != nil { return "", e }
+	starts, total, e := read_audio_idx(idx_path)
+	if e != nil {
+		return "", e
+	}
 	if total == 0 {
 		return "", discard()
 	}
-	pcm, e := os.ReadFile(pcm_path); if e != nil { return "", e }
+	pcm, e := os.ReadFile(pcm_path)
+	if e != nil {
+		return "", e
+	}
 	if uint64(len(pcm)) != 4*total {
 		return "", fmt.Errorf("audio.pcm has %d bytes, audio.idx gives %d samples", len(pcm), total)
 	}
@@ -89,13 +97,22 @@ func reduce_audio(ctx context.Context, dir string, from, last uint64) (note stri
 	for _, f := range frames {
 		fmt.Fprintf(&crc, "%d %d %08x\n", f.frame, f.samples, f.crc)
 	}
-	e = os.WriteFile(filepath.Join(dir, audio_crc_name), crc.Bytes(), 0640); if e != nil { return "", e }
-	e = write_flac(ctx, pcm[4*starts[1]:4*starts[last+1]], filepath.Join(dir, "audio.flac")); if e != nil { return "", e }
+	e = os.WriteFile(filepath.Join(dir, audio_crc_name), crc.Bytes(), 0640)
+	if e != nil {
+		return "", e
+	}
+	e = write_flac(ctx, pcm[4*starts[1]:4*starts[last+1]], filepath.Join(dir, "audio.flac"))
+	if e != nil {
+		return "", e
+	}
 	return note, discard()
 }
 
 func read_audio_idx(path string) (map[uint64]uint64, uint64, error) {
-	f, e := os.Open(path); if e != nil { return nil, 0, e }
+	f, e := os.Open(path)
+	if e != nil {
+		return nil, 0, e
+	}
 	defer f.Close()
 	starts := make(map[uint64]uint64)
 	var prev_frame, prev_start uint64
@@ -114,7 +131,9 @@ func read_audio_idx(path string) (map[uint64]uint64, uint64, error) {
 			if sc.Scan() {
 				return nil, 0, fmt.Errorf("audio.idx: data after the end line")
 			}
-			if e = sc.Err(); e != nil { return nil, 0, e }
+			if e = sc.Err(); e != nil {
+				return nil, 0, e
+			}
 			return starts, total, nil
 		}
 		frame, e1 := strconv.ParseUint(w[0], 10, 64)
@@ -125,7 +144,9 @@ func read_audio_idx(path string) (map[uint64]uint64, uint64, error) {
 		starts[frame] = start
 		prev_frame, prev_start, first = frame, start, false
 	}
-	if e = sc.Err(); e != nil { return nil, 0, e }
+	if e = sc.Err(); e != nil {
+		return nil, 0, e
+	}
 	return nil, 0, fmt.Errorf("audio.idx has no end line")
 }
 
@@ -145,17 +166,26 @@ func write_flac(ctx context.Context, pcm []byte, path string) error {
 // audio_header reads the loudness line of audio.crc. lufs is NaN without
 // audible blocks; ok is false for files without the line
 func audio_header(path string) (lufs, audible, peak float64, ok bool) {
-	data, e := os.ReadFile(path); if e != nil { return }
+	data, e := os.ReadFile(path)
+	if e != nil {
+		return
+	}
 	line, _, _ := strings.Cut(string(data), "\n")
 	_, rest, found := strings.Cut(line, ": ")
-	if !found || !strings.HasPrefix(line, "# frames ") { return }
+	if !found || !strings.HasPrefix(line, "# frames ") {
+		return
+	}
 	parts := strings.Split(rest, ", ")
-	if len(parts) < 2 { return }
+	if len(parts) < 2 {
+		return
+	}
 	lufs, peak = math.NaN(), math.NaN()
 	if _, e = fmt.Sscanf(parts[0], "%f LUFS", &lufs); e != nil {
 		lufs = math.NaN()
 	}
-	if _, e = fmt.Sscanf(parts[1], "%f%% audible", &audible); e != nil { return }
+	if _, e = fmt.Sscanf(parts[1], "%f%% audible", &audible); e != nil {
+		return
+	}
 	if len(parts) > 2 {
 		fmt.Sscanf(parts[2], "peak %f dBFS", &peak)
 	}
@@ -177,9 +207,14 @@ func start_peak(pcm []byte) int {
 // audio_start_pop reads the start-up peak line of audio.crc in dBFS. ok is
 // false for files without the line or with a peak below start_pop_dbfs
 func audio_start_pop(path string) (dbfs float64, ok bool) {
-	data, e := os.ReadFile(path); if e != nil { return 0, false }
-	for _, line := range strings.Split(string(data), "\n") {
-		if !strings.HasPrefix(line, "#") { break }
+	data, e := os.ReadFile(path)
+	if e != nil {
+		return 0, false
+	}
+	for line := range strings.SplitSeq(string(data), "\n") {
+		if !strings.HasPrefix(line, "#") {
+			break
+		}
 		var peak int
 		if _, e := fmt.Sscanf(line, "# start-up peak %d", &peak); e == nil && peak > 0 {
 			dbfs = 20 * math.Log10(float64(peak)/32768)
@@ -192,12 +227,17 @@ func audio_start_pop(path string) (dbfs float64, ok bool) {
 // silence_note tells when the audio.crc loudness line marks a silent capture
 func silence_note(path string) string {
 	_, audible, _, ok := audio_header(path)
-	if !ok || audible >= audio_min_audible { return "" }
+	if !ok || audible >= audio_min_audible {
+		return ""
+	}
 	return fmt.Sprintf("audio too silent, %.0f%% audible", 100*audible)
 }
 
 func read_audio_crc(path string) (map[uint64]audio_frame, error) {
-	data, e := os.ReadFile(path); if e != nil { return nil, e }
+	data, e := os.ReadFile(path)
+	if e != nil {
+		return nil, e
+	}
 	frames := make(map[uint64]audio_frame)
 	for n, line := range strings.Split(string(data), "\n") {
 		if line == "" || line[0] == '#' {
@@ -214,8 +254,14 @@ func read_audio_crc(path string) (map[uint64]audio_frame, error) {
 
 // compare_audio counts the frames from..last of got that differ from ref in length or CRC
 func compare_audio(ref, got string, from, last uint64) (differ, total int, e error) {
-	r, e := read_audio_crc(ref); if e != nil { return 0, 0, e }
-	g, e := read_audio_crc(got); if e != nil { return 0, 0, e }
+	r, e := read_audio_crc(ref)
+	if e != nil {
+		return 0, 0, e
+	}
+	g, e := read_audio_crc(got)
+	if e != nil {
+		return 0, 0, e
+	}
 	for f := from; f <= last; f++ {
 		gf, ok := g[f]
 		if !ok {
@@ -242,7 +288,10 @@ func audio_verdict(ref, got string, from, last uint64) (msg string, is_new bool,
 	case got_e != nil:
 		return "no audio, ref has audio", false, nil
 	}
-	differ, total, e := compare_audio(ref, got, from, last); if e != nil { return "", false, e }
+	differ, total, e := compare_audio(ref, got, from, last)
+	if e != nil {
+		return "", false, e
+	}
 	if differ == 0 {
 		return "", false, nil
 	}
@@ -262,6 +311,9 @@ func (r *runner) adopt_audio(game, dir string) error {
 			return e
 		}
 	}
-	crc, e := reference_crc(ref); if e != nil { return e }
+	crc, e := reference_crc(ref)
+	if e != nil {
+		return e
+	}
 	return game_log(game, strings.TrimPrefix(r.key, "manual-"), "AUDIO", crc)
 }

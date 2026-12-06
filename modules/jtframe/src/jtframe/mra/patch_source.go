@@ -196,7 +196,7 @@ func read_patch_toml(file io.Reader, setname, altversion string, limit int, fing
 			patch.Setname != setname || patch.Altversion != altversion {
 			return nil, fmt.Errorf("invalid patch range or identity for %s", setname)
 		}
-		entry := ROMPatch{Selectable: Selectable{Setname: setname},
+		entry := ROMPatch{Setname: setname,
 			Altversion: altversion, Offset: *patch.Offset}
 		runs, err := split_patch_data(entry, fields)
 		if err != nil {
@@ -283,15 +283,13 @@ func (cfg Mame2MRA) patch_variant(altversion string) patchSource {
 func patch_stage[T any](input <-chan T, workers int, run func(T)) <-chan T {
 	output := make(chan T, 2)
 	var group sync.WaitGroup
-	for i := 0; i < workers; i++ {
-		group.Add(1)
-		go func() {
-			defer group.Done()
+	for range workers {
+		group.Go(func() {
 			for job := range input {
 				run(job)
 				output <- job
 			}
-		}()
+		})
 	}
 	go func() {
 		group.Wait()

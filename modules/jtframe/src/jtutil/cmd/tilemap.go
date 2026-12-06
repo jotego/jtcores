@@ -139,7 +139,7 @@ func packTiles(tiles []int, bpp int) []byte {
 	for i, each := range tiles {
 		ish := (i >> 3) << sh
 		imod := (^i) & 7
-		for j := 0; j < bpp; j++ {
+		for j := range bpp {
 			data[ish+j] |= byte(((each >> j) & 1) << imod)
 		}
 	}
@@ -196,7 +196,7 @@ func hexdump[E int | byte](fname string, data []E, bpp int) {
 	format := fmt.Sprintf("%%0%dX\n", bpp<<1)
 	for k := 0; k < len(data); k += bpp {
 		var v8 int
-		for j := 0; j < bpp; j++ {
+		for j := range bpp {
 			v := int(data[k+j])
 			if v > 255 {
 				fmt.Println("Error: only 1-byte numbers allowed")
@@ -232,7 +232,7 @@ func arraydump[E int | byte](fname string, data []E, bpp int) {
 			}
 		}
 		var v8 int
-		for j := 0; j < bpp; j++ {
+		for j := range bpp {
 			v := int(data[k+j])
 			if v > 255 {
 				fmt.Println("Error: only 1-byte numbers allowed")

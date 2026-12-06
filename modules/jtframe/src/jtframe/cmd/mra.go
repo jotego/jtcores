@@ -112,7 +112,9 @@ func parse_cores(corenames []string) error {
 			continue
 		}
 		core_errors := core_args.Convert()
-		if core_errors != nil { core_errors = fmt.Errorf("%s: %w", corename, core_errors) }
+		if core_errors != nil {
+			core_errors = fmt.Errorf("%s: %w", corename, core_errors)
+		}
 		all_errors = JoinErrors(all_errors, core_errors)
 	}
 	return all_errors

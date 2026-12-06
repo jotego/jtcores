@@ -6,7 +6,6 @@ package cmd
 
 import (
 	"fmt"
-	"io/ioutil"
 	"os"
 	// "path/filepath"
 	"github.com/spf13/cobra"
@@ -44,7 +43,7 @@ func init() {
 
 func inputs_run(cmd *cobra.Command, args []string) {
 	// fname := filepath.Join("/media",os.Getenv("USER"),"mist")
-	data, e := ioutil.ReadFile(args[0])
+	data, e := os.ReadFile(args[0])
 	if e != nil {
 		fmt.Printf("Error %s\n", e)
 		os.Exit(1)
@@ -63,10 +62,7 @@ func inputs_run(cmd *cobra.Command, args []string) {
 	d_full := 0
 	fcnt := 0
 	ftotal := 0
-	negoff := -1 * (*inputArgs.Offset)
-	if negoff < 0 {
-		negoff = 0
-	}
+	negoff := max(-1*(*inputArgs.Offset), 0)
 	k0 := 0
 	if *inputArgs.Skip < (len(data) >> 1) {
 		k0 = *inputArgs.Skip << 1

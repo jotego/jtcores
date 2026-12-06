@@ -8,7 +8,6 @@ import (
 	"bufio"
 	"flag"
 	"fmt"
-	"io/ioutil"
 	"log"
 	"os"
 	"path/filepath"
@@ -19,16 +18,16 @@ type Customs map[string]string
 type Groups map[string]string
 
 type Config struct {
-	Max_jobs            int
-	Git, Nohdmi   		  bool
-	Nosnd, Seed  		    bool
-	Private,  Nodbg  		bool
-	Skip, SkipROM, MainOnly	bool
-	Group, extra 		  	string
-	Stamp, Defs   		string
-	cores               []string
-	CoreList            string
-	Targets             map[string]bool
+	Max_jobs                int
+	Git, Nohdmi             bool
+	Nosnd, Seed             bool
+	Private, Nodbg          bool
+	Skip, SkipROM, MainOnly bool
+	Group, extra            string
+	Stamp, Defs             string
+	cores                   []string
+	CoreList                string
+	Targets                 map[string]bool
 	// enabled platforms
 	groups  Groups
 	customs Customs
@@ -155,20 +154,20 @@ func dump_output(cfg Config) {
 		return
 	}
 	// Prepare the build macros
-	defs := make([]string,0,16)
+	defs := make([]string, 0, 16)
 	appendif := func(cond bool, macro ...string) {
 		if cond {
 			defs = append(defs, macro...)
 		}
 
 	}
-	appendif(cfg.Defs!="", strings.Split(cfg.Defs, ",")...)
+	appendif(cfg.Defs != "", strings.Split(cfg.Defs, ",")...)
 	appendif(cfg.Private, "JTFRAME_OSDCOLOR=(6'h20)")
-	appendif(cfg.Nohdmi, "MISTER_DEBUG_NOHDMI", "JTFRAME_NOHQ2X", "MISTER_DISABLE_YC" )
+	appendif(cfg.Nohdmi, "MISTER_DEBUG_NOHDMI", "JTFRAME_NOHQ2X", "MISTER_DISABLE_YC")
 	appendif(cfg.Nosnd, "NOSOUND")
-	appendif( cfg.Nohdmi || cfg.Nosnd, "JTFRAME_OSD_NOLOGO", "JTFRAME_NOSTA" )
-	nokey := func( s string ) bool { // systems that do not work with jtbeta.zip
-		return s=="mist" || s=="sidi"
+	appendif(cfg.Nohdmi || cfg.Nosnd, "JTFRAME_OSD_NOLOGO", "JTFRAME_NOSTA")
+	nokey := func(s string) bool { // systems that do not work with jtbeta.zip
+		return s == "mist" || s == "sidi"
 	}
 	for target, valid := range cfg.Targets {
 		if !valid {
@@ -195,7 +194,7 @@ func dump_output(cfg Config) {
 			}
 			for _, each := range defs {
 				each = strings.TrimSpace(each)
-				if strings.Index(each,"JTFRAME_UNLOCKKEY=")==0 && nokey(target) {
+				if strings.Index(each, "JTFRAME_UNLOCKKEY=") == 0 && nokey(target) {
 					continue
 				}
 				if each != "" {
@@ -241,7 +240,7 @@ func parse_args(cfg *Config, cores_folder string, all_args []string) {
 			break
 		}
 	}
-	for _, each := range strings.Split(cfg.CoreList, ",") {
+	for each := range strings.SplitSeq(cfg.CoreList, ",") {
 		if each == "" {
 			continue
 		}
@@ -300,7 +299,7 @@ func Run(cfg *Config, all_args []string) {
 	}
 	if cfg.cores == nil {
 		// get the core list directly from the cores folder
-		files, _ := ioutil.ReadDir(cores_folder)
+		files, _ := os.ReadDir(cores_folder)
 		for _, file := range files {
 			if file.IsDir() {
 				path := cores_folder + "/" + file.Name()

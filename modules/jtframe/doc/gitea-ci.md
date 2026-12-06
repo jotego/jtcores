@@ -5,13 +5,20 @@ server (`http://gitea.jotego.es/jotego/jtcores`) runs the lighter checks on
 pull requests with `.gitea/workflows/pull-request.yaml`. Core compilations
 stay on GitHub.
 
-| Check          | Commands                                                                                  | GitHub workflow       |
-|----------------|-------------------------------------------------------------------------------------------|-----------------------|
-| `beta`         | `beta-checks.sh`                                                                          | `beta-checks.yml`     |
-| `affected`     | jotego/jtcheck, comment on the pull request                                               | `affected-cores.yaml` |
-| `framework`    | jtsim/cabinet/jtbin2mr/reg-cabs/simunit-all tests, `reg-cabs.sh --check`, `go test ./...` | `framework.yaml`      |
-| `simunit-KofN` | `simunit-all.sh --shard K/N`, rotation suite in shard N                                   | `simunit.yaml`        |
-| `lint`         | `lint-all.sh`, `lint-mra.sh`                                                              | `linter.yaml`         |
+| Check          | Commands                                                                                                  | GitHub workflow       |
+|----------------|-----------------------------------------------------------------------------------------------------------|-----------------------|
+| `beta`         | `beta-checks.sh`                                                                                          | `beta-checks.yml`     |
+| `affected`     | jotego/jtcheck, comment on the pull request                                                               | `affected-cores.yaml` |
+| `framework`    | jtsim/cabinet/jtbin2mr/reg-cabs/simunit-all tests, `reg-cabs.sh --check`, `go-checks.sh`, `go test ./...` | `framework.yaml`      |
+| `simunit-KofN` | `simunit-all.sh --shard K/N`, rotation suite in shard N                                                   | `simunit.yaml`        |
+| `lint`         | `lint-all.sh`, `lint-mra.sh`                                                                              | `linter.yaml`         |
+
+`go-checks.sh` fails when a Go file in `jtframe` or `jtutil` is not
+gofmt-clean, or when `go vet` or staticcheck report anything. staticcheck is
+pinned by a `tool` directive in each `go.mod`, and
+`modules/jtframe/src/staticcheck.conf` lists the checks that are not enforced
+yet. Run it before pushing Go changes; `--deadcode` also lists unreachable
+functions without failing.
 
 Each check is one matrix job, so Gitea spreads them over the registered hosts.
 The unit simulations are the longest check, so they are split into three
@@ -102,11 +109,19 @@ requests in the jotego/jtcores Gitea repository.
 | Tool       | Version  | Location                                    |
 |------------|----------|---------------------------------------------|
 | Verilator  | 5.050    | `/nobackup/jtmisc/verilator/current/bin` (NFS) |
-| Go         | 1.23.4   | `/usr/local/go/bin`                         |
+| Go         | 1.27.4   | `/usr/local/go/bin`                         |
 | Icarus     | 13       | `/usr/local/bin`                            |
 | yq         | 4.47.2   | `/usr/local/bin` (mikefarah)                |
 | Node.js    | Ubuntu   | `/usr/bin` (jtcheck)                        |
 | act_runner | 0.2.13   | `/usr/local/bin`                            |
+
+`gitea-runner-deps.sh` installs the Go release named by the `toolchain` line
+of the `go.mod` files of `jtframe` and `jtutil`. When that line changes, update
+`GO_VERSION` and `GO_SHA256` there, `GOVER` in `bin/install/jotego_20.04.sh`
+and in `devops/jtcore-base.df` and `devops/jtcore13.df`, and rerun the
+installer on each host. A host with an older Go still works: with
+`GOTOOLCHAIN=auto`, the default, Go downloads the `toolchain` version to the
+module cache on first use.
 
 All hosts use the same Verilator install from NFS. Releases go in
 `/nobackup/jtmisc/verilator/<version>`, built with

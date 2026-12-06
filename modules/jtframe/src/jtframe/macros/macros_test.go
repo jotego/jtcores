@@ -321,11 +321,11 @@ func Test_check_macros_rejects_sdram_xl_and_large(t *testing.T) {
 
 func Test_check_macros_rejects_sdram_xl_ba_start(t *testing.T) {
 	MakeFromMap(map[string]string{
-		"TARGET":             "mister",
-		"JTFRAME_SDRAM_XL":   "1",
-		"JTFRAME_BA1_START":  "0x100000",
-		"JTFRAME_WIDTH":      "320",
-		"JTFRAME_HEIGHT":     "224",
+		"TARGET":            "mister",
+		"JTFRAME_SDRAM_XL":  "1",
+		"JTFRAME_BA1_START": "0x100000",
+		"JTFRAME_WIDTH":     "320",
+		"JTFRAME_HEIGHT":    "224",
 	})
 	if err := CheckMacros(); err == nil {
 		t.Fatal("Expected JTFRAME_SDRAM_XL with JTFRAME_BA1_START to be rejected")
@@ -421,9 +421,9 @@ func Test_make_clocks_rejects_pixel_16_without_sdram96(t *testing.T) {
 
 func Test_hsize_explicit_divisor(t *testing.T) {
 	MakeFromMap(map[string]string{
-		"JTFRAME_SDRAM96": "1",
+		"JTFRAME_SDRAM96":   "1",
 		"JTFRAME_HSIZE_DIV": "14",
-		"JTFRAME_WIDTH": "384",
+		"JTFRAME_WIDTH":     "384",
 	})
 	set_hsize_params(112000000)
 	if Get("JTFRAME_HSIZE_DIV") != "14" || Get("JTFRAME_HSIZE_DEPTH") != "64" {
@@ -437,9 +437,9 @@ func Test_hsize_missing_ratio_warning(t *testing.T) {
 	log.SetOutput(&output)
 	defer log.SetOutput(previous)
 	for _, tc := range []struct {
-		core string
+		core   string
 		values map[string]string
-		warn bool
+		warn   bool
 	}{
 		{"custom", map[string]string{}, true},
 		{"custom", map[string]string{"JTFRAME_SDRAM96": "1"}, true},
@@ -452,14 +452,16 @@ func Test_hsize_missing_ratio_warning(t *testing.T) {
 		MakeFromMap(tc.values)
 		output.Reset()
 		warn_hsize_clock(tc.core)
-		warned := strings.Contains(output.String(), "WARNING: " + tc.core + " defines neither JTFRAME_HSIZE_DIV nor JTFRAME_PXLCLK")
+		warned := strings.Contains(output.String(), "WARNING: "+tc.core+" defines neither JTFRAME_HSIZE_DIV nor JTFRAME_PXLCLK")
 		if warned != tc.warn {
 			t.Fatalf("Unexpected warning for %s %v: %s", tc.core, tc.values, output.String())
 		}
 		set_hsize_params(48000000)
 		if tc.warn {
 			want := "8"
-			if IsSet("JTFRAME_SDRAM96") { want = "16" }
+			if IsSet("JTFRAME_SDRAM96") {
+				want = "16"
+			}
 			if Get("JTFRAME_HSIZE_DIV") != want {
 				t.Fatalf("Warning changed legacy divisor: got %s, want %s", Get("JTFRAME_HSIZE_DIV"), want)
 			}

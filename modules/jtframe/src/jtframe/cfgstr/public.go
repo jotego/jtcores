@@ -4,9 +4,9 @@
 
 package cfgstr
 
-import(
-    "slices"
-    "jotego/jtframe/macros"
+import (
+	"jotego/jtframe/macros"
+	"slices"
 )
 
 type Config struct {
@@ -18,8 +18,8 @@ type Config struct {
 	Discard []string // definitions to be discarded
 }
 
-func (cfg *Config)SetReleaseMode() {
-    if !slices.Contains(cfg.Add,macros.JTFRAME_RELEASE) {
-        cfg.Add=append(cfg.Add,macros.JTFRAME_RELEASE)
-    }
+func (cfg *Config) SetReleaseMode() {
+	if !slices.Contains(cfg.Add, macros.JTFRAME_RELEASE) {
+		cfg.Add = append(cfg.Add, macros.JTFRAME_RELEASE)
+	}
 }

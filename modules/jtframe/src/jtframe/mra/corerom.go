@@ -6,7 +6,6 @@ package mra
 
 import (
 	"fmt"
-	"io/ioutil"
 	"log"
 	"math"
 	"math/rand"
@@ -117,9 +116,13 @@ func make_rom_parts(p *XMLNode, machine *MachineXML, cfg Mame2MRA, args Args) er
 			continue
 		}
 
-		if reg_k >= embed_count { reg_offsets[reg] = pos }
+		if reg_k >= embed_count {
+			reg_offsets[reg] = pos
+		}
 		for _, index := range reg_cfg.Sequence {
-			if index < 0 { return fmt.Errorf("region %s: negative ROM sequence index %d", reg, index) }
+			if index < 0 {
+				return fmt.Errorf("region %s: negative ROM sequence index %d", reg, index)
+			}
 		}
 		if Verbose {
 			fmt.Printf("\tbefore sorting %s:\n\t%v\n", reg_cfg.Name, reg_roms)
@@ -140,10 +143,15 @@ func make_rom_parts(p *XMLNode, machine *MachineXML, cfg Mame2MRA, args Args) er
 		}
 		fill_upto(&pos, start_pos+reg_cfg.Len, p)
 	}
-	if embed_count == len(regions) && embed_count > 0 { cfg.Header.embedded = pos; pos = 0 }
+	if embed_count == len(regions) && embed_count > 0 {
+		cfg.Header.embedded = pos
+		pos = 0
+	}
 	previous.add_length(pos)
 	make_devROM(p, machine, cfg, &pos)
-	if e := append_optional_regions(p, machine, cfg, args, &pos, reg_offsets); e != nil { return e }
+	if e := append_optional_regions(p, machine, cfg, args, &pos, reg_offsets); e != nil {
+		return e
+	}
 	p.AddComment(fmt.Sprintf("Total 0x%X bytes - %d kBytes", pos, pos>>10))
 	make_patches(p, machine, cfg, args)
 	if e := cfg.Header.FillData(reg_offsets, pos, machine); e != nil {
@@ -163,7 +171,9 @@ func append_optional_regions(p *XMLNode, machine *MachineXML, cfg Mame2MRA, args
 	for _, name := range cfg.Header.Offset.Optional {
 		key.region = name
 		data, found := cfg.ROM.region_data[key]
-		if !found { continue }
+		if !found {
+			continue
+		}
 		reg := find_region_cfg(machine, name, cfg)
 		if reg.Skip || len(data) == 0 || (reg.Len != 0 && len(data) > reg.Len) {
 			return fmt.Errorf("invalid size 0x%X for generated region %s (configured size 0x%X)", len(data), name, reg.Len)
@@ -203,18 +213,22 @@ func make_region_parts(reg string, reg_cfg *RegCfg, reg_roms []MameROM, machine 
 		split_offset, split_minlen := is_split(reg, machine, cfg)
 		// Regular interleave case
 		if reg_cfg.Frac.Parts != 0 {
-			if reg_cfg.Frac.Parts < 0 || reg_cfg.Frac.Bytes <= 0 || reg_cfg.Frac.Parts % reg_cfg.Frac.Bytes != 0 || (reg_cfg.Frac.Parts / reg_cfg.Frac.Bytes) % 2 != 0 {
+			if reg_cfg.Frac.Parts < 0 || reg_cfg.Frac.Bytes <= 0 || reg_cfg.Frac.Parts%reg_cfg.Frac.Bytes != 0 || (reg_cfg.Frac.Parts/reg_cfg.Frac.Bytes)%2 != 0 {
 				return parts, fmt.Errorf("region %s: invalid frac parts/bytes", reg)
 			}
-			missing := reg_cfg.Frac.Parts - len(reg_roms) % reg_cfg.Frac.Parts
+			missing := reg_cfg.Frac.Parts - len(reg_roms)%reg_cfg.Frac.Parts
 			if missing != reg_cfg.Frac.Parts && len(reg_roms) < missing {
 				return parts, fmt.Errorf("region %s: too few ROMs for frac parts", reg)
 			}
 			parts.length += make_frac(&parts.node, reg_cfg, reg_roms)
 		} else if (reg_cfg.Width != 0 && reg_cfg.Width != 8) && len(reg_roms) > 1 {
-			if reg_cfg.Width < 8 || reg_cfg.Width % 8 != 0 { return parts, fmt.Errorf("region %s: invalid width %d", reg, reg_cfg.Width) }
+			if reg_cfg.Width < 8 || reg_cfg.Width%8 != 0 {
+				return parts, fmt.Errorf("region %s: invalid width %d", reg, reg_cfg.Width)
+			}
 			e = parse_regular_interleave(split_offset, reg, reg_roms, reg_cfg, &parts.node, machine, cfg, &parts.length)
-			if e != nil { return parts, e }
+			if e != nil {
+				return parts, e
+			}
 		} else if reg_cfg.Width <= 8 || len(reg_roms) == 1 {
 			parse_straight_dump(split_offset, split_minlen, reg, reg_roms, reg_cfg, &parts.node, machine, cfg, &parts.length)
 		} else {
@@ -294,16 +308,22 @@ func add_unlisted_regions(machine_roms []MameROM, initial_regions []string) (reg
 // Moves the regions to be embedded in the header to the front. The count is
 // of the ones present in the machine
 func split_embedded_regions(regions, embed []string) ([]string, int) {
-	if len(embed)==0 { return regions, 0 }
-	front := make([]string,0,len(regions))
+	if len(embed) == 0 {
+		return regions, 0
+	}
+	front := make([]string, 0, len(regions))
 	for _, each := range embed {
-		if slices.Contains(regions,each) { front = append(front,each) }
+		if slices.Contains(regions, each) {
+			front = append(front, each)
+		}
 	}
-	rest := make([]string,0,len(regions))
+	rest := make([]string, 0, len(regions))
 	for _, each := range regions {
-		if !slices.Contains(embed,each) { rest = append(rest,each) }
+		if !slices.Contains(embed, each) {
+			rest = append(rest, each)
+		}
 	}
-	return append(front,rest...), len(front)
+	return append(front, rest...), len(front)
 }
 
 func collect_rom_regions(machine_roms []MameROM, cfg Mame2MRA, machine *MachineXML) []string {
@@ -389,7 +409,7 @@ func make_frac(parent *XMLNode, reg_cfg *RegCfg, reg_roms []MameROM) int {
 		// fillers inserted at the end of each group of ROMs
 		var filled []MameROM
 		step := len(reg_roms) / missing
-		for k := 0; k < missing; k++ {
+		for k := range missing {
 			filled = append(filled, reg_roms[k*step:(k+1)*step]...)
 			filled = append(filled, filled[len(filled)-1])
 		}
@@ -415,10 +435,7 @@ func make_frac(parent *XMLNode, reg_cfg *RegCfg, reg_roms []MameROM) int {
 		mod := k % reg_cfg.Frac.Parts
 		if mod == 0 {
 			if k != 0 && (reg_cfg.Rom_len != 0 || reg_cfg.Len != 0) {
-				exp_size := reg_cfg.Rom_len * reg_cfg.Frac.Parts
-				if reg_cfg.Len/frac_groups > exp_size {
-					exp_size = reg_cfg.Len / frac_groups
-				}
+				exp_size := max(reg_cfg.Len/frac_groups, reg_cfg.Rom_len*reg_cfg.Frac.Parts)
 				fill_upto(&dumped, group_start+exp_size*cnt, parent)
 			}
 			n = parent.AddNode("interleave").AddIntAttr("output", output_bytes*8)
@@ -439,7 +456,7 @@ func make_frac(parent *XMLNode, reg_cfg *RegCfg, reg_roms []MameROM) int {
 
 func make_frac_map(reverse bool, bytes, total, step int) string {
 	mapstr := make([]byte, total)
-	for k := 0; k < total; k++ {
+	for k := range total {
 		mapstr[k] = '0'
 	}
 	c := byte('1')
@@ -557,11 +574,9 @@ func find_region_cfg(machine *MachineXML, regname string, cfg Mame2MRA) *RegCfg 
 
 func get_reverse(reg_cfg *RegCfg, name string) bool {
 	for _, k := range reg_cfg.Overrules {
-		for _, j := range k.Names {
-			if j == name {
-				// fmt.Printf("Reverse overruled for %s\n",name)
-				return k.Reverse
-			}
+		if slices.Contains(k.Names, name) {
+			// fmt.Printf("Reverse overruled for %s\n",name)
+			return k.Reverse
 		}
 	}
 	return reg_cfg.Reverse
@@ -575,11 +590,9 @@ func get_reverse_width(reg_cfg *RegCfg, name string, width int) bool {
 		}
 	}
 	for _, k := range reg_cfg.Overrules {
-		for _, j := range k.Names {
-			if j == name {
-				// fmt.Printf("Reverse overruled for %s\n",name)
-				return k.Reverse
-			}
+		if slices.Contains(k.Names, name) {
+			// fmt.Printf("Reverse overruled for %s\n",name)
+			return k.Reverse
 		}
 	}
 	return reg_cfg.Reverse && rev_w
@@ -623,7 +636,9 @@ func is_blank(curpos int, reg string, machine *MachineXML, cfg Mame2MRA) (blank_
 func (reg_cfg *RegCfg) parse_parts(p *XMLNode, roms []MameROM) (int, error) {
 	dumped := 0
 	n := p
-	if e := reg_cfg.check_width_vs_parts(); e != nil { return 0, e }
+	if e := reg_cfg.check_width_vs_parts(); e != nil {
+		return 0, e
+	}
 	mask := 0
 	if reg_cfg.Width > 8 {
 		switch reg_cfg.Width {
@@ -777,7 +792,7 @@ func parse_singleton(reg_roms []MameROM, reg_cfg *RegCfg, p *XMLNode) int {
 		if reg_cfg.Reverse {
 			mapbyte = 1 << msb // 2 for 16 bits, 8 for 32 bits
 		}
-		for k := 0; k < divider; k++ {
+		for k := range divider {
 			m := add_rom(n, r)
 			m.AddAttr("offset", fmt.Sprintf("0x%04x", r.Size/divider*k))
 			m.AddAttr("map", fmt.Sprintf(mapfmt, mapbyte))
@@ -898,7 +913,7 @@ func parse_i8751(reg_cfg *RegCfg, p *XMLNode, machine *MachineXML, pos *int, arg
 		return false
 	}
 	// Read the result and add it as data
-	bin, e := ioutil.ReadFile(binname)
+	bin, e := os.ReadFile(binname)
 	if e != nil {
 		log.Println("jtframe mra, problem reading as31 output:\n\t", e)
 		return false
@@ -941,7 +956,7 @@ func parse_asl(reg_cfg *RegCfg, p *XMLNode, machine *MachineXML, pos *int, args 
 		return false
 	}
 	// Read the result and add it as data
-	bin, e := ioutil.ReadFile(binname)
+	bin, e := os.ReadFile(binname)
 	if e != nil {
 		log.Println("jtframe mra, problem reading asl/p2bin output:\n\t", e)
 		return false
@@ -964,10 +979,6 @@ func parse_custom(reg_cfg *RegCfg, p *XMLNode, machine *MachineXML, pos *int, ar
 	default:
 		return parse_asl(reg_cfg, p, machine, pos, args)
 	}
-	// default:
-	// 	log.Fatal("jtframe mra: unsupported custom.dev=", reg_cfg.Custom.Dev)
-	// }
-	return false
 }
 
 func reg_used(reg_roms []MameROM) bool {
@@ -1029,7 +1040,7 @@ func make_interleave_groups(reg string,
 	main_loop:
 		for {
 			sel := make([]int, 0, 16)
-			for k := 0; k < len(reg_roms); k++ {
+			for k := range reg_roms {
 				if Verbose {
 					fmt.Printf("%12s (%s) - %05X <? %X - %X/%X", reg_roms[k].Name,
 						reg_roms[k].Region,

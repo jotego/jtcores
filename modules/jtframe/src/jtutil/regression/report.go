@@ -19,13 +19,13 @@ const (
 )
 
 type GameResult struct {
-	Core    string  `json:"core,omitempty"`
-	Setname string  `json:"setname"`
-	Outcome Outcome `json:"outcome"`
-	Stage   string  `json:"stage,omitempty"`
-	Message string      `json:"message,omitempty"`
-	Audio   *game_audio `json:"audio,omitempty"`
-	StartPop *float64   `json:"start_pop_dbfs,omitempty"`
+	Core     string      `json:"core,omitempty"`
+	Setname  string      `json:"setname"`
+	Outcome  Outcome     `json:"outcome"`
+	Stage    string      `json:"stage,omitempty"`
+	Message  string      `json:"message,omitempty"`
+	Audio    *game_audio `json:"audio,omitempty"`
+	StartPop *float64    `json:"start_pop_dbfs,omitempty"`
 }
 
 type BuildIdentity struct {

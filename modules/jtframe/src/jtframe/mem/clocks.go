@@ -147,8 +147,8 @@ func (cen_cfg *ClockCfg) parse_freq() error {
 	if s == "" {
 		return nil
 	}
-	if strings.HasSuffix(s, "Hz") {
-		s = strings.TrimSpace(strings.TrimSuffix(s, "Hz"))
+	if before, ok := strings.CutSuffix(s, "Hz"); ok {
+		s = strings.TrimSpace(before)
 		if s == "" {
 			return fmt.Errorf("empty frequency value")
 		}

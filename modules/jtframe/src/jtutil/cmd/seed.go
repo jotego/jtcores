@@ -23,25 +23,25 @@ import (
 )
 
 type seed_config struct {
-	max_trials  int
+	max_trials   int
 	nosta_trials int
 	give_up      int
 	give_up_ns   float64
 	hopeless     int
-	parallel    int
-	jtcore_args []string
-	used_seeds  map[int]bool
-	seed_count  int
-	random      *rand.Rand
-	best_slack  float64
-	best_valid  bool
-	best_pass   bool
-	release     seed_release
-	nosta      bool
-	sta_slack  float64
-	sta_valid  bool
-	walltime   time.Duration
-	walljobs   int
+	parallel     int
+	jtcore_args  []string
+	used_seeds   map[int]bool
+	seed_count   int
+	random       *rand.Rand
+	best_slack   float64
+	best_valid   bool
+	best_pass    bool
+	release      seed_release
+	nosta        bool
+	sta_slack    float64
+	sta_valid    bool
+	walltime     time.Duration
+	walljobs     int
 }
 
 type seed_release struct {
@@ -169,13 +169,13 @@ func new_config(flags *pflag.FlagSet, args []string) (*seed_config, error) {
 		return nil, e
 	}
 	cfg := &seed_config{
-		max_trials: max_trials,
+		max_trials:   max_trials,
 		nosta_trials: nosta_trials,
 		give_up:      give_up,
 		give_up_ns:   give_up_ns,
-		parallel:   parallel,
-		used_seeds: make(map[int]bool),
-		random:     rand.New(rand.NewSource(time.Now().UnixNano())),
+		parallel:     parallel,
+		used_seeds:   make(map[int]bool),
+		random:       rand.New(rand.NewSource(time.Now().UnixNano())),
 	}
 	e = validate_core_name(args)
 	if e != nil {
@@ -260,10 +260,7 @@ func (cfg *seed_config) run_trials() error {
 	}
 	defer cfg.report_walltime()
 	for cfg.max_trials > 0 {
-		batch := cfg.parallel
-		if cfg.max_trials < batch {
-			batch = cfg.max_trials
-		}
+		batch := min(cfg.max_trials, cfg.parallel)
 		jobs := cfg.start_batch(output_base, batch)
 		batch_pass, e := cfg.wait_batch(jobs)
 		if e != nil {
@@ -296,7 +293,7 @@ func (cfg *seed_config) finish_trials() error {
 
 func (cfg *seed_config) start_batch(output_base string, batch int) []seed_job {
 	jobs := make([]seed_job, 0, batch)
-	for k := 0; k < batch; k++ {
+	for range batch {
 		seed := cfg.next_seed()
 		output := filepath.Join(output_base, strconv.Itoa(seed))
 		job, e := start_jtcore_logged(cfg.jtcore_args, seed, output)
@@ -385,7 +382,7 @@ func (cfg *seed_config) report_walltime() {
 	if cfg.walljobs == 0 {
 		return
 	}
-	fmt.Printf("Average compilation walltime per job: %s\n", (cfg.walltime/time.Duration(cfg.walljobs)).Round(time.Second))
+	fmt.Printf("Average compilation walltime per job: %s\n", (cfg.walltime / time.Duration(cfg.walljobs)).Round(time.Second))
 }
 
 func (cfg *seed_config) record_sta_slack(slack string) {
@@ -563,8 +560,8 @@ func (cfg *seed_config) convert_args_to_macros() []string {
 				defs = append(defs, strings.Split(cfg.jtcore_args[k], ",")...)
 			}
 		default:
-			if strings.HasPrefix(each, "--def=") {
-				defs = append(defs, strings.Split(strings.TrimPrefix(each, "--def="), ",")...)
+			if after, ok := strings.CutPrefix(each, "--def="); ok {
+				defs = append(defs, strings.Split(after, ",")...)
 			}
 		}
 	}
@@ -594,8 +591,8 @@ func (cfg *seed_config) release_info() (seed_release, error) {
 		case "--credits", "--quicker", "-qq", "-mr", "-mrq":
 			info.target = "mister"
 		default:
-			if strings.HasPrefix(each, "--target=") {
-				info.target = strings.TrimPrefix(each, "--target=")
+			if after, ok := strings.CutPrefix(each, "--target="); ok {
+				info.target = after
 			} else if target, ok := info.target_from_arg(each); ok {
 				info.target = target
 			}
@@ -832,12 +829,12 @@ func min_seed_slack(current, next string) string {
 }
 
 type jtcore_log_report struct {
-	error_msg  string
-	error_seen bool
-	done       bool
-	last_line  string
+	error_msg   string
+	error_seen  bool
+	done        bool
+	last_line   string
 	quartus_log string
-	context    []string
+	context     []string
 }
 
 func (job seed_job) log_report() jtcore_log_report {

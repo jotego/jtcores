@@ -118,7 +118,7 @@ altversion="Scores"
 	}
 	write_manifest := func(name, digest string, binary []byte) {
 		t.Helper()
-		patches := []ROMPatch{{Selectable: Selectable{Setname: name}, Altversion: "Scores", Offset: 2, Data: "BA DC"}}
+		patches := []ROMPatch{{Setname: name, Altversion: "Scores", Offset: 2, Data: "BA DC"}}
 		if err := write_patch_toml(manifest_path(name), patches, digest, binary); err != nil {
 			t.Fatal(err)
 		}
@@ -198,7 +198,7 @@ func TestGeneratedPatchTomlRoundTrip(t *testing.T) {
 	code := []byte{0x4e, 0x75}
 	const fingerprint = "stock-layout"
 	want := []ROMPatch{
-		{Selectable: Selectable{Setname: "test"}, Altversion: "Scores", Offset: 2, Data: "BA DC\nFE DC"},
+		{Setname: "test", Altversion: "Scores", Offset: 2, Data: "BA DC\nFE DC"},
 	}
 	if err := write_patch_toml(path, want, fingerprint, code); err != nil {
 		t.Fatal(err)

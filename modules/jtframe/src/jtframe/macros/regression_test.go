@@ -10,7 +10,7 @@ func Test_mister_regression_target_policy(t *testing.T) {
 	for _, tc := range []struct {
 		name   string
 		target string
-		extra []string
+		extra  []string
 		want   bool
 	}{
 		{"normal mister", "mister", nil, true},
@@ -73,7 +73,7 @@ func Test_mister_regression_removed_with_ddr_video(t *testing.T) {
 		{"vertical without LF buffer", []string{"JTFRAME_VERTICAL"}, true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			MakeMacros("gng", "mister", tc.extra...)  // gng is horizontal
+			MakeMacros("gng", "mister", tc.extra...) // gng is horizontal
 			if got := IsSet(JTFRAME_REGRESSION); got != tc.want {
 				t.Fatalf("JTFRAME_REGRESSION defined=%v, want %v", got, tc.want)
 			}

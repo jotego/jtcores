@@ -140,4 +140,3 @@ func (p GiteaPublisher) request(method, path string, payload, result any) error 
 	}
 	return json.NewDecoder(io.LimitReader(response.Body, 8<<20)).Decode(result)
 }
-

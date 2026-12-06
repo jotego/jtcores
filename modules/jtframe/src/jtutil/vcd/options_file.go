@@ -264,8 +264,8 @@ func parse_options_file(data string) ([]string, error) {
 }
 
 func strip_comment(line string) string {
-	if k := strings.Index(line, "#"); k != -1 {
-		return line[0:k]
+	if before, _, ok := strings.Cut(line, "#"); ok {
+		return before
 	}
 	return line
 }

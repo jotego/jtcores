@@ -35,7 +35,10 @@ func Reject(root string, names []string, out io.Writer) error {
 }
 
 func each_game(root string, names []string, out io.Writer, done, none string, action func(string) (bool, error)) error {
-	lock, e := lock_regression(root); if e != nil { return e }
+	lock, e := lock_regression(root)
+	if e != nil {
+		return e
+	}
 	defer lock.Close()
 	for _, name := range names {
 		if name == "" || strings.ContainsAny(name, "/.") {
@@ -47,7 +50,10 @@ func each_game(root string, names []string, out io.Writer, done, none string, ac
 		}
 		count := 0
 		for _, game := range games {
-			ok, e := action(game); if e != nil { return e }
+			ok, e := action(game)
+			if e != nil {
+				return e
+			}
 			if ok {
 				count++
 				fmt.Fprintf(out, "%s: %s\n", strings.TrimPrefix(game, root+"/"), done)
@@ -72,17 +78,32 @@ func promote_game(game, who string) (bool, error) {
 	pending := filepath.Join(game, pending_slot(game))
 	logs, _ := filepath.Glob(filepath.Join(pending, "MiSTer*.log")) // fail/ keeps Main's log
 	for _, log := range logs {
-		if e := os.Remove(log); e != nil { return false, e }
+		if e := os.Remove(log); e != nil {
+			return false, e
+		}
 	}
 	ref, old := filepath.Join(game, "ref"), filepath.Join(game, "ref.old")
-	if e := os.RemoveAll(old); e != nil { return false, e }
-	if e := os.Rename(ref, old); e != nil && !os.IsNotExist(e) { return false, e }
-	if e := os.Rename(pending, ref); e != nil { return false, e }
-	for _, slot := range []string{"new", "fail"} { // a game has at most one, but leave no stale frames
-		if e := os.RemoveAll(filepath.Join(game, slot)); e != nil { return false, e }
+	if e := os.RemoveAll(old); e != nil {
+		return false, e
 	}
-	if e := os.RemoveAll(old); e != nil { return false, e }
-	crc, e := reference_crc(ref); if e != nil { return false, e }
+	if e := os.Rename(ref, old); e != nil && !os.IsNotExist(e) {
+		return false, e
+	}
+	if e := os.Rename(pending, ref); e != nil {
+		return false, e
+	}
+	for _, slot := range []string{"new", "fail"} { // a game has at most one, but leave no stale frames
+		if e := os.RemoveAll(filepath.Join(game, slot)); e != nil {
+			return false, e
+		}
+	}
+	if e := os.RemoveAll(old); e != nil {
+		return false, e
+	}
+	crc, e := reference_crc(ref)
+	if e != nil {
+		return false, e
+	}
 	return true, game_log(game, who, "ACCEPT", crc)
 }
 
@@ -92,12 +113,21 @@ func reject_game(game string) (bool, error) {
 		return false, nil
 	}
 	rejected := filepath.Join(game, "rejected")
-	if e := os.RemoveAll(rejected); e != nil { return false, e }
-	if e := os.Rename(filepath.Join(game, pending), rejected); e != nil { return false, e }
-	for _, slot := range []string{"new", "fail"} {
-		if e := os.RemoveAll(filepath.Join(game, slot)); e != nil { return false, e }
+	if e := os.RemoveAll(rejected); e != nil {
+		return false, e
 	}
-	crc, e := reference_crc(filepath.Join(game, "ref")); if e != nil { return false, e }
+	if e := os.Rename(filepath.Join(game, pending), rejected); e != nil {
+		return false, e
+	}
+	for _, slot := range []string{"new", "fail"} {
+		if e := os.RemoveAll(filepath.Join(game, slot)); e != nil {
+			return false, e
+		}
+	}
+	crc, e := reference_crc(filepath.Join(game, "ref"))
+	if e != nil {
+		return false, e
+	}
 	return true, game_log(game, "manual", "REJECT", crc)
 }
 
@@ -112,8 +142,12 @@ func reject_ref(game string) (bool, error) {
 		return false, fmt.Errorf("%s has %s frames: accept or reject them first", filepath.Base(game), slot)
 	}
 	rejected := filepath.Join(game, "rejected")
-	if e := os.RemoveAll(rejected); e != nil { return false, e }
-	if e := os.Rename(ref, rejected); e != nil { return false, e }
+	if e := os.RemoveAll(rejected); e != nil {
+		return false, e
+	}
+	if e := os.Rename(ref, rejected); e != nil {
+		return false, e
+	}
 	return true, game_log(game, "manual", "REJECT-REF", "--------")
 }
 
@@ -137,15 +171,22 @@ func unaccept_game(game string) (bool, error) {
 			return false, fmt.Errorf("%s has %s frames: accept or remove them first", game, slot)
 		}
 	}
-	if e := os.Rename(ref, filepath.Join(game, "new")); e != nil { return false, e }
+	if e := os.Rename(ref, filepath.Join(game, "new")); e != nil {
+		return false, e
+	}
 	return true, game_log(game, "manual", "UNACCEPT", "--------") // no reference left
 }
 
 // game_log appends a history row to <game>/log: time, who (a commit or manual), verdict and ref/ CRC
 func game_log(game, who, verdict, crc string) error {
-	log, e := os.OpenFile(filepath.Join(game, "log"), os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0640); if e != nil { return e }
+	log, e := os.OpenFile(filepath.Join(game, "log"), os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0640)
+	if e != nil {
+		return e
+	}
 	_, e = fmt.Fprintf(log, "%s %-13s %-11s %s\n", LogTime(time.Now()), who, verdict, crc)
-	if close_error := log.Close(); e == nil { e = close_error }
+	if close_error := log.Close(); e == nil {
+		e = close_error
+	}
 	return e
 }
 
@@ -158,28 +199,55 @@ func LogTime(value time.Time) string {
 // the files in dir, or -------- when dir does not exist
 func reference_crc(dir string) (string, error) {
 	info, e := os.Lstat(dir)
-	if os.IsNotExist(e) { return "--------", nil }
-	if e != nil { return "", e }
-	if !info.IsDir() { return "", fmt.Errorf("%s is not a directory", dir) }
+	if os.IsNotExist(e) {
+		return "--------", nil
+	}
+	if e != nil {
+		return "", e
+	}
+	if !info.IsDir() {
+		return "", fmt.Errorf("%s is not a directory", dir)
+	}
 	digest := crc32.NewIEEE()
 	e = filepath.WalkDir(dir, func(path string, entry fs.DirEntry, walk_error error) error {
-		if walk_error != nil { return walk_error }
-		if path == dir { return nil }
-		relative, e := filepath.Rel(dir, path); if e != nil { return e }
+		if walk_error != nil {
+			return walk_error
+		}
+		if path == dir {
+			return nil
+		}
+		relative, e := filepath.Rel(dir, path)
+		if e != nil {
+			return e
+		}
 		relative = filepath.ToSlash(relative)
 		if entry.IsDir() {
 			fmt.Fprintf(digest, "d%s\x00", relative)
 			return nil
 		}
-		info, e := entry.Info(); if e != nil { return e }
-		if !info.Mode().IsRegular() { return fmt.Errorf("%s is not a regular file", path) }
+		info, e := entry.Info()
+		if e != nil {
+			return e
+		}
+		if !info.Mode().IsRegular() {
+			return fmt.Errorf("%s is not a regular file", path)
+		}
 		fmt.Fprintf(digest, "f%s\x00%d\x00", relative, info.Size())
-		file, e := os.Open(path); if e != nil { return e }
+		file, e := os.Open(path)
+		if e != nil {
+			return e
+		}
 		size, e := io.Copy(digest, file)
-		if close_error := file.Close(); e == nil { e = close_error }
-		if e == nil && size != info.Size() { e = fmt.Errorf("%s changed while hashing", path) }
+		if close_error := file.Close(); e == nil {
+			e = close_error
+		}
+		if e == nil && size != info.Size() {
+			e = fmt.Errorf("%s changed while hashing", path)
+		}
 		return e
 	})
-	if e != nil { return "", e }
+	if e != nil {
+		return "", e
+	}
 	return fmt.Sprintf("%08x", digest.Sum32()), nil
 }

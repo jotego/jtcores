@@ -8,17 +8,17 @@ import (
 type Validator struct {
 	Context string
 	Valid   []string
-	raw_map map[string]interface{}
+	raw_map map[string]any
 	err     error
 }
 
-func (v Validator) Validate(unmarshal func(interface{}) error) error {
+func (v Validator) Validate(unmarshal func(any) error) error {
 	v.load_raw_map(unmarshal)
 	v.validate_fields()
 	return v.err
 }
 
-func (v *Validator) load_raw_map(unmarshal func(interface{}) error) {
+func (v *Validator) load_raw_map(unmarshal func(any) error) {
 	v.err = unmarshal(&v.raw_map)
 }
 

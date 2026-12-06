@@ -6,6 +6,7 @@ package mra
 
 import (
 	"bufio"
+	"errors"
 	"fmt"
 	"log"
 	"os"
@@ -28,12 +29,17 @@ func (args *Args) Convert() error {
 	parse_args(args)
 	// MRA files go with release cores: debug lines in macros.def do not apply
 	macros.MakeMacros(args.Core, args.Target, macros.JTFRAME_RELEASE)
-	e := macros.CheckMacros(); if e!=nil { return e }
+	e := macros.CheckMacros()
+	if e != nil {
+		return e
+	}
 	if args.Target == "pocket" && macros.IsSet("JTFRAME_SKIP") {
 		args.SkipPocket = true
 	}
 	args.mra_cfg, e = ParseTomlFile(args.Core)
-	if e != nil { return fmt.Errorf("while parsing TOML file: %w", e) }
+	if e != nil {
+		return fmt.Errorf("while parsing TOML file: %w", e)
+	}
 	args.mra_cfg.rbf = "jt" + args.Core
 	// Set the platform name if blank
 	if args.mra_cfg.Global.Platform == "" {
@@ -215,7 +221,9 @@ func (args *Args) dump_alt_versions(d ParsedMachine, parent_names map[string]str
 
 func (cfg Mame2MRA) has_variant_regions(setname, altversion string) bool {
 	for key := range cfg.ROM.region_data {
-		if key.setname == setname && key.altversion == altversion { return true }
+		if key.setname == setname && key.altversion == altversion {
+			return true
+		}
 	}
 	return false
 }
@@ -338,11 +346,11 @@ func (args *Args) make_from_name(machine *MachineXML, mra_cfg Mame2MRA) ParsedMa
 	}
 	mra_xml, def_dipsw, coremod, e := make_mra(machine, mra_cfg, *args)
 	return ParsedMachine{
-		machine:   machine,
-		mra_xml:   mra_xml,
-		def_dipsw: def_dipsw,
-		coremod:   coremod,
-		err:       e,
+		machine:     machine,
+		mra_xml:     mra_xml,
+		def_dipsw:   def_dipsw,
+		coremod:     coremod,
+		err:         e,
 		rom_regions: add_unlisted_regions(machine.Rom, nil),
 	}
 }
@@ -366,14 +374,16 @@ func (parsed *ParsedMachine) validate_vertical(context string) error {
 }
 
 func (parsed *ParsedMachine) validate_buttons(context string) error {
-	if len(parsed.machine.Input.Control) == 0 { return nil }
+	if len(parsed.machine.Input.Control) == 0 {
+		return nil
+	}
 	if macros.GetInt("JTFRAME_BUTTONS") < parsed.machine.Input.Control[0].Buttons {
 		msg := fmt.Sprintf("%s uses %d buttons but JTFRAME_BUTTONS is set to %d",
 			context,
 			parsed.machine.Input.Control[0].Buttons,
 			macros.GetInt("JTFRAME_BUTTONS"))
 		if parsed.machine.Input.Control[0].Buttons <= 6 {
-			e := fmt.Errorf(msg)
+			e := errors.New(msg)
 			return e
 		} else {
 			fmt.Println("Warning:", msg)
@@ -497,12 +507,7 @@ func is_main(machine *MachineXML, mra_cfg Mame2MRA) bool {
 	if machine.Cloneof == "" {
 		return true
 	}
-	for _, each := range mra_cfg.Parse.Main_setnames {
-		if each == machine.Name {
-			return true
-		}
-	}
-	return false
+	return slices.Contains(mra_cfg.Parse.Main_setnames, machine.Name)
 }
 
 func dump_mra(args Args, machine *MachineXML, mra_cfg Mame2MRA, mra_xml *XMLNode, parent_names map[string]string) {
@@ -723,9 +728,13 @@ func make_mra(machine *MachineXML, cfg Mame2MRA, args Args) (*XMLNode, string, i
 	}
 	// ROM load
 	e := make_ROM(root, machine, cfg, args)
-	if e != nil { return nil, "", 0, e }
+	if e != nil {
+		return nil, "", 0, e
+	}
 	e = MakeMRAChecker(root, machine).Check()
-	if e != nil { return nil, "", 0, e }
+	if e != nil {
+		return nil, "", 0, e
+	}
 	// Beta
 	if betas.IsBetaFor(corename, "mister") {
 		add_beta_keyload(root)
@@ -829,7 +838,7 @@ func hexdump(data []byte, cols int) string {
 	var bld strings.Builder
 	l := len(data)
 	bld.Grow(l << 2)
-	for k := 0; k < l; k++ {
+	for k := range l {
 		fmtstr := "%02X "
 		if (k % cols) == (cols - 1) {
 			fmtstr = "%02X\n"
@@ -844,7 +853,9 @@ func make_buttons(root *XMLNode, machine *MachineXML, cfg Mame2MRA, args Args) {
 	button_def, button_map := "button 1,button 2", ""
 	if selected != nil {
 		button_def, button_map = selected.Names, selected.Map
-		if Verbose { fmt.Printf("Buttons set to %s for %s\n", button_def, machine.Name) }
+		if Verbose {
+			fmt.Printf("Buttons set to %s for %s\n", button_def, machine.Name)
+		}
 	}
 	// an explicit command line argument will override the values in TOML
 	if args.Buttons != "" {
@@ -883,7 +894,9 @@ func make_buttons(root *XMLNode, machine *MachineXML, cfg Mame2MRA, args Args) {
 		// MiSTer skips unnamed core inputs; '-' terminates the default list.
 		pad = ""
 		for k := 0; k < len(button_map) && k < cfg.Buttons.Core && k < 6; k++ {
-			if strings.TrimSpace(buttons[k]) == "-" { continue }
+			if strings.TrimSpace(buttons[k]) == "-" {
+				continue
+			}
 			pad += string(button_map[k]) + ","
 		}
 	}

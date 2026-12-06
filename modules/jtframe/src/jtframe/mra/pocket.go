@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
-	"io/ioutil"
 	"log"
 	"os"
 	"path/filepath"
@@ -13,8 +12,8 @@ import (
 	"strings"
 
 	"jotego/jtframe/betas"
-	"jotego/jtframe/macros"
 	"jotego/jtframe/common"
+	"jotego/jtframe/macros"
 	. "jotego/jtframe/xmlnode"
 )
 
@@ -28,7 +27,7 @@ var pck_dir struct {
 	assets, // JSON instance files to load each .rom go here
 	presets, // JSON interact files to load each .rom go here
 	inputs, // JSON input files to load each .rom go here
-	saves,  // .sav files for NVRAM go here
+	saves, // .sav files for NVRAM go here
 	platform string // The platform name and image go here
 }
 var platform_name, platform_type string
@@ -44,12 +43,12 @@ type Data_slots struct {
 	Id         int      `json:"id"`
 	Required   bool     `json:"required"`
 	Parameters string   `json:"parameters"`
-	Filename	string	`json:"filename,omitempty"`
+	Filename   string   `json:"filename,omitempty"`
 	Extensions []string `json:"extensions"`
 	// Size_exact   int      `json:"size_exact"`
 	// Size_maximum int      `json:"size_maximum"`
-	Address string `json:"address"`
-	Nonvolatile  bool     `json:"nonvolatile"`
+	Address     string `json:"address"`
+	Nonvolatile bool   `json:"nonvolatile"`
 	// Deferload    bool     `json:"deferload"`
 }
 
@@ -186,13 +185,13 @@ type InputMap struct {
 	Magic       string       `json:"magic"`
 	Controllers []Controller `json:"controllers"`
 	desc        string
-	clone		bool
+	clone       bool
 }
 
 type InstSlot struct {
 	Id       int    `json:"id"`
 	Filename string `json:"filename"`
-	Md5	 	string	`json:"md5,omitempty"`
+	Md5      string `json:"md5,omitempty"`
 }
 
 type VariantSelect struct {
@@ -215,7 +214,7 @@ type CoreInstance struct {
 
 type CoreInstMeta struct {
 	name, desc string
-	clone	   bool
+	clone      bool
 	inst       CoreInstance
 }
 
@@ -252,13 +251,13 @@ func make_dir(dir string, delete_first bool) {
 
 func copy_image(dst, src string) {
 	src = filepath.Join(os.Getenv("JTFRAME"), "target", "pocket", "images", src)
-	input, err := ioutil.ReadFile(src)
+	input, err := os.ReadFile(src)
 	if err != nil {
 		fmt.Println(err, "\n\twhile reading ", src)
 		return
 	}
 
-	err = ioutil.WriteFile(dst, input, 0644)
+	err = os.WriteFile(dst, input, 0644)
 	if err != nil {
 		fmt.Println(err, "\n\twhile creating ", dst)
 		return
@@ -266,26 +265,26 @@ func copy_image(dst, src string) {
 }
 
 func set_display_modes(cfg Mame2MRA, video *Video) {
-	video.Display_modes = make([]Display_mode,0,8)
-	for _,each := range cfg.Pocket.Display_modes {
+	video.Display_modes = make([]Display_mode, 0, 8)
+	for _, each := range cfg.Pocket.Display_modes {
 		video.Display_modes = append(video.Display_modes,
-			Display_mode{ Id: fmt.Sprintf("0x%02x",each) })
+			Display_mode{Id: fmt.Sprintf("0x%02x", each)})
 	}
 	for _, each := range []Display_mode{
-			{ Id: "0x10" },
-			{ Id: "0x20" },
-			{ Id: "0x30" },
-			{ Id: "0x40" },
-			{ Id: "0xE0" },
-			{ Id: "0xE1" },} {
-		video.Display_modes=append(video.Display_modes,each)
+		{Id: "0x10"},
+		{Id: "0x20"},
+		{Id: "0x30"},
+		{Id: "0x40"},
+		{Id: "0xE0"},
+		{Id: "0xE1"}} {
+		video.Display_modes = append(video.Display_modes, each)
 	}
 }
 
 func pocket_init(cfg Mame2MRA, args Args) {
 	platform_type = "Arcade"
 	platform_name = cfg.Global.Platform
-	MakeMetaData(&meta, cfg.ROM.Carts, cfg.ROM.Firmware, args, betas.IsBetaFor(cfg.rbf[2:],"pocket"), cfg.Global.Author[0])
+	MakeMetaData(&meta, cfg.ROM.Carts, cfg.ROM.Firmware, args, betas.IsBetaFor(cfg.rbf[2:], "pocket"), cfg.Global.Author[0])
 	// Create the output directory
 	full_name := "jotego." + platform_name
 	meta.Core.Metadata.Shortname = platform_name
@@ -300,20 +299,22 @@ func pocket_init(cfg Mame2MRA, args Args) {
 	// 6 = no rot, -32 clip
 	// 7 = 270 rot
 
-	meta.Video.Scaler_modes[0].Width    = macros.GetInt("JTFRAME_WIDTH")
-	meta.Video.Scaler_modes[0].Height   = macros.GetInt("JTFRAME_HEIGHT")
+	meta.Video.Scaler_modes[0].Width = macros.GetInt("JTFRAME_WIDTH")
+	meta.Video.Scaler_modes[0].Height = macros.GetInt("JTFRAME_HEIGHT")
 	meta.Video.Scaler_modes[0].Aspect_w = macros.GetInt("JTFRAME_ARX")
 	meta.Video.Scaler_modes[0].Aspect_h = macros.GetInt("JTFRAME_ARY")
-	for k:=1;k<8;k++ { meta.Video.Scaler_modes = append(meta.Video.Scaler_modes, meta.Video.Scaler_modes[0]) }
+	for k := 1; k < 8; k++ {
+		meta.Video.Scaler_modes = append(meta.Video.Scaler_modes, meta.Video.Scaler_modes[0])
+	}
 	meta.Video.Scaler_modes[1].Rotation = 270
 	meta.Video.Scaler_modes[2].Rotation = 90
-	meta.Video.Scaler_modes[3].Width  -= 16
+	meta.Video.Scaler_modes[3].Width -= 16
 	meta.Video.Scaler_modes[4].Height -= 16
 	meta.Video.Scaler_modes[5].Height -= 16
 	meta.Video.Scaler_modes[4].Rotation = 270
 	meta.Video.Scaler_modes[5].Rotation = 90
 	meta.Video.Scaler_modes[7].Rotation = 270
-	meta.Video.Scaler_modes[6].Width  -= 32
+	meta.Video.Scaler_modes[6].Width -= 32
 	meta.Video.Scaler_modes[7].Height -= 32
 	set_display_modes(cfg, &meta.Video)
 	// Prepare Pocket folders
@@ -333,7 +334,7 @@ func pocket_init(cfg Mame2MRA, args Args) {
 	make_dir(pck_dir.platform, false)
 	make_dir(pck_dir.presets, true)
 	make_dir(pck_dir.inputs, true)
-	ioutil.WriteFile(filepath.Join(pck_dir.common, "LICENSE"),
+	os.WriteFile(filepath.Join(pck_dir.common, "LICENSE"),
 		[]byte(`
 FPGA arcade hardware by JOTEGO
 This work is licensed to be used with software legally owned
@@ -379,23 +380,29 @@ Patreon: https://patreon.com/jotego
 func pocket_def_dipsw(mra_dips string) int {
 	value := 0
 	for k, each := range strings.Split(mra_dips, ",") {
-		if k>3 { break }
+		if k > 3 {
+			break
+		}
 		b, e := strconv.ParseUint(strings.TrimSpace(each), 16, 8)
 		if e != nil {
 			fmt.Printf("Warning: Pocket: bad DIP default byte '%s' in '%s'\n", each, mra_dips)
 			b = 0xff
 		}
-		value |= int(b)<<(8*k)
+		value |= int(b) << (8 * k)
 	}
 	return value
 }
 
-func pocket_dip_interact(machine *MachineXML, cfg Mame2MRA, def_dipsw, def_bits int, dipcnt *int, i *Interact )  {
+func pocket_dip_interact(machine *MachineXML, cfg Mame2MRA, def_dipsw, def_bits int, dipcnt *int, i *Interact) {
 	maxdip := DIP_LIMIT
-	if machine.Display.Rotate!=0 { maxdip-- } // vertical games use one more option to choose the screen orientation
-	if macros.IsSet("JTFRAME_LEVER") { maxdip-- } // the Gear button option takes one more entry
-	pocket_mame_dips ( machine,cfg,def_dipsw,def_bits,dipcnt,maxdip,i )
-	pocket_extra_dips( machine,cfg,def_dipsw,dipcnt,maxdip,i )
+	if machine.Display.Rotate != 0 {
+		maxdip--
+	} // vertical games use one more option to choose the screen orientation
+	if macros.IsSet("JTFRAME_LEVER") {
+		maxdip--
+	} // the Gear button option takes one more entry
+	pocket_mame_dips(machine, cfg, def_dipsw, def_bits, dipcnt, maxdip, i)
+	pocket_extra_dips(machine, cfg, def_dipsw, dipcnt, maxdip, i)
 }
 
 // convert DIP definitions to the interact JSON format. The defaults come from
@@ -404,32 +411,42 @@ func pocket_dip_interact(machine *MachineXML, cfg Mame2MRA, def_dipsw, def_bits 
 func pocket_mame_dips(machine *MachineXML, cfg Mame2MRA, def_dipsw, def_bits int, dipcnt *int, maxdip int, i *Interact) {
 diploop:
 	for _, each := range machine.Dipswitch {
-        for _, delcfg := range cfg.Dipsw.Delete {
-            if delcfg.Match(machine)>0 {
-                for _, name := range delcfg.Names {
-                    if match,_ := filepath.Match(strings.ToLower(name),strings.ToLower(each.Name)); match {
-                    	if Verbose { fmt.Printf("Pocket: DIP sw '%s' skipped\n", each.Name) }
-                    	continue diploop
-                    }
-            	}
-            }
-        }
-		if Verbose {fmt.Printf("\t%-16s %02d:%02d -> 0x%06x\n", each.Name, each.msb, each.lsb, each.full_mask )}
-		tr := func( v int ) int {
-			return v<<each.offset
+		for _, delcfg := range cfg.Dipsw.Delete {
+			if delcfg.Match(machine) > 0 {
+				for _, name := range delcfg.Names {
+					if match, _ := filepath.Match(strings.ToLower(name), strings.ToLower(each.Name)); match {
+						if Verbose {
+							fmt.Printf("Pocket: DIP sw '%s' skipped\n", each.Name)
+						}
+						continue diploop
+					}
+				}
+			}
 		}
-		field := (def_dipsw&each.full_mask)>>each.offset
+		if Verbose {
+			fmt.Printf("\t%-16s %02d:%02d -> 0x%06x\n", each.Name, each.msb, each.lsb, each.full_mask)
+		}
+		tr := func(v int) int {
+			return v << each.offset
+		}
+		field := (def_dipsw & each.full_mask) >> each.offset
 		// index of the option matching the MRA value, or the MAME default
 		mra_default := func() int {
 			mame, found := 0, -1
 			for k, v := range each.Dipvalue {
-				if v.Default == "yes" { mame = k }
-				if v.Value == field && found<0 { found = k }
+				if v.Default == "yes" {
+					mame = k
+				}
+				if v.Value == field && found < 0 {
+					found = k
+				}
 			}
 			defined := each.full_mask>>def_bits == 0
 			switch {
-			case !defined || found<0:
-				if defined { fmt.Printf("Warning: Pocket: DIP sw '%s' default %X in %s matches no option\n", each.Name, field, machine.Name) }
+			case !defined || found < 0:
+				if defined {
+					fmt.Printf("Warning: Pocket: DIP sw '%s' default %X in %s matches no option\n", each.Name, field, machine.Name)
+				}
 				return mame
 			case each.Dipvalue[mame].Value == field:
 				return mame // options may share a value
@@ -470,7 +487,9 @@ diploop:
 				o.Value = tr(each.Dipvalue[0].Value)
 			}
 			o.Defaultval = mra_default()
-			if !first_off { o.Defaultval ^= 1 }
+			if !first_off {
+				o.Defaultval ^= 1
+			}
 		} else {
 			for _, andeach := range each.Dipvalue {
 				v := NameValue{
@@ -484,15 +503,17 @@ diploop:
 		if *dipcnt < maxdip { // Hard limit of 16 items in total, minus 2 pre-used values
 			i.Variables = append(i.Variables, o)
 		} else {
-			fmt.Printf("Pocket: skipping DIP switch %s (in %s). Not enough room in JSON\n", each.Name, machine.Name )
+			fmt.Printf("Pocket: skipping DIP switch %s (in %s). Not enough room in JSON\n", each.Name, machine.Name)
 		}
 		*dipcnt++
 	}
 }
 
-func pocket_extra_dips( machine *MachineXML, cfg Mame2MRA, def_dipsw int, dipcnt *int, maxdip int, i *Interact) {
+func pocket_extra_dips(machine *MachineXML, cfg Mame2MRA, def_dipsw int, dipcnt *int, maxdip int, i *Interact) {
 	for _, each := range cfg.Dipsw.Extra {
-		if each.Match(machine)==0 { continue }
+		if each.Match(machine) == 0 {
+			continue
+		}
 		o := OSDVariable{
 			Name:    each.Name,
 			Id:      *dipcnt,
@@ -500,30 +521,30 @@ func pocket_extra_dips( machine *MachineXML, cfg Mame2MRA, def_dipsw int, dipcnt
 			Enabled: true,
 			Persist: true,
 			Address: "0xfa000000",
-			Mask:    fmt.Sprintf("0x%X",dip_mask(each.Bits)),
+			Mask:    fmt.Sprintf("0x%X", dip_mask(each.Bits)),
 			Options: []NameValue{},
 		}
 		lwr := strings.ToLower(each.Options)
-		bit0,_ := strconv.ParseInt( strings.Split(each.Bits,",")[0], 10, 64 )
-		tr := func( v int ) int {
-			return v<<bit0
+		bit0, _ := strconv.ParseInt(strings.Split(each.Bits, ",")[0], 10, 64)
+		tr := func(v int) int {
+			return v << bit0
 		}
-		if lwr=="off,on" || lwr=="on,off" {
+		if lwr == "off,on" || lwr == "on,off" {
 			// Default value taken from MRA. Defaultval 1 selects Value (On)
 			o.Type = "check"
 			o.Options = nil
-			bit := (def_dipsw>>bit0)&1
-			if lwr=="off,on" {
-				o.ValueOff   = tr(0)
-				o.Value      = tr(1)
+			bit := (def_dipsw >> bit0) & 1
+			if lwr == "off,on" {
+				o.ValueOff = tr(0)
+				o.Value = tr(1)
 				o.Defaultval = bit
 			} else {
-				o.ValueOff   = tr(1)
-				o.Value      = tr(0)
-				o.Defaultval = bit^1
+				o.ValueOff = tr(1)
+				o.Value = tr(0)
+				o.Defaultval = bit ^ 1
 			}
 		} else {
-			for cnt, opt := range strings.Split(each.Options,",") {
+			for cnt, opt := range strings.Split(each.Options, ",") {
 				v := NameValue{
 					Name:  opt,
 					Value: fmt.Sprintf("0x%X", tr(cnt)),
@@ -531,41 +552,41 @@ func pocket_extra_dips( machine *MachineXML, cfg Mame2MRA, def_dipsw int, dipcnt
 				o.Options = append(o.Options, v)
 			}
 			// Default value taken from MRA
-			o.Defaultval = (def_dipsw&^dip_mask(each.Bits))>>bit0
+			o.Defaultval = (def_dipsw &^ dip_mask(each.Bits)) >> bit0
 		}
 		if *dipcnt < maxdip { // Hard limit of 16 items in total, minus 2 pre-used values
 			i.Variables = append(i.Variables, o)
 		} else {
-			fmt.Printf("Pocket: skipping DIP switch %s (in %s). Not enough room in JSON\n", each.Name, machine.Name )
+			fmt.Printf("Pocket: skipping DIP switch %s (in %s). Not enough room in JSON\n", each.Name, machine.Name)
 		}
 		*dipcnt++
 	}
 }
 
-func pocket_pico( data []byte ) {
-	fname := filepath.Join(os.Getenv("JTROOT"),"release","pocket","raw","Assets","jtpatreon","common")
-	os.MkdirAll(fname,0775)
-	fname = filepath.Join( fname, "cheat.bin" )
-	f, _ := os.Create( fname )
-	f.Write( data )
+func pocket_pico(data []byte) {
+	fname := filepath.Join(os.Getenv("JTROOT"), "release", "pocket", "raw", "Assets", "jtpatreon", "common")
+	os.MkdirAll(fname, 0775)
+	fname = filepath.Join(fname, "cheat.bin")
+	f, _ := os.Create(fname)
+	f.Write(data)
 	f.Close()
 }
 
 func pocket_clear() {
 	// forgets about the previously done core
-	pck_instances = make([]CoreInstMeta,0)
-	pck_interacts = make([]Interact,0)
-	pck_mappers   = make([]InputMap,0)
+	pck_instances = make([]CoreInstMeta, 0)
+	pck_interacts = make([]Interact, 0)
+	pck_mappers = make([]InputMap, 0)
 }
 
 func pocket_add(machine *MachineXML, cfg Mame2MRA, args Args, def_dipsw string, coremod int, mra *XMLNode, rom_md5 string) {
 	meta.Core.Cores[0].Name = cfg.rbf
 	meta.Core.Cores[0].Filename = strings.ToLower(cfg.rbf) + ".rbf_r"
 	// Do not require input files for cores with no ROM set associated
-	if mra.GetNode("rom").GetAttr("zip")=="" {
-		meta.Data.Data_slots[0].Required=false
-		meta.Data.Data_slots[0].Extensions=[]string{"bin"} // this will hide it from the options menu
-		meta.Data.Data_slots[1].Required=false
+	if mra.GetNode("rom").GetAttr("zip") == "" {
+		meta.Data.Data_slots[0].Required = false
+		meta.Data.Data_slots[0].Extensions = []string{"bin"} // this will hide it from the options menu
+		meta.Data.Data_slots[1].Required = false
 	}
 	// New instance
 	if pck_instances == nil {
@@ -573,14 +594,14 @@ func pocket_add(machine *MachineXML, cfg Mame2MRA, args Args, def_dipsw string, 
 	}
 	setname := get_setname_from_mra(mra)
 	desc := machine.Description
-	clone := machine.Cloneof!="" && !slices.Contains(cfg.Parse.Main_setnames,machine.Name)
+	clone := machine.Cloneof != "" && !slices.Contains(cfg.Parse.Main_setnames, machine.Name)
 	if args.cur_alt_version != "" {
 		desc += " (" + args.cur_alt_version + ")"
 		clone = true
 	}
 	inst_meta := CoreInstMeta{
-		name: setname,
-		desc: desc,
+		name:  setname,
+		desc:  desc,
 		clone: clone,
 		inst: CoreInstance{
 			Magic: APF_Version,
@@ -608,19 +629,19 @@ func pocket_add(machine *MachineXML, cfg Mame2MRA, args Args, def_dipsw string, 
 		},
 	}
 	if macros.IsInt("JTFRAME_IOCTL_RD") {
-		inst_meta.inst.Data_slots = append( inst_meta.inst.Data_slots, InstSlot{
-			Id: 2,
+		inst_meta.inst.Data_slots = append(inst_meta.inst.Data_slots, InstSlot{
+			Id:       2,
 			Filename: setname + ".sav",
 		})
 	}
-	if betas.IsBetaFor( cfg.rbf[2:], "pocket" ) {
-		inst_meta.inst.Data_slots = append( inst_meta.inst.Data_slots, InstSlot{
-			Id: 17,
+	if betas.IsBetaFor(cfg.rbf[2:], "pocket") {
+		inst_meta.inst.Data_slots = append(inst_meta.inst.Data_slots, InstSlot{
+			Id:       17,
 			Filename: "beta.bin",
-			Md5:	  betas.Md5sum,
+			Md5:      betas.Md5sum,
 		})
 	}
-	pck_instances = append(pck_instances, inst_meta )
+	pck_instances = append(pck_instances, inst_meta)
 	// New interact
 	interact := pocket_parse_dips(machine, cfg, def_dipsw, clone, coremod)
 	interact.desc, interact.setname = desc, setname
@@ -634,19 +655,25 @@ func pocket_add(machine *MachineXML, cfg Mame2MRA, args Args, def_dipsw string, 
 
 // Creates a .nvm file if there are default values for the NVRAM
 func pocket_nvram(machine *MachineXML, cfg Mame2MRA, corename, setname string) {
-	if cfg.ROM.Nvram.length == 0 { return }
-	save := func( data []byte ) {
-		os.MkdirAll(pck_dir.saves,0775)
-		fname := filepath.Join(pck_dir.saves,setname+".sav")
-		common.Must(os.WriteFile(fname, nvram_fit(data, machine, cfg),0664))
+	if cfg.ROM.Nvram.length == 0 {
+		return
+	}
+	save := func(data []byte) {
+		os.MkdirAll(pck_dir.saves, 0775)
+		fname := filepath.Join(pck_dir.saves, setname+".sav")
+		common.Must(os.WriteFile(fname, nvram_fit(data, machine, cfg), 0664))
 	}
 	// Is there a .nvm file in the cfg folder matching the machine name?
-	if rawbytes, e := nvram_file(machine, corename ); e== nil {
-		if len(rawbytes)!=0 { save(rawbytes) }
+	if rawbytes, e := nvram_file(machine, corename); e == nil {
+		if len(rawbytes) != 0 {
+			save(rawbytes)
+		}
 		return
 	}
 	// Are there explicit default data in the TOML?
-	if cfg.ROM.Nvram.Match(machine)==0 { return }
+	if cfg.ROM.Nvram.Match(machine) == 0 {
+		return
+	}
 	if rawbytes := nvram_bytes(machine, cfg); rawbytes != nil {
 		save(rawbytes)
 	}
@@ -658,12 +685,12 @@ const POCKET_LEVER_ID = 1014
 
 func pocket_parse_dips(machine *MachineXML, cfg Mame2MRA, def_dipsw string, clone bool, coremod int) (i Interact) {
 	i = Interact{
-		setname: machine.Name,
-		desc:    machine.Description,
-		clone:   clone,
-		Magic:   APF_Version,
-		Variables: make([]OSDVariable,0,16),
-		Messages: []string{},
+		setname:   machine.Name,
+		desc:      machine.Description,
+		clone:     clone,
+		Magic:     APF_Version,
+		Variables: make([]OSDVariable, 0, 16),
+		Messages:  []string{},
 	}
 	dipcnt := 0
 	if machine.Display.Rotate != 0 {
@@ -692,9 +719,9 @@ func pocket_parse_dips(machine *MachineXML, cfg Mame2MRA, def_dipsw string, clon
 			Mask:       fmt.Sprintf("0x%X", ^(uint32(3) << 18)), // bit defined in $JTFRAME/doc/osd.md
 			Defaultval: 0,
 			Options: []NameValue{
-				{Name: "First",  Value: "0x00000"},
+				{Name: "First", Value: "0x00000"},
 				{Name: "Second", Value: "0x40000"},
-				{Name: "Third",  Value: "0x80000"},
+				{Name: "Third", Value: "0x80000"},
 				{Name: "Fourth", Value: "0xC0000"},
 			},
 		}
@@ -733,9 +760,9 @@ func pocket_parse_dips(machine *MachineXML, cfg Mame2MRA, def_dipsw string, clon
 			Defaultval: 3,
 			Options: []NameValue{
 				{Name: "very high", Value: "0x1"}, // see jtframe_dial
-				{Name: "high",      Value: "0x0"},
-				{Name: "low",       Value: "0x3"},
-				{Name: "very low",  Value: "0x2"},
+				{Name: "high", Value: "0x0"},
+				{Name: "low", Value: "0x3"},
+				{Name: "very low", Value: "0x2"},
 			},
 		}
 		i.Variables = append(i.Variables, o)
@@ -749,16 +776,16 @@ func pocket_parse_dips(machine *MachineXML, cfg Mame2MRA, def_dipsw string, clon
 			Enabled:    true,
 			Persist:    true,
 			Address:    "0xfb000004",
-			Mask:       fmt.Sprintf("0x%X", ^(uint32(1) << (62-32))), // bit defined in $JTFRAME/doc/osd.md
+			Mask:       fmt.Sprintf("0x%X", ^(uint32(1) << (62 - 32))), // bit defined in $JTFRAME/doc/osd.md
 			Defaultval: 0,
 			Options: []NameValue{
-				{Name: "Toggle", Value: "0x0"},        // see jtframe_lever
-				{Name: "Hold",   Value: "0x40000000"},
+				{Name: "Toggle", Value: "0x0"}, // see jtframe_lever
+				{Name: "Hold", Value: "0x40000000"},
 			},
 		}
 		i.Variables = append(i.Variables, o)
 	}
-	if macros.IsSet("JTFRAME_LIGHTGUN") && ((coremod&0x2)!=0) {
+	if macros.IsSet("JTFRAME_LIGHTGUN") && ((coremod & 0x2) != 0) {
 		o := OSDVariable{
 			Name:       "Lightgun sensitivity",
 			Id:         dipcnt,
@@ -770,21 +797,21 @@ func pocket_parse_dips(machine *MachineXML, cfg Mame2MRA, def_dipsw string, clon
 			Defaultval: 3,
 			Options: []NameValue{
 				{Name: "very high", Value: "0x1"}, // see jtframe_lightgun_joyemu
-				{Name: "high",      Value: "0x0"},
-				{Name: "low",       Value: "0x3"},
-				{Name: "very low",  Value: "0x2"},
+				{Name: "high", Value: "0x0"},
+				{Name: "low", Value: "0x3"},
+				{Name: "very low", Value: "0x2"},
 			},
 		}
 		i.Variables = append(i.Variables, o)
 		dipcnt++
 	}
-	if len(machine.Dipswitch) == 0 && len(cfg.Dipsw.Extra)==0 {
+	if len(machine.Dipswitch) == 0 && len(cfg.Dipsw.Extra) == 0 {
 		return i
 	}
 
-	def_int  := pocket_def_dipsw(def_dipsw)
-	def_bits := 8*len(strings.Split(def_dipsw, ","))
-	pocket_dip_interact( machine, cfg, def_int, def_bits, &dipcnt, &i )
+	def_int := pocket_def_dipsw(def_dipsw)
+	def_bits := 8 * len(strings.Split(def_dipsw, ","))
+	pocket_dip_interact(machine, cfg, def_int, def_bits, &dipcnt, &i)
 	i.Variables = append(i.Variables, OSDVariable{
 		Name:       "Default",
 		Id:         1015,
@@ -805,10 +832,14 @@ func pocket_button_map(machine *MachineXML, cfg Mame2MRA) MemWrite {
 		value = 0xffffff
 		names := strings.Split(selected.Names, ",")
 		for k, key := range selected.Map {
-			if k >= cfg.Buttons.Core { break }
-			if strings.TrimSpace(names[k]) == "-" { continue }
+			if k >= cfg.Buttons.Core {
+				break
+			}
+			if strings.TrimSpace(names[k]) == "-" {
+				continue
+			}
 			index := strings.IndexRune("ABXYLR", key)
-			value = (value & ^(15 << (4*k))) | (index << (4*k))
+			value = (value & ^(15 << (4 * k))) | (index << (4 * k))
 		}
 	}
 	return MemWrite{Address: "0xfc000000", Data: fmt.Sprintf("0x%06X", value)}
@@ -817,7 +848,9 @@ func pocket_button_map(machine *MachineXML, cfg Mame2MRA) MemWrite {
 func pocket_parse_inputs(machine *MachineXML, cfg Mame2MRA) (i InputMap) {
 	selected := cfg.select_buttons(machine)
 	buttons, button_map := "", ""
-	if selected != nil { buttons, button_map = selected.Names, selected.Map }
+	if selected != nil {
+		buttons, button_map = selected.Names, selected.Map
+	}
 	if buttons == "" && len(machine.Input.Control) > 0 {
 		// No button information in the toml file, get it from MAME
 		for k := 0; k < machine.Input.Control[0].Buttons; k++ {
@@ -839,8 +872,12 @@ func pocket_parse_inputs(machine *MachineXML, cfg Mame2MRA) (i InputMap) {
 	for k, each := range strings.Split(buttons, ",") {
 		key := keys[k]
 		if button_map != "" {
-			if k >= cfg.Buttons.Core { break }
-			if strings.TrimSpace(each) == "-" { continue }
+			if k >= cfg.Buttons.Core {
+				break
+			}
+			if strings.TrimSpace(each) == "-" {
+				continue
+			}
 			key = keys[strings.IndexByte("ABXYLR", button_map[k])]
 		}
 		mappers = append(mappers, ContMapping{
@@ -862,7 +899,7 @@ func pocket_parse_inputs(machine *MachineXML, cfg Mame2MRA) (i InputMap) {
 		},
 		desc: machine.Description,
 	}
-	i.clone = machine.Cloneof!="" && !slices.Contains(cfg.Parse.Main_setnames,machine.Name)
+	i.clone = machine.Cloneof != "" && !slices.Contains(cfg.Parse.Main_setnames, machine.Name)
 	return i
 }
 
@@ -873,16 +910,16 @@ func pocket_save() {
 func MakeMetaData(meta *CoreMetadata, carts []string, firmware string, args Args, beta bool, author string) {
 	now := common.Now()
 	if beta {
-		meta.Updaters.Filename="beta.bin"
+		meta.Updaters.Filename = "beta.bin"
 	} else {
-		meta.Updaters.Filename=""
+		meta.Updaters.Filename = ""
 	}
 	meta.Core.Magic = APF_Version
 	meta.Core.Metadata.Author = "jotego" // strings.ToLower(author) -- not a satisfying solution but needed to make the Pocket read the files correctly
 	meta.Core.Metadata.Description = platform_type
 	meta.Core.Metadata.Url = args.URL
 	meta.Core.Metadata.Date_release = fmt.Sprintf("%04d-%02d-%02d", now.Year(), now.Month(), now.Day())
-	meta.Core.Metadata.Platform_ids = []string{ "", "jtpatreon" }
+	meta.Core.Metadata.Platform_ids = []string{"", "jtpatreon"}
 	meta.Core.Cores = make([]CoreItem, 1)
 	meta.Core.Cores[0].Name = "jtcore"
 	meta.Core.Cores[0].Id = 0
@@ -924,41 +961,41 @@ func MakeMetaData(meta *CoreMetadata, carts []string, firmware string, args Args
 			Address:    "0x00000000",
 		},
 		{
-			Name:       "NVRAM",
-			Id:         2,
-			Required:   false,
+			Name:        "NVRAM",
+			Id:          2,
+			Required:    false,
 			Nonvolatile: true,
-			Parameters: "0x100", // reset after a load
-			Extensions: []string{"sav"},
-			Address:    "0x00000000",
+			Parameters:  "0x100", // reset after a load
+			Extensions:  []string{"sav"},
+			Address:     "0x00000000",
 		},
 		{
 			Name:       "CRT config",
 			Id:         18,
 			Required:   false,
 			Filename:   "crtcfg.bin",
-			Parameters: "0x1000000",	// use jtpatreon platform
+			Parameters: "0x1000000", // use jtpatreon platform
 			Extensions: []string{"bin"},
 			Address:    "0x00000000",
 		},
 	}
-	if macros.GetInt("JTFRAME_CART_OFFSET")!=0 || len(carts)!=0 {
-		platform_type="Handheld"
+	if macros.GetInt("JTFRAME_CART_OFFSET") != 0 || len(carts) != 0 {
+		platform_type = "Handheld"
 		meta.Core.Metadata.Description = platform_type
-		meta.Data.Data_slots[0]=Data_slots{
-			Name:	"Cartridge",
-			Id:		4,
+		meta.Data.Data_slots[0] = Data_slots{
+			Name:       "Cartridge",
+			Id:         4,
 			Parameters: "0x09", // OSD load, read only
 			Extensions: carts,
-			Required: true,
+			Required:   true,
 			Address:    "0x00000000",
 		}
-		meta.Data.Data_slots[1]=Data_slots{
-			Name:	"firmware",
-			Id:		1,
-			Required: true,
+		meta.Data.Data_slots[1] = Data_slots{
+			Name:       "firmware",
+			Id:         1,
+			Required:   true,
 			Parameters: "0x108", // read only, reset after load
-			Extensions: []string{"rom","bin"},
+			Extensions: []string{"rom", "bin"},
 			Filename:   firmware,
 			Address:    "0x00000000",
 		}
@@ -969,7 +1006,7 @@ func MakeMetaData(meta *CoreMetadata, carts []string, firmware string, args Args
 			Id:         17,
 			Required:   false,
 			Filename:   "beta.bin",
-			Parameters: "0x1000000",	// use jtpatreon platform
+			Parameters: "0x1000000", // use jtpatreon platform
 			Extensions: []string{"bin"},
 			Address:    "0x00000000",
 		})
@@ -977,7 +1014,7 @@ func MakeMetaData(meta *CoreMetadata, carts []string, firmware string, args Args
 	meta.Video = Video{
 		Magic: APF_Version,
 		Scaler_modes: []Scaler_modes{
-			{   Width: 	  256,
+			{Width: 256,
 				Height:   240,
 				Aspect_w: 4,
 				Aspect_h: 3},
@@ -994,9 +1031,9 @@ func saveJSON(filename, topname string, data []byte) {
 		buf := bytes.NewBufferString("{\n\t" + `"` + topname + `"` + ":")
 		buf.Write(data)
 		buf.WriteString("\n}")
-		ioutil.WriteFile(filename, buf.Bytes(), 0644)
+		os.WriteFile(filename, buf.Bytes(), 0644)
 	} else {
-		ioutil.WriteFile(filename, data, 0644)
+		os.WriteFile(filename, data, 0644)
 	}
 }
 
@@ -1040,7 +1077,7 @@ obtained memory dumps of compatible games.
 Please support this development
 Patreon: https://patreon.com/jotego
 `)
-	ioutil.WriteFile(filepath.Join(path, "LICENSE"), buf.Bytes(), 0644)
+	os.WriteFile(filepath.Join(path, "LICENSE"), buf.Bytes(), 0644)
 }
 
 func (meta *CoreMetadata) SavePocket() {
@@ -1059,7 +1096,7 @@ func (meta *CoreMetadata) SavePocket() {
 	// Files that define the core
 	bytestream, _ = json.MarshalIndent(meta.Core, "\t", "\t")
 	saveJSON(filepath.Join(pck_dir.cores, "core.json"), "core", bytestream)
-	if meta.Updaters.Filename!="" { // list beta.bin for cores in beta phase
+	if meta.Updaters.Filename != "" { // list beta.bin for cores in beta phase
 		bytestream, _ = json.MarshalIndent(meta.Updaters, "\t", "\t")
 		saveJSON(filepath.Join(pck_dir.cores, "updaters.json"), "license", bytestream)
 	}
@@ -1092,7 +1129,7 @@ func (meta *CoreMetadata) SavePocket() {
 			dest_folder = filepath.Join(dest_folder, "_alternatives")
 			os.MkdirAll(dest_folder, 0777)
 		}
-		saveJSON(filepath.Join( dest_folder, json_name(each.desc)), "instance", bytestream)
+		saveJSON(filepath.Join(dest_folder, json_name(each.desc)), "instance", bytestream)
 		rom_readme.WriteString(each.inst.Data_slots[0].Filename)
 		rom_readme.WriteString("\n")
 	}
@@ -1107,7 +1144,7 @@ DISCLAIMER: This PocketFPGA core is licensed to be used only
 with legally owned dumps of videogame data. It is also licensed
 to be used with freeware (homebrew) compatible with the platform.
 `)
-	ioutil.WriteFile(filepath.Join(pck_dir.common, "README"), []byte(rom_readme.String()), 0644)
+	os.WriteFile(filepath.Join(pck_dir.common, "README"), []byte(rom_readme.String()), 0644)
 
 	for _, each := range pck_interacts {
 		bytestream, _ = json.MarshalIndent(each, "\t", "\t")
@@ -1156,7 +1193,7 @@ DISCLAIMER: This PocketFPGA core is licensed to be used only
 with legally owned dumps of videogame data. It is also licensed
 to be used with freeware (homebrew) compatible with the platform.
 `)
-	ioutil.WriteFile(filepath.Join(pck_dir.root, platform_name+".txt"), []byte(file_readme.String()), 0644)
+	os.WriteFile(filepath.Join(pck_dir.root, platform_name+".txt"), []byte(file_readme.String()), 0644)
 	//////// Create shell script to copy each ROM file to the right place
 	var cp_script strings.Builder
 	cp_script.WriteString(`#!/bin/bash
@@ -1177,7 +1214,9 @@ fi
 		cp_script.WriteString(fmt.Sprintf("cp $CPUPD $SRC/%s /media/$USER/POCKET/Assets/%s/common\n", each.inst.Data_slots[0].Filename, platform_name))
 	}
 	cp_fname := fmt.Sprintf("%s/rom/cp_%s.sh", os.Getenv("JTROOT"), platform_name[2:])
-	ioutil.WriteFile(cp_fname, []byte(cp_script.String()), 0744)
+	if e := os.WriteFile(cp_fname, []byte(cp_script.String()), 0744); e != nil {
+		fmt.Fprintf(os.Stderr, "Warning: cannot write the Pocket ROM copy script: %v\n", e)
+	}
 	// Save a copy of the license file in each folder
 	saveLicense(pck_dir.cores)
 	saveLicense(pck_dir.common)
@@ -1186,9 +1225,13 @@ fi
 	saveLicense(pck_dir.inputs)
 }
 
-func find_md5(mra *XMLNode, index string ) string {
-	if mra==nil { return "" }
-	n := mra.FindMatch( func( x *XMLNode) bool { return x.GetName()=="rom" && x.GetAttr("index")==index } )
-	if n==nil { return "" }
+func find_md5(mra *XMLNode, index string) string {
+	if mra == nil {
+		return ""
+	}
+	n := mra.FindMatch(func(x *XMLNode) bool { return x.GetName() == "rom" && x.GetAttr("index") == index })
+	if n == nil {
+		return ""
+	}
 	return n.GetAttr("asm_md5")
 }

@@ -85,15 +85,7 @@ func Test_save_session_command_stores_state_in_jtutil_toml(t *testing.T) {
 	if e := os.WriteFile(filepath.Join(dir, vcd_name), []byte("#10\nb1 !\n#20\nb10 !\n"), 0644); e != nil {
 		t.Fatal(e)
 	}
-	wd, e := os.Getwd()
-	if e != nil {
-		t.Fatal(e)
-	}
-	e = os.Chdir(dir)
-	if e != nil {
-		t.Fatal(e)
-	}
-	defer os.Chdir(wd)
+	t.Chdir(dir)
 	trace := &TraceReader{}
 	trace.Open(trace_name)
 	defer trace.Close()
@@ -155,15 +147,7 @@ func Test_restore_session_command_restores_offsets_and_warns_if_files_changed(t 
 	if e := os.WriteFile(filepath.Join(dir, vcd_name), []byte("#10\nb1 !\n#20\nb10 !\n#30\nb11 !\n"), 0644); e != nil {
 		t.Fatal(e)
 	}
-	wd, e := os.Getwd()
-	if e != nil {
-		t.Fatal(e)
-	}
-	e = os.Chdir(dir)
-	if e != nil {
-		t.Fatal(e)
-	}
-	defer os.Chdir(wd)
+	t.Chdir(dir)
 	trace := &TraceReader{}
 	trace.Open(trace_name)
 	defer trace.Close()

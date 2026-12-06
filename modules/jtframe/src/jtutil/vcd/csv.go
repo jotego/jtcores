@@ -102,7 +102,7 @@ func (csv *CSVConverter) dump_header() {
 			csv.Writer(",")
 		}
 		first = false
-		csv.Writer(csv.signals[alias].Name)
+		csv.Writer("%s", csv.signals[alias].Name)
 	}
 	csv.Writer("\n")
 }

@@ -5,14 +5,12 @@ package regression
 import (
 	"archive/zip"
 	"bytes"
-	"context"
 	"fmt"
 	"hash/crc32"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
-
 )
 
 func mame_nvram_fixture(t *testing.T, machine, probe string) (string, string, string) {
@@ -88,7 +86,7 @@ func mame_nvram_seed_mra(t *testing.T, root string, data []byte) {
 
 func TestPrepareMameNVRAMLeavesUnseededDirectoryEmpty(t *testing.T) {
 	root, workspace, mame := mame_nvram_fixture(t, "", mame_nvram_probe_script(1))
-	err := prepare_mame_nvram(context.Background(), mame, "game", filepath.Join(root, "roms"), workspace, root, "test")
+	err := prepare_mame_nvram(t.Context(), mame, "game", filepath.Join(root, "roms"), workspace, root, "test")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -111,7 +109,7 @@ func TestPrepareMameNVRAMUsesSetNVMBeforeTOML(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(root, "cores", "test", "cfg", "mame2mra.toml"), []byte("[ROM]\nnvram = { defaults=[{setname=\"game\",data=\"01 02 03 04\"}] }"), 0600); err != nil {
 		t.Fatal(err)
 	}
-	if err := prepare_mame_nvram(context.Background(), mame, "game", filepath.Join(root, "roms"), workspace, root, "test"); err != nil {
+	if err := prepare_mame_nvram(t.Context(), mame, "game", filepath.Join(root, "roms"), workspace, root, "test"); err != nil {
 		t.Fatal(err)
 	}
 	got, err := os.ReadFile(filepath.Join(workspace, "nvram", "game", "nvram"))
@@ -130,7 +128,7 @@ func TestPrepareMameNVRAMUsesSelectedTOMLDefault(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(root, "cores", "test", "cfg", "mame2mra.toml"), []byte(toml), 0600); err != nil {
 		t.Fatal(err)
 	}
-	if err := prepare_mame_nvram(context.Background(), mame, "game", filepath.Join(root, "roms"), workspace, root, "test"); err != nil {
+	if err := prepare_mame_nvram(t.Context(), mame, "game", filepath.Join(root, "roms"), workspace, root, "test"); err != nil {
 		t.Fatal(err)
 	}
 	got, err := os.ReadFile(filepath.Join(workspace, "nvram", "game", "nvram"))
@@ -148,7 +146,7 @@ func TestPrepareMameNVRAMUsesCloneNVMFallback(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(root, "cores", "test", "cfg", "parent.nvm"), seed, 0600); err != nil {
 		t.Fatal(err)
 	}
-	if err := prepare_mame_nvram(context.Background(), mame, "game", filepath.Join(root, "roms"), workspace, root, "test"); err != nil {
+	if err := prepare_mame_nvram(t.Context(), mame, "game", filepath.Join(root, "roms"), workspace, root, "test"); err != nil {
 		t.Fatal(err)
 	}
 	got, err := os.ReadFile(filepath.Join(workspace, "nvram", "game", "nvram"))
@@ -189,7 +187,7 @@ func TestPrepareMameNVRAMUsesMameRegionAfterJTDefaults(t *testing.T) {
 	if err = os.WriteFile(filepath.Join(root, "release", "mra", "game.mra"), []byte(mra), 0600); err != nil {
 		t.Fatal(err)
 	}
-	if err = prepare_mame_nvram(context.Background(), mame, "game", filepath.Join(root, "roms"), workspace, root, "test"); err != nil {
+	if err = prepare_mame_nvram(t.Context(), mame, "game", filepath.Join(root, "roms"), workspace, root, "test"); err != nil {
 		t.Fatal(err)
 	}
 	got, err := os.ReadFile(filepath.Join(workspace, "nvram", "game", "nvram"))
@@ -208,7 +206,7 @@ func TestPrepareMameNVRAMRejectsUnresolvedDefaultsAndAmbiguousDevices(t *testing
 		if err := os.WriteFile(filepath.Join(root, "cores", "test", "cfg", "mame2mra.toml"), []byte("[ROM]\nnvram = { defaults=[{setname=\"game\",data=\"01 02 03 04\"}] }"), 0600); err != nil {
 			t.Fatal(err)
 		}
-		err := prepare_mame_nvram(context.Background(), mame, "game", filepath.Join(root, "roms"), workspace, root, "test")
+		err := prepare_mame_nvram(t.Context(), mame, "game", filepath.Join(root, "roms"), workspace, root, "test")
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -224,13 +222,12 @@ func TestPrepareMameNVRAMRejectsUnresolvedDefaultsAndAmbiguousDevices(t *testing
 		if err := os.WriteFile(filepath.Join(root, "cores", "test", "cfg", "game.nvm"), seed, 0600); err != nil {
 			t.Fatal(err)
 		}
-		err := prepare_mame_nvram(context.Background(), mame, "game", filepath.Join(root, "roms"), workspace, root, "test")
+		err := prepare_mame_nvram(t.Context(), mame, "game", filepath.Join(root, "roms"), workspace, root, "test")
 		if err == nil || !strings.Contains(err.Error(), "cannot uniquely map") {
 			t.Fatalf("expected ambiguous mapping error, got %v", err)
 		}
 	})
 }
-
 
 func TestNVRAMSeedMapsToTheDeviceOfEqualSize(t *testing.T) {
 	seed := make([]byte, 2048)

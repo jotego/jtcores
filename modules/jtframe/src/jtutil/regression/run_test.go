@@ -88,14 +88,19 @@ func (b *fake_board) Send(ctx context.Context, command string) error {
 func (b *fake_board) Status(ctx context.Context) (BoardStatus, error) { return b.st, nil }
 
 func (b *fake_board) Fetch(ctx context.Context, id, dir string) error {
-	cab, e := ReadCab(filepath.Join(b.release, "cab", id+".cab")); if e != nil { return e }
+	cab, e := ReadCab(filepath.Join(b.release, "cab", id+".cab"))
+	if e != nil {
+		return e
+	}
 	b.lab.mu.Lock()
 	shade := b.lab.color[id]
 	level, audio := b.lab.audio[id]
 	blank := b.lab.blank[id]
 	b.lab.mu.Unlock()
 	if audio {
-		if e = fake_audio(dir, cab.LastFrame(), level); e != nil { return e }
+		if e = fake_audio(dir, cab.LastFrame(), level); e != nil {
+			return e
+		}
 	}
 	img := image.NewRGBA(image.Rect(0, 0, 4, 4))
 	img.Set(1, 1, color.RGBA{shade, 0x40, 0, 255})
@@ -106,7 +111,10 @@ func (b *fake_board) Fetch(ctx context.Context, id, dir string) error {
 		} else {
 			png.Encode(&data, img)
 		}
-		e = os.WriteFile(filepath.Join(dir, fmt.Sprintf("frame_%08d.png", frame)), data.Bytes(), 0640); if e != nil { return e }
+		e = os.WriteFile(filepath.Join(dir, fmt.Sprintf("frame_%08d.png", frame)), data.Bytes(), 0640)
+		if e != nil {
+			return e
+		}
 	}
 	return nil
 }
@@ -118,8 +126,8 @@ func (b *fake_board) Clean(ctx context.Context, id string) error {
 	b.lab.clean[id]++
 	return nil
 }
-func (b *fake_board) Reboot(ctx context.Context) error        { return b.Health(ctx) }
-func (b *fake_board) Close()                                  {}
+func (b *fake_board) Reboot(ctx context.Context) error { return b.Health(ctx) }
+func (b *fake_board) Close()                           {}
 
 // fake_run makes a git repository and its compile-all zip with three games
 func fake_run(t *testing.T, lab *fake_lab, boards ...string) (Options, *bytes.Buffer) {
@@ -161,14 +169,17 @@ func new_lab() *fake_lab {
 }
 
 func run_games(t *testing.T, opts Options, out *bytes.Buffer) *progress {
-	if e := Run(context.Background(), opts); e != nil {
+	if e := Run(t.Context(), opts); e != nil {
 		t.Fatalf("%v\n%s", e, out)
 	}
 	logs, _ := filepath.Glob(filepath.Join(opts.Root, "log", "*.json"))
 	if len(logs) != 1 {
 		t.Fatalf("progress files %v", logs)
 	}
-	p, e := read_progress(logs[0]); if e != nil { t.Fatal(e) }
+	p, e := read_progress(logs[0])
+	if e != nil {
+		t.Fatal(e)
+	}
 	return p
 }
 
@@ -226,8 +237,12 @@ func TestRunRetryOnce(t *testing.T) {
 	lab.fail["a1"], lab.fail["a2"] = 1, 5
 	opts, out := fake_run(t, lab, "m1", "m2")
 	pending := filepath.Join(opts.Root, "aaa", "a2", "new", "frame_00000001.png") // awaiting review
-	if e := os.MkdirAll(filepath.Dir(pending), 0750); e != nil { t.Fatal(e) }
-	if e := os.WriteFile(pending, nil, 0640); e != nil { t.Fatal(e) }
+	if e := os.MkdirAll(filepath.Dir(pending), 0750); e != nil {
+		t.Fatal(e)
+	}
+	if e := os.WriteFile(pending, nil, 0640); e != nil {
+		t.Fatal(e)
+	}
 	p := run_games(t, opts, out)
 	if _, e := os.Stat(pending); e != nil {
 		t.Error("an error removed the new frames:", e)
@@ -279,7 +294,7 @@ func TestRunRetiresBoard(t *testing.T) {
 	lab.dead["m2"] = true
 	opts.Boards = []string{"m2"}
 	os.Remove(filepath.Join(opts.Root, "log", p.Commit[:7]+".json"))
-	if e := Run(context.Background(), opts); e == nil || !strings.Contains(e.Error(), "3 games were not run") {
+	if e := Run(t.Context(), opts); e == nil || !strings.Contains(e.Error(), "3 games were not run") {
 		t.Errorf("got %v", e)
 	}
 	p, _ = read_progress(filepath.Join(opts.Root, "log", p.Commit[:7]+".json"))
@@ -331,10 +346,13 @@ func TestRunResumes(t *testing.T) {
 
 func TestRunPollWhileBusy(t *testing.T) {
 	opts, out := fake_run(t, new_lab(), "m1")
-	lock, e := lock_regression(opts.Root); if e != nil { t.Fatal(e) }
+	lock, e := lock_regression(opts.Root)
+	if e != nil {
+		t.Fatal(e)
+	}
 	defer lock.Close()
 	opts.Commit, opts.Poll = "", true
-	if e = Run(context.Background(), opts); e != nil || !strings.Contains(out.String(), errBusy.Error()) {
+	if e = Run(t.Context(), opts); e != nil || !strings.Contains(out.String(), errBusy.Error()) {
 		t.Errorf("got %v, %q", e, out)
 	}
 }
@@ -344,7 +362,7 @@ func TestManualProgressKey(t *testing.T) {
 	opts, _ := fake_run(t, new_lab(), "m1")
 	os.WriteFile(filepath.Join(opts.Source, "untracked"), nil, 0640)
 	opts.Cores = []string{"zzz"}
-	r := &runner{Options: opts, ctx: context.Background(), release: t.TempDir()}
+	r := &runner{Options: opts, ctx: t.Context(), release: t.TempDir()}
 	if e := r.manual_source(); e == nil || !strings.Contains(e.Error(), "jtcore zzz -mr") {
 		t.Errorf("got %v", e)
 	}
@@ -361,7 +379,7 @@ func TestManualBetaKey(t *testing.T) {
 	os.MkdirAll(filepath.Dir(rbf), 0750)
 	os.WriteFile(rbf, nil, 0640)
 	t.Setenv("JTUTIL", t.TempDir())
-	r := &runner{Options: opts, ctx: context.Background(), release: t.TempDir()}
+	r := &runner{Options: opts, ctx: t.Context(), release: t.TempDir()}
 	if e := r.manual_source(); e == nil || !strings.Contains(e.Error(), "set JTUTIL") {
 		t.Errorf("got %v", e)
 	}
@@ -372,7 +390,10 @@ func TestManualCores(t *testing.T) {
 	lab := new_lab()
 	opts, out := fake_run(t, lab, "m1", "m2")
 	opts.Commit, opts.Cores = "", []string{"aaa", "bbb"}
-	script, e := os.ReadFile(filepath.Join("..", "..", "..", "devops", "reg-cabs.sh")); if e != nil { t.Fatal(e) }
+	script, e := os.ReadFile(filepath.Join("..", "..", "..", "devops", "reg-cabs.sh"))
+	if e != nil {
+		t.Fatal(e)
+	}
 	devops := filepath.Join(opts.Source, "modules", "jtframe", "devops")
 	os.MkdirAll(devops, 0750)
 	os.WriteFile(filepath.Join(devops, "reg-cabs.sh"), script, 0750)
@@ -415,16 +436,42 @@ done
 
 func TestBusyFollowsTheRegressionLock(t *testing.T) {
 	root := t.TempDir()
-	busy, e := Busy(root); if e != nil { t.Fatal(e) }
-	if busy { t.Fatal("busy without a lock file") }
-	lock, e := lock_regression(root); if e != nil { t.Fatal(e) }
-	busy, e = Busy(root); if e != nil { t.Fatal(e) }
-	if !busy { t.Fatal("not busy while a regression holds the lock") }
-	busy, e = Busy(root); if e != nil { t.Fatal(e) }
-	if !busy { t.Fatal("a second check changed the answer") }
+	busy, e := Busy(root)
+	if e != nil {
+		t.Fatal(e)
+	}
+	if busy {
+		t.Fatal("busy without a lock file")
+	}
+	lock, e := lock_regression(root)
+	if e != nil {
+		t.Fatal(e)
+	}
+	busy, e = Busy(root)
+	if e != nil {
+		t.Fatal(e)
+	}
+	if !busy {
+		t.Fatal("not busy while a regression holds the lock")
+	}
+	busy, e = Busy(root)
+	if e != nil {
+		t.Fatal(e)
+	}
+	if !busy {
+		t.Fatal("a second check changed the answer")
+	}
 	lock.Close()
-	busy, e = Busy(root); if e != nil { t.Fatal(e) }
-	if busy { t.Fatal("busy after the regression released the lock") }
-	lock, e = lock_regression(root); if e != nil { t.Fatal("Busy left the lock taken: ", e) }
+	busy, e = Busy(root)
+	if e != nil {
+		t.Fatal(e)
+	}
+	if busy {
+		t.Fatal("busy after the regression released the lock")
+	}
+	lock, e = lock_regression(root)
+	if e != nil {
+		t.Fatal("Busy left the lock taken: ", e)
+	}
 	lock.Close()
 }

@@ -820,7 +820,6 @@ func Test_check_sdram_cache_lanes_uses_large_full_sdram_when_macro_is_set(t *tes
 	}
 }
 
-
 func Test_check_sdram_cache_lanes_uses_xl_full_sdram_when_macro_is_set(t *testing.T) {
 	cfg := MemConfig{
 		SDRAM: SDRAMCfg{
@@ -1260,7 +1259,7 @@ func Test_delete_optional_sdram(t *testing.T) {
 		t.Errorf("Expecting 3 SDRAM banks")
 		return
 	}
-	for k := 0; k < 3; k++ {
+	for k := range 3 {
 		if total := len(cfg.SDRAM.Banks[k].Buses); total != 3 {
 			t.Errorf("Expecting 3 SDRAM buses at bank %d. Found %d", k, total)
 			return
@@ -1274,7 +1273,7 @@ func Test_delete_optional_sdram(t *testing.T) {
 		t.Errorf("Expecting 3 SDRAM banks")
 		return
 	}
-	for k := 0; k < 2; k++ {
+	for k := range 2 {
 		if total := len(cfg.SDRAM.Banks[k].Buses); total != 2 {
 			t.Errorf("Expecting 2 SDRAM buses at bank %d. Found %d", k, total)
 			return
@@ -1285,7 +1284,7 @@ func Test_delete_optional_sdram(t *testing.T) {
 	}
 
 	var always, not_pocket, only_pocket bool
-	for k := 0; k < 2; k++ {
+	for k := range 2 {
 		for _, bus := range cfg.SDRAM.Banks[k].Buses {
 			t.Logf("bank[%d]: %s", k, bus.Name)
 			switch bus.Name {
@@ -2434,7 +2433,7 @@ func Test_fill_implicit_ports_stable_order(t *testing.T) {
 	expected := []string{"explicit_b", "explicit_a", "main_rom_cs", "snd_cs",
 		"snd_wrdata", "vram_addr", "vram_din", "vram_dout", "vram_we",
 		"pal_addr", "pal_data"}
-	for k := 0; k < 50; k++ {
+	for k := range 50 {
 		cfg := make_cfg()
 		fill_implicit_ports(&cfg)
 		got := make([]string, len(cfg.Ports))
