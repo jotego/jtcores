@@ -208,7 +208,7 @@ func extractSDRAM(memCfg *mem.MemConfig, core, game string) error {
 // <name>_hi.bin for 16-bit data. rom.offset is {prog_ba,prog_addr} of the
 // download, with prog_addr counting 16-bit words. rom must not be byte-swapped
 func dumpBRAMROMs(cfg *mem.MemConfig, rom []byte, offsets []int) error {
-	resolver := newExpressionResolver(cfg.Params)
+	symbols := mem.ParamSymbols(cfg.Params)
 	ba_lsb := 22
 	if macros.IsSet("JTFRAME_SDRAM_XL") {
 		ba_lsb = 24
@@ -223,7 +223,7 @@ func dumpBRAMROMs(cfg *mem.MemConfig, rom []byte, offsets []int) error {
 		if bram.Data_width != 8 && bram.Data_width != 16 {
 			return fmt.Errorf("BRAM ROM %s: data_width must be 8 or 16", bram.Name)
 		}
-		value, err := resolver.eval(bram.ROM.Offset)
+		value, err := eval_offset(bram.ROM.Offset, symbols)
 		if err != nil {
 			return fmt.Errorf("BRAM ROM %s: %w", bram.Name, err)
 		}
@@ -358,11 +358,11 @@ func applySimFiles(cfg *mem.MemConfig) error {
 }
 
 func collectSimFiles(cfg *mem.MemConfig) ([]sim_file_entry, error) {
-	resolver := newExpressionResolver(cfg.Params)
+	symbols := mem.ParamSymbols(cfg.Params)
 	all := make([]sim_file_entry, 0)
 	for bank_idx, bank := range cfg.SDRAM.Banks {
 		for _, bus := range bank.Buses {
-			entry, ok, err := makeBusSimFileEntry(resolver, bank_idx, bus)
+			entry, ok, err := makeBusSimFileEntry(symbols, bank_idx, bus)
 			if err != nil {
 				return nil, err
 			}
@@ -372,7 +372,7 @@ func collectSimFiles(cfg *mem.MemConfig) ([]sim_file_entry, error) {
 		}
 	}
 	for _, line := range cfg.SDRAM.Cache_lanes {
-		entry, ok, err := makeCacheLaneSimFileEntry(resolver, line)
+		entry, ok, err := makeCacheLaneSimFileEntry(symbols, line)
 		if err != nil {
 			return nil, err
 		}
@@ -383,7 +383,7 @@ func collectSimFiles(cfg *mem.MemConfig) ([]sim_file_entry, error) {
 	return all, nil
 }
 
-func makeBusSimFileEntry(resolver *expressionResolver, bank_idx int, bus mem.SDRAMBus) (sim_file_entry, bool, error) {
+func makeBusSimFileEntry(symbols map[string]string, bank_idx int, bus mem.SDRAMBus) (sim_file_entry, bool, error) {
 	simfile := strings.TrimSpace(bus.Simfile.Name)
 	if simfile == "" {
 		return sim_file_entry{}, false, nil
@@ -395,7 +395,7 @@ func makeBusSimFileEntry(resolver *expressionResolver, bank_idx int, bus mem.SDR
 	if bus.Addr_width < 0 || bus.Addr_width >= strconv.IntSize {
 		return sim_file_entry{}, false, fmt.Errorf("invalid addr_width %d for bus %s", bus.Addr_width, bus.Name)
 	}
-	offset, err := resolveSimOffset(resolver, bus.Offset, "bus", bus.Name)
+	offset, err := resolveSimOffset(symbols, bus.Offset, "bus", bus.Name)
 	if err != nil {
 		return sim_file_entry{}, false, err
 	}
@@ -415,7 +415,7 @@ func makeBusSimFileEntry(resolver *expressionResolver, bank_idx int, bus mem.SDR
 	}, true, nil
 }
 
-func makeCacheLaneSimFileEntry(resolver *expressionResolver, line mem.SDRAMCacheLine) (sim_file_entry, bool, error) {
+func makeCacheLaneSimFileEntry(symbols map[string]string, line mem.SDRAMCacheLine) (sim_file_entry, bool, error) {
 	simfile := strings.TrimSpace(line.Simfile.Name)
 	if simfile == "" {
 		return sim_file_entry{}, false, nil
@@ -424,7 +424,7 @@ func makeCacheLaneSimFileEntry(resolver *expressionResolver, line mem.SDRAMCache
 	if err != nil {
 		return sim_file_entry{}, false, err
 	}
-	offset, err := resolveSimOffset(resolver, line.At.Offset, "cache-lane", line.Name)
+	offset, err := resolveSimOffset(symbols, line.At.Offset, "cache-lane", line.Name)
 	if err != nil {
 		return sim_file_entry{}, false, err
 	}
@@ -448,18 +448,18 @@ func makeCacheLaneSimFileEntry(resolver *expressionResolver, line mem.SDRAMCache
 	}, true, nil
 }
 
-func resolveSimOffset(resolver *expressionResolver, text, kind, name string) (int, error) {
+// eval_offset evaluates a mem.yaml offset expression, in 16-bit words
+func eval_offset(expr string, symbols map[string]string) (int, error) {
+	value, err := macros.EvalWith(expr, symbols)
+	return int(value), err
+}
+
+func resolveSimOffset(symbols map[string]string, text, kind, name string) (int, error) {
 	text = strings.TrimSpace(text)
 	if text == "" {
 		return 0, nil
 	}
-	if value, err := parseIntLiteral(text); err == nil {
-		if value < 0 {
-			return 0, fmt.Errorf("negative offset for %s %s: %d", kind, name, value)
-		}
-		return value << 1, nil
-	}
-	offset_words, err := resolver.eval(text)
+	offset_words, err := eval_offset(text, symbols)
 	if err != nil {
 		return 0, fmt.Errorf("cannot evaluate offset for %s %s: %w", kind, name, err)
 	}
@@ -655,7 +655,7 @@ func applyGfxSort(cfg *mem.MemConfig, game string, rom []byte, offsets []int, re
 	if len(cfg.SDRAM.Banks) == 0 {
 		return nil
 	}
-	resolver := newExpressionResolver(cfg.Params)
+	symbols := mem.ParamSymbols(cfg.Params)
 	for bankIdx := 0; bankIdx < len(cfg.SDRAM.Banks) && bankIdx < 4; bankIdx++ {
 		bankStart, bankEnd := bankBounds(bankIdx, offsets, len(rom))
 		if bankEnd <= bankStart {
@@ -677,7 +677,7 @@ func applyGfxSort(cfg *mem.MemConfig, game string, rom []byte, offsets []int, re
 			}
 			busStart := bankStart
 			if strings.TrimSpace(bus.Offset) != "" {
-				offsetWords, err := resolver.eval(bus.Offset)
+				offsetWords, err := eval_offset(bus.Offset, symbols)
 				if err != nil {
 					return fmt.Errorf("cannot evaluate offset for bus %s in bank %d: %w", bus.Name, bankIdx, err)
 				}
@@ -703,7 +703,7 @@ func applyGfxSort(cfg *mem.MemConfig, game string, rom []byte, offsets []int, re
 			if busIdx+1 < len(buses) && strings.TrimSpace(bus.Gfx_en) == "" {
 				nextOffsetText := strings.TrimSpace(buses[busIdx+1].Offset)
 				if nextOffsetText != "" {
-					nextOffsetWords, err := resolver.eval(nextOffsetText)
+					nextOffsetWords, err := eval_offset(nextOffsetText, symbols)
 					if err != nil {
 						return fmt.Errorf("cannot evaluate next offset for bus %s in bank %d: %w", buses[busIdx+1].Name, bankIdx, err)
 					}

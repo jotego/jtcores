@@ -379,17 +379,8 @@ func pocket_dip_interact(machine *MachineXML, cfg Mame2MRA, def_dipsw, def_bits 
 func pocket_mame_dips(machine *MachineXML, cfg Mame2MRA, def_dipsw, def_bits int, dipcnt *int, maxdip int, i *Interact) {
 diploop:
 	for _, each := range machine.Dipswitch {
-		for _, delcfg := range cfg.Dipsw.Delete {
-			if delcfg.Match(machine) > 0 {
-				for _, name := range delcfg.Names {
-					if match, _ := filepath.Match(strings.ToLower(name), strings.ToLower(each.Name)); match {
-						if Verbose {
-							fmt.Printf("Pocket: DIP sw '%s' skipped\n", each.Name)
-						}
-						continue diploop
-					}
-				}
-			}
+		if cfg.Dipsw.is_deleted(each.Name, machine) {
+			continue
 		}
 		if Verbose {
 			fmt.Printf("\t%-16s %02d:%02d -> 0x%06x\n", each.Name, each.msb, each.lsb, each.full_mask)

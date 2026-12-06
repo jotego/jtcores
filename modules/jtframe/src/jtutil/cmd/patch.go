@@ -204,16 +204,18 @@ func replace_patch_entries(existing_block, altversion string, patches []rom_patc
 	prefix := existing_block[:open+1]
 	content := existing_block[open+1 : close]
 	suffix := existing_block[close:]
-	items := extract_inline_tables(content)
+	items, trailing := extract_inline_tables(content)
 	kept := make([]string, 0, len(items))
 	for _, each := range items {
-		if patch_altversion(each) == altversion {
+		kept = append(kept, each.comments...)
+		if patch_altversion(each.text) == altversion {
 			continue
 		}
-		kept = append(kept, strings.TrimSpace(each))
+		kept = append(kept, strings.TrimSpace(each.text)+",")
 	}
+	kept = append(kept, trailing...)
 	for _, each := range format_patch_entries(setname, altversion, patches) {
-		kept = append(kept, each)
+		kept = append(kept, each+",")
 	}
 	var body strings.Builder
 	if len(kept) > 0 {
@@ -221,14 +223,20 @@ func replace_patch_entries(existing_block, altversion string, patches []rom_patc
 		for _, each := range kept {
 			body.WriteString("    ")
 			body.WriteString(each)
-			body.WriteString(",\n")
+			body.WriteString("\n")
 		}
 	}
 	return prefix + body.String() + suffix, nil
 }
 
-func extract_inline_tables(content string) []string {
-	items := make([]string, 0, 16)
+// inline table in a TOML array, with the comment lines before it
+type toml_array_item struct {
+	comments []string
+	text     string
+}
+
+// extract_inline_tables also returns the comment lines after the last table
+func extract_inline_tables(content string) (items []toml_array_item, comments []string) {
 	start := -1
 	depth := 0
 	in_string := false
@@ -258,7 +266,11 @@ func extract_inline_tables(content string) []string {
 			continue
 		}
 		if content[i] == '#' {
+			comment_start := i
 			for ; i < len(content) && content[i] != '\n'; i++ {
+			}
+			if depth == 0 {
+				comments = append(comments, strings.TrimSpace(content[comment_start:i]))
 			}
 			continue
 		}
@@ -282,12 +294,12 @@ func extract_inline_tables(content string) []string {
 			}
 			depth--
 			if depth == 0 && start >= 0 {
-				items = append(items, content[start:i+1])
-				start = -1
+				items = append(items, toml_array_item{comments, content[start : i+1]})
+				comments, start = nil, -1
 			}
 		}
 	}
-	return items
+	return items, comments
 }
 
 func patch_altversion(entry string) string {

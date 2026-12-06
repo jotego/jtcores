@@ -116,3 +116,40 @@ main_setnames=["gng"]
 		t.Fatalf("patch block not inserted:\n%s", updated)
 	}
 }
+
+// comment lines inside the patches array survive the edit, as in gng
+func Test_replace_altversion_patches_keeps_comments(t *testing.T) {
+	toml_data := `[ROM]
+patches = [
+    # Skip the RAM/ROM test.
+    { setname="gng", offset=0x10, data="AA" },
+    # Stage 4 bridge tiles
+    # from the Kai MRA
+    { offset=0x20, data="""
+        01 02"""},
+    { altversion="old", setname="gng", offset=0x30, data="BB" },
+    # trailing note
+]
+`
+	updated, e := replace_altversion_patches(toml_data, "gng", "old", []rom_patch{
+		{offset: 0x40, data: []byte{0x12}},
+	})
+	if e != nil {
+		t.Fatal(e)
+	}
+	want := `[ROM]
+patches = [
+    # Skip the RAM/ROM test.
+    { setname="gng", offset=0x10, data="AA" },
+    # Stage 4 bridge tiles
+    # from the Kai MRA
+    { offset=0x20, data="""
+        01 02"""},
+    # trailing note
+    { altversion="old", setname="gng", offset=0x40, data="12" },
+]
+`
+	if updated != want {
+		t.Fatalf("got:\n%s\nwant:\n%s", updated, want)
+	}
+}

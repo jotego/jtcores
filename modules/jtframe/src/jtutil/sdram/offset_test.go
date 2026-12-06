@@ -18,15 +18,15 @@ func TestExpressionResolverEvaluatesParamsAndMacros(t *testing.T) {
 		{Name: "SCR_NEXT", Value: "SCR_OFFSET+16"},
 		{Name: "CONST_HEX", Value: "'h30000"},
 	}
-	resolver := newExpressionResolver(params)
-	got, err := resolver.eval("SCR_NEXT+`JTFRAME_HEADER")
+	symbols := mem.ParamSymbols(params)
+	got, err := eval_offset("SCR_NEXT+`JTFRAME_HEADER", symbols)
 	if err != nil {
 		t.Fatalf("eval returned error: %v", err)
 	}
 	if got != (0x40000 + 16 + 0x100) {
 		t.Fatalf("eval mismatch: got=%X", got)
 	}
-	got, err = resolver.eval("CONST_HEX")
+	got, err = eval_offset("CONST_HEX", symbols)
 	if err != nil {
 		t.Fatalf("eval const returned error: %v", err)
 	}
@@ -42,8 +42,7 @@ func TestExpressionResolverUsesMacroForEmptyParamValue(t *testing.T) {
 	params := []mem.Param{
 		{Name: "OBJ_OFFSET", Value: ""},
 	}
-	resolver := newExpressionResolver(params)
-	got, err := resolver.eval("OBJ_OFFSET")
+	got, err := eval_offset("OBJ_OFFSET", mem.ParamSymbols(params))
 	if err != nil {
 		t.Fatalf("eval returned error: %v", err)
 	}

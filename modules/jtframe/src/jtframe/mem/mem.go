@@ -732,24 +732,12 @@ func (cfg *MemConfig) check_cache_lanes() error {
 	if len(cfg.SDRAM.Cache_lanes) == 0 || len(cfg.SDRAM.Cache_lanes) > 8 {
 		return fmt.Errorf("jtframe mem: the number of cache-lanes must be between 1 and 8 but %d were found", len(cfg.SDRAM.Cache_lanes))
 	}
-	param_values := make(map[string]string, len(cfg.Params))
-	for _, each := range cfg.Params {
-		if each.Value != "" {
-			param_values[each.Name] = each.Value
-		} else {
-			param_values[each.Name] = "`" + each.Name
-		}
-	}
-	restore_macros := macros.Backup()
-	defer restore_macros()
-	for name, value := range param_values {
-		macros.Set(name, value)
-	}
-	total_cache, max_cache_size, err := cfg.parse_cache_lanes(param_values)
+	symbols := ParamSymbols(cfg.Params)
+	total_cache, max_cache_size, err := cfg.parse_cache_lanes(symbols)
 	if err != nil {
 		return err
 	}
-	if err := cfg.check_cache_invalidation(); err != nil {
+	if err := cfg.check_cache_invalidation(symbols); err != nil {
 		return err
 	}
 	if total_cache > 512*1024 {
@@ -808,7 +796,7 @@ func ResolveSimfileDataWidth(kind, name string, data_width int, big_endian bool)
 	}
 }
 
-func (cfg *MemConfig) parse_cache_lanes(param_values map[string]string) (total_cache, max_cache_size int, err error) {
+func (cfg *MemConfig) parse_cache_lanes(symbols map[string]string) (total_cache, max_cache_size int, err error) {
 	bank_size_bytes := cache_bank_size_bytes()
 	total_sdram_bytes := cache_total_sdram_bytes()
 	for k := range cfg.SDRAM.Cache_lanes {
@@ -866,7 +854,7 @@ func (cfg *MemConfig) parse_cache_lanes(param_values map[string]string) (total_c
 			}
 			line.At.Length_bytes = length_bytes
 			line.Span_bytes = length_bytes
-			if line.At.Offset != "" && param_values[line.At.Offset] == "" {
+			if _, is_param := symbols[line.At.Offset]; line.At.Offset != "" && !is_param {
 				if !strings.HasPrefix(line.At.Offset, "0x") && !strings.HasPrefix(line.At.Offset, "0X") {
 					return 0, 0, fmt.Errorf("jtframe mem: cache-lane %s offset must match a parameter name or an explicit hexadecimal value", line.Name)
 				}
@@ -874,7 +862,7 @@ func (cfg *MemConfig) parse_cache_lanes(param_values map[string]string) (total_c
 					return 0, 0, fmt.Errorf("jtframe mem: cache-lane %s offset must match a parameter name or an explicit hexadecimal value", line.Name)
 				}
 			}
-			offset_words, e := resolve_cache_lane_offset_words(line.At.Offset)
+			offset_words, e := resolve_cache_lane_offset_words(line.At.Offset, symbols)
 			if e != nil {
 				return 0, 0, fmt.Errorf("jtframe mem: invalid offset for cache-lane %s: %w", line.Name, e)
 			}
@@ -893,7 +881,7 @@ func (cfg *MemConfig) parse_cache_lanes(param_values map[string]string) (total_c
 	return total_cache, max_cache_size, nil
 }
 
-func (cfg *MemConfig) check_cache_invalidation() error {
+func (cfg *MemConfig) check_cache_invalidation(symbols map[string]string) error {
 	name_idx := make(map[string]int, len(cfg.SDRAM.Cache_lanes))
 	for k, line := range cfg.SDRAM.Cache_lanes {
 		name_idx[line.Name] = k
@@ -905,7 +893,7 @@ func (cfg *MemConfig) check_cache_invalidation() error {
 		if !source.Flush.Enable {
 			return fmt.Errorf("jtframe mem: cache-lane %s uses flush.invalidates, but flush.enable must be true", source.Name)
 		}
-		src_start, src_end, err := cache_lane_abs_range(source)
+		src_start, src_end, err := cache_lane_abs_range(source, symbols)
 		if err != nil {
 			return fmt.Errorf("jtframe mem: cache-lane %s flush.invalidates: %w", source.Name, err)
 		}
@@ -921,7 +909,7 @@ func (cfg *MemConfig) check_cache_invalidation() error {
 			if target.Rw {
 				return fmt.Errorf("jtframe mem: cache-lane %s invalidates %s, but invalidation targets must be read-only", source.Name, target.Name)
 			}
-			tgt_start, tgt_end, err := cache_lane_abs_range(target)
+			tgt_start, tgt_end, err := cache_lane_abs_range(target, symbols)
 			if err != nil {
 				return fmt.Errorf("jtframe mem: cache-lane %s invalidate target %s: %w", source.Name, target.Name, err)
 			}
@@ -933,11 +921,11 @@ func (cfg *MemConfig) check_cache_invalidation() error {
 	return nil
 }
 
-func cache_lane_abs_range(line SDRAMCacheLine) (start, end int64, err error) {
+func cache_lane_abs_range(line SDRAMCacheLine, symbols map[string]string) (start, end int64, err error) {
 	if line.Full_range {
 		return 0, int64(cache_total_sdram_bytes()), nil
 	}
-	offset_words, err := resolve_cache_lane_offset_words(line.At.Offset)
+	offset_words, err := resolve_cache_lane_offset_words(line.At.Offset, symbols)
 	if err != nil {
 		return 0, 0, err
 	}
@@ -946,11 +934,21 @@ func cache_lane_abs_range(line SDRAMCacheLine) (start, end int64, err error) {
 	return start, end, nil
 }
 
-func resolve_cache_lane_offset_words(offset string) (int64, error) {
+func resolve_cache_lane_offset_words(offset string, symbols map[string]string) (int64, error) {
 	if offset == "" {
 		return 0, nil
 	}
-	return macros.Eval(offset)
+	return macros.EvalWith(offset, symbols)
+}
+
+// ParamSymbols maps each mem.yaml parameter to its value, for
+// macros.EvalWith. An empty value stands for the macro of the same name
+func ParamSymbols(params []Param) map[string]string {
+	symbols := make(map[string]string, len(params))
+	for _, each := range params {
+		symbols[each.Name] = each.Value
+	}
+	return symbols
 }
 
 func (cfg *MemConfig) report_cache_lanes(total_cache int) {

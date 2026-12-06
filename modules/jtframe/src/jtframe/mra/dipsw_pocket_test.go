@@ -117,3 +117,24 @@ func Test_pocket_mame_dip_defaults(t *testing.T) {
 		}
 	}
 }
+
+// Pocket deletes the same DIP switches as the MRA, including exact
+// matches of names that hold glob characters or '/'
+func Test_pocket_mame_dip_delete(t *testing.T) {
+	val := func(name string, v int) MAMEDIPValue { return MAMEDIPValue{Name: name, Value: v} }
+	machine := &MachineXML{Name: "test", Dipswitch: []MachineDIP{
+		{Name: "Start Credits (P1&P2)/Extra", Tag: "DSWA", Mask: 0x03, Dipvalue: MAMEDIPValues{val("A", 0), val("B", 1), val("C", 2)}},
+		{Name: "Flip [Screen]", Tag: "DSWA", Mask: 0x04, Dipvalue: MAMEDIPValues{val("A", 0), val("B", 4), val("C", 4)}},
+		{Name: "Lives", Tag: "DSWA", Mask: 0x30, Dipvalue: MAMEDIPValues{val("1", 0x30), val("2", 0x20), val("3", 0x10)}},
+	}}
+	var cfg Mame2MRA
+	cfg.Dipsw.Delete = []DIPswDelete{{Names: []string{"Start Credits (P1&P2)/Extra", "flip [screen]"}}}
+	cfg.Dipsw.Delete[0].Machine = "test"
+	calc_DIP_bits(machine, cfg.Dipsw)
+	var i Interact
+	cnt := 0
+	pocket_mame_dips(machine, cfg, 0xff, 8, &cnt, DIP_LIMIT, &i)
+	if len(i.Variables) != 1 || i.Variables[0].Name != "Lives" {
+		t.Fatalf("got %+v, want only Lives", i.Variables)
+	}
+}
