@@ -1,13 +1,13 @@
 /* SPDX-FileCopyrightText: 2026 Jose Tejada Gomez
  * SPDX-License-Identifier: GPL-3.0-or-later
- * Date: 28-8-20122 */
+ * Date: 28-8-2022 */
 
 package cmd
 
 import (
 	"fmt"
 
-	. "jotego/jtframe/common"
+	"jotego/jtframe/common"
 	"jotego/jtframe/mem"
 
 	"github.com/spf13/cobra"
@@ -37,8 +37,8 @@ func run_mem_cmd(cmd *cobra.Command, args []string) {
 	Must(e)
 	Must(validate_target("mem", mem_args.Target))
 	mem_args.Verbose = verbose
-	mem_file := ConfigFilePath(mem_args.Core, "mem.yaml")
-	if !FileExists(mem_file) {
+	mem_file := common.ConfigFilePath(mem_args.Core, "mem.yaml")
+	if !common.FileExists(mem_file) {
 		if verbose {
 			fmt.Printf("mem.yaml does not exist for %s\n", mem_args.Core)
 		}

@@ -14,7 +14,7 @@ import (
 	"strings"
 	"text/template"
 
-	. "jotego/jtframe/common"
+	"jotego/jtframe/common"
 	"jotego/jtframe/macros"
 )
 
@@ -80,7 +80,7 @@ func (cfg Config) make_cfgstr(def map[string]string) (cfgstr string, e error) {
 		if cfg.Target == "pocket" { // Pocket doesn't have a config string
 			return "", nil
 		}
-		tpath = FrameworkPath("target", tfolder, "cfgstr")
+		tpath = common.FrameworkPath("target", tfolder, "cfgstr")
 	} else {
 		tpath = cfg.Template
 	}

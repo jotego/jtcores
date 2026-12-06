@@ -132,6 +132,18 @@ func (ln *LnFile) Time() uint64 {
 	return ln.time
 }
 
+func (ln *LnFile) SetTime(t uint64) {
+	ln.time = t
+}
+
+func (ln *LnFile) Line() int {
+	return ln.line
+}
+
+func (ln *LnFile) Fname() string {
+	return ln.fname
+}
+
 func (ln *LnFile) Text() string {
 	return ln.scn.Text()
 }

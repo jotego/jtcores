@@ -60,7 +60,7 @@ func (bld *rom_builder) convert_rom(root *XMLNode, save2disk bool, patched_md5 b
 }
 
 func (bld *rom_builder) save_coremod(root *XMLNode) {
-	setname := root.GetNode("setname")
+	setname := root.Child("setname")
 	xml_rom := rom_by_index(root, "1")
 	if xml_rom == nil || setname == nil {
 		log.Println("Warning: no ROM files associated with machine")
@@ -73,13 +73,13 @@ func (bld *rom_builder) save_coremod(root *XMLNode) {
 }
 
 func save_nvram(root *XMLNode) {
-	setname := root.GetNode("setname")
+	setname := root.Child("setname")
 	// optional default NVRAM
 	xml_nvram := rom_by_index(root, "2")
 	if xml_nvram == nil {
 		return
 	}
-	xml_nvram = xml_nvram.GetNode("part")
+	xml_nvram = xml_nvram.Child("part")
 	if xml_nvram == nil || xml_nvram.GetText() == "" {
 		return
 	}
@@ -88,7 +88,7 @@ func save_nvram(root *XMLNode) {
 
 func (bld *rom_builder) build_rom(root *XMLNode, apply_patches bool) ([]byte, error) {
 	zippath := bld.zippath
-	setname := root.GetNode("setname")
+	setname := root.Child("setname")
 	xml_rom := rom_by_index(root, "0")
 	if xml_rom == nil || setname == nil {
 		log.Println("Warning: no ROM files associated with machine")

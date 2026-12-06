@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 Jose Tejada Gomez
+ * SPDX-License-Identifier: GPL-3.0-or-later */
+
 package mra
 
 import (
@@ -171,7 +174,7 @@ func Test_pocket_mame_dip_names(t *testing.T) {
 	root := MakeNode("misterromdescription")
 	make_switches(&root, machine, cfg, &Args{})
 	var mra []string
-	for _, dip := range root.FindNode("switches").FindAll("dip") {
+	for _, dip := range root.FindRecursive("switches").FindAll("dip") {
 		mra = append(mra, dip.GetAttr("name")+": "+dip.GetAttr("ids"))
 	}
 	var pocket []string

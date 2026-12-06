@@ -5,12 +5,11 @@
 package cmd
 
 import (
-	"os"
-	"path/filepath"
-
-	"github.com/spf13/cobra"
+	"jotego/jtframe/common"
 	"jotego/jtframe/mra"
 	"jotego/jtframe/xmlnode"
+
+	"github.com/spf13/cobra"
 )
 
 var rom_path string
@@ -27,7 +26,7 @@ var romCmd = &cobra.Command{
 func init() {
 	rootCmd.AddCommand(romCmd)
 	flag := romCmd.Flags()
-	mame_roms := filepath.Join(os.Getenv("HOME"), ".mame", "roms")
+	mame_roms := common.MameROMs()
 	flag.StringVar(&rom_path, "path", mame_roms, "Path to MAME .zip files")
 }
 

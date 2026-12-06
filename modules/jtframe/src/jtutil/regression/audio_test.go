@@ -277,7 +277,7 @@ func TestRunAudio(t *testing.T) {
 	if p.Games["aaa/a2"].Audio != nil {
 		t.Error("a2 has no audio but reports a loudness")
 	}
-	report := formatGitHubSummary(Summary{RunID: p.Commit, Games: []GameResult{{Core: "aaa", Setname: "a1", Outcome: Pass, Audio: p.Games["aaa/a1"].Audio}}}, "")
+	report := format_github_summary(Summary{RunID: p.Commit, Games: []GameResult{{Core: "aaa", Setname: "a1", Outcome: Pass, Audio: p.Games["aaa/a1"].Audio}}}, "")
 	if !strings.Contains(report, "## Audio levels") || !strings.Contains(report, "{ setname=\"a1\", value=0x") {
 		t.Errorf("report without audio advice for %+v:\n%s", *p.Games["aaa/a1"].Audio, report)
 	}

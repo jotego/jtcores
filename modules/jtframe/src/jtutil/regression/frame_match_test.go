@@ -123,7 +123,7 @@ func TestCapturePrecisionUsesWireTruncationAtCodeBoundaries(t *testing.T) {
 		bits  int
 		want  uint8
 	}{{7, 5, 0}, {8, 5, 1}, {15, 4, 0}, {16, 4, 1}} {
-		if got := quantizeCaptureChannel(tc.value, tc.bits); got != tc.want {
+		if got := quantize_capture_channel(tc.value, tc.bits); got != tc.want {
 			t.Errorf("quantizeCaptureChannel(%d,%d) = %d, want %d", tc.value, tc.bits, got, tc.want)
 		}
 	}

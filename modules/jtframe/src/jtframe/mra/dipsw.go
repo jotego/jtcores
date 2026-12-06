@@ -355,7 +355,7 @@ func make_dip_file(root *XMLNode) string {
 }
 
 func get_setname_from_mra(root *XMLNode) string {
-	node := root.FindNode("setname")
+	node := root.FindRecursive("setname")
 	if node == nil {
 		return ""
 	}
@@ -363,7 +363,7 @@ func get_setname_from_mra(root *XMLNode) string {
 }
 
 func get_dipsw_from_mra(root *XMLNode) string {
-	swnode := root.FindNode("switches")
+	swnode := root.FindRecursive("switches")
 	if swnode == nil {
 		return ""
 	}

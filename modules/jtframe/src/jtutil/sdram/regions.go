@@ -36,7 +36,7 @@ type region_loader struct {
 
 func (r *sdram_run) extract_mapped(cfg *mem.MemConfig, hinfo mra.HeaderOffset, rom []byte) error {
 	loader := region_loader{verbose: r.Verbose, cfg: cfg, rom: rom, header: macros.GetInt("JTFRAME_HEADER"),
-		bank_len: sdramBankSize(), proms: make(map[string][]byte)}
+		bank_len: sdram_bank_size(), proms: make(map[string][]byte)}
 	if len(cfg.SDRAM.Banks) == 0 || len(cfg.SDRAM.Banks) > 4 {
 		return fmt.Errorf("region requires between 1 and 4 SDRAM banks")
 	}
@@ -68,7 +68,7 @@ func (loader *region_loader) read_table(hinfo mra.HeaderOffset) error {
 	loader.starts = make([]int, len(entries))
 	loader.absent = make([]bool, len(entries))
 	for k, entry := range entries {
-		word, e := headerWord(loader.rom, k<<1, hinfo.Reverse, entry.Name)
+		word, e := header_word(loader.rom, k<<1, hinfo.Reverse, entry.Name)
 		if e != nil {
 			return e
 		}
@@ -155,12 +155,12 @@ func (loader *region_loader) put(bank, addr int, data byte) error {
 
 func (loader *region_loader) write_files() error {
 	for k, data := range loader.banks {
-		e := os.WriteFile(sdramBankName(k), data, 0664)
+		e := os.WriteFile(sdram_bank_name(k), data, 0664)
 		if e != nil {
 			return e
 		}
 	}
-	removeStaleBanks(len(loader.banks))
+	remove_stale_banks(len(loader.banks))
 	for k, entry := range loader.cfg.Region_map.Entries {
 		if !entry.Prom {
 			continue

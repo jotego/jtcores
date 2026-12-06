@@ -17,7 +17,7 @@ import (
 	"strings"
 
 	"jotego/jtframe/betas"
-	. "jotego/jtframe/common"
+	"jotego/jtframe/common"
 
 	"gopkg.in/yaml.v2"
 )
@@ -109,7 +109,7 @@ func read_macros(core, target string, extra ...string) error {
 	if e != nil {
 		return e
 	}
-	e = parse_def(ConfigFilePath(core, "macros.def"), target)
+	e = parse_def(common.ConfigFilePath(core, "macros.def"), target)
 	if e != nil {
 		return e
 	}
@@ -207,8 +207,8 @@ func make_mr_lf_bram_macro(target string) {
 }
 
 func read_target_macros(target string) error {
-	fname := FrameworkPath("target", target, "target.def")
-	if !FileExists(fname) {
+	fname := common.FrameworkPath("target", target, "target.def")
+	if !common.FileExists(fname) {
 		return nil
 	}
 	return parse_def(fname, target)
@@ -313,7 +313,7 @@ func parse_def(path string, target string) error {
 }
 
 func is_mem_managed(corename string) bool {
-	f, e := os.Open(CorePath(corename, "cfg", "mem.yaml"))
+	f, e := os.Open(common.CorePath(corename, "cfg", "mem.yaml"))
 	f.Close()
 	return e == nil
 }
@@ -334,8 +334,8 @@ func uses_sdram_cache_file(corename, filename string, visited map[string]bool) b
 			Cache_lanes []any `yaml:"cache-lanes"`
 		} `yaml:"sdram"`
 	}
-	fullname := ConfigFilePath(corename, filename)
-	if visited[fullname] || !FileExists(fullname) {
+	fullname := common.ConfigFilePath(corename, filename)
+	if visited[fullname] || !common.FileExists(fullname) {
 		return false
 	}
 	visited[fullname] = true
@@ -351,7 +351,7 @@ func uses_sdram_cache_file(corename, filename string, visited map[string]bool) b
 		return true
 	}
 	for _, each := range probe.Include {
-		core, file, ok := IncludedFile(corename, each.Core, each.File)
+		core, file, ok := common.IncludedFile(corename, each.Core, each.File)
 		if ok && uses_sdram_cache_file(core, file, visited) {
 			return true
 		}
@@ -371,7 +371,7 @@ func set_separator(target string) {
 }
 
 func make_commit_macro() error {
-	commit, e := GetCommit()
+	commit, e := common.GetCommit()
 	if e != nil {
 		return fmt.Errorf("Cannot retrieve git commit: %w", e)
 	}
@@ -383,7 +383,7 @@ func make_commit_macro() error {
 }
 
 func fill_defaults(core, target string) error {
-	now, e := Now()
+	now, e := common.Now()
 	if e != nil {
 		return e
 	}
@@ -426,7 +426,7 @@ func fill_defaults(core, target string) error {
 // Derives the number of 1 KiB credits pages from the 32-character rows in cfg/msg.
 // Blank rows count because the message compiler emits a full row for each input line.
 func make_credits_pages(core string) {
-	msgpath := ConfigFilePath(core, "msg")
+	msgpath := common.ConfigFilePath(core, "msg")
 	data, err := os.ReadFile(msgpath)
 	if err != nil {
 		return

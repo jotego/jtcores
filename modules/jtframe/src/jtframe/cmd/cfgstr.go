@@ -9,7 +9,7 @@ import (
 	"os"
 
 	"jotego/jtframe/cfgstr"
-	. "jotego/jtframe/common"
+	"jotego/jtframe/common"
 
 	"github.com/spf13/cobra"
 	"github.com/spf13/pflag"
@@ -67,7 +67,7 @@ func new_cfgstr_runner(flags *pflag.FlagSet, args []string) (cfg *cfgstr.Config,
 
 // validate_target checks that the target is a folder in $JTFRAME/target
 func validate_target(command, target string) (e error) {
-	folderpath := FrameworkPath("target", target)
+	folderpath := common.FrameworkPath("target", target)
 	folderInfo, e := os.Stat(folderpath)
 	if e != nil || !folderInfo.IsDir() || target == "" {
 		return fmt.Errorf("jtframe %s: unsupported target '%s'", command, target)

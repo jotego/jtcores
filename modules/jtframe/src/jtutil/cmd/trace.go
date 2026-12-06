@@ -10,8 +10,10 @@ import (
 	"os"
 	"strings"
 
-	"github.com/spf13/cobra"
+	"jtutil/trace"
 	"jtutil/vcd"
+
+	"github.com/spf13/cobra"
 )
 
 func init() {
@@ -54,7 +56,7 @@ func run_trace_comparison(basename string) error {
 	}
 	vcd.RenameRegs(signals)
 
-	trace_file := &vcd.TraceReader{}
+	trace_file := &trace.TraceReader{}
 	if e := trace_file.Open(basename + ".csv"); e != nil {
 		return e
 	}
@@ -73,8 +75,8 @@ func run_trace_comparison(basename string) error {
 		fmt.Printf("Cannot restart %s.csv at line 1\n", basename)
 		return nil
 	}
-	mame_alias := vcd.MakeAlias(trace_file, signals)
-	prompt := vcd.NewVCDPrompt(vcdf, trace_file, signals, mame_alias)
+	mame_alias := trace.MakeAlias(trace_file, signals)
+	prompt := trace.NewVCDPrompt(vcdf, trace_file, signals, mame_alias)
 	prompt.Verbose = verbose
 	return prompt.Run()
 }

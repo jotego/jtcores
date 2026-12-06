@@ -73,6 +73,18 @@ func Jotego() (string, error) {
 	return "", fmt.Errorf("JOTEGO must name the private support-files directory")
 }
 
+// MameROMs is the default MAME ROM folder, ~/.mame/roms
+func MameROMs() string {
+	home, _ := os.UserHomeDir()
+	return filepath.Join(home, ".mame", "roms")
+}
+
+// MkdirTemp creates a new folder for temporary work under the temporary
+// root ($TMPDIR, or /tmp when it is not set)
+func MkdirTemp(pattern string) (string, error) {
+	return os.MkdirTemp(os.TempDir(), pattern)
+}
+
 // IncludedFile resolves an include entry of a cfg YAML file, where core
 // defaults to the including core and file to mem.yaml. ok is false for
 // blank entries

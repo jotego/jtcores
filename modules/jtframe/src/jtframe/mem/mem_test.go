@@ -1370,7 +1370,7 @@ func Test_prom_template(t *testing.T) {
 	for _, bram := range cfg.BRAM {
 		tpl.Execute(&verilog, bram)
 	}
-	expected_fname := filepath.Join(os.Getenv("JTFRAME"), "src", "jtframe", "mem", "prom_test.out")
+	expected_fname := filepath.Join("testdata", "prom_test.out")
 	compare_string_with_file(verilog.String(), expected_fname, t)
 }
 
@@ -2441,7 +2441,7 @@ func Test_solve_bit0_message(t *testing.T) {
 	}
 	_, e := solve_bit0("gfx4/8", "a", "b", 0, 1)
 	check("solve_bit0", e)
-	_, e = solve_bit0_3("gfx16", NOGFXRANGE, "b", "c", 0, 0, 1)
+	_, e = solve_bit0_3("gfx16", no_gfx_range, "b", "c", 0, 0, 1)
 	check("solve_bit0_3", e)
 }
 

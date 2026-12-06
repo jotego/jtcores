@@ -14,6 +14,8 @@ import (
 	"path/filepath"
 	"strings"
 	"text/template"
+
+	"jotego/jtframe/common"
 )
 
 //go:embed m68k.s.tmpl
@@ -115,7 +117,7 @@ func render(tmpl string, data any) (string, error) {
 }
 
 func (m68k) Assemble(src string) ([]byte, string, error) {
-	tmp, e := os.MkdirTemp("", "bustest")
+	tmp, e := common.MkdirTemp("bustest")
 	if e != nil {
 		return nil, "", e
 	}

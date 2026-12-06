@@ -18,6 +18,7 @@ import (
 	"sync"
 	"time"
 
+	"jotego/jtframe/common"
 	"jotego/jtframe/macros"
 )
 
@@ -228,7 +229,7 @@ func check_mame_game(ctx context.Context, opts MameFrameOptions, g *mame_game, p
 }
 
 func compare_mame_game(ctx context.Context, opts MameFrameOptions, g *mame_game) (string, error) {
-	work, e := os.MkdirTemp("/tmp", "jtutil-mame-frames-")
+	work, e := common.MkdirTemp("jtutil-mame-frames-")
 	if e != nil {
 		return "", e
 	}

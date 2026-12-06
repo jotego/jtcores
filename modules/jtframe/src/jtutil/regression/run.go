@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"jotego/jtframe/common"
 	"jotego/jtframe/mra"
 	"os"
 	"os/exec"
@@ -32,6 +33,7 @@ type Options struct {
 	Builds       string // $JOTEGO/core-builds
 	Source       string // JTROOT
 	Out          io.Writer
+	Site         Site // $JOTEGO/regression.yaml
 	new_board    func(host, socket_dir string) Board
 	deploy_limit time.Duration
 }
@@ -85,8 +87,12 @@ func Run(ctx context.Context, opts Options) (e error) {
 	if opts.PublishTo != "github" && opts.PublishTo != "gitea" && opts.PublishTo != "none" {
 		return fmt.Errorf("--publish-to must be github, gitea or none")
 	}
+	if len(opts.Boards) == 0 {
+		return opts.Site.no_boards()
+	}
 	if opts.new_board == nil {
-		opts.new_board = new_ssh_board
+		site := opts.Site
+		opts.new_board = func(host, socket_dir string) Board { return new_ssh_board(host, socket_dir, site) }
 	}
 	if opts.deploy_limit == 0 {
 		opts.deploy_limit = 10 * time.Minute
@@ -100,8 +106,14 @@ func Run(ctx context.Context, opts Options) (e error) {
 		return e
 	}
 	defer lock.Close()
+	// before any work, so that a missing repository does not end a whole campaign
+	if opts.needs_github() {
+		if _, e = opts.Site.repository(ctx, opts.Source); e != nil {
+			return e
+		}
+	}
 	r := &runner{Options: opts, ctx: ctx, poll: time.Second}
-	r.work, e = os.MkdirTemp("", "jtutil-regression-")
+	r.work, e = common.MkdirTemp("jtutil-regression-")
 	if e != nil {
 		return e
 	}
@@ -239,7 +251,7 @@ func (r *runner) tool(name string, args ...string) error {
 // poll_source selects the newest successful compile-all build that has a zip.
 // r.commit stays empty when that build was already tested
 func (r *runner) poll_source() error {
-	out, e := exec.CommandContext(r.ctx, "gh", "run", "list", "-R", "jotego/jtcores", "--workflow", "compile-all.yaml",
+	out, e := exec.CommandContext(r.ctx, "gh", "run", "list", "-R", r.Site.Repository, "--workflow", r.Site.Workflow,
 		"--status", "success", "--limit", "20", "--json", "databaseId,headSha").Output()
 	if e != nil {
 		return fmt.Errorf("gh run list: %w", e)
@@ -295,7 +307,7 @@ func (r *runner) download(run, zip string) error {
 	}
 	defer os.RemoveAll(dir)
 	name := filepath.Base(zip)
-	out, e := exec.CommandContext(r.ctx, "gh", "run", "download", run, "-R", "jotego/jtcores", "-n", name, "-D", dir).CombinedOutput()
+	out, e := exec.CommandContext(r.ctx, "gh", "run", "download", run, "-R", r.Site.Repository, "-n", name, "-D", dir).CombinedOutput()
 	if e != nil {
 		return fmt.Errorf("gh run download %s: %w\n%s", run, e, out)
 	}
@@ -387,12 +399,19 @@ func index_mras(dir string) (map[string]mra_info, error) {
 	return mras, nil
 }
 
+// needs_github tells whether the run reaches GitHub: --poll lists and
+// downloads its builds, and full runs may publish there
+func (opts Options) needs_github() bool {
+	return opts.Poll || len(opts.Cores) == 0 && opts.PublishTo == "github"
+}
+
 func (r *runner) publish() error {
 	if len(r.Cores) > 0 || r.PublishTo == "none" {
 		return nil
 	}
 	p := r.progress
-	summary := Summary{RunID: p.Commit, Build: BuildIdentity{Repository: "jotego/jtcores", SHA: p.Commit, Ref: "master", Event: "push"},
+	// blank for Gitea reports, which do not use it
+	summary := Summary{RunID: p.Commit, Build: BuildIdentity{Repository: r.Site.Repository, SHA: p.Commit, Ref: "master", Event: "push"},
 		Duration: p.Updated.Sub(p.Started), Status: p.Status, Coverage: map[string]int{}}
 	for _, key := range sorted_keys(p.Games) {
 		g := p.Games[key]
@@ -407,7 +426,7 @@ func (r *runner) publish() error {
 			p.GiteaReportURL, e = gitea.Publish(summary, p.GiteaReportURL)
 		}
 	} else if p.ReportURL == "" {
-		github := GitHubPublisher{TempDir: r.work}
+		github := GitHubPublisher{Repository: r.Site.Repository, TempDir: r.work}
 		if e = github.Preflight(summary.Build); e == nil {
 			p.ReportURL, _, e = github.Publish(summary)
 		}

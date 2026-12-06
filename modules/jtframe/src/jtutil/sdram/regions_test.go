@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 Jose Tejada Gomez
+ * SPDX-License-Identifier: GPL-3.0-or-later */
+
 package sdram
 
 import (
@@ -70,7 +73,7 @@ func regions_setup(t *testing.T, extra map[string]string) (*mem.MemConfig, mra.H
 
 func read_bank(t *testing.T, k int) []byte {
 	t.Helper()
-	data, e := os.ReadFile(sdramBankName(k))
+	data, e := os.ReadFile(sdram_bank_name(k))
 	if e != nil {
 		t.Fatal(e)
 	}
@@ -88,7 +91,7 @@ func Test_extract_mapped_offset_prom_and_interleave(t *testing.T) {
 		t.Fatal(e)
 	}
 	b0, b1, b2, b3 := read_bank(t, 0), read_bank(t, 1), read_bank(t, 2), read_bank(t, 3)
-	if len(b0) != sdramBankSize() {
+	if len(b0) != sdram_bank_size() {
 		t.Fatalf("bank 0 is %d bytes", len(b0))
 	}
 	for k := range 0x100 {
@@ -129,7 +132,7 @@ func Test_extract_mapped_offset_prom_and_interleave(t *testing.T) {
 		t.Fatal("firmware content")
 	}
 	for _, b := range [][]byte{b0, b1, b2, b3} {
-		if len(b) != sdramBankSize() {
+		if len(b) != sdram_bank_size() {
 			t.Fatal("bank size")
 		}
 	}

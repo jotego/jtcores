@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 Jose Tejada Gomez
+ * SPDX-License-Identifier: GPL-3.0-or-later */
+
 package mra
 
 import (
@@ -39,7 +42,7 @@ func Test_custom_firmware_for_clone(t *testing.T) {
 		if !parse_custom(&reg_cfg, &p, &machine, &pos, &args) {
 			t.Fatalf("%s: the firmware was not assembled", each.dev)
 		}
-		part := p.GetNode("part")
+		part := p.Child("part")
 		if part == nil || !strings.Contains(part.GetText(), each.expected) {
 			t.Errorf("%s: wrong firmware\n%s", each.dev, p.Dump())
 		}

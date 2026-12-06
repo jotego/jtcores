@@ -66,7 +66,7 @@ func (csv *CSVConverter) make_output_filename(filename string) {
 func (csv *CSVConverter) make_header() {
 	csv.header = make([]string, 0, len(csv.signals))
 	for alias, this_signal := range csv.signals {
-		is_constant_signal := slices.Contains(csv.must_be_set_aliases, this_signal.alias)
+		is_constant_signal := slices.Contains(csv.must_be_set_aliases, this_signal.Alias)
 		if is_constant_signal {
 			continue
 		}
@@ -90,7 +90,7 @@ func (csv *CSVConverter) fill_aliases() error {
 		if len(matches) > 1 {
 			return fmt.Errorf("Too many signals match %s", name)
 		}
-		csv.must_be_set_aliases[k] = matches[0].alias
+		csv.must_be_set_aliases[k] = matches[0].Alias
 	}
 	return nil
 }

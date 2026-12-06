@@ -8,7 +8,6 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
-	"path/filepath"
 	"regexp"
 	"strings"
 
@@ -40,7 +39,7 @@ var patchCmd = &cobra.Command{
 
 func init() {
 	rootCmd.AddCommand(patchCmd)
-	mame_roms := filepath.Join(os.Getenv("HOME"), ".mame", "roms")
+	mame_roms := common.MameROMs()
 	patchCmd.Flags().StringVar(&patchArgs.hack, "hack", "", "Path to the hacked .rom file")
 	patchCmd.Flags().StringVar(&patchArgs.setname, "setname", "", "MRA setname to patch")
 	patchCmd.Flags().StringVar(&patchArgs.name, "name", "", "Altversion name to store in TOML")

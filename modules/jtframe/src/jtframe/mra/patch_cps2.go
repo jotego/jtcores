@@ -18,6 +18,7 @@ import (
 	"strconv"
 	"strings"
 
+	"jotego/jtframe/common"
 	"jotego/jtframe/mra/cps2crypt"
 	. "jotego/jtframe/xmlnode"
 )
@@ -286,7 +287,7 @@ func read_cps2_part(file *zip.File, size int, crc, sha string) ([]byte, error) {
 }
 
 func (job *cps2Job) assemble() ([]byte, map[string]int, error) {
-	dir, err := os.MkdirTemp("", "jtframe-m68000-")
+	dir, err := common.MkdirTemp("jtframe-m68000-")
 	if err != nil {
 		return nil, nil, err
 	}
