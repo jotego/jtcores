@@ -10,19 +10,21 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"os"
 	"os/signal"
 	"path/filepath"
-	"sort"
+	"slices"
 	"strings"
 	"syscall"
 	"text/tabwriter"
 	"time"
 
-	"github.com/spf13/cobra"
-	"golang.org/x/term"
 	"jtutil/picorom"
 	"jtutil/picorom/bustest"
+
+	"github.com/spf13/cobra"
+	"golang.org/x/term"
 )
 
 var picorom_args struct {
@@ -418,19 +420,10 @@ func run_bustest_gen(cmd *cobra.Command, args []string) error {
 		return print_json(m)
 	}
 	fmt.Printf("%s: %d bytes of code, %d events expected, files in %s\n", m.Set, m.CodeBytes, m.Expected, t.OutDir())
-	for _, n := range sorted_str_keys(m.Sha256) {
+	for _, n := range slices.Sorted(maps.Keys(m.Sha256)) {
 		fmt.Printf("  %-14s %s\n", n, m.Sha256[n])
 	}
 	return nil
-}
-
-func sorted_str_keys(m map[string]string) []string {
-	var k []string
-	for n := range m {
-		k = append(k, n)
-	}
-	sort.Strings(k)
-	return k
 }
 
 func run_bustest_sim(cmd *cobra.Command, args []string) error {
@@ -538,8 +531,8 @@ func run_bustest_report(cmd *cobra.Command, args []string) error {
 	return nil
 }
 
-// interrupt_ctx is cancelled by Ctrl-C or SIGTERM, so commands that power the
-// PCB can stop and switch it off instead of exiting at once
+// interrupt_ctx is cancelled by Ctrl-C or SIGTERM, so long commands can
+// stop and clean up instead of exiting at once
 func interrupt_ctx() (context.Context, context.CancelFunc) {
 	return signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 }

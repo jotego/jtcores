@@ -956,22 +956,15 @@ var fd1089_bin = [256]byte{
 // Command line arguments
 
 func parse_args(args *Args) {
-	cores := os.Getenv("CORES")
-	if args.Core != "" && len(cores) == 0 {
-		log.Fatal("JTFILES: environment variable CORES is not defined")
-	}
 	release_dir := filepath.Join(os.Getenv("JTROOT"), "release")
 	if args.JTbin {
 		release_dir = os.Getenv("JTBIN")
-		if release_dir == "" {
-			log.Fatal("jtframe mra: JTBIN path must be defined")
-		}
 	}
 	args.cheatdir = filepath.Join(release_dir, "games", "mame")
 	args.outdir = filepath.Join(release_dir, "mra")
 	args.altdir = filepath.Join(args.outdir, "_alternatives")
 	args.pocketdir = filepath.Join(release_dir, "pocket", "raw")
-	args.firmware_dir = filepath.Join(cores, args.Core, "firmware")
+	args.firmware_dir = common.CorePath(args.Core, "firmware")
 }
 
 func dump_verilog_header(corename string, hdr HeaderCfg) error {
@@ -983,6 +976,6 @@ func dump_verilog_header(corename string, hdr HeaderCfg) error {
 		return nil
 	}
 	fname := "jt" + corename + "_header.v"
-	fname = filepath.Join(os.Getenv("CORES"), corename, "hdl", fname)
+	fname = common.CorePath(corename, "hdl", fname)
 	return os.WriteFile(fname, bb, 0664)
 }

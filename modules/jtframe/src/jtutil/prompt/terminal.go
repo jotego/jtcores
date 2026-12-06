@@ -222,35 +222,30 @@ func (t *Terminal) handleEscape(reader *bufio.Reader, buffer *[]rune, cursor *in
 		t.handleLegacyEscape(ch, buffer, cursor)
 		return
 	}
-	seq, ok := t.readEscapeSequence(reader)
+	seq, ok := ReadCSI(reader)
 	if !ok {
 		return
 	}
 	t.handleCSIEscape(seq, buffer, cursor)
 }
 
-func (t *Terminal) readEscapeSequence(reader *bufio.Reader) (string, bool) {
-	ch, _, err := reader.ReadRune()
-	if err != nil {
-		return "", false
-	}
-
+// ReadCSI reads the rest of a CSI escape sequence, after ESC [, up to its
+// final letter or ~
+func ReadCSI(reader *bufio.Reader) (string, bool) {
 	seq := make([]rune, 0, 8)
 	for {
+		ch, _, err := reader.ReadRune()
+		if err != nil {
+			return "", false
+		}
 		seq = append(seq, ch)
 		if ch >= 'A' && ch <= 'Z' || ch >= 'a' && ch <= 'z' || ch == '~' {
-			break
+			return string(seq), true
 		}
 		if len(seq) > 12 {
 			return "", false
 		}
-		ch, _, err = reader.ReadRune()
-		if err != nil {
-			return "", false
-		}
 	}
-
-	return string(seq), true
 }
 
 func (t *Terminal) handleLegacyEscape(ch rune, buffer *[]rune, cursor *int) bool {

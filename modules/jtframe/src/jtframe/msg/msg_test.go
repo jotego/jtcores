@@ -69,6 +69,7 @@ func Test_dump_msg_writes_numbered_pages(t *testing.T) {
 func Test_convert_rejects_more_than_16_pages(t *testing.T) {
 	root := t.TempDir()
 	t.Setenv("JTROOT", root)
+	t.Setenv("CORES", filepath.Join(root, "cores"))
 	msgpath := filepath.Join(root, "cores", "bigmsg", "cfg", "msg")
 	if err := os.MkdirAll(filepath.Dir(msgpath), 0o755); err != nil {
 		t.Fatal(err)

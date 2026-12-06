@@ -7,11 +7,13 @@ package cmd
 import (
 	"errors"
 	"fmt"
+	"jotego/jtframe/common"
 	"os"
 	"strings"
 
-	"github.com/spf13/cobra"
 	"path/filepath"
+
+	"github.com/spf13/cobra"
 )
 
 var verbose bool
@@ -24,6 +26,9 @@ var rootCmd = &cobra.Command{
 Use "man jtframe" for the overview. Use "man jtframe-<command>" for
 command-specific documentation, for example "man jtframe-mem" or
 "man jtframe-mra".`,
+	PersistentPreRun: func(cmd *cobra.Command, args []string) {
+		common.Must(common.CheckEnv())
+	},
 }
 
 // Execute adds all child commands to the root command and sets flags appropriately.
@@ -37,17 +42,9 @@ func Execute() {
 
 func init() {
 	rootCmd.PersistentFlags().BoolVarP(&verbose, "verbose", "v", false, "verbose")
-	check_environment()
-}
-
-func check_environment() {
-	for _, env := range []string{"JTROOT", "JTFRAME", "CORES"} {
-		value := os.Getenv(env)
-		if value == "" {
-			fmt.Printf("Environment variable %s is not set\n", env)
-			os.Exit(1)
-		}
-	}
+	// Cobra also supports local flags, which will only run
+	// when this action is called directly.
+	// rootCmd.Flags().BoolP("toggle", "t", false, "Help message for toggle")
 }
 
 var CANNOT_SOLVE_CORENAME error = errors.New("Cannot derive the core name from the current path")
@@ -70,26 +67,30 @@ func get_corenames(args []string) ([]string, error) {
 
 // Check that the core folder exist
 func valid_core(name string) error {
-	dirname, rest := filepath.Split(name)
-	if dirname != "" {
-		return fmt.Errorf("the core name cannot include paths")
+	if e := valid_folder_name(name, "core"); e != nil {
+		return e
 	}
-	if rest != name {
-		return fmt.Errorf("the core name must be a valid file name")
-	}
-	if name == "" {
-		return fmt.Errorf("the core name cannot be blank")
-	}
-	if name == "." {
-		return fmt.Errorf("'.' is not a valid core name")
-	}
-	if name == ".." {
-		return fmt.Errorf("'..' is not a valid core name")
-	}
-
-	fi, e := os.Stat(filepath.Join(os.Getenv("CORES"), name))
+	fi, e := os.Stat(common.CorePath(name))
 	if e != nil || !fi.IsDir() {
 		return fmt.Errorf("%s is not a valid core name", name)
+	}
+	return nil
+}
+
+// valid_folder_name checks that name is a plain folder name
+func valid_folder_name(name, kind string) error {
+	dirname, rest := filepath.Split(name)
+	if dirname != "" {
+		return fmt.Errorf("the %s name cannot include paths", kind)
+	}
+	if rest != name {
+		return fmt.Errorf("the %s name must be a valid file name", kind)
+	}
+	if name == "" {
+		return fmt.Errorf("the %s name cannot be blank", kind)
+	}
+	if name == "." || name == ".." {
+		return fmt.Errorf("'%s' is not a valid %s name", name, kind)
 	}
 	return nil
 }
@@ -104,7 +105,7 @@ func get_corename(args []string) (string, error) {
 	}
 	// look for the core name in the path
 	cwd, _ := os.Getwd()
-	cores_path := filepath.Join(os.Getenv("JTROOT"), "cores")
+	cores_path := common.CoresDir()
 	rel, e := filepath.Rel(cores_path, cwd)
 	if e != nil {
 		return "", CANNOT_SOLVE_CORENAME

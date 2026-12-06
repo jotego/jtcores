@@ -8,19 +8,17 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"regexp"
 	"slices"
 	"strconv"
 	"strings"
 
+	"jotego/jtframe/common"
 	"jotego/jtframe/macros"
 	"jotego/jtframe/mem"
 	"jotego/jtframe/mra"
 )
 
 var verbose bool
-var size_re = regexp.MustCompile(`^(\d+)(?:\s*(B|k|kB|M|MB))?$`)
-var header_reg_re = regexp.MustCompile(`^([0-9]+)\[([0-7]):?([0-7])?\]$`)
 
 type RunOptions struct {
 	ApplySim bool
@@ -103,11 +101,7 @@ func deriveCoreFromWD() (string, error) {
 		return "", err
 	}
 	core := filepath.Base(filepath.Join(wd, "../.."))
-	jtroot, ok := os.LookupEnv("JTROOT")
-	if !ok {
-		return "", fmt.Errorf("JTROOT is not defined in the environment")
-	}
-	corePath := filepath.Join(jtroot, "cores", core)
+	corePath := common.CorePath(core)
 	info, err := os.Stat(corePath)
 	if err != nil {
 		return "", fmt.Errorf("core folder not found at %s: %w", corePath, err)
@@ -116,15 +110,6 @@ func deriveCoreFromWD() (string, error) {
 		return "", fmt.Errorf("core path is not a directory: %s", corePath)
 	}
 	return core, nil
-}
-
-func mustEnv(env string) string {
-	v, ok := os.LookupEnv(env)
-	if !ok {
-		fmt.Println(env, "is not defined in the environment.")
-		os.Exit(1)
-	}
-	return v
 }
 
 func swapBytes(rom []byte, start int) {
@@ -136,7 +121,7 @@ func swapBytes(rom []byte, start int) {
 }
 
 func readROM(game string) []byte {
-	rom, err := os.ReadFile(filepath.Join(mustEnv("JTROOT"), "rom", game+".rom"))
+	rom, err := os.ReadFile(common.MakeJTpath("rom", game+".rom"))
 	if err != nil {
 		fmt.Println(err)
 		os.Exit(1)
@@ -443,7 +428,7 @@ func makeCacheLaneSimFileEntry(resolver *expressionResolver, line mem.SDRAMCache
 	if err != nil {
 		return sim_file_entry{}, false, err
 	}
-	length, err := parseSimSize(line.At.Length)
+	length, err := mem.ParseSize(line.At.Length)
 	if err != nil {
 		return sim_file_entry{}, false, fmt.Errorf("invalid length for cache-lane %s: %w", line.Name, err)
 	}
@@ -506,32 +491,6 @@ func validateSimBoundsChip(bank, chip, offset, length int, kind, name string) er
 		return fmt.Errorf("%s %s exceeds bank %d size (%d + %d > %d)", kind, name, bank, offset, length, bank_size)
 	}
 	return nil
-}
-
-func parseSimSize(text string) (int, error) {
-	text = strings.TrimSpace(text)
-	if text == "" {
-		return 0, fmt.Errorf("size cannot be empty")
-	}
-	parts := size_re.FindStringSubmatch(text)
-	if parts == nil {
-		return 0, fmt.Errorf("size must be an integer number of bytes, or use the exact suffixes B, k, kB, M or MB")
-	}
-	size_value, err := strconv.Atoi(parts[1])
-	if err != nil {
-		return 0, fmt.Errorf("size must be an integer number of bytes, or use the exact suffixes B, k, kB, M or MB")
-	}
-	if size_value <= 0 {
-		return 0, fmt.Errorf("size must be greater than zero")
-	}
-	multiplier := 1
-	switch parts[2] {
-	case "k", "kB":
-		multiplier = 1024
-	case "M", "MB":
-		multiplier = 1024 * 1024
-	}
-	return size_value * multiplier, nil
 }
 
 func applySimFile(each sim_file_entry) (err error) {
@@ -782,64 +741,14 @@ func shouldApplyGfxEn(expr, game string, rom []byte, regs []mra.HeaderReg) bool 
 }
 
 func headerRegisterValue(name string, rom []byte, regs []mra.HeaderReg) (int, bool) {
-	for _, reg := range regs {
-		if strings.ToLower(strings.TrimSpace(reg.Name)) != name {
+	for k := range regs {
+		if strings.ToLower(strings.TrimSpace(regs[k].Name)) != name {
 			continue
 		}
-		value, err := readHeaderRegister(reg.Pos, rom)
+		value, err := regs[k].Read(rom)
 		return value, err == nil
 	}
 	return 0, false
-}
-
-func readHeaderRegister(pos string, rom []byte) (int, error) {
-	parts := strings.Split(pos, ",")
-	value := 0
-	at := 0
-	for _, part := range slices.Backward(parts) {
-		offset, msb, lsb, err := parseHeaderRegisterPart(strings.TrimSpace(part))
-		if err != nil {
-			return 0, err
-		}
-		if offset < 0 || offset >= len(rom) {
-			return 0, fmt.Errorf("header register offset %d outside ROM length %d", offset, len(rom))
-		}
-		width := msb - lsb + 1
-		mask := (1 << width) - 1
-		chunk := (int(rom[offset]) >> lsb) & mask
-		value |= chunk << at
-		at += width
-	}
-	return value, nil
-}
-
-func parseHeaderRegisterPart(pos string) (offset, msb, lsb int, err error) {
-	chunks := header_reg_re.FindStringSubmatch(pos)
-	if len(chunks) != 4 {
-		return 0, 0, 0, fmt.Errorf("wrong header register position %q", pos)
-	}
-	offset64, err := strconv.ParseInt(chunks[1], 10, 32)
-	if err != nil {
-		return 0, 0, 0, err
-	}
-	msb64, err := strconv.ParseInt(chunks[2], 10, 32)
-	if err != nil {
-		return 0, 0, 0, err
-	}
-	lsb64 := msb64
-	if chunks[3] != "" {
-		lsb64, err = strconv.ParseInt(chunks[3], 10, 32)
-		if err != nil {
-			return 0, 0, 0, err
-		}
-	}
-	offset = int(offset64)
-	msb = int(msb64)
-	lsb = int(lsb64)
-	if lsb > msb || msb > 7 || lsb < 0 {
-		return 0, 0, 0, fmt.Errorf("invalid header register bit range %q", pos)
-	}
-	return offset, msb, lsb, nil
 }
 
 func bankBounds(bankIdx int, offsets []int, romLen int) (int, int) {
@@ -1030,13 +939,13 @@ func dump(name string, rom []byte, p0, p1, lim, fill int) (int, error) {
 
 func makeSymlink(memCfg *mem.MemConfig, game string) error {
 	// Link ROM files.
-	src := filepath.Join(mustEnv("JTROOT"), "rom", game+".rom")
+	src := common.MakeJTpath("rom", game+".rom")
 	os.Remove("rom.bin")
 	if err := os.Symlink(src, "rom.bin"); err != nil {
 		return err
 	}
 	// Link NVRAM files.
-	src = filepath.Join(mustEnv("JTROOT"), "rom", strings.ToUpper(game+".RAM"))
+	src = common.MakeJTpath("rom", strings.ToUpper(game+".RAM"))
 	f, err := os.Open(src)
 	if err != nil {
 		return nil // No RAM file.

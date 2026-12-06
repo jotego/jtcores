@@ -87,6 +87,7 @@ func TestValidateWD(t *testing.T) {
 func TestDeriveCoreFromWD(t *testing.T) {
 	jtroot := t.TempDir()
 	t.Setenv("JTROOT", jtroot)
+	t.Setenv("CORES", filepath.Join(jtroot, "cores"))
 	mustMkdirAll(t, filepath.Join(jtroot, "cores", "contra"))
 
 	root := t.TempDir()
@@ -107,6 +108,7 @@ func TestDeriveCoreFromWD(t *testing.T) {
 func TestDeriveCoreFromWDFailsWhenCoreFolderMissing(t *testing.T) {
 	jtroot := t.TempDir()
 	t.Setenv("JTROOT", jtroot)
+	t.Setenv("CORES", filepath.Join(jtroot, "cores"))
 	mustMkdirAll(t, filepath.Join(jtroot, "cores"))
 
 	root := t.TempDir()
@@ -498,17 +500,6 @@ func TestShouldApplyGfxEnUsesHeaderRegister(t *testing.T) {
 	rom[2] = 0
 	if shouldApplyGfxEn("metrocrs", "metrocrs", rom, regs) {
 		t.Fatalf("cleared metrocrs header bit should override setname fallback")
-	}
-}
-
-func TestReadHeaderRegisterMultiPart(t *testing.T) {
-	rom := []byte{0, 0, 0x80, 0x34}
-	got, err := readHeaderRegister("2[7],3[7:0]", rom)
-	if err != nil {
-		t.Fatalf("readHeaderRegister returned error: %v", err)
-	}
-	if want := 0x134; got != want {
-		t.Fatalf("header register value mismatch: got=%#x want=%#x", got, want)
 	}
 }
 

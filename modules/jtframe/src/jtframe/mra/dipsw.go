@@ -84,13 +84,6 @@ func make_switches(root *XMLNode, machine *MachineXML, cfg Mame2MRA, args Args) 
 	return def_str
 }
 
-func Max(x, y int) int {
-	if x > y {
-		return x
-	}
-	return y
-}
-
 func dip_int2str(def, maxbit int) string {
 	s := ""
 	for k := maxbit; k > 0; k -= 8 {
@@ -156,7 +149,7 @@ func dip_add_node(machineName, dsName, options string, n *XMLNode, lsb, msb int,
 	if lsb != msb {
 		bitstr += fmt.Sprintf(",%d", msb)
 	}
-	*game_bitcnt = Max(*game_bitcnt, msb)
+	*game_bitcnt = max(*game_bitcnt, msb)
 	// Check that the DIP name plus each option length isn't longer than 28 characters
 	// which is MiSTer's OSD length
 	name_len := len(dsName)

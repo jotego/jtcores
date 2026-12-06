@@ -91,7 +91,7 @@ func (arg Args) get_path(fname string, prefix bool) string {
 	if arg.Local {
 		return fname
 	}
-	out_path := filepath.Join(os.Getenv("CORES"), arg.Core, arg.Target)
+	out_path := common.CorePath(arg.Core, arg.Target)
 	os.MkdirAll(out_path, 0777) // derivative cores may not have a permanent hdl folder
 	return filepath.Join(out_path, fname)
 }
@@ -334,7 +334,7 @@ func (cfg *MemConfig) normalize_bram() error {
 			return fmt.Errorf("BRAM %s cannot define both size and addr_width", bram.Name)
 		}
 
-		size_bytes, err := parse_memory_size(fmt.Sprint(bram.Size))
+		size_bytes, err := ParseSize(fmt.Sprint(bram.Size))
 		if err != nil {
 			return fmt.Errorf("invalid size for BRAM %s: %w", bram.Name, err)
 		}
@@ -365,14 +365,10 @@ func parse_include_files(core string, cfg *MemConfig) error {
 	include_copy := make([]Include, len(cfg.Include))
 	copy(include_copy, cfg.Include)
 	for _, entry := range include_copy {
-		if entry.File == "" && entry.Core == "" {
+		var ok bool
+		entry.Core, entry.File, ok = common.IncludedFile(core, entry.Core, entry.File)
+		if !ok {
 			continue
-		}
-		if entry.File == "" {
-			entry.File = "mem.yaml"
-		}
-		if entry.Core == "" {
-			entry.Core = core
 		}
 		fname := common.ConfigFilePath(entry.Core, entry.File)
 		if !common.FileExists(fname) {
@@ -496,7 +492,7 @@ func copy_enabled[Slice ~[]E, E any](ref Slice, valid []int) (copy Slice) {
 }
 
 func make_sdram(finder path_finder, cfg *MemConfig) (e error) {
-	tpath := filepath.Join(os.Getenv("JTFRAME"), "hdl", "inc")
+	tpath := common.FrameworkPath("hdl", "inc")
 	game_sdram := filepath.Join(tpath, "game_sdram.v")
 	game_audio := filepath.Join(tpath, "game_audio.v")
 	ioctl_dump := filepath.Join(tpath, "ioctl_dump.v")
@@ -518,7 +514,7 @@ func make_sdram(finder path_finder, cfg *MemConfig) (e error) {
 }
 
 func add_game_ports(args Args, cfg *MemConfig) (e error) {
-	tpath := filepath.Join(os.Getenv("JTFRAME"), "hdl", "inc", "ports.v")
+	tpath := common.FrameworkPath("hdl", "inc", "ports.v")
 	t, e := template.New("ports.v").Funcs(funcMap).Funcs(sprig.FuncMap()).ParseFiles(tpath)
 	if e != nil {
 		return e
@@ -534,7 +530,7 @@ func make_dump2bin(corename string, cfg *MemConfig) (e error) {
 	if len(cfg.Ioctl.Buses) == 0 {
 		return
 	}
-	tpath := filepath.Join(os.Getenv("JTFRAME"), "src", "jtframe", "mem", "dump2bin.sh")
+	tpath := common.FrameworkPath("src", "jtframe", "mem", "dump2bin.sh")
 	t, e := template.New("dump2bin.sh").Funcs(funcMap).Funcs(sprig.FuncMap()).ParseFiles(tpath)
 	if e != nil {
 		return e
@@ -544,7 +540,7 @@ func make_dump2bin(corename string, cfg *MemConfig) (e error) {
 		return e
 	}
 	// Dump the file
-	outpath := filepath.Join(os.Getenv("CORES"), corename, "ver", "game")
+	outpath := common.CorePath(corename, "ver", "game")
 	os.MkdirAll(outpath, 0777) // derivative cores may not have a permanent hdl folder
 	outpath = filepath.Join(outpath, "dump2bin.sh")
 	e = os.WriteFile(outpath, buffer.Bytes(), 0755)
@@ -667,7 +663,7 @@ Set JTFRAME_HEADER in macros.def and define a [header.offset] in mame2mra.toml`)
 		}
 		filename += ".v"
 		// Check that the file exists
-		fullname := filepath.Join(os.Getenv("JTFRAME"), "hdl", "sdram", filename)
+		fullname := common.FrameworkPath("hdl", "sdram", filename)
 		f, err := os.Open(fullname)
 		if err != nil {
 			log.Fatalf("jtframe mem: mem.yaml requires the file %s. But this module doesn't exist.\nChecked in %s",
@@ -704,7 +700,7 @@ func check_bank_cache(bus *SDRAMBus) error {
 		}
 		return nil
 	case string:
-		size, e := parse_memory_size(value)
+		size, e := ParseSize(value)
 		if e != nil {
 			return fmt.Errorf("jtframe mem: SDRAM bus %s uses an invalid cache_size %q", bus.Name, value)
 		}
@@ -762,7 +758,7 @@ func (cfg *MemConfig) check_cache_lanes() error {
 	burst_len := max_cache_size
 	if cfg.SDRAM.Burst != "" {
 		var err error
-		burst_len, err = parse_memory_size(cfg.SDRAM.Burst)
+		burst_len, err = ParseSize(cfg.SDRAM.Burst)
 		if err != nil {
 			return fmt.Errorf("jtframe mem: invalid sdram.burst: %w", err)
 		}
@@ -840,7 +836,7 @@ func (cfg *MemConfig) parse_cache_lanes(param_values map[string]string) (total_c
 			fmt.Printf("WARNING: sdram.big_endian only applies to 32-bit cache-lanes; %s uses %d bits and will force little-endian packing\n",
 				line.Name, line.Data_width)
 		}
-		size_bytes, e := parse_memory_size(line.Blocks.Size)
+		size_bytes, e := ParseSize(line.Blocks.Size)
 		if e != nil {
 			return 0, 0, fmt.Errorf("jtframe mem: invalid cache size for %s: %w", line.Name, e)
 		}
@@ -864,7 +860,7 @@ func (cfg *MemConfig) parse_cache_lanes(param_values map[string]string) (total_c
 			if line.At.Chip < 0 || line.At.Chip > 1 {
 				return 0, 0, fmt.Errorf("jtframe mem: cache-lane %s targets invalid SDRAM chip %d", line.Name, line.At.Chip)
 			}
-			length_bytes, e := parse_memory_size(line.At.Length)
+			length_bytes, e := ParseSize(line.At.Length)
 			if e != nil {
 				return 0, 0, fmt.Errorf("jtframe mem: invalid length for %s: %w", line.Name, e)
 			}

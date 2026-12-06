@@ -8,17 +8,17 @@ import (
 	"bytes"
 	"fmt"
 	"math/bits"
-	"os"
-	"path/filepath"
 	"regexp"
 	"slices"
 	"strconv"
 	"strings"
 	"text/template"
 
-	"github.com/Masterminds/sprig/v3" // more template functions
+	"jotego/jtframe/common"
 	"jotego/jtframe/macros"
 	. "jotego/jtframe/xmlnode"
+
+	"github.com/Masterminds/sprig/v3" // more template functions
 )
 
 func (hdr *HeaderCfg) MakeVerilog(corename string) ([]byte, error) {
@@ -40,7 +40,7 @@ func (hdr *HeaderCfg) MakeVerilog(corename string) ([]byte, error) {
 		Names:     hdr.make_reg_names(),
 		Registers: hdr.make_reg_info(),
 	}
-	tpath := filepath.Join(os.Getenv("JTFRAME"), "hdl", "inc", "header.v")
+	tpath := common.FrameworkPath("hdl", "inc", "header.v")
 	t := template.New("header.v").Funcs(sprig.FuncMap())
 	_, e := t.ParseFiles(tpath)
 	wrap := func() error { return fmt.Errorf("%w while parsing file header.v", e) }
@@ -295,6 +295,22 @@ func (reg *HeaderReg) apply(headbytes []byte, machine *MachineXML) error {
 	return e
 }
 
+// Read returns the register value stored in the header bytes
+func (reg *HeaderReg) Read(headbytes []byte) (int, error) {
+	if e := reg.calc_pos(); e != nil {
+		return 0, e
+	}
+	value := 0
+	for _, part := range reg.parts {
+		if part.offset >= len(headbytes) {
+			return 0, fmt.Errorf("header register offset %d outside ROM length %d", part.offset, len(headbytes))
+		}
+		mask := 1<<(part.msb-part.lsb+1) - 1
+		value |= ((int(headbytes[part.offset]) >> part.lsb) & mask) << part.at
+	}
+	return value, nil
+}
+
 func (reg *HeaderReg) calc_pos() (e error) {
 	pos_expr := strings.Split(reg.Pos, ",")
 	if len(pos_expr) == 0 {
@@ -316,7 +332,7 @@ func (reg *HeaderReg) calc_pos() (e error) {
 func (reg *HeaderReg) parse_pos(k int, pos string) error {
 	var aux int64
 	rebyte, e := regexp.Compile("^([0-9]+)\\[([0-7]):?([0-7])?\\]$")
-	must(e)
+	common.Must(e)
 	chunks := rebyte.FindStringSubmatch(pos)
 	if total := len(chunks); total != 4 {
 		return fmt.Errorf("Wrong position specification for header register %s. Expecting byte[MSB:LSB] or byte[bit], found %s (%d chunks)",
@@ -324,15 +340,15 @@ func (reg *HeaderReg) parse_pos(k int, pos string) error {
 	}
 	part := &reg.parts[k]
 	aux, e = strconv.ParseInt(chunks[1], 10, 32)
-	must(e)
+	common.Must(e)
 	part.offset = int(aux)
 	aux, e = strconv.ParseInt(chunks[2], 10, 32)
-	must(e)
+	common.Must(e)
 	part.msb = int(aux)
 	part.lsb = part.msb
 	if chunks[3] != "" {
 		aux, e = strconv.ParseInt(chunks[3], 10, 32)
-		must(e)
+		common.Must(e)
 		part.lsb = int(aux)
 	}
 	e = reg.validate_pos(part)

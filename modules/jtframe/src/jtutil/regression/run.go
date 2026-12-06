@@ -6,10 +6,10 @@ package regression
 import (
 	"context"
 	"encoding/json"
-	"encoding/xml"
 	"errors"
 	"fmt"
 	"io"
+	"jotego/jtframe/mra"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -364,32 +364,25 @@ func index_mras(dir string) (map[string]mra_info, error) {
 	}
 	mras := map[string]mra_info{}
 	for _, file := range files {
-		var mra struct {
-			Setname string `xml:"setname"`
-			RBF     string `xml:"rbf"`
-			ROMs    []struct {
-				Index string   `xml:"index,attr"`
-				Parts []string `xml:"part"`
-			} `xml:"rom"`
-		}
 		data, e := os.ReadFile(file)
 		if e != nil {
 			return nil, e
 		}
-		if e = xml.Unmarshal(data, &mra); e != nil {
+		game, e := mra.ParseMRA(data)
+		if e != nil {
 			return nil, fmt.Errorf("%s: %w", file, e)
 		}
-		info := mra_info{file: filepath.Base(file), rbf: mra.RBF, game_vol: unity_game_vol}
-		for _, rom := range mra.ROMs {
-			if rom.Index != "1" || len(rom.Parts) == 0 {
+		info := mra_info{file: filepath.Base(file), rbf: game.Rbf, game_vol: unity_game_vol}
+		for _, rom := range game.Rom {
+			if rom.Index != 1 || len(rom.Parts) == 0 {
 				continue
 			}
 			var mod, vol int
-			if n, _ := fmt.Sscanf(rom.Parts[0], "%x %x", &mod, &vol); n == 2 && vol != 0 {
+			if n, _ := fmt.Sscanf(rom.Parts[0].Text, "%x %x", &mod, &vol); n == 2 && vol != 0 {
 				info.game_vol = vol
 			}
 		}
-		mras[mra.Setname] = info
+		mras[game.Setname] = info
 	}
 	return mras, nil
 }

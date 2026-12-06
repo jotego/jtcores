@@ -7,6 +7,7 @@ package update
 import (
 	"bufio"
 	"fmt"
+	"jotego/jtframe/common"
 	"log"
 	"os"
 	"path/filepath"
@@ -204,14 +205,8 @@ func dump_output(cfg Config) {
 	}
 }
 
-func folder_exists(path string) bool {
-	f, e := os.Open(path)
-	f.Close()
-	return e == nil
-}
-
 func require_folder(path string) {
-	if !folder_exists(path) {
+	if !common.FileExists(path) {
 		log.Fatal("jtframe update: ERROR. Cannot access path ", path)
 	}
 }
@@ -236,7 +231,7 @@ func parse_args(cfg *Config, cores_folder string) {
 			log.Fatal("jtframe update:", err)
 		}
 		for _, each := range folders {
-			if folder_exists(filepath.Join(cores_folder, each.Name(), "cfg")) {
+			if common.FileExists(filepath.Join(cores_folder, each.Name(), "cfg")) {
 				cfg.cores = append(cfg.cores, each.Name())
 			}
 		}
@@ -253,21 +248,10 @@ func Run(cfg *Config, extra []string) {
 	cfg.customs = make(Customs)
 	cfg.groups = make(Groups)
 
-	cores_folder := os.Getenv("CORES")
+	cores_folder := common.CoresDir()
 	jtroot := os.Getenv("JTROOT")
-
-	// Sanity checks
-	if len(jtroot) == 0 {
-		log.Fatal("jtupdate: JTROOT was not defined")
-	} else {
-		require_folder(jtroot)
-	}
-
-	if len(cores_folder) == 0 {
-		log.Fatal("jtupdate: CORES was not defined")
-	}
+	require_folder(jtroot)
 	require_folder(cores_folder)
-
 	parse_args(cfg, cores_folder)
 
 	// parse .jtupdate file

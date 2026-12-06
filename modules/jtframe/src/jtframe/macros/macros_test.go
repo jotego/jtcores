@@ -85,6 +85,7 @@ func Test_uses_sdram_cache(t *testing.T) {
 func Test_make_credits_pages_boundaries(t *testing.T) {
 	root := t.TempDir()
 	t.Setenv("JTROOT", root)
+	t.Setenv("CORES", filepath.Join(root, "cores"))
 	msgpath := filepath.Join(root, "cores", "msgcore", "cfg", "msg")
 	if err := os.MkdirAll(filepath.Dir(msgpath), 0o755); err != nil {
 		t.Fatal(err)
@@ -118,6 +119,7 @@ func Test_make_credits_pages_boundaries(t *testing.T) {
 func Test_make_credits_pages_keeps_default_without_msg(t *testing.T) {
 	root := t.TempDir()
 	t.Setenv("JTROOT", root)
+	t.Setenv("CORES", filepath.Join(root, "cores"))
 	Set("JTFRAME_CREDITS_PAGES", "3")
 	make_credits_pages("missing")
 	if got := Get("JTFRAME_CREDITS_PAGES"); got != "3" {

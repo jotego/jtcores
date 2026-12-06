@@ -72,12 +72,16 @@ type BRAMDualPort struct {
 	AddrFull string `yaml:"-"` // contains the bus indexes
 }
 
-func parse_memory_size(size_text string) (int, error) {
+var size_re = regexp.MustCompile(`^(\d+)(?:\s*(B|k|kB|M|MB))?$`)
+
+// ParseSize converts a size in bytes, with an optional B, k, kB, M or MB
+// suffix, to bytes
+func ParseSize(size_text string) (int, error) {
 	size_text = strings.TrimSpace(size_text)
 	if size_text == "" {
 		return 0, fmt.Errorf("size cannot be empty")
 	}
-	parts := regexp.MustCompile(`^(\d+)(?:\s*(B|k|kB|M|MB))?$`).FindStringSubmatch(size_text)
+	parts := size_re.FindStringSubmatch(size_text)
 	if parts == nil {
 		return 0, fmt.Errorf("size must be an integer number of bytes, or use the exact suffixes B, k, kB, M or MB")
 	}
@@ -416,7 +420,7 @@ func (r *BusRegion) UnmarshalYAML(unmarshal func(any) error) (err error) {
 	r.Name = aux.Name
 	if aux.Interleave != nil {
 		r.Interleave = fmt.Sprint(aux.Interleave)
-		r.Interleave_bytes, err = parse_memory_size(r.Interleave)
+		r.Interleave_bytes, err = ParseSize(r.Interleave)
 		if err != nil {
 			return fmt.Errorf("region interleave: %w", err)
 		}

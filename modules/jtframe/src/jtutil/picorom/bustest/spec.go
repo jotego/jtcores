@@ -8,13 +8,14 @@ package bustest
 
 import (
 	"fmt"
+	"maps"
 	"os"
-	"path/filepath"
-	"sort"
+	"slices"
 	"strings"
 
-	"gopkg.in/yaml.v2"
 	"jotego/jtframe/common"
+
+	"gopkg.in/yaml.v2"
 )
 
 // Access is one timed bus operation, or a setup/watchdog write
@@ -87,11 +88,7 @@ func LoadSpec(core, set string) (*Spec, error) {
 	}
 	s, ok := sets[set]
 	if !ok {
-		var names []string
-		for k := range sets {
-			names = append(names, k)
-		}
-		sort.Strings(names)
+		names := slices.Sorted(maps.Keys(sets))
 		return nil, fmt.Errorf("no bustest for %s in %s. Available: %s", set,
 			common.ConfigFilePath(core, "picorom.yaml"), strings.Join(names, ", "))
 	}
@@ -119,11 +116,7 @@ func Sets(core string) ([]string, error) {
 	if e != nil {
 		return nil, e
 	}
-	var names []string
-	for k := range sets {
-		names = append(names, k)
-	}
-	sort.Strings(names)
+	names := slices.Sorted(maps.Keys(sets))
 	return names, nil
 }
 
@@ -180,5 +173,5 @@ func valid_access(a string) bool {
 // OutDir is cores/<core>/ver/<set>_bustest: a jtsim folder for the core,
 // ignored by Git, that also keeps the generated images and the PCB runs
 func (s *Spec) OutDir() string {
-	return filepath.Join(os.Getenv("JTROOT"), "cores", s.Core, "ver", s.Set+"_bustest")
+	return common.CorePath(s.Core, "ver", s.Set+"_bustest")
 }

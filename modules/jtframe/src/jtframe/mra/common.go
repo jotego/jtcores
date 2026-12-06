@@ -5,23 +5,9 @@
 package mra
 
 import (
-	"errors"
-	"fmt"
-	"os"
 	"strconv"
 	"strings"
 )
-
-func comb_errors(f, e error) error {
-	if e != nil {
-		if f == nil {
-			f = e
-		} else {
-			f = errors.Join(f, e)
-		}
-	}
-	return f
-}
 
 // converts a string of hexadecimal bytes (like those seem in MRA files)
 // to an actual byte slice
@@ -38,11 +24,4 @@ func rawdata2bytes(rawstr string) []byte {
 		rawbytes = append(rawbytes, byte(conv))
 	}
 	return rawbytes
-}
-
-func must(e error) {
-	if e != nil {
-		fmt.Println(e)
-		os.Exit(1)
-	}
 }

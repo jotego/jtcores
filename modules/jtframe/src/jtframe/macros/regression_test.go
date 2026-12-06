@@ -37,6 +37,7 @@ func Test_mister_regression_can_be_removed_by_core_definition(t *testing.T) {
 	root := t.TempDir()
 	t.Setenv("JTFRAME", frame)
 	t.Setenv("JTROOT", root)
+	t.Setenv("CORES", filepath.Join(root, "cores"))
 	target_def := filepath.Join(frame, "target", "mister", "target.def")
 	core_def := filepath.Join(root, "cores", "fixture", "cfg", "macros.def")
 	if err := os.MkdirAll(filepath.Dir(target_def), 0o755); err != nil {

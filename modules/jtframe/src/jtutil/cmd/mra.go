@@ -5,8 +5,8 @@
 package cmd
 
 import (
-	"encoding/xml"
 	"fmt"
+	"jotego/jtframe/mra"
 	"os"
 	"path/filepath"
 	"slices"
@@ -55,8 +55,7 @@ func list_zip() {
 	zipuse := make(map[string]bool)
 
 	get_mradata := func(fname string, fi os.DirEntry, err error) error {
-		var game MRA
-		readin_mra(fname, fi, &game, err)
+		game := readin_mra(fname, fi, err)
 		if len(game.Rom) == 0 {
 			return nil
 		}
@@ -91,28 +90,23 @@ func list_zip() {
 	}
 }
 
-func readin_mra(fname string, fi os.DirEntry, game *MRA, err error) error {
+// readin_mra returns the MRA data, or a blank MRA for other files
+func readin_mra(fname string, fi os.DirEntry, err error) *MRA {
 	if !strings.HasSuffix(fname, ".mra") {
-		return nil
+		return &MRA{}
 	}
 	if err != nil {
 		fmt.Println(err)
-		return nil
+		return &MRA{}
 	}
 	if fi.IsDir() {
-		return nil
+		return &MRA{}
 	}
-	// get the information
-	buf, e := os.ReadFile(fname)
-	if e != nil {
-		return e
-	}
-	xml.Unmarshal(buf, game)
+	game, _ := mra.ReadMRA(fname) // keeps what could be read
 	if game.Name == "" {
 		fmt.Printf("Warning: no game Name for file %s\n", fname)
-		return nil
 	}
-	return err
+	return game
 }
 
 type game_info struct {
@@ -140,11 +134,10 @@ func list_cores(include_zip bool) {
 func get_coregames(delim string) (jtcores, error) {
 	games := make(jtcores)
 	get_mradata := func(fname string, fi os.DirEntry, err error) error {
-		var game MRA
 		if is_alternative(fname) && *mra_args.main_only {
 			return nil
 		}
-		readin_mra(fname, fi, &game, err)
+		game := readin_mra(fname, fi, err)
 		if game.Setname == "" {
 			return nil
 		}

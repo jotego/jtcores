@@ -6,8 +6,8 @@ package cmd
 
 import (
 	"fmt"
+
 	"github.com/spf13/cobra"
-	"path/filepath"
 
 	. "jotego/jtframe/common"
 	"jotego/jtframe/mmr"
@@ -46,9 +46,8 @@ func get_mmr_name(args []string, module bool) (string, error) {
 		return "", fmt.Errorf("module name required with --module")
 	}
 	name := args[0]
-	dirname, rest := filepath.Split(name)
-	if dirname != "" || rest != name || name == "" || name == "." || name == ".." {
-		return "", fmt.Errorf("%s is not a valid module folder name", name)
+	if e := valid_folder_name(name, "module"); e != nil {
+		return "", e
 	}
 	return name, nil
 }

@@ -12,9 +12,11 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/spf13/cobra"
+	"jotego/jtframe/common"
 	"jotego/jtframe/macros"
 	"jotego/jtframe/mra"
+
+	"github.com/spf13/cobra"
 )
 
 type rom_patch struct {
@@ -81,7 +83,7 @@ func create_base_rom(core string) ([]byte, error) {
 	if e != nil {
 		return nil, fmt.Errorf("jtframe mra failed: %w\n%s", e, string(output))
 	}
-	rom_path := filepath.Join(os.Getenv("JTROOT"), "rom", patchArgs.setname+".rom")
+	rom_path := common.MakeJTpath("rom", patchArgs.setname+".rom")
 	base_rom, e := os.ReadFile(rom_path)
 	if e != nil {
 		return nil, e
