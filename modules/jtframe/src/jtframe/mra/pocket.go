@@ -635,10 +635,14 @@ func pocket_add(machine *MachineXML, cfg Mame2MRA, args Args, def_dipsw string, 
 		})
 	}
 	if betas.IsBetaFor(cfg.rbf[2:], "pocket") {
+		md5sum, _, _, e := betas.Key()
+		if e != nil {
+			log.Fatal(e)
+		}
 		inst_meta.inst.Data_slots = append(inst_meta.inst.Data_slots, InstSlot{
 			Id:       17,
 			Filename: "beta.bin",
-			Md5:      betas.Md5sum,
+			Md5:      md5sum,
 		})
 	}
 	pck_instances = append(pck_instances, inst_meta)

@@ -26,13 +26,15 @@ var audio_modules map[string]AudioCh
 var audio_template_functions template.FuncMap
 
 func init() {
-	audio_modules = read_modules()
 	audio_template_functions = template.FuncMap{
 		"gain2dec": Gain2dec,
 	}
 }
 
 func Make_audio(cfg *MemConfig, core, outpath string) error {
+	if e := load_audio_modules(); e != nil {
+		return e
+	}
 	fill_audio_clock(&cfg.Audio)
 	const fs = float64(192000)
 	// assign information derived from the module type
@@ -177,12 +179,17 @@ func calc_a(rc AudioRC, fs float64, bits int) (string, int) {
 	return fmt.Sprintf("%04X", int(a)&0xffff), int(fc)
 }
 
-func read_modules() map[string]AudioCh {
-	var modules map[string]AudioCh
+// load_audio_modules reads audio_mod.yaml the first time it is needed, so
+// commands that do not generate audio do not depend on $JTFRAME
+func load_audio_modules() error {
+	if audio_modules != nil {
+		return nil
+	}
 	buf, e := os.ReadFile(filepath.Join(os.Getenv("JTFRAME"), "hdl", "sound", "audio_mod.yaml"))
-	common.Must(e)
-	common.Must(yaml.Unmarshal(buf, &modules))
-	return modules
+	if e != nil {
+		return e
+	}
+	return yaml.Unmarshal(buf, &audio_modules)
 }
 
 // The buffer in a unity-gain Sallen-Key stage gives this denominator:

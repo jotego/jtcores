@@ -28,3 +28,13 @@ func Test_getint(t *testing.T) {
 		t.Errorf("Should panic for non convertible values")
 	}
 }
+
+// Remove follows the same case rule as Set
+func Test_remove_uppercase(t *testing.T) {
+	MakeFromMap(map[string]string{})
+	AddKeyValPairs("FOO", "BAR=2")
+	Remove("foo", "bar")
+	if IsSet("FOO") || IsBare("FOO") || IsSet("BAR") {
+		t.Errorf("lowercase names were not removed: %v", CopyToMap())
+	}
+}

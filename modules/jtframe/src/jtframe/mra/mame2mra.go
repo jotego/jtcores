@@ -737,7 +737,9 @@ func make_mra(machine *MachineXML, cfg Mame2MRA, args Args) (*XMLNode, string, i
 	}
 	// Beta
 	if betas.IsBetaFor(corename, "mister") {
-		add_beta_keyload(root)
+		if e = add_beta_keyload(root); e != nil {
+			return nil, "", 0, e
+		}
 	}
 	if !cfg.Cheat.Disable {
 		make_cheat_load(root, machine, cfg, args)
@@ -785,12 +787,17 @@ func make_rotation_node(root *XMLNode, display MameDisplay) {
 	}
 }
 
-func add_beta_keyload(root *XMLNode) {
+func add_beta_keyload(root *XMLNode) error {
+	md5sum, crcsum, _, e := betas.Key()
+	if e != nil {
+		return e
+	}
 	rom := root.AddNode("rom").AddAttr("index", "17")
 	// MiSTer makes a mess of md5 calculations, so I am not using that
-	rom.AddAttr("zip", "jtbeta.zip").AddAttr("md5", "None").AddAttr("asm_md5", betas.Md5sum)
+	rom.AddAttr("zip", "jtbeta.zip").AddAttr("md5", "None").AddAttr("asm_md5", md5sum)
 	part := rom.AddNode("part").AddAttr("name", "beta.bin")
-	part.AddAttr("crc", betas.Crcsum)
+	part.AddAttr("crc", crcsum)
+	return nil
 }
 
 func make_cheat_load(root *XMLNode, machine *MachineXML, cfg Mame2MRA, args Args) {

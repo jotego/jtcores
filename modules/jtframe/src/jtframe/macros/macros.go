@@ -82,12 +82,13 @@ func str2macro(a string) string {
 func MakeMacros(core, target string, extra ...string) {
 	macros = make(map[string]string)
 	bare_macros = make(map[string]bool)
-	if len(extra) > 0 {
-		AddKeyValPairs(extra...)
-	}
+	// command-line definitions go first, so release and debug lines see them,
+	// and again after the .def files, so they win over them
+	AddKeyValPairs(extra...)
 	read_target_macros(target)
 	core_def := ConfigFilePath(core, "macros.def")
 	parse_def(core_def, target)
+	AddKeyValPairs(extra...)
 	make_credits_pages(core)
 	make_mr_lf_bram_macro(target)
 	remove_lf_buffer_rotation_conflict()
@@ -612,7 +613,11 @@ func add_subcarrier_clk(mclk int64) {
 
 func make_beta_macros(core, target string) {
 	if betas.IsBetaFor(core, target) {
-		Set("JTFRAME_UNLOCKKEY", fmt.Sprintf("%d", betas.Betakey))
+		_, _, key, e := betas.Key()
+		if e != nil {
+			log.Fatal(e)
+		}
+		Set("JTFRAME_UNLOCKKEY", fmt.Sprintf("%d", key))
 		Set("BETA", "")
 	}
 }

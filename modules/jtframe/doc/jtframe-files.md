@@ -9,6 +9,9 @@ Command syntax:
 - `syn` generates Quartus assignments
 - `plain` generates a plain list of files
 
+`--macro` definitions win over the .def files, as `jtframe cfgstr --def` does
+(see [jtframe-cfgstr.md](jtframe-cfgstr.md#command-line-definitions)).
+
 Output files:
 
 - game.f for all verilog files

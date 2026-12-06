@@ -58,7 +58,9 @@ func Run(args Args) (e error) {
 	cfg.calc_prom_we()
 	// Data arrangement
 	fill_implicit_ports(&cfg)
-	make_ioctl(&cfg)
+	if _, e = make_ioctl(&cfg); e != nil {
+		return e
+	}
 	cfg.fill_gfx_sort()
 	// Fill the clock configuration
 	make_clocks(&cfg)
@@ -254,13 +256,10 @@ var funcMap = template.FuncMap{
 	"bram_latch_output":     bram_latch_output,
 }
 
+// ParseFile reads the file and the ones it includes, then filters and
+// normalizes the result once
 func ParseFile(core, filename string, cfg *MemConfig) error {
-	if err := read_yaml(core, filename, cfg); err != nil {
-		return err
-	}
-	parse_include_files(core, cfg)
-	// Reload the YAML to overwrite values that the included files may have set
-	if err := read_yaml(core, filename, cfg); err != nil {
+	if err := read_with_includes(core, filename, cfg); err != nil {
 		return err
 	}
 	delete_optional(cfg)
@@ -352,10 +351,21 @@ func (cfg *MemConfig) normalize_bram() error {
 	return nil
 }
 
-func parse_include_files(core string, cfg *MemConfig) {
+func read_with_includes(core, filename string, cfg *MemConfig) error {
+	if err := read_yaml(core, filename, cfg); err != nil {
+		return err
+	}
+	if err := parse_include_files(core, cfg); err != nil {
+		return err
+	}
+	// Reload the YAML to overwrite values that the included files may have set
+	return read_yaml(core, filename, cfg)
+}
+
+// included files must exist and parse well. Only the top file may be missing
+func parse_include_files(core string, cfg *MemConfig) error {
 	include_copy := make([]Include, len(cfg.Include))
 	copy(include_copy, cfg.Include)
-	cfg.Include = nil
 	for _, entry := range include_copy {
 		if entry.File == "" && entry.Core == "" {
 			continue
@@ -366,8 +376,17 @@ func parse_include_files(core string, cfg *MemConfig) {
 		if entry.Core == "" {
 			entry.Core = core
 		}
-		ParseFile(entry.Core, entry.File, cfg)
+		fname := common.ConfigFilePath(entry.Core, entry.File)
+		if !common.FileExists(fname) {
+			return fmt.Errorf("jtframe mem: %s includes %s, which does not exist", core, fname)
+		}
+		// a file without an include list must not inherit the previous one
+		cfg.Include = nil
+		if e := read_with_includes(entry.Core, entry.File, cfg); e != nil {
+			return fmt.Errorf("%w\n\twhile parsing the file included by %s", e, core)
+		}
 	}
+	return nil
 }
 
 // used for testing the yaml package
@@ -779,8 +798,8 @@ func (cfg *MemConfig) check_cache_lanes() error {
 			param_values[each.Name] = "`" + each.Name
 		}
 	}
-	old_macros := macros.CopyToMap()
-	defer macros.MakeFromMap(old_macros)
+	restore_macros := macros.Backup()
+	defer restore_macros()
 	for name, value := range param_values {
 		macros.Set(name, value)
 	}
@@ -1234,7 +1253,7 @@ func fill_implicit_ports(cfg *MemConfig) {
 	}
 }
 
-func make_ioctl(cfg *MemConfig) int {
+func make_ioctl(cfg *MemConfig) (int, error) {
 	found := false
 	dump_size := 0
 	total_blocks := 0
@@ -1246,6 +1265,10 @@ func make_ioctl(cfg *MemConfig) int {
 		}
 		if each.Ioctl.Save {
 			found = true
+			if prev := tosave[each.Ioctl.Order]; prev != nil {
+				return 0, fmt.Errorf("mem.yaml: BRAM %s and %s use the same ioctl.order (%d)",
+					prev.Name, each.Name, each.Ioctl.Order)
+			}
 			tosave[each.Ioctl.Order] = &cfg.BRAM[k]
 		}
 	}
@@ -1320,7 +1343,7 @@ func make_ioctl(cfg *MemConfig) int {
 		}
 	}
 	check_ioctl_size(dump_size)
-	return dump_size
+	return dump_size, nil
 }
 
 // warn if JTFRAME_IOCTL_RD is below the required one
@@ -1417,7 +1440,7 @@ func (cfg *MemConfig) solve_bit0(msg, a, b string, a0, b0 int) int {
 	if a == NOGFXRANGE && b == NOGFXRANGE {
 		return 0
 	}
-	panic_msg, _ := fmt.Printf("%s have different bit 0 settings. They need to share the same bit 0\nGot\t%s\n\t%s\n", msg, a, b)
+	panic_msg := fmt.Sprintf("%s have different bit 0 settings. They need to share the same bit 0\nGot\t%s\n\t%s\n", msg, a, b)
 	panic(panic_msg)
 }
 
@@ -1430,7 +1453,7 @@ func (cfg *MemConfig) solve_bit0_3(msg, a, b, c string, a0, b0, c0 int) int {
 		return c0
 	}
 	if first != c0 {
-		panic_msg, _ := fmt.Printf("%s have different bit 0 settings. They need to share the same bit 0\nGot\t%s\n\t%s\n\t%s\n", msg, a, b, c)
+		panic_msg := fmt.Sprintf("%s have different bit 0 settings. They need to share the same bit 0\nGot\t%s\n\t%s\n\t%s\n", msg, a, b, c)
 		panic(panic_msg)
 	}
 	return first

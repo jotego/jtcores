@@ -16,6 +16,29 @@ not by the presence of `cfg/msg`.
 
 Macros can also be defined when invoking *jtcore* or *jtframe* command-line tools. Macros are available for verilog files and also verilator C++ files. For C++, the macro name is added an initial underscore, so `ABC` becomes `_ABC`
 
+## Command-line definitions
+
+`jtframe cfgstr --def`, `jtframe parse --def` and `jtframe files --macro`
+take a comma-separated list, such as `--def FOO,BAR=2`. A name without a
+value gets `1`. The command line wins over the .def files:
+
+1. the definitions are applied first, so `release` and `debug` lines see
+   them, for example `--def JTFRAME_RELEASE`. Target sections depend only on
+   the target name, not on macros
+2. `target.def` and `macros.def` are parsed
+3. the definitions are applied again, so a file can neither change nor
+   remove (`-FOO`) a macro given on the command line
+4. jtframe derives its own macros from the result. These still override the
+   command line: `JTFRAME_MCLK`, `JTFRAME_CREDITS_PAGES` when `cfg/msg`
+   exists, `JTFRAME_IOCTL_RD` with `JTFRAME_INPUT_RECORD`, `SEPARATOR` and
+   `JTFRAME_COMMIT`. Macros with a default, such as `GAMETOP`, keep the
+   command-line value
+5. `cfgstr --undef` removes macros last
+
+`jtcore -d` and `jtsim -d` pass their macros this way. For `parse` and
+`files` this reverses the old order, in which the command-line definitions
+were added after the derived macros and overrode them.
+
 Macros in *macros.def* can have different values for a given target platform, using the following syntax:
 
 ```

@@ -9,6 +9,7 @@ import (
 	"io"
 	"math"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -396,5 +397,25 @@ func Test_pad_PCB_configurations(t *testing.T) {
 		if pcb.Gaincfg != expected {
 			t.Errorf("PCB %d: got %s, expected %s", k, pcb.Gaincfg, expected)
 		}
+	}
+}
+
+// Loading the package must not need $JTFRAME: audio_mod.yaml is read when
+// audio is generated. The test binary is run again without JTFRAME
+func TestPackageLoadsWithoutJTFRAME(t *testing.T) {
+	cmd := exec.Command(os.Args[0], "-test.run=^$")
+	cmd.Env = []string{"PATH=" + os.Getenv("PATH")}
+	if out, e := cmd.CombinedOutput(); e != nil {
+		t.Errorf("%v\n%s", e, out)
+	}
+}
+
+func TestMissingAudioModulesIsAnError(t *testing.T) {
+	old := audio_modules
+	defer func() { audio_modules = old }()
+	audio_modules = nil
+	t.Setenv("JTFRAME", t.TempDir())
+	if e := load_audio_modules(); e == nil {
+		t.Error("expected an error for a missing audio_mod.yaml")
 	}
 }
