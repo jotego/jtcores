@@ -5,6 +5,8 @@ import (
 	"path/filepath"
 	"slices"
 	"testing"
+
+	"jotego/jtframe/macros"
 )
 
 func Test_parse_yaml_file_not_existing(t *testing.T) {
@@ -322,5 +324,40 @@ func Test_parse_yaml_file_stable(t *testing.T) {
 				t.Fatalf("%s, run %d:\ngot      %v\nexpected %v", name, k, got, exp)
 			}
 		}
+	}
+}
+
+// files.qip with --rel joins the path after the assignment name
+func Test_dump_qip_rel(t *testing.T) {
+	t.Chdir(t.TempDir())
+	old := args
+	defer func() { args = old }()
+	args = Args{Rel: true}
+	if e := dump_qip([]string{"hdl/foo.v"}); e != nil {
+		t.Fatal(e)
+	}
+	got, e := os.ReadFile("files.qip")
+	if e != nil {
+		t.Fatal(e)
+	}
+	expected := "set_global_assignment -name VERILOG_FILE [file join $::quartus(qip_path) hdl/foo.v]\n"
+	if string(got) != expected {
+		t.Errorf("got\n%sexpected\n%s", got, expected)
+	}
+}
+
+// --macro definitions are applied with the .def files, so derived macros
+// see them: JTFRAME_SDRAM96 doubles JTFRAME_MCLK
+func Test_prepare_macros_command_line(t *testing.T) {
+	t.Setenv("JTFRAME_SOURCE_COMMIT", "0123abcd")
+	old := args
+	defer func() { args = old }()
+	args = Args{Corename: "gng", Target: "mist", AddMacro: "JTFRAME_SDRAM96,CORENAME=OVR"}
+	prepare_macros()
+	if got := macros.Get("JTFRAME_MCLK"); got != "96000000" {
+		t.Errorf("JTFRAME_MCLK=%s, expected 96000000", got)
+	}
+	if got := macros.Get("CORENAME"); got != "OVR" {
+		t.Errorf("CORENAME=%s, expected OVR", got)
 	}
 }

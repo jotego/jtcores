@@ -85,7 +85,8 @@ These are the main `jtframe` calls made by `jtcore` and `jtcore-funcs`:
 1. `jtframe cfgstr <core> --target=<target> --output bash`
 
    - Parses `cfg/macros.def`, including target-specific sections and command
-     line `--def/--undef` overrides.
+     line `--def/--undef` overrides. `--def` wins over the .def files (see
+     [jtframe-cfgstr.md](jtframe-cfgstr.md#command-line-definitions)).
    - Produces shell assignments that `jtcore` evaluates to obtain values such
      as `CORENAME`, `GAMETOP`, and other derived macros.
 

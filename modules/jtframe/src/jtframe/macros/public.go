@@ -75,6 +75,7 @@ func IsBare(name string) bool {
 
 func Remove(all_names ...string) {
 	for _, name := range all_names {
+		name = strings.ToUpper(name)
 		delete(macros, name)
 		delete(bare_macros, name)
 	}
@@ -102,6 +103,15 @@ func AddKeyValPairs(key_val ...string) {
 		}
 		val = split[1]
 		Set(name, val)
+	}
+}
+
+// Backup copies the macro table. The returned function restores it,
+// including which macros were defined without a value
+func Backup() (restore func()) {
+	old_macros, old_bare := CopyToMap(), maps.Clone(bare_macros)
+	return func() {
+		macros, bare_macros = old_macros, old_bare
 	}
 }
 

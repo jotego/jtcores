@@ -38,7 +38,7 @@ func run_mem_cmd(cmd *cobra.Command, args []string) {
 	var e error
 	mem_args.Core, e = get_corename(args)
 	Must(e)
-	mem.Verbose = verbose
+	mem_args.Verbose = verbose
 	mem_file := ConfigFilePath(mem_args.Core, "mem.yaml")
 	if !FileExists(mem_file) {
 		if verbose {

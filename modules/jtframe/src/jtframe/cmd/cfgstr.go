@@ -16,7 +16,7 @@ import (
 	"github.com/spf13/pflag"
 )
 
-var extra_def, extra_undef string
+var extra_undef string
 
 func init() {
 	var cfgstrCmd = &cobra.Command{

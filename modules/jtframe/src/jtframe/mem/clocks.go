@@ -38,7 +38,10 @@ func (cen_cfg *ClockCfg) parse_settings(base_clk string) {
 	}
 	cen_cfg.set_gate_signal()
 	// Either the mul/div pair or the frequency may be specified
-	cen_cfg.set_factors()
+	if e := cen_cfg.set_factors(); e != nil {
+		fmt.Println(e)
+		os.Exit(1)
+	}
 }
 
 func (cen_cfg *ClockCfg) set_name(base_clk string) {
@@ -101,7 +104,7 @@ func (cen_cfg *ClockCfg) set_gate_signal() {
 	}
 }
 
-func (cen_cfg *ClockCfg) set_factors() {
+func (cen_cfg *ClockCfg) set_factors() error {
 	fmhz := macros.GetInt("JTFRAME_MCLK")
 	cen_cfg.KHz = int(float64(fmhz) * cen_cfg.ratio / 1000)
 	max := func(a, b int) int {
@@ -113,15 +116,14 @@ func (cen_cfg *ClockCfg) set_factors() {
 	}
 
 	if e := cen_cfg.find_factors(float64(fmhz) * cen_cfg.ratio); e != nil {
-		fmt.Printf("Error: %s\n", e.Error())
-		os.Exit(1)
+		return fmt.Errorf("Error: %w", e)
+	}
+	if cen_cfg.Div == 0 || cen_cfg.Mul == 0 {
+		return fmt.Errorf("Cannot build clock enable signal %s", cen_cfg.OutStr)
 	}
 	cen_cfg.WC = int(math.Ceil(math.Log2(float64(max(cen_cfg.Div, cen_cfg.Mul))))) + 1
 	cen_cfg.Comment = fmt.Sprintf("%d = %d*%d/%d", int(int(float64(fmhz)*cen_cfg.ratio)*cen_cfg.Mul/cen_cfg.Div), int(float64(fmhz)*cen_cfg.ratio), cen_cfg.Mul, cen_cfg.Div)
-	if cen_cfg.Div == 0 || cen_cfg.Mul == 0 {
-		fmt.Printf("Cannot build clock enable signal %s\n", cen_cfg.OutStr)
-		os.Exit(1)
-	}
+	return nil
 }
 
 func (cen_cfg *ClockCfg) find_factors(fin float64) error {

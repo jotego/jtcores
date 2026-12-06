@@ -383,7 +383,9 @@ func Test_make_ioctl_restore_uses_32bit_write_enable_width(t *testing.T) {
 	}
 
 	fill_implicit_ports(&cfg)
-	make_ioctl(&cfg)
+	if _, e := make_ioctl(&cfg); e != nil {
+		t.Fatal(e)
+	}
 
 	if got := cfg.Ioctl.Buses[0].We; got != "fb_we" {
 		t.Fatalf("wrong IOCTL restore write-enable source. Got %s, wanted fb_we", got)
@@ -1587,7 +1589,9 @@ func Test_game_sdram_template_uses_32bit_bram_wrappers(t *testing.T) {
 		t.Fatal(e)
 	}
 	fill_implicit_ports(&cfg)
-	make_ioctl(&cfg)
+	if _, e := make_ioctl(&cfg); e != nil {
+		t.Fatal(e)
+	}
 	cfg.fill_gfx_sort()
 
 	tpl := get_game_sdram_template(t)
@@ -1646,7 +1650,9 @@ func Test_game_sdram_template_uses_32bit_ioctl_dump_restore(t *testing.T) {
 		t.Fatal(e)
 	}
 	fill_implicit_ports(&cfg)
-	make_ioctl(&cfg)
+	if _, e := make_ioctl(&cfg); e != nil {
+		t.Fatal(e)
+	}
 	cfg.fill_gfx_sort()
 
 	tpl := get_game_sdram_template(t)
@@ -1711,7 +1717,9 @@ func Test_game_sdram_template_emits_bram_latch_parameters(t *testing.T) {
 		t.Fatal(e)
 	}
 	fill_implicit_ports(&cfg)
-	make_ioctl(&cfg)
+	if _, e := make_ioctl(&cfg); e != nil {
+		t.Fatal(e)
+	}
 	cfg.fill_gfx_sort()
 
 	tpl := get_game_sdram_template(t)
@@ -2443,5 +2451,122 @@ func Test_fill_implicit_ports_stable_order(t *testing.T) {
 		if strings.Join(got, " ") != strings.Join(expected, " ") {
 			t.Fatalf("run %d\ngot      %v\nexpected %v", k, got, expected)
 		}
+	}
+}
+
+// The panic value must carry the message, not the byte count of a Printf
+func Test_solve_bit0_panic_message(t *testing.T) {
+	check := func(name string, f func()) {
+		defer func() {
+			msg, ok := recover().(string)
+			if !ok || !strings.Contains(msg, "different bit 0 settings") {
+				t.Errorf("%s: wrong panic value %#v", name, msg)
+			}
+		}()
+		f()
+	}
+	var cfg MemConfig
+	check("solve_bit0", func() { cfg.solve_bit0("gfx4/8", "a", "b", 0, 1) })
+	check("solve_bit0_3", func() {
+		cfg.solve_bit0_3("gfx16", NOGFXRANGE, "b", "c", 0, 0, 1)
+	})
+}
+
+// An include that is missing or does not parse stops the generation
+func Test_include_errors(t *testing.T) {
+	root := t.TempDir()
+	t.Setenv("JTROOT", root)
+	write := func(core, fname, content string) {
+		dir := filepath.Join(root, "cores", core, "cfg")
+		if e := os.MkdirAll(dir, 0o755); e != nil {
+			t.Fatal(e)
+		}
+		if e := os.WriteFile(filepath.Join(dir, fname), []byte(content), 0o644); e != nil {
+			t.Fatal(e)
+		}
+	}
+	write("broken", "mem.yaml", "bram: [ { name: a, addr_width: 10 \n")
+	write("good", "mem.yaml", "bram:\n  - { name: a, addr_width: 10 }\n")
+	write("incgood", "mem.yaml", "include: [ { core: good } ]\n")
+	write("incmissing", "mem.yaml", "include: [ { core: nosuchcore } ]\n")
+	write("incbroken", "mem.yaml", "include: [ { core: broken } ]\n")
+	var cfg MemConfig
+	if e := ParseFile("incgood", "mem.yaml", &cfg); e != nil || len(cfg.BRAM) != 1 {
+		t.Errorf("valid include failed: %v %+v", e, cfg.BRAM)
+	}
+	for _, core := range []string{"incmissing", "incbroken"} {
+		var cfg MemConfig
+		if e := ParseFile(core, "mem.yaml", &cfg); e == nil {
+			t.Errorf("%s: the include error was ignored", core)
+		}
+	}
+}
+
+// Filters and normalization apply once, after all includes are read, as a
+// BRAM given by size cannot be normalized twice (cps2 on MiSTer)
+func Test_include_normalized_once(t *testing.T) {
+	root := t.TempDir()
+	t.Setenv("JTROOT", root)
+	write := func(core, fname, content string) {
+		dir := filepath.Join(root, "cores", core, "cfg")
+		if e := os.MkdirAll(dir, 0o755); e != nil {
+			t.Fatal(e)
+		}
+		if e := os.WriteFile(filepath.Join(dir, fname), []byte(content), 0o644); e != nil {
+			t.Fatal(e)
+		}
+	}
+	write("base", "a.yaml", "params: [ { name: A, value: 1 } ]\n")
+	write("base", "b.yaml", "params: [ { name: B, value: 2 } ]\n")
+	write("top", "mem.yaml", `include:
+  - { core: base, file: a.yaml }
+  - { core: base, file: b.yaml }
+bram:
+  - { name: score, size: 4kB, when: [MISTER] }
+`)
+	macros.MakeFromMap(map[string]string{"MISTER": ""})
+	var cfg MemConfig
+	if e := ParseFile("top", "mem.yaml", &cfg); e != nil {
+		t.Fatal(e)
+	}
+	if len(cfg.BRAM) != 1 || cfg.BRAM[0].Addr_width != 12 {
+		t.Errorf("wrong BRAM %+v", cfg.BRAM)
+	}
+}
+
+// Two saved BRAMs cannot share the same dump position
+func Test_make_ioctl_same_order(t *testing.T) {
+	macros.MakeFromMap(map[string]string{"JTFRAME_IOCTL_RD": "4096"})
+	cfg := MemConfig{BRAM: []BRAMBus{
+		{Name: "vram", Addr_width: 10, Data_width: 8, Ioctl: BRAMBus_Ioctl{Save: true}},
+		{Name: "pal", Addr_width: 10, Data_width: 8, Ioctl: BRAMBus_Ioctl{Save: true}},
+	}}
+	_, e := make_ioctl(&cfg)
+	if e == nil || !strings.Contains(e.Error(), "vram") || !strings.Contains(e.Error(), "pal") {
+		t.Errorf("expected an error naming both BRAMs, got %v", e)
+	}
+}
+
+// The includes of one included file are not processed again for the next
+// one, where a missing core would resolve to the wrong folder
+func Test_include_siblings(t *testing.T) {
+	root := t.TempDir()
+	t.Setenv("JTROOT", root)
+	write := func(core, fname, content string) {
+		dir := filepath.Join(root, "cores", core, "cfg")
+		if e := os.MkdirAll(dir, 0o755); e != nil {
+			t.Fatal(e)
+		}
+		if e := os.WriteFile(filepath.Join(dir, fname), []byte(content), 0o644); e != nil {
+			t.Fatal(e)
+		}
+	}
+	write("first", "mem.yaml", "include: [ { file: frag.yaml } ]\n")
+	write("first", "frag.yaml", "params: [ { name: A, value: 1 } ]\n")
+	write("second", "audio.yaml", "params: [ { name: B, value: 2 } ]\n")
+	write("top", "mem.yaml", "include: [ { core: first }, { core: second, file: audio.yaml } ]\n")
+	var cfg MemConfig
+	if e := ParseFile("top", "mem.yaml", &cfg); e != nil {
+		t.Fatal(e)
 	}
 }

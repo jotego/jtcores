@@ -88,3 +88,25 @@ func Test_ddr_video_policy_only_on_mister(t *testing.T) {
 		t.Fatal("non-MiSTer targets must keep their regression macro")
 	}
 }
+
+// Command-line definitions win over target.def and macros.def, which can
+// neither overwrite nor remove them
+func Test_command_line_wins(t *testing.T) {
+	MakeMacros("cps1", "mist", "CORENAME=OVR", "JTFRAME_NOSTA")
+	if got := Get("CORENAME"); got != "OVR" {
+		t.Errorf("CORENAME=%s, expected OVR", got)
+	}
+	if !IsSet("JTFRAME_NOSTA") {
+		t.Error("macros.def removed JTFRAME_NOSTA given in the command line")
+	}
+}
+
+// release and debug lines still see definitions from the command line
+func Test_command_line_release(t *testing.T) {
+	MakeMacros("vigil", "mist", JTFRAME_RELEASE)
+	release_rd := Get("JTFRAME_IOCTL_RD")
+	MakeMacros("vigil", "mist")
+	if debug_rd := Get("JTFRAME_IOCTL_RD"); debug_rd == release_rd {
+		t.Errorf("debug lines applied in release mode: %s", release_rd)
+	}
+}

@@ -53,9 +53,8 @@ func Run(set_args Args) {
 }
 
 func prepare_macros() {
-	macros.MakeMacros(args.Corename, args.Target)
 	arg_macros := strings.Split(args.AddMacro, ",")
-	macros.AddKeyValPairs(arg_macros...)
+	macros.MakeMacros(args.Corename, args.Target, arg_macros...)
 }
 
 func collect_target() ([]string, error) {
@@ -236,14 +235,13 @@ func append_or_expand(oldfiles, newfiles []string) (merged []string, e error) {
 	return merged, nil
 }
 
-func expand_references(filename string) (newfiles []string, e error) {
+func expand_references(filename string) ([]string, error) {
 	if filepath.Ext(filename) != ".yaml" {
 		return []string{filename}, nil
 	}
 	if slices.Contains(parsed, filename) {
 		return nil, nil
 	}
-	newfiles = make([]string, 0, 128)
 	return parse_yaml_file(filename)
 }
 
