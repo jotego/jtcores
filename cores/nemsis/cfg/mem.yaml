@@ -23,6 +23,9 @@ bram:
   - { name: wav1, addr_width: 8, data_width: 4, prom: true } # 6301 at 7A
   - { name: wav2, addr_width: 8, data_width: 4, prom: true } # 6301 at 7B
 
+  - { name: ram,    size: 32kB, data_width: 16, rw: true }
+  - { name: sndram, size:  2kB, data_width:  8, rw: true }
+
   # Color RAM: 2 x 2k x 8-bit, CPU word address and independent byte strobes.
   - name: pal
     size: 4kB

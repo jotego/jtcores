@@ -223,6 +223,10 @@ jtnemsis_main u_main(
 	.main_cs             ( req_main_cs      ),
 	.main_data           ( main_data        ),
 	.main_ok             ( main_ok          ),
+	.ram_addr            ( ram_addr         ),
+	.ram_din             ( ram_din          ),
+	.ram_we              ( ram_we           ),
+	.ram_dout            ( ram_dout         ),
 	.ioctl_addr          ( ioctl_addr[3:0]  ),
 	`ifdef JTFRAME_IOCTL_RD
 	.ioctl_din           ( ioctl_din        ),
@@ -375,6 +379,11 @@ jtnemsis_sound u_sound(
 	.z80_cs           ( snd_cs            ),
 	.z80_addr         ( snd_addr          ),
 	.z80_data         ( snd_data          ),
+
+	.sndram_addr      ( sndram_addr       ),
+	.sndram_din       ( sndram_din        ),
+	.sndram_we        ( sndram_we         ),
+	.sndram_dout      ( sndram_dout       ),
 
 	.wav1_addr        ( wav1_addr         ),
 	.wav1_vol_addr    ( wav1_vol_addr     ),

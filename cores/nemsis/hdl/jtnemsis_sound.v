@@ -43,6 +43,11 @@ module jtnemsis_sound(
     output [13:0] z80_addr,
     input  [ 7:0] z80_data,
 
+    output [10:0] sndram_addr,
+    output [ 7:0] sndram_din,
+    output        sndram_we,
+    input  [ 7:0] sndram_dout,
+
     output [ 7:0] wav1_addr,
     output [ 7:0] wav1_vol_addr,
     output [ 7:0] wav2_addr,
@@ -69,7 +74,7 @@ module jtnemsis_sound(
 wire        cpu_rst_n, cpu_int_n, cpu_rfsh_n, cpu_mreq_n, cpu_iorq_n, cpu_rd_n, cpu_wr_n;
 wire [15:0] cpu_addr;
 reg  [ 7:0] cpu_data_in;
-wire [ 7:0] cpu_data_out, cpu_ram_data, ay7_data, ay8_data, data_ff_out;
+wire [ 7:0] cpu_data_out, ay7_data, ay8_data, data_ff_out;
 reg         rom_ce_n, ram_cs, k5289_ld1, k5289_ld2, k5289_tg1, k5289_tg2;
 reg         ay7_sel_n, ay8_sel_n, filter_ff_clk, data_oc_n;
 reg  [ 7:0] clk_div_cnt;
@@ -77,7 +82,7 @@ reg  [ 7:0] ay8_ioa_in;
 wire [ 4:0] prom1_addr, prom2_addr;
 wire [ 7:0] ay7_ioa_out, ay7_iob_out;
 wire        ay7_bc1, ay7_bdir, ay8_bc1, ay8_bdir;
-wire        ram_we, cpu_irq_clear;
+wire        cpu_irq_clear;
 wire [ 1:0] filter_addr, filter_control;
 
 wire [1:0] filter_ff_clk_edge_2;
@@ -99,7 +104,9 @@ assign ay7_bdir = ~|{ay7_sel_n, cpu_addr[9]};
 assign ay7_bc1  = ~|{ay7_sel_n, cpu_addr[10]};
 assign ay8_bdir = ~|{ay8_sel_n, cpu_addr[7]};
 assign ay8_bc1  = ~|{ay8_sel_n, cpu_addr[8]};
-assign ram_we = ~ram_cs & ~cpu_wr_n;
+assign sndram_addr = cpu_addr[10:0];
+assign sndram_din  = cpu_data_out;
+assign sndram_we   = cpu_cen & ~ram_cs & ~cpu_wr_n;
 assign cpu_irq_clear = ~&{cpu_rst_n, cpu_iorq_n};
 assign filter_addr = {cpu_addr[12], cpu_addr[11]};
 assign {rc47_en, rc33_en} = filter_control;
@@ -136,7 +143,7 @@ end
 always @(*) begin
     case (1'b1)
         ~rom_ce_n:             cpu_data_in = z80_data;
-        ~ram_cs && ~cpu_rd_n:  cpu_data_in = cpu_ram_data;
+        ~ram_cs && ~cpu_rd_n:  cpu_data_in = sndram_dout;
         ~ay7_bdir && ay7_bc1:  cpu_data_in = ay7_data;
         ~ay8_bdir && ay8_bc1:  cpu_data_in = ay8_data;
         ~data_oc_n:            cpu_data_in = data_ff_out;
@@ -150,16 +157,6 @@ always @(posedge clk) begin
         ay8_ioa_in  <= {4'b0, clk_div_cnt[7:4]};
     end
 end
-
-// JTFRAME channel RAM, K5289, and PSG instances.
-jtframe_ram #(.AW(11)) u_audio_cpu_ram(
-    .clk  (clk),
-    .cen  (cpu_cen),
-    .addr (cpu_addr[10:0]),
-    .data (cpu_data_out),
-    .we   (ram_we),
-    .q    (cpu_ram_data)
-);
 
 jtnemsis_k5289 u_k5289(
     .rst_n    (cpu_rst_n),
@@ -286,6 +283,9 @@ T80s u_audio_cpu(
 
 assign z80_cs        = 1'b0;
 assign z80_addr      = 14'd0;
+assign sndram_addr   = 11'd0;
+assign sndram_din    = 8'd0;
+assign sndram_we     = 1'b0;
 assign wav1_addr     = 8'd0;
 assign wav1_vol_addr = 8'd0;
 assign wav2_addr     = 8'd0;
