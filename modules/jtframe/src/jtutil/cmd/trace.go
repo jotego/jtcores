@@ -171,11 +171,11 @@ gtime 100
 traceflush
 `
 	f, e := os.Create("trace.mame")
-	defer f.Close()
 	if e != nil {
 		fmt.Println(e)
 		return
 	}
+	defer f.Close()
 	f.WriteString(s)
 	fmt.Println("trace.mame created")
 }

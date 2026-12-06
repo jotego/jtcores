@@ -78,7 +78,7 @@ func log2bin(cmd *cobra.Command, args []string) {
 			continue
 		}
 		a -= int64(flags.a0)
-		if a > int64(flags.size) || a < 0 {
+		if a >= int64(flags.size) || a < 0 {
 			continue
 		}
 		d, e := strconv.ParseInt(tokens[1], 16, 16)

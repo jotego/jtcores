@@ -99,8 +99,8 @@ func NewVCDPrompt(vcd *LnFile, trace *TraceReader, ss VCDData, mame_alias mameAl
 // Run starts the interactive REPL used to inspect and step through VCD/trace sync.
 func (p *VCDPrompt) Run() {
 	fses, e := os.Create("trace.ses") // echo all session commands to a file
-	defer fses.Close()
 	must(e)
+	defer fses.Close()
 	// Read from stdin initially
 	p.sources = make([]prompt.Source, 1)
 	if term.IsTerminal(int(os.Stdin.Fd())) {

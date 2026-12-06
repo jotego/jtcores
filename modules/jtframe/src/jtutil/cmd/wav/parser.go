@@ -17,7 +17,7 @@ type wav_parser_t struct {
 	ss                                     vcd.VCDData
 	wav_file                               *WavFile
 	repeat                                 float64
-	skip_silence                           bool
+	skip, skip_silence                     bool
 }
 
 func RunWavCmd(cmd *cobra.Command, args []string) {
@@ -31,7 +31,7 @@ func RunWavCmd(cmd *cobra.Command, args []string) {
 	}
 
 	parser.signal_name, _ = cmd.Flags().GetString("signal")
-	parser.skip_silence, _ = cmd.Flags().GetBool("skip")
+	parser.skip, _ = cmd.Flags().GetBool("skip")
 	e := parser.Parse()
 	if e != nil {
 		fmt.Println(e)
@@ -43,6 +43,9 @@ func (w *wav_parser_t) Parse() error {
 	w.lnfile.Open(w.input_fname)
 	defer w.lnfile.Close()
 	w.ss = vcd.GetSignals(w.lnfile)
+	for _, each := range w.ss {
+		each.Save() // initial values, restored for each signal dumped
+	}
 	dumped := 0
 	for _, w.signal = range w.ss {
 		name := w.signal.Name
@@ -50,6 +53,11 @@ func (w *wav_parser_t) Parse() error {
 			continue
 		}
 		w.wav_file = MakeWav()
+		w.repeat = 0
+		w.skip_silence = w.skip
+		for _, each := range w.ss {
+			each.Restore()
+		}
 		w.lnfile.Reset()
 		w.move_vcd_data_to_wav()
 		e := w.wav_file.Dump(name + ".wav")
@@ -66,7 +74,7 @@ func (w *wav_parser_t) Parse() error {
 
 func (w *wav_parser_t) is_match(name string) bool {
 	dont_filter := w.signal_name == ""
-	return strings.Contains(w.signal_name, name) || dont_filter
+	return dont_filter || strings.Contains(name, w.signal_name)
 }
 
 func (w *wav_parser_t) validate_signals() error {
@@ -116,7 +124,8 @@ func (w *wav_parser_t) move_vcd_data_to_wav() {
 
 func (w *wav_parser_t) write_value_to_wav() {
 	snd := w.get_16bit_value()
-	if w.skip_silence == true && snd == 0 {
+	if w.skip_silence && snd == 0 {
+		w.repeat = 0
 		return
 	}
 	w.skip_silence = false

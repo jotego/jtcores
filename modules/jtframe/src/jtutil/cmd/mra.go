@@ -155,7 +155,9 @@ func get_coregames(delim string) (jtcores, error) {
 		info := game_info{
 			name:     game.Name,
 			mame_set: game.Setname,
-			zip:      strings.ReplaceAll(game.Rom[0].Zip, "|", " "),
+		}
+		if len(game.Rom) > 0 {
+			info.zip = strings.ReplaceAll(game.Rom[0].Zip, "|", " ")
 		}
 		games[game.Rbf] = append(list, info)
 		return nil
@@ -197,9 +199,9 @@ func report_games(cores []string, games jtcores, include_zip bool) {
 		core_games := games[corename]
 		for _, info := range core_games {
 			if include_zip {
-				fmt.Printf(format, corename[2:], info.name, info.mame_set, info.zip)
+				fmt.Printf(format, core_label(corename), info.name, info.mame_set, info.zip)
 			} else {
-				fmt.Printf(format, corename[2:], info.name, info.mame_set)
+				fmt.Printf(format, core_label(corename), info.name, info.mame_set)
 			}
 			game_count++
 		}
@@ -207,17 +209,20 @@ func report_games(cores []string, games jtcores, include_zip bool) {
 	fmt.Printf("\n%d cores, supporting %d games\n", len(cores), game_count)
 }
 
+// core_label drops the jt prefix of the RBF name
+func core_label(rbf string) string {
+	return strings.TrimPrefix(rbf, "jt")
+}
+
 func find_longest_names(all_games jtcores) (core_len, game_len, set_len, zip_len int) {
 	for corename, coregames := range all_games {
-		core_len = max_length(corename, core_len)
+		core_len = max_length(core_label(corename), core_len)
 		for _, info := range coregames {
 			game_len = max_length(info.name, game_len)
 			set_len = max_length(info.mame_set, set_len)
 			zip_len = max_length(info.zip, zip_len)
 		}
 	}
-	const JTPREFIX_LEN = 2
-	core_len -= JTPREFIX_LEN
 	return core_len, game_len, set_len, zip_len
 }
 
