@@ -3,10 +3,10 @@ The `jtframe files` command merges those with framework files and target files.
 
 Command syntax:
 
-`jtframe files <sim|syn|plain> <core-name> [--target target] [--macro A,B,...] [--rel] [--local]`
+`jtframe files <sim|syn|qip|plain> <core-name> [--target target] [--macro A,B,...] [--rel] [--local]`
 
 - `sim` generates simulation file lists
-- `syn` generates Quartus assignments
+- `syn` or `qip` generates Quartus assignments
 - `plain` generates a plain list of files
 
 `--macro` definitions win over the .def files, as `jtframe cfgstr --def` does

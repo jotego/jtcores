@@ -29,7 +29,7 @@ line:
 \fIPC,AF,BC,...\fR
 followed by one line per sample.
 Interrupt lines such as
-\fC(interrupted at 0000F2C, IRQ 12)\fR
+\fB(interrupted at 0000F2C, IRQ 12)\fR
 are accepted and converted into synthetic rows that reuse the previous register
 state and expose the event text in the assembler column.
 .PP
@@ -228,12 +228,22 @@ The default base name is
 Show the short command help.
 .TP
 .BI "\-m, \-\-make " cpu
-Create a MAME trace script for the given CPU. The generated script writes CSV
-rows to \fBdebug.vcd\fR via:
-\fBtrace debug.csv,CPU,noloop,{tracelog "%X,...,",...}\fR
-followed by a header
-\fBtracelog "PC,...,frame_cnt\\n"\fR
-command.
+Write
+\fBtrace.mame\fR,
+a MAME debugger script that traces the given CPU to
+\fBdebug.csv\fR,
+and quit. Supported names:
+\fBz80\fR,
+\fBt900h\fR,
+\fB6301\fR/\fB6800\fR/\fB6801\fR,
+\fB6502\fR,
+\fB6805\fR,
+\fBm68000\fR/\fBm68k\fR/\fB68k\fR/\fB68000\fR,
+\fBkonami\fR/\fBkcpu\fR/\fB6809\fR,
+\fBsh7604\fR/\fBsh\-2\fR
+and
+\fBqsnd\fR/\fBqsound\fR.
+An unknown name is an error that lists them.
 .TP
 .B \-v, \-\-verbose
 Enable verbose output.

@@ -99,11 +99,12 @@ and its files go to cores/<core>/ver/<set>_bustest/ (ignored by Git).
 Typical order: show, gen, sim, run, report.`}
 	picoromCmd.AddCommand(bt)
 	sub := func(c *cobra.Command) *cobra.Command {
-		c.Args, c.SilenceUsage = cobra.RangeArgs(1, 2), true
+		c.Args, c.SilenceUsage = cobra.ExactArgs(2), true
 		bt.AddCommand(c)
 		return c
 	}
-	sub(&cobra.Command{Use: "show <core> [set]", Short: "Describe the test (or list the core's sets)", RunE: run_bustest_show})
+	show := sub(&cobra.Command{Use: "show <core> [set]", Short: "Describe the test (or list the core's sets)", RunE: run_bustest_show})
+	show.Args = cobra.RangeArgs(1, 2)
 	sub(&cobra.Command{Use: "gen <core> <set>", Short: "Generate the program and ROM images", RunE: run_bustest_gen})
 	sub(&cobra.Command{Use: "sim <core> <set>", Short: "Run the program in jtsim", RunE: run_bustest_sim})
 	run := sub(&cobra.Command{Use: "run <core> <set>", Short: "Run the program on the PCB",

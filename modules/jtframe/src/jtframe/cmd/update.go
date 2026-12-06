@@ -21,7 +21,7 @@ var up_all bool
 var updateCmd = &cobra.Command{
 	Use:   "update [--cores] core1,core2,... <--target mist|mister...>",
 	Short: "Lists the update jobs for cores",
-	Long:  man_blurb("jtframe-update", "List or launch update tasks for builds, MRA files, and schematics."),
+	Long:  man_blurb("jtframe-update", "Print the jobs that jtupdate runs to build cores, MRA files and schematics."),
 	Run: func(cmd *cobra.Command, args []string) {
 		cores, extra := args, []string(nil)
 		if dash := cmd.ArgsLenAtDash(); dash >= 0 { // arguments after -- go to jtcore

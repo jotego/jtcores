@@ -3,7 +3,7 @@
 jtframe-files \- generate simulation, synthesis, or plain file lists
 .SH SYNOPSIS
 .B jtframe files
-.RI "<sim|syn|plain> <core-name> [flags]"
+.RI "<sim|syn|qip|plain> <core-name> [flags]"
 .SH DESCRIPTION
 \fBjtframe files\fR
 reads the core description in
@@ -25,8 +25,8 @@ for Verilog and
 \fBjtsim_vhdl.f\fR
 for VHDL.
 .TP
-.B syn
-Generate Quartus-oriented synthesis assignments.
+.B syn, qip
+Generate Quartus-oriented synthesis assignments. Both names do the same.
 This produces
 \fBfiles.qip\fR.
 .TP

@@ -6,7 +6,7 @@ package picorom
 
 // PicoROM packet protocol (firmware/pico_link.h) plus the event recorder,
 // pause and pin-snapshot extensions of the jtkcpu diagnostic firmware
-// (/nobackup/jtmisc/reverse/PicoROM, branch jtkcpu-1, firmware/README-jtkcpu.md)
+// (branch jtkcpu-1 of the PicoROM fork, firmware/README-jtkcpu.md)
 
 import (
 	"encoding/binary"
