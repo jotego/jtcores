@@ -846,7 +846,7 @@ func Test_check_sdram_cache_lanes_accepts_xl_chip_one(t *testing.T) {
 	if line.At.Chip != 1 {
 		t.Fatalf("Wrong chip decoded. Got %d", line.At.Chip)
 	}
-	start, _, e := cache_lane_abs_range(line)
+	start, _, e := cache_lane_abs_range(line, nil)
 	if e != nil {
 		t.Fatal(e)
 	}

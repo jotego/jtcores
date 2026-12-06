@@ -89,13 +89,13 @@ func (loader *region_loader) read_table(hinfo mra.HeaderOffset) error {
 
 // OFS[k] in bytes, as the offset parameter truncated to the bank size
 func (loader *region_loader) read_offsets() error {
-	resolver := newExpressionResolver(loader.cfg.Params)
+	symbols := mem.ParamSymbols(loader.cfg.Params)
 	loader.ofs = make([]int, len(loader.starts))
 	for k, entry := range loader.cfg.Region_map.Entries {
 		if entry.Offset == "" || entry.Prom {
 			continue
 		}
-		words, e := resolver.eval(entry.Offset)
+		words, e := eval_offset(entry.Offset, symbols)
 		if e != nil {
 			return fmt.Errorf("cannot evaluate offset %s for region %s: %w", entry.Offset, entry.Name, e)
 		}
