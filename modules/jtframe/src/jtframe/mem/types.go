@@ -143,8 +143,8 @@ type Port struct {
 }
 
 type ClockCfg struct {
-	Div     int      `yaml:"div"` // only div or freq may be used
-	Mul     int      `yaml:"mul"` // defaults to 1 if missing
+	Div     int      `yaml:"div"` // with mul, freq is not used
+	Mul     int      `yaml:"mul"` // freq can only be combined with mul=1
 	Freq    string   `yaml:"freq"`
 	Outputs []string `yaml:"outputs"`
 	Gate    []string `yaml:"gate"` // SDRAM buses that will halt the clock enable
@@ -198,11 +198,11 @@ type AudioCh struct {
 	Fir       string          `yaml:"fir"` // CSV file containing filter coefficients
 	SallenKey *AudioSallenKey `yaml:"sallen-key"`
 	DCrm      bool            `yaml:"dcrm"`
-	// These two are filled from Module, if the Module is present
+	// Stereo, Unsigned and Data_width are filled from Module, if the Module is present
 	Stereo     bool `yaml:"stereo"`
 	Unsigned   bool `yaml:"unsigned"`
 	Data_width int  `yaml:"data_width"`
-	Rc_en      bool `yaml:"rc_en"`
+	Rc_en      bool `yaml:"rc_en"` // the game module can switch the RC filters
 	// Derived from RC information
 	Firhex  string `yaml:"-"` // name for file with FIR filter coefficients in hexadecimal
 	Filters int    `yaml:"-"` // number of RC filters (each one is made of two poles)

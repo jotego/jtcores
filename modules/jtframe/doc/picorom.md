@@ -39,8 +39,8 @@ programmer:
 
 Units are named in their own flash (`jtutil picorom rename`), so new units only
 need a lab entry. Bus tests choose the units at run time: the marker lane goes to
-a unit whose firmware has the event recorder (the jtkcpu diagnostic firmware,
-`/nobackup/jtmisc/reverse/PicoROM`, branch `jtkcpu-1`), the other lanes to the
+a unit whose firmware has the event recorder (the jtkcpu diagnostic
+firmware, branch `jtkcpu-1` of our PicoROM fork), the other lanes to the
 remaining usable units. `--unit lane=NAME` overrides that.
 
 ## Everyday commands

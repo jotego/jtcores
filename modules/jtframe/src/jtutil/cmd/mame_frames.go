@@ -17,23 +17,9 @@ var mame_frames_opts regression.MameFrameOptions
 var mameFramesCmd = &cobra.Command{
 	Use:   "mame-frames",
 	Short: "Accept new regression frames that match MAME",
-	Long: `Compares the new/ frames of each game in $JOTEGO/regression that has no ref/
-with the frames that MAME renders for cores/<core>/ver/<setname>/reg.cab.
-
-MAME runs off-screen, isolated under /tmp, with the NVRAM defaults of the
-game and the CAB inputs applied one line per frame. It runs 500 frames past the
-last captured frame, at most 299 emulated seconds. Each frame_<N>.png must equal a
-MAME frame later than the one that matched the previous frame, with the colour
-channels cut to the bits that the MiSTer video keeps: the JTFRAME_COLORW of the
-core for 5 and 8 bits, at most 4 bits otherwise. Frames that are all black or
-all identical never match. MAME replays the reg.cab of the commit that captured
-new/, taken from the game's log, or that of the working tree when git does not
-have that commit.
-
-A match makes new/ the ref/, as --accept does, and logs ACCEPT by mame in the
-game's log. It needs the regression lock: while a regression run holds it, the
-match is reported as BUSY and the game is left as it is. A mismatch is reported
-as FAIL and changes nothing. --dryrun compares without changing anything.`,
+	Long: man_blurb("jtutil-mame-frames", `Compares the new/ frames of each game in $JOTEGO/regression that has no ref/
+with the frames that MAME renders for cores/<core>/ver/<setname>/reg.cab. A match
+makes new/ the ref/. --dryrun compares without changing anything.`),
 	Args: cobra.NoArgs,
 	RunE: run_mame_frames_cmd,
 }

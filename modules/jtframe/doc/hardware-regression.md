@@ -237,7 +237,7 @@ repository. A missing file, or a missing key, takes the default:
 ```yaml
 boards: [board1.local, board2.local]
 ssh_user: root
-mame_path: /media/fat/cifs/games/mame
+mame_path: /media/fat/<network-mount>/games/mame
 repository: owner/jtcores
 workflow: compile-all.yaml
 ```

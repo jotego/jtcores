@@ -95,3 +95,20 @@ func TestPicoromFormat(t *testing.T) {
 		t.Errorf("print_cycles:\n%q\nwant\n%q", out, want)
 	}
 }
+
+// only show takes the core alone; the other bus tests need <core> <set>
+func Test_bustest_args(t *testing.T) {
+	bt, _, e := rootCmd.Find([]string{"picorom", "bustest"})
+	if e != nil {
+		t.Fatal(e)
+	}
+	for _, sub := range bt.Commands() {
+		one := sub.Args(sub, []string{"core"})
+		if (sub.Name() == "show") != (one == nil) {
+			t.Errorf("bustest %s with one argument: %v", sub.Name(), one)
+		}
+		if e := sub.Args(sub, []string{"core", "set"}); e != nil {
+			t.Errorf("bustest %s with two arguments: %v", sub.Name(), e)
+		}
+	}
+}

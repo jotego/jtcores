@@ -4,6 +4,33 @@ MiST derived FPGA platforms, including MiSTer, send core configuration from the 
 
 `jtframe cfgstr` is also the generic tool for macro parsing and converts core macro definitions to *bash*, *Quartus TCL*, *cfgstr* text, and simulator-specific formats used by `jtsim`.
 
+# Command
+
+```
+jtframe cfgstr [core-name] [flags]
+```
+
+Without a core name, the core is taken from the current folder.
+
+Flag             | Use
+-----------------|--------------------------------------------------------------------------------------------
+`-t`, `--target` | Target folder in `$JTFRAME/target`, `mist` by default
+`-o`, `--output` | Output format, see below. `cfgstr` by default
+`--tpl`          | Template file for the `cfgstr` output, instead of the target's `cfgstr`
+`-d`, `--def`    | Comma-separated macros to define, see [command-line definitions](#command-line-definitions)
+`-u`, `--undef`  | Comma-separated macros to remove after all others are set
+`--nodbg`        | Release mode: defines `JTFRAME_RELEASE`
+
+Output                                             | Result
+---------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------
+`cfgstr`                                           | Writes `cfgstr.hex` in the current folder: the config string as hexadecimal bytes, padded with zeros to 1024 bytes. Pocket has no config string
+`bash`                                             | `export NAME="value"` lines on standard output
+`cpp`                                              | `#define _NAME value` lines on standard output, for Verilator C++ files
+`quartus`                                          | `set_global_assignment -name VERILOG_MACRO` lines on standard output
+`iverilog`, `verilator`                            | `+define+NAME=value` arguments
+`ncverilog`, `synapticad`, `modelsim`, `questasim` | `+define+NAME=value` arguments, with escaped quotes
+`xcelium`                                          | `-define NAME=value` arguments, with escaped quotes
+
 # Macro Definition
 
 Macros are expected in the file *cores/corename/cfg/macros.def*. From there, other files can be included. The *macros.def* file accepts target-specific macros. Check for examples in JT cores, such as [kicker](https://github.com/jotego/jtkicker).

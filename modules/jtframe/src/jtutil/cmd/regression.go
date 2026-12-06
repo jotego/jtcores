@@ -22,50 +22,11 @@ var regression_busy bool
 var regressionCmd = &cobra.Command{
 	Use:   "regression",
 	Short: "Run the MiSTer hardware regression",
-	Long: `Runs every game that has a CAB file on the MiSTer boards and compares the
-captured frames with $JOTEGO/regression/<core>/<setname>/ref.
-
-Sources, choose one:
-  --commit <hash>  the compile-all zip $JOTEGO/core-builds/<hash>.zip. The games
-                   are release/cab/*.cab
-  --poll           the newest successful compile-all build, downloaded with gh
-                   when its zip is missing. Nothing happens if it was tested
-                   already or another regression is running
-  --core <cores>   the games of these cores, a comma-separated list, from a
-                   fresh release folder: the RBFs in $JTROOT/release/mister,
-                   MRA files from jtframe mra and the cores/<core>/ver/*/reg.cab
-                   files. A dirty tree is allowed
-
-The release folder goes to /media/fat/_<hash> of each board with jtbin2mr, which
-needs MISTERPASSWD and wipes the core settings; a board whose copy takes over
-10 minutes is left out. Each board then takes the next game from a shared
-queue: load_core, cab_session_start, wait for the status file
-/tmp/jtcap/status.json, fetch the PNGs. The load has its own limit;
-the capture limit is 1.2*(M+1)/50 seconds for a CAB whose last line is M (50 Hz
-is the lowest refresh rate of the cores). An operational error is retried once,
-then recorded as ERROR with /tmp/MiSTer.log; the board reboots after each one
-and leaves the run if it does not come back. Frame mismatches are not retried.
-
-Results go to $JOTEGO/regression/<core>/<setname>/{new,fail,error} and the
-progress to $JOTEGO/regression/log/<hash>.json (manual-<hash>[-dirty].json for
---core, which never marks a commit as tested). Running the same commit again
-resumes it; --commit also reruns its ERROR games.
-
---accept <names> makes the new/ or fail/ frames of each setname, or of all the
-pending games of each core, the new ref/. --unaccept <names> turns ref/ back into
-new/ for review. --reject <names> moves new/ or fail/ to rejected/, replacing an
-older rejected/; the next capture of the game removes it. All three log a manual
-line in the game's log and run no capture. --accept, --unaccept, --reject,
---review and --busy cannot be combined, nor used with a source.
-
---busy tells whether a regression is running: it prints "regression in progress"
-and exits with 0, or prints "no regression in progress" and exits with 1. It
-needs no board and does not wait for the lock.
-
---review[=address] serves web pages, at localhost:8090 by default, to look at the
-pending frames of each core and accept or reject them, one game or a whole core
-at a time, and to look at the references of each core and reject them. Use
---review=:8090 to reach it from other computers.`,
+	Long: man_blurb("jtutil-regression", `Runs every game that has a CAB file on the MiSTer boards and compares the
+captured frames with $JOTEGO/regression/<core>/<setname>/ref. Choose one source:
+--commit, --poll or --core. --accept, --unaccept, --reject, --review and --busy
+manage the results instead and run no capture. The boards come from --boards or
+from $JOTEGO/regression.yaml.`),
 	Args: cobra.NoArgs,
 	RunE: run_regression_cmd,
 }

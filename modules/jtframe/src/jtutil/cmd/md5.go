@@ -19,7 +19,7 @@ import (
 func init() {
 	md5Cmd := &cobra.Command{
 		Use:   "md5",
-		Short: "Update the MD5 sum value of all MRA files in $JTBIN/md5.md",
+		Short: "Write md5.md with the MD5 sums of the MRA files in $JTBIN",
 		Long:  man_blurb("jtutil-md5", "Update the MD5 sum values recorded for MRA files."),
 		RunE:  run_md5_command,
 	}
