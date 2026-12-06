@@ -16,7 +16,7 @@ var inputsCmd = &cobra.Command{
 	Use:   "inputs path-to-file",
 	Short: "Convert files obtained with JTFRAME_INPUT_RECORD to sim_inputs.hex",
 	Long:  man_blurb("jtutil-inputs", "Convert files obtained with JTFRAME_INPUT_RECORD to sim_inputs.hex."),
-	Run:   inputs_run,
+	RunE:  inputs_run,
 	Args:  cobra.MinimumNArgs(1),
 }
 
@@ -41,18 +41,19 @@ func init() {
 	inputArgs.Skip = inputsCmd.Flags().IntP("skip", "s", 0, "Completely skip the given number of data points")
 }
 
-func inputs_run(cmd *cobra.Command, args []string) {
-	// fname := filepath.Join("/media",os.Getenv("USER"),"mist")
+func inputs_run(cmd *cobra.Command, args []string) error {
 	data, e := os.ReadFile(args[0])
 	if e != nil {
-		fmt.Printf("Error %s\n", e)
-		os.Exit(1)
+		return e
+	}
+	if len(data) < 2 {
+		return fmt.Errorf("%s has no input data", args[0])
 	}
 	fout, e := os.Create("sim_inputs.hex")
 	if e != nil {
-		fmt.Printf("Error %s\n", e)
-		os.Exit(1)
+		return e
 	}
+	defer fout.Close()
 	// optional dummy lines at the beginning
 	for k := 0; k < *inputArgs.Offset; k++ {
 		fmt.Fprintln(fout, "0")
@@ -72,7 +73,7 @@ func inputs_run(cmd *cobra.Command, args []string) {
 		// inputs are not zero for a delta-frame of zero
 		k0 = 2
 	}
-	for k := k0; k < len(data); k += 2 {
+	for k := k0; k+1 < len(data); k += 2 {
 		fdiff := int(data[k]) & 0xff
 		dxor := int(data[k+1]) & 0xff
 		// skip frame if the supplied offset is negative
@@ -107,4 +108,5 @@ func inputs_run(cmd *cobra.Command, args []string) {
 		fmt.Println(`Remember to match the DIP switches in simulation.
 Look in $ROM/*.dip for the default values. Run jtsim -dipsw hex-value`)
 	}
+	return fout.Close()
 }

@@ -54,15 +54,9 @@ var mp4Cmd = &cobra.Command{
 
 func init() {
 	rootCmd.AddCommand(mp4Cmd)
-	default_rate := 60.0
-	mp4 := MP4{path: "."}
-	rate, e := mp4.default_rate()
-	if e == nil {
-		default_rate = rate
-	}
 	mp4Cmd.Flags().StringVarP(&mp4_args.path, "path", "p", ".", "Simulation folder containing frames and test.wav")
 	mp4Cmd.Flags().StringVarP(&mp4_args.output, "output", "o", "test.mp4", "Output MP4 file name")
-	mp4Cmd.Flags().Float64VarP(&mp4_args.rate, "rate", "r", default_rate, "Video frame rate in Hz")
+	mp4Cmd.Flags().Float64VarP(&mp4_args.rate, "rate", "r", 0, "Video frame rate in Hz (default JTFRAME_RATE, or 60)")
 }
 
 func run_mp4(cmd *cobra.Command, args []string) error {
@@ -84,6 +78,12 @@ func (mp4 *MP4) run() error {
 		return e
 	}
 	mp4.path = path
+	if mp4.rate == 0 {
+		mp4.rate, e = mp4.default_rate()
+		if e != nil {
+			return e
+		}
+	}
 	mp4.frames_dir = filepath.Join(mp4.path, "frames")
 	mp4.audio_file = filepath.Join(mp4.path, "test.wav")
 	_, e = os.Stat(mp4.audio_file)

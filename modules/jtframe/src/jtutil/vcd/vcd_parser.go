@@ -633,9 +633,23 @@ scan_through:
 				if len(tokens) == 0 {
 					continue
 				}
+				if txt[0] == '#' {
+					stamp_line := file.line
+					if file.Scan() && strings.HasPrefix(file.Text(), "$dumpvars") {
+						mode = INIT
+						continue
+					}
+					// no $dumpvars, as in Verilator files: the
+					// data start at this time stamp
+					file.reset_line = stamp_line - 1
+					file.Reset()
+					return ss
+				}
 				switch tokens[0] {
 				case "$date", "$version", "$timescale":
-					mode = PASS
+					if tokens[len(tokens)-1] != "$end" {
+						mode = PASS
+					}
 				case "$scope":
 					{
 						if tokens[1] != "module" {

@@ -23,22 +23,28 @@ var compareCmd = &cobra.Command{
 	Use:   "compare file1[.vcd] file2[.vcd] [signal-name]",
 	Short: "Compare two VCD databases",
 	Long:  man_blurb("jtutil-vcd-compare", "Compare two VCD databases."),
-	Run: func(cmd *cobra.Command, args []string) {
-		cmpArgs.Time0a = convert2ps(t0)
-		cmpArgs.Time0b = convert2ps(t0b)
-		if cmpArgs.Time0a > 0 && cmpArgs.Time0b == 0 {
-			cmpArgs.Time0b = cmpArgs.Time0a
+	RunE:  run_compare,
+	Args:  cobra.MinimumNArgs(2),
+}
+
+func run_compare(cmd *cobra.Command, args []string) error {
+	cmpArgs.Time0a = convert2ps(t0)
+	cmpArgs.Time0b = convert2ps(t0b)
+	if cmpArgs.Time0a > 0 && cmpArgs.Time0b == 0 {
+		cmpArgs.Time0b = cmpArgs.Time0a
+	}
+	cmd.SilenceUsage = true
+	if len(args) == 3 {
+		if n := vcd.Compare(args[0:2], args[2], cmpArgs); n > 0 {
+			return fmt.Errorf("%d mismatches in %s", n, args[2])
 		}
-		if len(args) == 3 {
-			vcd.Compare(args[0:2], args[2], cmpArgs)
-		} else {
-			e := vcd.CompareAll(args[0:2], cmpArgs)
-			if e != nil {
-				fmt.Println(e)
-			}
-		}
-	},
-	Args: cobra.MinimumNArgs(2),
+		return nil
+	}
+	e := vcd.CompareAll(args[0:2], cmpArgs)
+	if e != nil {
+		return fmt.Errorf("cannot match these signals: %w", e)
+	}
+	return nil
 }
 
 func convert2ps(s string) uint64 {

@@ -202,7 +202,7 @@ func compare_md5(new, ref MRACollection) (diff []string) {
 		if refset == nil {
 			continue
 		}
-		if newset.Rom[0].Md5 != refset.Rom[0].Md5 {
+		if first_md5(newset) != first_md5(refset) {
 			diff = append(diff, newset.Setname)
 		}
 	}
@@ -210,6 +210,13 @@ func compare_md5(new, ref MRACollection) (diff []string) {
 		diff = nil
 	}
 	return diff
+}
+
+func first_md5(mra *MRA) string {
+	if len(mra.Rom) == 0 {
+		return ""
+	}
+	return mra.Rom[0].Md5
 }
 
 func find_by_setname(all_mra MRACollection, name string) *MRA {

@@ -20,8 +20,8 @@ var delayCmd = &cobra.Command{
 	Short: "Copy all signals in a VCD file delayed by 1 frame",
 	Long:  man_blurb("jtutil-vcd-delay", "Copy all signals in a VCD file delayed by one frame."),
 
-	Run: func(cmd *cobra.Command, args []string) {
-		runDelay()
+	RunE: func(cmd *cobra.Command, args []string) error {
+		return runDelay()
 	},
 	Args: cobra.NoArgs,
 }
@@ -40,20 +40,17 @@ func init() {
 	// delayCmd.Flags().BoolP("toggle", "t", false, "Help message for toggle")
 }
 
-func runDelay() {
+func runDelay() error {
 	const FRAME_PERIOD = 16652300800
 	fin := &vcd.LnFile{}
 	fin.Open("debug.vcd")
 	defer fin.Close()
-
 	fout, e := os.Create("delayed.vcd")
 	if e != nil {
-		fmt.Println(e)
-		return
+		return e
 	}
-	wr := bufio.NewWriter(fout)
 	defer fout.Close()
-
+	wr := bufio.NewWriter(fout)
 	// copy all lines and
 	// modify all time stamps by subtracting a whole frame period
 	for fin.Scan() {
@@ -68,4 +65,9 @@ func runDelay() {
 		wr.WriteString(txt)
 		wr.WriteString("\n")
 	}
+	e = wr.Flush()
+	if e != nil {
+		return e
+	}
+	return fout.Close()
 }

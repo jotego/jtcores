@@ -57,7 +57,8 @@ resumes it; --commit also reruns its ERROR games.
 pending games of each core, the new ref/. --unaccept <names> turns ref/ back into
 new/ for review. --reject <names> moves new/ or fail/ to rejected/, replacing an
 older rejected/; the next capture of the game removes it. All three log a manual
-line in the game's log and run no capture.
+line in the game's log and run no capture. --accept, --unaccept, --reject,
+--review and --busy cannot be combined, nor used with a source.
 
 --busy tells whether a regression is running: it prints "regression in progress"
 and exits with 0, or prints "no regression in progress" and exits with 1. It
@@ -85,6 +86,14 @@ func init() {
 	flag.BoolVarP(&regression_busy, "busy", "b", false, "Tell whether a regression is running; exit status 1 when none is")
 	flag.StringVar(&regression_review, "review", "", "Serve the review web pages at this address")
 	flag.Lookup("review").NoOptDefVal = "localhost:8090"
+	// each mode does one thing and ignores the options of a run
+	modes := []string{"accept", "unaccept", "reject", "review", "busy"}
+	regressionCmd.MarkFlagsMutuallyExclusive(modes...)
+	for _, mode := range modes {
+		for _, run_flag := range []string{"commit", "poll", "core"} {
+			regressionCmd.MarkFlagsMutuallyExclusive(mode, run_flag)
+		}
+	}
 	rootCmd.AddCommand(regressionCmd)
 }
 

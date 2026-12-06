@@ -65,7 +65,14 @@ func make_patch_data(core string) ([]rom_patch, error) {
 	if e != nil {
 		return nil, e
 	}
-	return build_patches(base_rom, hacked_rom)
+	return build_patches(base_rom, hacked_rom, core_header_len(core))
+}
+
+// core_header_len loads the core macros as jtframe mra does, because TOML
+// patch offsets do not count the MRA header
+func core_header_len(core string) int {
+	macros.MakeMacros(core, "mister", macros.JTFRAME_RELEASE)
+	return macros.GetInt("JTFRAME_HEADER")
 }
 
 func create_base_rom(core string) ([]byte, error) {
@@ -95,11 +102,10 @@ func update_toml_file(core string, patches []rom_patch) error {
 	return os.WriteFile(toml_path, []byte(updated), 0664)
 }
 
-func build_patches(base_rom, hacked_rom []byte) ([]rom_patch, error) {
+func build_patches(base_rom, hacked_rom []byte, header_len int) ([]rom_patch, error) {
 	if len(base_rom) != len(hacked_rom) {
 		return nil, fmt.Errorf("base and hacked ROM files have different lengths (%d != %d)", len(base_rom), len(hacked_rom))
 	}
-	header_len := macros.GetInt("JTFRAME_HEADER")
 	patches := make([]rom_patch, 0, 32)
 	for k := 0; k < len(base_rom); {
 		if base_rom[k] == hacked_rom[k] {

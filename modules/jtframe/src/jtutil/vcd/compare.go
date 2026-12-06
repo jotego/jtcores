@@ -157,11 +157,12 @@ func format_unmatched_error(unmatched []*VCDSignal) error {
 	return errors.New(sb.String())
 }
 
-func Compare(fnames []string, sname string, args CmpArgs) {
+// Compare prints the differences of one signal and returns how many it found
+func Compare(fnames []string, sname string, args CmpArgs) int {
 	d, _ := cmpReadin(fnames, sname)
 	defer d[0].file.Close()
 	defer d[1].file.Close()
-	mismatch := false
+	mismatches := 0
 	d0Names := []string{d[0].signal.alias}
 	d1Names := []string{d[1].signal.alias}
 	d[0].file.MoveTo(d[0].data, args.Time0a)
@@ -176,16 +177,18 @@ func Compare(fnames []string, sname string, args CmpArgs) {
 	}
 	more := true
 	for more {
-		more = more && d[0].file.NextChangeIn(d[0].data, d0Names)
-		more = more && d[1].file.NextChangeIn(d[1].data, d1Names)
+		// advance both files, so neither lags at the end of the other
+		more0 := d[0].file.NextChangeIn(d[0].data, d0Names)
+		more1 := d[1].file.NextChangeIn(d[1].data, d1Names)
+		more = more0 && more1
 		if args.Ignore_rst {
 			if in_reset(&d[0]) || in_reset(&d[1]) {
 				mv_reset(&d[0])
 				mv_reset(&d[1])
 			}
 		}
-		mismatch = d[0].signal.Value != d[1].signal.Value
-		if mismatch {
+		if d[0].signal.Value != d[1].signal.Value {
+			mismatches++
 			fmt.Printf("Mismatch at times %d (%s) and %d (%s)\n\t%X != %X\n",
 				d[0].file.time, d[0].file.fname,
 				d[1].file.time, d[1].file.fname,
@@ -196,9 +199,10 @@ func Compare(fnames []string, sname string, args CmpArgs) {
 			}
 		}
 	}
-	if !mismatch {
+	if mismatches == 0 {
 		fmt.Println("No differences found")
 	}
+	return mismatches
 }
 
 // Open the VCD files, get the VCD signal information and

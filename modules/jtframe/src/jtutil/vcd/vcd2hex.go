@@ -78,10 +78,10 @@ endmodule
 		Outputs: outputs,
 	}
 	f, e = os.Create(fname + ".v")
-	defer f.Close()
 	if e != nil {
 		return e
 	}
+	defer f.Close()
 	to, e := template.New(fname).Parse(t)
 	if e != nil {
 		return e

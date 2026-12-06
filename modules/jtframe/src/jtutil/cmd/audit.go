@@ -33,10 +33,11 @@ func init() {
 }
 
 func audit_audio() error {
-	tmp_dir, e := os.MkdirTemp("/tmp", "")
+	tmp_dir, e := os.MkdirTemp("", "jtutil-audit-")
 	if e != nil {
 		return e
 	}
+	defer os.RemoveAll(tmp_dir)
 	output, e := os.Create("audit.csv")
 	if e != nil {
 		return e
@@ -44,7 +45,10 @@ func audit_audio() error {
 	defer output.Close()
 	for _, core := range get_valid_cores() {
 		var cfg mem.MemConfig
-		mem.ParseFile(core, "mem.yaml", &cfg)
+		e = mem.ParseFile(core, "mem.yaml", &cfg)
+		if e != nil {
+			return fmt.Errorf("%w\nwhile parsing %s", e, core)
+		}
 		e = mem.Make_audio(&cfg, core, tmp_dir)
 		if e != nil {
 			return fmt.Errorf("%w\nwhile parsing %s", e, core)
@@ -52,30 +56,26 @@ func audit_audio() error {
 		fmt.Fprintf(output, "%s", core)
 		report(cfg.Audio.Channels, output)
 	}
-	os.RemoveAll(tmp_dir)
-	return nil
+	return output.Close()
 }
 
+// get_valid_cores lists the folders in $CORES with a cfg/mem.yaml file
 func get_valid_cores() (valid []string) {
 	corepath := os.Getenv("CORES")
-	if corepath == "" {
+	entries, e := os.ReadDir(corepath)
+	if e != nil {
 		return nil
 	}
-	valid = make([]string, 0, 128)
-	filepath.Walk(corepath, func(folderpath string, info os.FileInfo, e error) error {
-		if e != nil {
-			return e
+	valid = make([]string, 0, len(entries))
+	for _, entry := range entries {
+		if !entry.IsDir() {
+			continue
 		}
-		if info.IsDir() {
-			f, e := os.Open(filepath.Join(folderpath, "cfg", "mem.yaml"))
-			defer f.Close()
-			if e == nil {
-				corename := filepath.Base(folderpath)
-				valid = append(valid, corename)
-			}
+		_, e = os.Stat(filepath.Join(corepath, entry.Name(), "cfg", "mem.yaml"))
+		if e == nil {
+			valid = append(valid, entry.Name())
 		}
-		return nil
-	})
+	}
 	return valid
 }
 
