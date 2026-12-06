@@ -39,7 +39,12 @@ func Make_audio( cfg *MemConfig, core, outpath string ) error {
 	if e := validate_channels(cfg.Audio.Channels); e!=nil { return e }
 	_,_,rtotal := find_rlimits(cfg.Audio.Channels)
 	fill_global_pole( &cfg.Audio, fs )
-	if e := fill_PCB_configurations( cfg.Audio.PCB ); e!=nil { return e }
+	if len(cfg.Audio.PCB)>8 { return fmt.Errorf("audio.pcb supports up to 8 entries") }
+	if e := fill_PCB_configurations( cfg.Audio.PCB, cfg.Audio.Gain ); e!=nil { return e }
+	cfg.Audio.PCB = pad_PCB_configurations( cfg.Audio.PCB )
+	if cfg.Audio.PCB_offset<0 || cfg.Audio.PCB_offset>63 {
+		return fmt.Errorf("audio.pcb_offset must be within 0..63, not %d", cfg.Audio.PCB_offset)
+	}
 
 	rsum := eng2float(cfg.Audio.Rsum)
 	if rsum==0 { rsum = rtotal }
@@ -172,7 +177,7 @@ func make_sallen_key(outpath string, ch *AudioCh, fs float64) error {
 	if fc<1000 || fc>24000 {
 		fmt.Fprintf(os.Stderr,"WARNING: audio channel %s Sallen-Key cutoff %.0f Hz is outside 1-24 kHz; check component values\n",ch.Name,fc)
 	}
-	const taps=68 // jtframe_fir KMAX; 2*taps clocks fit a 192 kHz sample at 48 MHz
+	const taps=68 // jtframe_fir takes up to 127
 	coeff := make([]float64,taps)
 	k := 2*fs
 	d0 := a2*k*k+a1*k+1
@@ -233,13 +238,16 @@ func make_fir( core, outpath string, ch *AudioCh, fs float64 ) {
 			fmt.Printf("Cannot parse float number in file %s\n",ch.Fir)
 			os.Exit(1)
 		}
-		c *= scale
-		coeff[cnt] = int(c)
-		cnt+=1
-		if cnt>127 {
-			fmt.Printf("Too many coefficients for FIR filter. Max is 127\n")
+		if cnt==127 {
+			fmt.Printf("Too many coefficients in FIR file %s. jtframe_fir takes up to 127\n",ch.Fir)
 			os.Exit(1)
 		}
+		if c < -1 || c >= 1 {
+			fmt.Printf("FIR coefficient %g in %s does not fit in Q15\n",c,ch.Fir)
+			os.Exit(1)
+		}
+		coeff[cnt] = int(c*scale)
+		cnt+=1
 	}
 	f.Close()
 	// Save the file
@@ -308,9 +316,10 @@ func fill_global_pole( cfg *Audio, fs float64 ) {
 	cfg.GlobalPole = fmt.Sprintf("%d'h%s",bits,cfg.GlobalPole)
 }
 
-func fill_PCB_configurations( pcbs []AudioPCB ) (e error) {
+func fill_PCB_configurations( pcbs []AudioPCB, global float64 ) (e error) {
+	if global==0 { global=1.0 }
 	for k, _ := range pcbs {
-		e = pcbs[k].derive_gains()
+		e = pcbs[k].derive_gains(global)
 		if e != nil {
 			return e
 		}
@@ -318,8 +327,18 @@ func fill_PCB_configurations( pcbs []AudioPCB ) (e error) {
 	return nil
 }
 
-func (pcb *AudioPCB)derive_gains() error {
-	const global=1.0
+// unused PCB indices take the first configuration, so a header byte
+// without a match (0xFF) does not mute the core
+func pad_PCB_configurations( pcbs []AudioPCB ) []AudioPCB {
+	if len(pcbs)==0 { return pcbs }
+	for len(pcbs)<8 {
+		pcbs = append(pcbs, pcbs[0])
+	}
+	return pcbs
+}
+
+func (pcb *AudioPCB)derive_gains(global float64) error {
+	if pcb.Gain!=0 { global*=pcb.Gain }
 	gains, e := pcb.extract_gains(); if e!=nil { return e }
 	e = normalize_gains(gains,global); if e!=nil { return e }
 	return pcb.make_gaincfg(gains)

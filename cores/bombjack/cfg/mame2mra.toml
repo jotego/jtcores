@@ -6,6 +6,11 @@ overrule=[ {rotate=270} ]
 sourcefile=[ "bombjack.cpp" ]
 skip.machines=[ "calorie" ]
 
+[Audio]
+volume = [
+    { machine="bombjack", value=0x35 },
+]
+
 [buttons]
 names=[ { names="Jump" } ]
 

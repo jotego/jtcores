@@ -29,7 +29,8 @@ regions=[
     { name="chars",      start="JTFRAME_BA1_START", reverse=true },
     { name="audiocpu",   start="SND_START" },
     { name="tiles",      start="JTFRAME_BA2_START", sequence=[4,2,0,0,5,3,1,1], no_offset=true, width=32 },
-    { name="sprites",    start="JTFRAME_BA3_START", sequence=[3,0,4,1,5,2],     no_offset=true, width=16 },
+    # Unpopulated sprite codes, including the map's $3F8 placeholder, need transparent FF data.
+    { name="sprites",    start="JTFRAME_BA3_START", sequence=[3,0,4,1,5,2],     no_offset=true, width=16, len=0x20000 },
     { name="proms",      skip=true },
     { name="plds",       skip=true }
 ]
@@ -37,6 +38,33 @@ regions=[
 order = [ "maincpu", "chars", "audiocpu", "tiles", "sprites" ]
 
 patches = [
-    # skip the RAM/ROM test
-    { setname="gng", offset=0xA07A, data="12 12 12" }
+    # Skip the RAM/ROM test.
+    { setname="gng", offset=0xA07A, data="12 12 12" },
+    # Stage 4 bridge tiles from the Kai MRA. Pen 6 puts the far rope behind sprites.
+    # Tiles $033, $034 and $03A continue the far rope at the posts and ends.
+    { offset=0x21982, data="01 01 8E 8F 01 01" },
+    { offset=0x21A02, data="02 02 4C 4F 03 03" },
+    { offset=0x21D46, data="00 00" },
+    # Tiles $1BD, $1BE and $1BF form the repeating far rope.
+    { offset=0x2DE82, data="""
+        00 00 C0 C0 00 00 40 5F 1F 1F 00 FF E1 E1 00 E3
+        01 01 00 01 01 01 40 43 02 02 40 43 02 02 40 43
+        02 02 40 43 02 02 20 23 02 02 20 23 02 02 20 23
+        02 02 40 43 02 02 40 43 02 02 40 43 02 02 00 00
+        00 00 FC FC 00 00 03 03 80 80
+    """ },
+    { offset=0x2DF0E, data="""
+        00 00 8E 8E 00 00 00 FF FF FF 00 FF 09 09 00 09
+        31 31 80 81 00 00 80 83 02 02 80 83 02 02 80 83
+        01 01 80 83 01 01 80 81 01 01 40 41 00 00 40 41
+        00 00 00 00 00 00 00 00 00 00 3F 3F 00 00 F0 F0
+        00 00
+    """ },
+    { offset=0x2DF86, data="""
+        00 00 80 80 00 00 80 8E 04 04 00 FF DF DF 00 CB
+        35 35 00 00 00 00 80 80 00 00 80 80 00 00 80 80
+        00 00 80 80 00 00 80 80 00 00 80 80 00 00 80 80
+        00 00 80 80 00 00 80 80 00 00 00 00 00 00 9F 9F
+        00 00 60 60 00 00
+    """ },
 ]

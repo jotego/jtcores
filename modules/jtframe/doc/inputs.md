@@ -76,6 +76,50 @@ Analogue sticks uses 2-complement bytes to signal information: right and bottom 
 
 Support for 4-way joysticks (instead of 8-way joysticks) is enabled by setting high bit 1 of core_mod. See MOD BYTE.
 
+## Two-position levers
+
+Some cabinets have a two-position lever, such as the LOW/HIGH gear shifter of
+racing games. Set **JTFRAME_LEVER** to the button number (1 for the first
+button, joystick bit 4) that plays the lever. [jtframe_lever](../hdl/keyboard/jtframe_lever.v)
+replaces that joystick bit with the lever position for all four players, so
+the game module reads the lever as if it were the button:
+
+| joystick bit | Lever position | Gear      |
+|:-------------|:---------------|:----------|
+| 1            | rest           | low gear  |
+| 0            | moved          | high gear |
+
+The lever is at rest after reset. The OSD option **Gear button** selects how
+the button moves it:
+
+| Option | Status bit 62 | Behaviour                                                       |
+|:-------|:--------------|:----------------------------------------------------------------|
+| Toggle | 0             | Each press flips the lever (MAME `PORT_TOGGLE`)                 |
+| Hold   | 1             | The lever follows the button: moved while held, rest when free  |
+
+Toggle samples the button once per frame, at the rising edge of `vs`, which
+also filters contact bounces. A button held through reset or through a change
+from Hold to Toggle does not flip the lever: it must be released first. The
+option shows on MiSTer and Pocket. Targets without status bit 62 (MiST, SiDi,
+NeptUNO...) always use Toggle. Dial and mouse emulation see the button, not the
+lever.
+
+The game maps the lever level to the polarity of its hardware input. For
+instance, Pole Position reads the level directly and Out Run inverts it.
+
+In simulation, `jtsim` drives the game from `game_test`, which skips
+`jtframe_inputs`. `game_test` adds its own `jtframe_lever` in Toggle mode, so
+`.cab` files press the button and the game sees the lever, as on hardware.
+
+Notes:
+
+- On Pocket, Select+button 1 pauses and Select+button 2 enters test mode.
+  If the lever is button 1 or 2, those combinations also move the lever.
+  Prefer button 3 or above.
+- Status bits 63:32 also carry the cheat flags on Pocket and MiST. A core
+  that combined `JTFRAME_CHEAT` with `JTFRAME_LEVER` would share bit 62
+  between cheat flag 30 and the lever mode. No core does so today.
+
 ## Analogue Pocket
 
 The Pocket signals are translated to the JTFRAME standard. Their original encoding is:
@@ -171,9 +215,11 @@ Support is enabled with the **JTFRAME_DIAL** macro. This will add dial sensitivi
 
 Keeping the game module compatible with dial signals make it easier to hook directly to a bare spinner in the future. The **jt4701** does not clamp the values, so it cannot be connected to a paddle signal because after some turns, the paddle will get stuck at its limits. **jt4701** requires the dial signals. **jtframe_board** translates joystick and and spinner signals to dial pulses.
 
-The dial is automatically emulated with the 1P joystick using buttons 1 and 2 as left and right. If other buttons are preferred, such as left/right directions, then **JTFRAME_DIALEMU_LEFT** must be set to the bit in the *joystick* signal to be used as left. The next one will be right.
+The dial is automatically emulated with the 1P joystick using buttons 2 and 3 (joystick bits 5 and 6) as left and right. If other buttons are preferred, such as left/right directions, then **JTFRAME_DIALEMU_LEFT** must be set to the bit in the *joystick* signal to be used as left. The next one will be right. Cores that need every button for something else and read the joystick directly can turn the joystick emulation off with **JTFRAME_DIAL_NOJOY**. The mouse and the spinner still turn the dial then.
 
 The mouse is automatically detected and used as dial emulator.
+
+With **JTFRAME_DIAL_ANA**, the X axis of each player's left analogue stick also turns the dial: 1P's stick drives `dial_x` and 2P's `dial_y`. The rate is proportional to the stick beyond a dead zone of 16 (out of 128), and at full scale it equals the button emulation rate that the OSD sensitivity selects: **JTFRAME_DIAL_EMUSENS** steps per frame at the highest setting, then 3/4, 1/2 and 1/4 of it. Fractions of a step carry over to the next frame, so a slight tilt turns the dial slowly. A centred stick leaves the dial alone. Moving the stick right gives the same sequence as moving the mouse right, and the OSD reverse option applies too. The macro is off by default because some cores read the analogue sticks themselves. **JTFRAME_DIAL_ANA_QUAD** enables the same path with a rate that grows with the square of the stick deflection: the same full-scale rate, a quarter of it at half deflection, for finer control near the centre.
 
 The only spinner tested so far is the one from Ultimate MiSTer (not affiliated to JOTEGO). For this, MiSTer always seems to send a delta of just 1 or 2. **jtdial** ignores MiSTer's delta and set its own one based on the OSD settings.
 

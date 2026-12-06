@@ -28,3 +28,19 @@ func Test_RomBytes_still_requires_zip_for_named_part(t *testing.T) {
 		t.Fatal("expected named ROM part to require a zip file")
 	}
 }
+
+func Test_RomBytes_rejects_out_of_bounds_patch(t *testing.T) {
+	dir := t.TempDir()
+	for _, offset := range []string{"-1", "3", "4", "invalid"} {
+		t.Run(offset, func(t *testing.T) {
+			root := xmlnode.MakeNode("misterromdescription")
+			root.AddNode("setname", "embedded")
+			rom := root.AddNode("rom").AddAttr("index", "0")
+			rom.AddNode("part", "85 00 5A FF")
+			rom.AddNode("patch", "AA BB").AddAttr("offset", offset)
+			if _, e := RomBytes(&root, dir, true); e == nil {
+				t.Fatal("expected invalid patch range to fail")
+			}
+		})
+	}
+}

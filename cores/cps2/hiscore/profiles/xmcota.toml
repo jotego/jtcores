@@ -1,0 +1,8 @@
+fingerprint = "2b730d3cdb941cfec1c63d8017a90e934d2f0cdbc18ae4da047e53a43725a0b8"
+
+eeprom = [0x086010, 0x0860c8, 0x0860ec, 0x08610c, 0x0861a0, 0x0861a4]
+
+hooks = [
+    { address = 0x0797da, symbol = "xmcota_restore_entry", sha256 = "40305809880e4542b3cd11dc39cb4e9492d217dfcc5fd79055cd3db9f4d215a8" },
+    { address = 0x07984c, symbol = "xmcota_completion_entry", sha256 = "52835db1d6726492b6deae362492d0f4400866ae960c2c634e681880ccf77e47" },
+]

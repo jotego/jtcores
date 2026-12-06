@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -176,6 +177,9 @@ func extractSDRAM(memCfg *mem.MemConfig, core, game string) error {
 	if err = applyGfxSort(memCfg, game, rom, offsets, mraCfg.Header.Registers); err != nil {
 		return err
 	}
+	if err = dumpBRAMROMs(memCfg, rom, offsets); err != nil {
+		return err
+	}
 	// Swap the bytes so sdram.bin files get written correctly as 16-bit words.
 	swapBytes(rom, 0)
 	header := macros.GetInt("JTFRAME_HEADER")
@@ -213,6 +217,68 @@ func extractSDRAM(memCfg *mem.MemConfig, core, game string) error {
 		}
 		if _, err = dump(reg[k], rom, offsets[k], nx, len(rom), 0); err != nil {
 			return err
+		}
+	}
+	return nil
+}
+
+// dumpBRAMROMs writes the SIMFILE of every BRAM with rom.offset, as
+// jtframe_bram_rom loads it: <name>.bin for 8-bit data, <name>_lo.bin and
+// <name>_hi.bin for 16-bit data. rom.offset is {prog_ba,prog_addr} of the
+// download, with prog_addr counting 16-bit words. rom must not be byte-swapped
+func dumpBRAMROMs(cfg *mem.MemConfig, rom []byte, offsets []int) error {
+	resolver := newExpressionResolver(cfg.Params)
+	ba_lsb := 22
+	if macros.IsSet("JTFRAME_SDRAM_XL") {
+		ba_lsb = 24
+	} else if macros.IsSet("JTFRAME_SDRAM_LARGE") {
+		ba_lsb = 23
+	}
+	header := macros.GetInt("JTFRAME_HEADER")
+	for _, bram := range cfg.BRAM {
+		if strings.TrimSpace(bram.ROM.Offset) == "" {
+			continue
+		}
+		if bram.Data_width != 8 && bram.Data_width != 16 {
+			return fmt.Errorf("BRAM ROM %s: data_width must be 8 or 16", bram.Name)
+		}
+		value, err := resolver.eval(bram.ROM.Offset)
+		if err != nil {
+			return fmt.Errorf("BRAM ROM %s: %w", bram.Name, err)
+		}
+		bank := value >> ba_lsb
+		start := header
+		if bank > 0 {
+			if bank >= len(offsets) {
+				return fmt.Errorf("BRAM ROM %s: bank %d has no start offset", bram.Name, bank)
+			}
+			start = offsets[bank]
+		}
+		start += (value & ((1 << ba_lsb) - 1)) << 1
+		data := make([]byte, 1<<bram.Addr_width)
+		if start < len(rom) {
+			copy(data, rom[start:])
+		}
+		if bram.Data_width == 8 {
+			if err := os.WriteFile(bram.Name+".bin", data, 0664); err != nil {
+				return err
+			}
+		} else {
+			lo := make([]byte, len(data)>>1)
+			hi := make([]byte, len(data)>>1)
+			for k := range lo {
+				lo[k] = data[k<<1]
+				hi[k] = data[k<<1|1]
+			}
+			if err := os.WriteFile(bram.Name+"_lo.bin", lo, 0664); err != nil {
+				return err
+			}
+			if err := os.WriteFile(bram.Name+"_hi.bin", hi, 0664); err != nil {
+				return err
+			}
+		}
+		if verbose {
+			fmt.Printf("BRAM ROM %-10s from ROM file offset %X, %X bytes\n", bram.Name, start, len(data))
 		}
 	}
 	return nil
@@ -568,10 +634,18 @@ func bankOffset(regCnt int, hinfo mra.HeaderOffset, rom []byte) ([]int, []string
 		}
 	}
 	// Final values from header (if defined).
-	for k := 1; k < len(hinfo.Regions); k++ {
-		pos, e := headerWord(rom, hinfo.Start+(k<<1), hinfo.Reverse, hinfo.Regions[k])
+	for k := len(hinfo.Regions)-1; k >= 1; k-- {
+		name := hinfo.Regions[k]
+		pos, e := headerWord(rom, hinfo.Start+(k<<1), hinfo.Reverse, name)
 		if e != nil {
 			return nil, nil, e
+		}
+		absent, e := optional_region_absent(hinfo, name, pos, len(rom)-header)
+		if e != nil { return nil, nil, e }
+		if absent {
+			offsets[k] = len(rom)
+			if k+1 < len(hinfo.Regions) { offsets[k] = offsets[k+1] }
+			continue
 		}
 		pos <<= hinfo.Bits
 		if pos+header > len(rom) {
@@ -590,6 +664,14 @@ func bankOffset(regCnt int, hinfo mra.HeaderOffset, rom []byte) ([]int, []string
 		fmt.Println()
 	}
 	return offsets, hinfo.Regions, nil
+}
+
+func optional_region_absent(hinfo mra.HeaderOffset, name string, word, payload_size int) (bool, error) {
+	if word != 0xffff || !slices.Contains(hinfo.Optional, name) { return false, nil }
+	if payload_size > hinfo.AbsentThreshold() {
+		return false, fmt.Errorf("ROM payload 0x%X reaches absent region %s at 0x%X", payload_size, name, hinfo.AbsentThreshold())
+	}
+	return true, nil
 }
 
 // 16-bit start of a header table entry

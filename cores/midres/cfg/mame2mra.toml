@@ -10,7 +10,7 @@ mustbe.machines=[
 
 [Audio]
 volume = [
-    { machine="midres", value=0xFF },
+    { machine="midres", value=0xD6 },
 ]
 
 [buttons]

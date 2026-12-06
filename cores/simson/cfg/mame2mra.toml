@@ -3,8 +3,9 @@ sourcefile=[ "simpsons.cpp", "vendetta.cpp" ]
 
 [Audio]
 volume = [
-    { machine="simpsons", value=0x53 },
+    { machine="simpsons", value=0x76 },
     { machine="vendetta", value=0x67 },
+    { machine="esckids", value=0x5A },
 ]
 
 [buttons]

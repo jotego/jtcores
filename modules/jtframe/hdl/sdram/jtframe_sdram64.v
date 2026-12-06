@@ -34,6 +34,7 @@ module jtframe_sdram64 #(
 )(
     input               rst,
     input               clk,
+    input               clk_dq,
     output              init,
 
     // requests
@@ -194,13 +195,14 @@ assign din = (bg[3] && BA3_WEN) ? ba3_din :
              (bg[2] && BA2_WEN) ? ba2_din :
              (bg[1] && BA1_WEN) ? ba1_din : ba0_din;
 
+always @(posedge clk_dq) dout <= sdram_dq;
+
 always @(posedge clk) begin
     dst      <= ba_dst;
     rdy      <= ba_rdy;
     all_dbusy    <= |ba_dbusy;
     all_dbusy64  <= |ba_dbusy64;
     dok      <= ba_dok;
-    dout     <= sdram_dq;
     cmd      <= next_cmd;
 
     // prog signals

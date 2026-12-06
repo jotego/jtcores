@@ -31,7 +31,7 @@ audio:
     # rsum value is not visible on the schematics (marked as R13)
     # the antialias filter on the schematics is too narrow, with a cut-off freq
     # of just 700 Hz. That must be wrong. Using a nicer 4kHz BW filter here
-    - { name: pcm,  module: jt5205,   rsum: 18k, fir: fir_192k_4k.csv, pre: 2.0 }
+    - { name: pcm,  module: jt5205,   rsum: 18k, fir: fir_192k_4k.csv }
 sdram:
   banks:
     - buses:

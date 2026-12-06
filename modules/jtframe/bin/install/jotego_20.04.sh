@@ -229,9 +229,8 @@ sudo $JTFRAME/bin/jtblaster
 # audio play and visualization
 sudo apt install --yes mplayer audacity
 
-# Cross-Compiler
-# m68k-linux-gnu-gcc
-sudo apt install --yes gcc-m68k-linux-gnu
+# M68000 cross-compiler and binutils for jtframe mra --patch
+sudo apt install --yes gcc-m68k-linux-gnu binutils-m68k-linux-gnu
 
 }
 

@@ -32,3 +32,8 @@ regions = [
 ]
 
 order = [ "maincpu", "audiocpu", "oki" ]
+
+[Audio]
+volume = [
+    { machine="blockout", value=0xFF },
+]

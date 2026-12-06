@@ -61,6 +61,11 @@ wire [ 1:0] color_source;
 reg  [ 1:0] color_source_rgb;
 wire [ 7:0] st_main, st_sound, status_data;
 wire        rc33_en, rc47_en;
+wire [15:0] gear_vram1;
+wire [ 7:0] gear_vram2;
+wire        gear_show, gear_sub;
+reg  [ 7:0] gear_chr;
+reg         gear_cell, gear_lyr1, gear_dash;
 
 assign dip_flip = 0;
 assign main_cs    = req_main_cs & (~uds_n | ~lds_n);
@@ -79,6 +84,16 @@ assign ay7e_rcen = { ~rc33_en & rc47_en,
 assign ay8e_rcen = rc47_en;
 assign wav1_rcen = rc47_en;
 assign wav2_rcen = rc47_en;
+`ifdef SIMSCENE // scenes match MAME's snapshots
+assign gear_show = 0;
+`else
+assign gear_show = konamigt & ~dipsw[24];
+`endif
+// below the speed display, the race dashboard fills MAME's tilemap 1 with
+// F1B1 (colour 11) and tilemap 0 with the transparent blank E010 (colour 10)
+assign gear_sub   = gear_cell && !gear_lyr1 && gear_dash && vram1_gfx_dout==16'he010;
+assign gear_vram1 = gear_sub ? { 8'he0, gear_chr } : vram1_gfx_dout;
+assign gear_vram2 = gear_sub ? 8'h11 : vram2_gfx_dout;
 
 `ifdef JTFRAME_STATUS
 assign st_dout = status_data;
@@ -87,6 +102,31 @@ assign st_dout = status_data;
 always @(posedge clk or posedge rst) begin
 	if( rst ) color_source_rgb <= 2'd0;
 	else if( pxl_cen ) color_source_rgb <= color_source;
+end
+
+// Gear indicator (not on the PCB): HIGH or LOW at tilemap 0, row 28,
+// columns 1-4, in the game font (character RAM codes 10 blank, 17 G, 18 H,
+// 19 I, 1C L, 1F O, 27 W). Only drawn where tilemap 1 holds the dashboard, so
+// it shows in races and in the attract race. vram_gfx_addr[12] selects the
+// tilemap, [11:7] the row and [6:1] the column. Registered as the RAM output,
+// so it matches the address read
+always @(posedge clk) begin
+	gear_cell <= gear_show && vram_gfx_addr[11:7]==5'd28 && vram_gfx_addr[6:1]>=6'd1 && vram_gfx_addr[6:1]<=6'd4;
+	gear_lyr1 <= vram_gfx_addr[12];
+	case( {~joystick1[7], vram_gfx_addr[2:1]} ) // button 4 pressed: high gear
+		3'b0_01: gear_chr <= 8'h1c; // L
+		3'b0_10: gear_chr <= 8'h1f; // O
+		3'b0_11: gear_chr <= 8'h27; // W
+		3'b0_00: gear_chr <= 8'h10; // blank
+		3'b1_01: gear_chr <= 8'h18; // H
+		3'b1_10: gear_chr <= 8'h19; // I
+		3'b1_11: gear_chr <= 8'h17; // G
+		3'b1_00: gear_chr <= 8'h18; // H
+	endcase
+end
+
+always @(posedge clk) begin
+	if( gear_cell && gear_lyr1 ) gear_dash <= vram1_gfx_dout==16'hf1b1;
 end
 
 // ---------------------------------------------------------------------------
@@ -329,14 +369,14 @@ jtnemsis_gx400a_video u_video(
 	.vram1_cpu_we    ( vram1_cpu_we    ),
 	.vram1_cpu_dout  ( vram1_dout      ),
 	.vram_gfx_addr   ( vram_gfx_addr   ),
-	.vram1_gfx_dout  ( vram1_gfx_dout  ),
+	.vram1_gfx_dout  ( gear_vram1      ),
 
 	.vram2_cpu_addr  ( vram2_cpu_addr  ),
 	.vram2_cpu_din   ( vram2_cpu_din   ),
 	.vram2_cpu_we    ( vram2_cpu_we    ),
 	.vram2_cpu_dout  ( vram2_dout      ),
 	.vram2_gfx_addr  ( vram2_gfx_addr  ),
-	.vram2_gfx_dout  ( vram2_gfx_dout  ),
+	.vram2_gfx_dout  ( gear_vram2      ),
 
 	.char_cpu_addr   ( char_cpu_addr   ),
 	.char_cpu_din    ( char_cpu_din    ),

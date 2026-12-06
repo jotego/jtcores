@@ -35,6 +35,25 @@ func Test_parse_data(t *testing.T) {
 	   parsed[4]!=byte(0x78) {t.Errorf("raw data failed")}
 }
 
+func Test_pcb_id_best_match(t *testing.T) {
+	hdr := HeaderCfg{
+		PCBs: []Selectable{
+			{},
+			{ Machines: []string{"b"} },
+		},
+		Data: []HeaderData{ { Pcb_id: true, Offset: 3 } },
+	}
+	cases := []struct{ machine MachineXML; id byte }{
+		{ MachineXML{ Name: "a" }, 0 },
+		{ MachineXML{ Name: "b" }, 1 },
+		{ MachineXML{ Name: "b2", Cloneof: "b" }, 1 },
+	}
+	for _, tc := range cases {
+		parsed := hdr.parse_data(make([]byte,8), &tc.machine)
+		if parsed[3]!=tc.id { t.Errorf("%s: PCB id %d, expected %d",tc.machine.Name,parsed[3],tc.id) }
+	}
+}
+
 func Test_header_regs(t *testing.T) {
 	hdr := HeaderCfg{
 		Registers: []HeaderReg{ HeaderReg{

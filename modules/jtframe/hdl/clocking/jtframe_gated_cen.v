@@ -41,8 +41,8 @@ reg           rst_r=0, rst_l=0;
 wire          restart = rst_l & ~rst_r;
 
 assign cnt_en    = !busy || rst;
-assign glitch    = pre[0] & busy;
-assign cen       = pre & {W{~busy & ~restart}};
+assign glitch    = pre[0] & busy & ~rst;
+assign cen       = pre & {W{(~busy | rst) & ~restart}};
 assign over      = cencnt > DEN[CW-1:0]-NUM2[CW-1:0];
 assign cencnt_nx = {1'b0,cencnt}+NUM2[CW:0] - ((over && cnt_en) ? DEN[CW:0] : {CW+1{1'b0}});
 assign rec_nx    = {1'b0,cencnt}+NUM2[CW:0];

@@ -1400,7 +1400,7 @@ func (cfg *MemConfig) make_gfx_ranges(match string) (ranges []string, b0 int) {
 				new_range = fmt.Sprintf("ioctl_addr>=(%s)", addr0)
 			}
 			addr1 := ""
-			end_offset := cfg.find_gfx_sort_end(k, j, bank.Buses, start_offset)
+			end_offset := cfg.find_gfx_sort_end(k, j, bank.Buses, bank_start)
 			if len(end_offset) > 0 {
 				addr1 = strings.Join(end_offset, "+")
 				new_range = fmt.Sprintf("%s && ioctl_addr<(%s)", new_range, addr1)
@@ -1451,11 +1451,12 @@ func appendif(ss *[]string, mac string) {
 	}
 }
 
-func (cfg *MemConfig) find_gfx_sort_end(bank, bus int, Buses []SDRAMBus, start []string) (end_offset []string) {
+// bank_start is the download address of the bank: bus offsets are relative to it
+func (cfg *MemConfig) find_gfx_sort_end(bank, bus int, Buses []SDRAMBus, bank_start []string) (end_offset []string) {
 	if bus+1 == len(Buses) || Buses[bus].Gfx_en != "" {
 		return cfg.set_gfx_sort_end_at_next_bank(bank)
 	} else {
-		return cfg.set_gfx_sort_end_at_next_bus(bank, bus, Buses, start)
+		return cfg.set_gfx_sort_end_at_next_bus(bank, bus, Buses, bank_start)
 	}
 }
 
@@ -1471,13 +1472,15 @@ func (cfg *MemConfig) set_gfx_sort_end_at_next_bank(bank int) (end_offset []stri
 	return end_offset
 }
 
-func (cfg *MemConfig) set_gfx_sort_end_at_next_bus(bank, bus int, Buses []SDRAMBus, start []string) (end_offset []string) {
+func (cfg *MemConfig) set_gfx_sort_end_at_next_bus(bank, bus int, Buses []SDRAMBus, bank_start []string) (end_offset []string) {
 	end_offset = make([]string, 0)
 	if Buses[bus+1].Offset == "" {
 		msg, _ := fmt.Printf("Error: missing offset of bus entry %s (bank %d)\nYou need to define it as the previous entry has gfx_sort definition", Buses[bus+1].Name, bank)
 		panic(msg)
 	}
-	end_offset = append(start, fmt.Sprintf("(%s<<1)", Buses[bus+1].Offset))
+	// the next bus starts at its offset from the bank start, not from this bus
+	end_offset = append(end_offset, bank_start...)
+	end_offset = append(end_offset, fmt.Sprintf("(%s<<1)", Buses[bus+1].Offset))
 	return end_offset
 }
 

@@ -25,7 +25,10 @@ JTFRAME_CRT480I_RING     | MiSTer  | Source-line buffer depth for JTFRAME_CRT480
 JTFRAME_DEBUG_VPOS       |         | Row (from the bottom) at which debug information is shown (default=4)
 JTFRAME_DIAL             |         | Adds dial_x and dial_y inputs to game module
 JTFRAME_DIALEMU_LEFT     |         | Defaults to 5. Button to use to rotate left. That button+1  for right
-JTFRAME_DIAL_EMUSENS     |         | Defaults to 15. Number of pulses per frame using max sensitivity for button emulation
+JTFRAME_DIAL_ANA         |         | The X axis of the left analogue sticks turns the dial at a proportional rate (see inputs.md)
+JTFRAME_DIAL_ANA_QUAD    |         | As JTFRAME_DIAL_ANA, with a rate that grows with the square of the stick
+JTFRAME_DIAL_EMUSENS     |         | Defaults to 8. Number of pulses per frame using max sensitivity for button emulation
+JTFRAME_DIAL_NOJOY       |         | The joystick does not turn the dial (JTFRAME_DIALEMU_LEFT ignored). Mouse and spinner still do
 JTFRAME_FLIP_RESET       |         | Varying the flip DIP setting causes a reset
 JTFRAME_FORCED_DIPSW     | Pocket  | Forces a fixed value for the DIP switches
 JTFRAME_FEEDTHRU         | MiST    | Bypasses video blending hardware. Saves some logic elements
@@ -48,6 +51,7 @@ JTFRAME_JOY_UDLR         |         | Joystick lower 4 bits are:  up,    down,  l
 JTFRAME_JOY_UDRL         |         | Joystick lower 4 bits are:  up,    down,  right, left
 JTFRAME_JOY_B1B0         |         | Swaps the first two buttons
 JTFRAME_JOY_B2B1B0       |         | Swaps the first three buttons
+JTFRAME_LEVER            |         | Button number (1 = first) that acts as a two-position lever, like a gear shifter. Adds the OSD option *Gear button: Toggle/Hold* (status bit 62). Needs a value: a bare JTFRAME_LEVER is an error. Avoid buttons 1-2 on Pocket (Select+B1/B2 combos) and JTFRAME_CHEAT (bit 62 is cheat flag 30 on Pocket/MiST). See [inputs.md](inputs.md#two-position-levers)
 JTFRAME_LIGHTGUN         |         | Enables the crosshair overlay
 JTFRAME_LIGHTGUN_ON      |         | Used with JTFRAME_LIGHTGUN, forces crosshair overlay onscreen
 JTFRAME_LIGHTGUN_XOFFSET |         | Used with JTFRAME_LIGHTGUN, adds a 9 bit correction value to lightgun X coordinate sent to core

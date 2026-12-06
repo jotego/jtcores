@@ -180,6 +180,7 @@ regions=[
  {name="maincpu", setname="badfirst", parts=[{name="code.bin", length=32}]},
  {name="maincpu", setname="badsecond", singleton=true, width=64}
 ]
+patches=[{setname="goodlast", altversion="Fast", offset=0, data="FF"}]
 `)
 	xml := "<mame build=\"0.280\">"
 	for _, name := range []string{"badfirst", "badsecond", "goodlast"} {
@@ -216,4 +217,15 @@ regions=[
 	want_md5 := fmt.Sprintf(`asm_md5="%x"`, md5.Sum(rom_data))
 	if !strings.Contains(string(data), want_md5) { t.Fatalf("MRA missing ZIP payload checksum %s: %s", want_md5, data) }
 	if _, e := os.Stat(filepath.Join(root, "rom")); !os.IsNotExist(e) { t.Fatalf("--skipROM --md5 created ROM output: %v", e) }
+	args.SkipMRA, args.SkipPocket = true, false
+	if e := args.Convert(); e != nil { t.Fatal(e) }
+	instance := filepath.Join(root, "release/pocket/raw/Assets/jtaudit/jotego.jtaudit/_alternatives/goodlast (Fast).json")
+	data, e = os.ReadFile(instance)
+	if e != nil { t.Fatal(e) }
+	rom_data[0] = 0xff
+	want_md5 = fmt.Sprintf(`"md5": "%x"`, md5.Sum(rom_data))
+	if !strings.Contains(string(data), want_md5) || !strings.Contains(string(data), `"filename": "goodlast-fast.rom"`) {
+		t.Fatalf("Pocket alternate missing patched ROM filename or checksum: %s", data)
+	}
+	if _, e := os.Stat(filepath.Join(root, "rom")); !os.IsNotExist(e) { t.Fatalf("Pocket checksum-only mode created ROM output: %v", e) }
 }

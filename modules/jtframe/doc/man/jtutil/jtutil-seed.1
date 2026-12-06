@@ -9,6 +9,15 @@ Runs jtcore repeatedly with different \fB\-\-seed\fR values until one build pass
 \fB\-\-max\-trials\fR n
 Stop after n seed builds
 .TP
+\fB\-\-nosta\-trials\fR n
+Stop after n seed builds when the core sets JTFRAME_NOSTA (default 2)
+.TP
+\fB\-\-give\-up\fR n
+Stop after n seeds fail setup by more than \fB\-\-give\-up\-ns\fR with hold met (default 3, 0 disables)
+.TP
+\fB\-\-give\-up\-ns\fR s
+Setup slack below which such a seed counts (default \-1.0)
+.TP
 \fB\-\-parallel\fR n
 Run up to n jtcore seed builds at the same time
 .TP
@@ -27,6 +36,13 @@ output base is:
 .IP
 $JTROOT/cores/<core\-name>/seed/<target>
 .PP
+JTFRAME_NOSTA builds never pass STA, so they would always use every trial. The best
+RBF of a few seeds is kept instead, as later seeds rarely improve the slack.
+.PP
+A seed that fails setup by more than 1 ns while hold is met points to a design limit:
+later seeds rarely help. Seeds failing setup and hold together are bad placements and
+often pass on a later seed, so they do not count towards \fB\-\-give\-up\fR.
+.PP
 Create a jtseed.last file in the current folder to stop after the current batch.
 .PP
 Use "man jtutil\-seed" for full documentation.
@@ -40,6 +56,15 @@ help for seed
 .TP
 \fB\-\-max\-trials\fR int
 Stop after n seed builds (default 100)
+.TP
+\fB\-\-nosta\-trials\fR int
+Stop after n seed builds for JTFRAME_NOSTA cores (default 2)
+.TP
+\fB\-\-give\-up\fR int
+Stop after n seeds fail setup by more than \fB\-\-give\-up\-ns\fR with hold met (0 disables) (default 3)
+.TP
+\fB\-\-give\-up\-ns\fR float
+Setup slack below which a seed counts towards \fB\-\-give\-up\fR (default \-1)
 .TP
 \fB\-\-parallel\fR int
 Run up to n jtcore seed builds at the same time (default 1)

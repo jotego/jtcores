@@ -89,21 +89,21 @@ initial begin
 end
 
 jtframe_inputs #(.BUTTONS(1)) uut_1(
-    .rst(rst), .clk(clk), .vs(1'b0), .lvbl(lvbl), .cab_active(cab_active), .cab_inputs(cab_inputs),
+    .rst(rst), .clk(clk), .vs(1'b0), .lever_hold(1'b0), .lvbl(lvbl), .cab_active(cab_active), .cab_inputs(cab_inputs),
     .joy_aux_en(joy_aux_en), .board_joy1(joy1_1), .board_joy2(joy2_1), .board_joy3(joy3_1), .board_joy4(joy4_1),
     .key_service(key_service), .key_test(key_test), .key_pause(key_pause), .osd_pause(1'b0), .ioctl_lock(1'b0),
     .game_test(test1), .game_service(service1)
 );
 
 jtframe_inputs #(.BUTTONS(2)) uut_2(
-    .rst(rst), .clk(clk), .vs(1'b0), .lvbl(lvbl), .cab_active(cab_active), .cab_inputs(cab_inputs),
+    .rst(rst), .clk(clk), .vs(1'b0), .lever_hold(1'b0), .lvbl(lvbl), .cab_active(cab_active), .cab_inputs(cab_inputs),
     .joy_aux_en(joy_aux_en), .board_joy1(joy1), .board_joy2(joy2), .board_joy3(joy3), .board_joy4(joy4),
     .key_service(key_service), .key_test(key_test), .key_pause(key_pause), .osd_pause(1'b0), .ioctl_lock(1'b0),
     .game_test(test2), .game_service(service2), .game_pause(pause2)
 );
 
 jtframe_inputs #(.BUTTONS(6)) uut_6(
-    .rst(rst), .clk(clk), .vs(1'b0), .lvbl(lvbl), .cab_active(cab_active), .cab_inputs(cab_inputs),
+    .rst(rst), .clk(clk), .vs(1'b0), .lever_hold(1'b0), .lvbl(lvbl), .cab_active(cab_active), .cab_inputs(cab_inputs),
     .joy_aux_en(joy_aux_en), .board_joy1(joy1_6), .board_joy2(joy2_6), .board_joy3(joy3_6), .board_joy4(joy4_6),
     .key_service(key_service), .key_test(key_test), .key_pause(key_pause), .osd_pause(1'b0), .ioctl_lock(1'b0),
     .game_test(test6), .game_service(service6)
@@ -115,6 +115,7 @@ endmodule
 module jtframe_dial(input rst, clk, lhbl, lvbl, mouse_st,
     input [8:0] mouse_dx, mouse_dy, input [9:0] joystick1, joystick2,
     input [8:0] spinner_1, spinner_2, input [1:0] sensty,
+    input [7:0] ana_x1, ana_x2,
     input raw, reverse, output [1:0] dial_x, dial_y);
 assign dial_x=0;
 assign dial_y=0;

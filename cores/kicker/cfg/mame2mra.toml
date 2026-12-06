@@ -15,7 +15,7 @@ names=[
 
 [Audio]
 volume = [
-    { machine="kicker", value=0xE3 },
+    { machine="kicker", value=0x5D },
 ]
 
 [dipsw]

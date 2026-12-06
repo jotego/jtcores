@@ -7,6 +7,15 @@ You can show your appreciation through
 
 This project aims to be compatible with SEGA Super Hang-On, Out Run and derivatives.
 
+# Controls
+
+Button 3 works as the Out Run gear shifter (`JTFRAME_LEVER=3`). The OSD
+option **Gear button** (MiSTer and Pocket) selects **Toggle**, where each press
+changes gear as in MAME, or **Hold**, where the shifter follows the button: low
+gear while released, high gear while held. The game starts in low gear. Other
+targets use Toggle. The DIP switch **Gear Indicator** shows the current gear on
+screen.
+
 # Licensing
 
 Contact the author for special licensing needs. Otherwise follow the GPLv3 license attached.

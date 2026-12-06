@@ -9,6 +9,7 @@ clocks:
         - cen_fm
         - cen_fm2
 audio:
+  gain: 1.17
   rsum: 18k
   channels:
     - { name: fm, module: jt51, rsum: 18k, rc: [{ r: 1rout, c: 2.2n }] }

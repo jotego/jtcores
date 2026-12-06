@@ -55,7 +55,7 @@ module jtframe_mister #(parameter
     output          SDRAM_nRAS,     // SDRAM Row Address Strobe
     output          SDRAM_nCS,      // SDRAM Chip Select
     output [ 1:0]   SDRAM_BA,       // SDRAM Bank Address
-    input           SDRAM_CLK,      // SDRAM Clock
+    input           clk_dq,         // SDRAM read data capture clock
     output          SDRAM_CKE,      // SDRAM Clock Enable
 
     // line-frame buffer
@@ -275,7 +275,7 @@ wire [ 6:0] uio_bad_index;
 wire [95:0] uio_payload;
 wire [127:0] uio_cab_caps, uio_cap_caps;
 wire [255:0] uio_snapshot;
-wire [127:0] uio_cap_result;
+wire [127:0] uio_cap_result, uio_aud_status;
 wire uio_snapshot_valid, uio_rst;
 wire [127:0] hps_status_full;
 
@@ -602,6 +602,7 @@ jtframe_mister_uio #(.CAPTURE_SUPPORT(CAPTURE_BUILD)) u_uio_transport(
     .cab_caps  ( uio_cab_caps ),
     .cap_caps  ( uio_cap_caps ),
     .cap_result( uio_cap_result ),
+    .aud_status( uio_aud_status ),
     .cab_snapshot ( uio_snapshot ),
     .cab_snapshot_valid ( uio_snapshot_valid ),
     .response_enable ( ext_response_enable ),
@@ -667,6 +668,13 @@ wire [63:0] cap_ddr_din;
 
 generate if(CAPTURE_BUILD) begin: g_capture
     reg cap_video_ok;
+    wire         vcap_sel, vcap_lock, vcap_we, vcap_busy;
+    wire [  7:0] vcap_burstcnt, vcap_be;
+    wire [ 28:0] vcap_addr;
+    wire [ 63:0] vcap_din;
+    wire [127:0] vcap_caps;
+
+    assign uio_cap_caps = vcap_caps | {48'd0, 16'h0001, 64'd0};
 
     // native, untransformed video (no scan line effects, forced scan
     // doubler, gamma table or rotation) and no DDR ROM download
@@ -684,7 +692,7 @@ generate if(CAPTURE_BUILD) begin: g_capture
         .uio_words        ( uio_words               ),
         .uio_payload      ( uio_payload[14:0]       ),
         .uio_bad_word     ( uio_bad_word            ),
-        .uio_caps         ( uio_cap_caps            ),
+        .uio_caps         ( vcap_caps               ),
         .uio_result       ( uio_cap_result          ),
         .lvbl             ( LVBL                    ),
         .cab_frame_start  ( cab_frame_start         ),
@@ -696,6 +704,40 @@ generate if(CAPTURE_BUILD) begin: g_capture
         .blue             ( scan2x_b                ),
         .de               ( raw_de                  ),
         .video_ok         ( cap_video_ok            ),
+        .ddr_sel          ( vcap_sel                ),
+        .ddr_lock         ( vcap_lock               ),
+        .ddr_busy         ( vcap_busy               ),
+        .ddr_burstcnt     ( vcap_burstcnt           ),
+        .ddr_addr         ( vcap_addr               ),
+        .ddr_we           ( vcap_we                 ),
+        .ddr_be           ( vcap_be                 ),
+        .ddr_din          ( vcap_din                )
+    );
+
+    jtframe_mister_audcap u_audcap(
+        .rst              ( rst                     ),
+        .clk              ( clk_sys                 ),
+        .uio_finish       ( uio_finish              ),
+        .uio_command      ( uio_command             ),
+        .uio_words        ( uio_words               ),
+        .uio_payload      ( uio_payload[7:0]        ),
+        .uio_bad_word     ( uio_bad_word            ),
+        .uio_status       ( uio_aud_status          ),
+        .cab_frame_start  ( cab_frame_start         ),
+        .cab_frame_index  ( cab_frame_index         ),
+        .cab_state        ( cab_state               ),
+        .sample           ( snd_sample              ),
+        .snd_l            ( snd_lin                 ),
+        .snd_r            ( snd_rin                 ),
+        .ddr_ok           ( cap_video_ok            ),
+        .vcap_sel         ( vcap_sel                ),
+        .vcap_lock        ( vcap_lock               ),
+        .vcap_busy        ( vcap_busy               ),
+        .vcap_burstcnt    ( vcap_burstcnt           ),
+        .vcap_addr        ( vcap_addr               ),
+        .vcap_we          ( vcap_we                 ),
+        .vcap_be          ( vcap_be                 ),
+        .vcap_din         ( vcap_din                ),
         .ddr_sel          ( cap_ddr_sel             ),
         .ddr_lock         ( cap_ddr_lock            ),
         .ddr_busy         ( cap_ddr_busy            ),
@@ -708,6 +750,7 @@ generate if(CAPTURE_BUILD) begin: g_capture
 end else begin: g_no_capture
     assign uio_cap_caps     = 128'd0;
     assign uio_cap_result   = 128'd0;
+    assign uio_aud_status   = 128'd0;
     assign cap_ddr_sel      = 1'b0;
     assign cap_ddr_lock     = 1'b0;
     assign cap_ddr_we       = 1'b0;
@@ -1031,6 +1074,7 @@ jtframe_board #(
 
     .clk_sys        ( clk_sys         ),
     .clk_rom        ( clk_rom         ),
+    .clk_dq         ( clk_dq          ),
     .clk_pico       ( clk_pico        ),
 
     .core_mod       ( core_mod[17:0]  ),

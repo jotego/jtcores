@@ -1,0 +1,47 @@
+# Generated with jtframe mra --patch. Edit the assembly or profile instead.
+
+[ROM]
+fingerprint = "1df2ca2fe0aeb8778bf2b06a6ad23fd450ef5c6b0c314dde518313d527e98d48"
+binary_sha256 = "04218e2df6f95798b58f50db445e6a030052af450a9914662f180c531a7197f6"
+
+[[ROM.patches]]
+setname = "vsav2"
+altversion = "High Scores"
+offset = 0x10C6
+data = "85 96 E3 68 16 32"
+
+[[ROM.patches]]
+setname = "vsav2"
+altversion = "High Scores"
+offset = 0x216C
+data = "73 74"
+
+[[ROM.patches]]
+setname = "vsav2"
+altversion = "High Scores"
+offset = 0x221E
+data = "E9 C1"
+
+[[ROM.patches]]
+setname = "vsav2"
+altversion = "High Scores"
+offset = 0x2248
+data = "EA BC"
+
+[[ROM.patches]]
+setname = "vsav2"
+altversion = "High Scores"
+offset = 0x2268
+data = "73 AA"
+
+[[ROM.patches]]
+setname = "vsav2"
+altversion = "High Scores"
+offset = 0x2302
+data = "40 6A ?? ?? AB 6F"
+
+[[ROM.patches]]
+setname = "vsav2"
+altversion = "High Scores"
+offset = 0x1304E
+data = "7E ?? 9C FD 43 9F"

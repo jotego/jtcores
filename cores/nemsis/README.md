@@ -27,8 +27,9 @@ MAME set | Game         | Status
 ---------|--------------|-------
 nemesis  | Nemesis      | Beta
 nemesisuk| Nemesis (UK) | Beta
+konamigt | Konami GT    | Beta
 
-These are the two supported ROM sets. MiSTer and Analogue Pocket are listed as beta targets in `.beta.yaml`. MiST and SiDi are skipped by `cfg/macros.def`. Neptuno is also skipped: the current design maps to 268 M9K blocks, while the target device provides 260. SiDi128 target validation is tracked in [JTCORES issue #211][issue211].
+These are the supported ROM sets. MiSTer and Analogue Pocket are listed as beta targets in `.beta.yaml`. MiST and SiDi are skipped by `cfg/macros.def`. Neptuno is also skipped: the current design maps to 268 M9K blocks, while the target device provides 260. SiDi128 target validation is tracked in [JTCORES issue #211][issue211].
 
 Target status:
 
@@ -42,6 +43,18 @@ MiST | Skipped
 SiDi | Skipped
 
 Final target build and timing results are tracked in [JTCORES issue #211][issue211].
+
+## Controls
+
+Konami GT uses button 4 as its gear shifter (`JTFRAME_LEVER=4`). The OSD
+option **Gear button** (MiSTer and Pocket) selects **Toggle**, where each press
+changes gear as in MAME, or **Hold**, where the shifter follows the button: low
+gear while released, high gear while held. The game starts in low gear. Other
+targets use Toggle. Nemesis does not read button 4.
+
+During races, including the attract race, the core shows the gear as HIGH or
+LOW below the speed display. It is not on the PCB; the DIP switch **Gear
+Indicator** turns it off.
 
 ## Custom ICs
 
@@ -86,8 +99,9 @@ Both AY-3-8910 chips use the shared JT49 implementation with `COMP=3'd6`, select
 
 ## Known Issues
 
-- Only the `nemesis` and `nemesisuk` sets are supported.
+- Only the `nemesis`, `nemesisuk` and `konamigt` sets are supported.
 - MiST, SiDi and Neptuno are skipped by `cfg/macros.def`. MiSTer and Pocket remain beta; remaining supported-target build and timing results are tracked in [JTCORES issue #211][issue211].
+- The Konami GT gear indicator is not on the PCB. The core writes HIGH or LOW in the game font (character RAM codes 17, 18, 19, 1C, 1F, 27) at tilemap 0, row 28, columns 1-4, only over the blank E010 and only while tilemap 1 holds the dashboard tile F1B1 there. DIP switch **Gear Indicator** (bit 24, Konami GT only) turns it off. Scene simulations leave it off.
 - The common C23 audio pole approximates the board's shared analog output node and does not model the variable volume-control load.
 
 Please report integration issues in the [JTCORES Gitea issue tracker][issues], and mention [@oscherler][oscherler-gh].

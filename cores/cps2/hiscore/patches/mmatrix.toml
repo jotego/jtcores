@@ -1,0 +1,47 @@
+# Generated with jtframe mra --patch. Edit the assembly or profile instead.
+
+[ROM]
+fingerprint = "ece45e3cfa9eafb1531696770ff48c8e261523cf0659c7c6d21881804a1b3140"
+binary_sha256 = "9846408ebe18c621d935e690d12b446c5fdb20ce09c28d98aa7125e536af4831"
+
+[[ROM.patches]]
+setname = "mmatrix"
+altversion = "High Scores"
+offset = 0x1511C0
+data = "E8 A9"
+
+[[ROM.patches]]
+setname = "mmatrix"
+altversion = "High Scores"
+offset = 0x15120E
+data = "9C 1A"
+
+[[ROM.patches]]
+setname = "mmatrix"
+altversion = "High Scores"
+offset = 0x15122C
+data = "EB 47"
+
+[[ROM.patches]]
+setname = "mmatrix"
+altversion = "High Scores"
+offset = 0x151250
+data = "AB 59"
+
+[[ROM.patches]]
+setname = "mmatrix"
+altversion = "High Scores"
+offset = 0x1512C2
+data = "D8 C5 BF 8D D8 CB 67 51"
+
+[[ROM.patches]]
+setname = "mmatrix"
+altversion = "High Scores"
+offset = 0x16004E
+data = "85 24 B6 CD 3C 81"
+
+[[ROM.patches]]
+setname = "mmatrix"
+altversion = "High Scores"
+offset = 0x162850
+data = "37 B7 4F 80 E9 97"

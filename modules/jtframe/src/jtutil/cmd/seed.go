@@ -23,21 +23,25 @@ import (
 )
 
 type seed_config struct {
-	max_trials  int
-	parallel    int
-	jtcore_args []string
-	used_seeds  map[int]bool
-	seed_count  int
-	random      *rand.Rand
-	best_slack  float64
-	best_valid  bool
-	best_pass   bool
-	release     seed_release
-	nosta      bool
-	sta_slack  float64
-	sta_valid  bool
-	walltime   time.Duration
-	walljobs   int
+	max_trials   int
+	nosta_trials int
+	give_up      int
+	give_up_ns   float64
+	hopeless     int
+	parallel     int
+	jtcore_args  []string
+	used_seeds   map[int]bool
+	seed_count   int
+	random       *rand.Rand
+	best_slack   float64
+	best_valid   bool
+	best_pass    bool
+	release      seed_release
+	nosta        bool
+	sta_slack    float64
+	sta_valid    bool
+	walltime     time.Duration
+	walljobs     int
 }
 
 type seed_release struct {
@@ -68,7 +72,13 @@ type seed_stats struct {
 	free_bram int
 }
 
-var seed_parallel, seed_max_trials int
+type seed_timing struct {
+	setup string
+	hold  string
+}
+
+var seed_parallel, seed_max_trials, seed_nosta_trials, seed_give_up int
+var seed_give_up_ns float64
 var seed_stop, seed_zero bool
 
 var seedCmd = &cobra.Command{
@@ -78,6 +88,10 @@ var seedCmd = &cobra.Command{
 
 Options consumed by jtutil seed must appear before core:
     --max-trials n        Stop after n seed builds
+    --nosta-trials n      Stop after n seed builds when the core sets JTFRAME_NOSTA (default 2)
+    --give-up n           Stop after n seeds fail setup by more than --give-up-ns with
+                          hold met (default 3, 0 disables)
+    --give-up-ns s        Setup slack below which such a seed counts (default -1.0)
     --parallel n          Run up to n jtcore seed builds at the same time
     --parallel=n          Same as --parallel n
     --help | -h           Show this summary
@@ -89,6 +103,13 @@ its console output is written to <output>/jtcore.log. Runs invoke jtcore with
 seen so far into the normal release/<target>/ folder. The default output base is:
 	    $JTROOT/cores/<core-name>/seed/<target>
 
+JTFRAME_NOSTA builds never pass STA, so they would always use every trial. The best
+RBF of a few seeds is kept instead, as later seeds rarely improve the slack.
+
+A seed that fails setup by more than 1 ns while hold is met points to a design limit:
+later seeds rarely help. Seeds failing setup and hold together are bad placements and
+often pass on a later seed, so they do not count towards --give-up.
+
 Create a jtseed.last file in the current folder to stop after the current batch.`),
 	Run:  run_seed,
 	Args: cobra.ArbitraryArgs,
@@ -96,6 +117,9 @@ Create a jtseed.last file in the current folder to stop after the current batch.
 
 func init() {
 	seedCmd.Flags().IntVar(&seed_max_trials, "max-trials", 4, "Stop after n seed builds")
+	seedCmd.Flags().IntVar(&seed_nosta_trials, "nosta-trials", 2, "Stop after n seed builds for JTFRAME_NOSTA cores")
+	seedCmd.Flags().IntVar(&seed_give_up, "give-up", 3, "Stop after n seeds fail setup by more than --give-up-ns with hold met (0 disables)")
+	seedCmd.Flags().Float64Var(&seed_give_up_ns, "give-up-ns", -1.0, "Setup slack below which a seed counts towards --give-up")
 	seedCmd.Flags().IntVar(&seed_parallel, "parallel", 1, "Run up to n jtcore seed builds at the same time")
 	seedCmd.Flags().BoolVar(&seed_stop, "stop", true, "Stop when a build is STA clean")
 	seedCmd.Flags().BoolVar(&seed_zero, "zero", true, "Start with seed zero")
@@ -125,11 +149,32 @@ func new_config(flags *pflag.FlagSet, args []string) (*seed_config, error) {
 	if max_trials <= 0 {
 		return nil, fmt.Errorf("Error: use a positive integer after --max-trials")
 	}
+	nosta_trials, e := flags.GetInt("nosta-trials")
+	if e != nil {
+		return nil, e
+	}
+	if nosta_trials <= 0 {
+		return nil, fmt.Errorf("Error: use a positive integer after --nosta-trials")
+	}
+	give_up, e := flags.GetInt("give-up")
+	if e != nil {
+		return nil, e
+	}
+	if give_up < 0 {
+		return nil, fmt.Errorf("Error: use zero or a positive integer after --give-up")
+	}
+	give_up_ns, e := flags.GetFloat64("give-up-ns")
+	if e != nil {
+		return nil, e
+	}
 	cfg := &seed_config{
-		max_trials: max_trials,
-		parallel:   parallel,
-		used_seeds: make(map[int]bool),
-		random:     rand.New(rand.NewSource(time.Now().UnixNano())),
+		max_trials:   max_trials,
+		nosta_trials: nosta_trials,
+		give_up:      give_up,
+		give_up_ns:   give_up_ns,
+		parallel:     parallel,
+		used_seeds:   make(map[int]bool),
+		random:       rand.New(rand.NewSource(time.Now().UnixNano())),
 	}
 	e = validate_core_name(args)
 	if e != nil {
@@ -173,8 +218,30 @@ func (cfg *seed_config) prepare() error {
 	cfg.load_core_macros()
 	cfg.release.rbf = strings.ToLower(macros.Get("CORENAME"))
 	cfg.nosta = macros.IsSet("JTFRAME_NOSTA")
+	cfg.limit_nosta_trials()
 	cfg.append_nosta_undef()
 	return nil
+}
+
+func (cfg *seed_config) giving_up() bool {
+	return cfg.give_up > 0 && cfg.hopeless >= cfg.give_up
+}
+
+// hopeless_seed is a setup failure beyond limit_ns with hold met
+func hopeless_seed(timing seed_timing, limit_ns float64) bool {
+	setup, ok := parse_slack_value(timing.setup)
+	if !ok || setup >= limit_ns {
+		return false
+	}
+	hold, ok := parse_slack_value(timing.hold)
+	return ok && hold >= 0
+}
+
+func (cfg *seed_config) limit_nosta_trials() {
+	if cfg.nosta && cfg.nosta_trials > 0 && cfg.max_trials > cfg.nosta_trials {
+		cfg.max_trials = cfg.nosta_trials
+		fmt.Printf("JTFRAME_NOSTA: limited to %d seed builds\n", cfg.max_trials)
+	}
 }
 
 func (cfg *seed_config) core() string {
@@ -201,6 +268,10 @@ func (cfg *seed_config) run_trials() error {
 			return e
 		}
 		if batch_pass && seed_stop {
+			return cfg.finish_trials()
+		}
+		if cfg.giving_up() {
+			fmt.Printf("Giving up: %d seeds failed setup by more than %.1f ns with hold met\n", cfg.hopeless, -cfg.give_up_ns)
 			return cfg.finish_trials()
 		}
 		if stop_requested() {
@@ -265,7 +336,7 @@ func (cfg *seed_config) wait_batch(jobs []seed_job) (bool, error) {
 			}
 			continue
 		}
-		slack := job.worst_slack()
+		slack, timing := job.worst_slack()
 		cfg.record_sta_slack(slack)
 		copy_msg, e := cfg.copy_if_best(job, slack)
 		if e != nil {
@@ -276,6 +347,9 @@ func (cfg *seed_config) wait_batch(jobs []seed_job) (bool, error) {
 			batch_pass = true
 		} else {
 			fmt.Printf("Seed %5d failed in %s, worst slack %s%s\n", job.seed, job.walltime, slack, copy_msg)
+			if hopeless_seed(timing, cfg.give_up_ns) {
+				cfg.hopeless++
+			}
 		}
 	}
 	if first_error != nil {
@@ -308,7 +382,7 @@ func (cfg *seed_config) report_walltime() {
 	if cfg.walljobs == 0 {
 		return
 	}
-	fmt.Printf("Average compilation walltime per job: %s\n", (cfg.walltime/time.Duration(cfg.walljobs)).Round(time.Second))
+	fmt.Printf("Average compilation walltime per job: %s\n", (cfg.walltime / time.Duration(cfg.walljobs)).Round(time.Second))
 }
 
 func (cfg *seed_config) record_sta_slack(slack string) {
@@ -402,8 +476,12 @@ func read_seed_stats(builddir string) (seed_stats, error) {
 }
 
 func parse_seed_sta(text string) (float64, bool) {
+	return parse_seed_report_slack(text, seed_sta_re)
+}
+
+func parse_seed_report_slack(text string, pattern *regexp.Regexp) (float64, bool) {
 	worst, valid := 0.0, false
-	for _, match := range seed_sta_re.FindAllStringSubmatch(text, -1) {
+	for _, match := range pattern.FindAllStringSubmatch(text, -1) {
 		value, ok := parse_slack_value(match[1])
 		if ok && (!valid || value < worst) {
 			worst, valid = value, true
@@ -697,21 +775,22 @@ func (job *seed_job) wait() bool {
 	return e == nil
 }
 
-func (job seed_job) worst_slack() string {
-	if slack := worst_setup_slack(job.builddir); slack != "" {
-		return slack
+func (job seed_job) worst_slack() (string, seed_timing) {
+	timing := worst_timing_slacks(job.builddir)
+	if timing.setup != "" {
+		return timing.setup, timing
 	}
 	if slack := worst_sta_slack(job.builddir); slack != "" {
-		return slack
+		return slack, timing
 	}
 	if slack := worst_log_slack(job.logname); slack != "" {
-		return slack
+		return slack, timing
 	}
-	return "n/a"
+	return "n/a", timing
 }
 
-func worst_setup_slack(output string) string {
-	slack := ""
+func worst_timing_slacks(output string) seed_timing {
+	var timing seed_timing
 	walk := func(fname string, d os.DirEntry, e error) error {
 		if e != nil || d.IsDir() || !strings.HasSuffix(fname, ".sta.rpt") {
 			return e
@@ -720,24 +799,31 @@ func worst_setup_slack(output string) string {
 		if e != nil {
 			return e
 		}
-		value, ok := parse_seed_sta(string(data))
-		previous, valid := parse_slack_value(slack)
-		if ok && (!valid || value < previous) {
-			slack = fmt.Sprintf("%.3f", value)
-		}
+		report := string(data)
+		timing.setup = min_seed_report_slack(timing.setup, report, seed_sta_re)
+		timing.hold = min_seed_report_slack(timing.hold, report, seed_hold_re)
 		return nil
 	}
 	filepath.WalkDir(output, walk)
-	return slack
+	return timing
+}
+
+func min_seed_report_slack(current, report string, pattern *regexp.Regexp) string {
+	value, ok := parse_seed_report_slack(report, pattern)
+	previous, valid := parse_slack_value(current)
+	if ok && (!valid || value < previous) {
+		return fmt.Sprintf("%.3f", value)
+	}
+	return current
 }
 
 type jtcore_log_report struct {
-	error_msg  string
-	error_seen bool
-	done       bool
-	last_line  string
+	error_msg   string
+	error_seen  bool
+	done        bool
+	last_line   string
 	quartus_log string
-	context    []string
+	context     []string
 }
 
 func (job seed_job) log_report() jtcore_log_report {
@@ -914,6 +1000,7 @@ func parse_jtcore_done(line string) bool {
 var sta_slack_re = regexp.MustCompile(`(?i)^\s*Slack\s*:\s*([-+]?[0-9]+(?:\.[0-9]+)?)`)
 var worst_slack_re = regexp.MustCompile(`(?i)worst-case.*slack[^-+0-9]*([-+]?[0-9]+(?:\.[0-9]+)?)`)
 var seed_sta_re = regexp.MustCompile(`(?i)worst-case\s+setup\s+slack\s+is\s+([-+]?[0-9]+(?:\.[0-9]+)?)`)
+var seed_hold_re = regexp.MustCompile(`(?i)worst-case\s+hold\s+slack\s+is\s+([-+]?[0-9]+(?:\.[0-9]+)?)`)
 var seed_le_re = regexp.MustCompile(`(?mi)^;\s*(?:Total logic elements|Logic utilization \(in ALMs\))\s*;\s*([0-9,]+)\s*/\s*([0-9,]+)\s*\(\s*([0-9]+)\s*%\s*\)`)
 var seed_bram_re = regexp.MustCompile(`(?mi)^;\s*(?:M[0-9]+Ks|Total RAM Blocks)\s*;\s*([0-9,]+)\s*/\s*([0-9,]+)\s*\(\s*([0-9]+)\s*%\s*\)`)
 var jtcore_quartus_log_re = regexp.MustCompile(`^Log file:\s*(.+)$`)

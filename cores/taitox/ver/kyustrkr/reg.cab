@@ -1,8 +1,9 @@
 capture 100
-# Regression script: boot, insert a coin, start a 1P game.
-=560
-4 coin
-40
-4 1p
-200
+# coin and 1P start once the title is up, so the game plays sound
+=1000
+5 coin
+=1100
+10 1p
+=1300
+10 1p
 =4000

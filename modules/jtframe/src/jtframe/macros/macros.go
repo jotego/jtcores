@@ -83,6 +83,7 @@ func str2macro(a string) string {
 
 func MakeMacros(core, target string, extra ...string) {
 	macros = make(map[string]string)
+	bare_macros = make(map[string]bool)
 	if len(extra) > 0 {
 		AddKeyValPairs(extra...)
 	}
@@ -237,7 +238,7 @@ func parse_def(path string, target string) {
 		}
 		// macro set without content
 		if len(words) == 1 {
-			Set(key, "1")
+			set_bare(key)
 			continue
 		}
 		val := strings.TrimSpace(words[1])

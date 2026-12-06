@@ -64,6 +64,8 @@ jtframe_dial uut(
     .joystick2  ( ~10'h0    ),
     .spinner_1  ( { spinner, 7'd0 } ),
     .sensty     ( 2'd0      ),
+    .ana_x1     ( 8'd0      ),
+    .ana_x2     ( 8'd0      ),
     .spinner_2  ( 9'd0      ),
     .dial_x     ( dial_x    ),
     .dial_y     ( dial_y    )

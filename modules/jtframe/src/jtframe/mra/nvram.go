@@ -42,23 +42,13 @@ func nvram_fit(rawbytes []byte, machine *MachineXML, cfg Mame2MRA) []byte {
 }
 
 func nvram_file(machine *MachineXML, core string) ([]byte, error) {
+	// the setname first, then its parent
 	cfgdir := common.ConfigFilePath(core, "")
-	fname := filepath.Join(cfgdir, machine.Name+".nvm")
-	f, e := os.Open(fname)
-	if e != nil {
-		f.Close()
-		if machine.Cloneof == "" {
-			return nil, e
-		}
-		fname := filepath.Join(cfgdir, machine.Cloneof+".nvm")
-		f, e = os.Open(fname)
-		if e != nil {
-			f.Close()
-			return nil, e // not found
-		}
+	rawbytes, e := os.ReadFile(filepath.Join(cfgdir, machine.Name+".nvm"))
+	if e != nil && machine.Cloneof != "" {
+		rawbytes, e = os.ReadFile(filepath.Join(cfgdir, machine.Cloneof+".nvm"))
 	}
-	f.Close()
-	return os.ReadFile(fname)
+	return rawbytes, e
 }
 
 func nvram_default(machine *MachineXML, cfg Mame2MRA) *RawData {

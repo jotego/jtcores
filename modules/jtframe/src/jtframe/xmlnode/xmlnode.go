@@ -6,6 +6,7 @@ package xmlnode
 
 import (
 	"fmt"
+	"slices"
 	"strconv"
 	"strings"
 )
@@ -45,6 +46,21 @@ func (n *XMLNode) GetNode(name string) *XMLNode {
 
 func (n *XMLNode) GetChildren() ([]*XMLNode) {
 	return n.children
+}
+
+func (n *XMLNode) Clone() *XMLNode {
+	return n.clone(nil)
+}
+
+func (n *XMLNode) clone(parent *XMLNode) *XMLNode {
+	cloned := *n
+	cloned.parent = parent
+	cloned.attr = slices.Clone(n.attr)
+	cloned.children = make([]*XMLNode, len(n.children))
+	for i, child := range n.children {
+		cloned.children[i] = child.clone(&cloned)
+	}
+	return &cloned
 }
 
 func (n *XMLNode) AddNode(names ...string) *XMLNode {
@@ -123,6 +139,10 @@ func (n *XMLNode) GetAttr(name string) string {
 		}
 	}
 	return ""
+}
+
+func (n *XMLNode) IsComment() bool {
+	return n.comment
 }
 
 func (n *XMLNode) GetName() string {

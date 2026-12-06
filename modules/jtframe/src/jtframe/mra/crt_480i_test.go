@@ -68,13 +68,16 @@ sourcefile=["video.cpp"]
 disable=true
 [Audio]
 volume=[{value=0xB5}]
+[dipsw]
+rename=[{name="Demo Sounds", values=["Enabled","Disabled"]}]
 [ROM]
 order=["maincpu"]
 regions=[{name="maincpu"}]
-patches=[{altversion="test", offset=0, data="FF"}]
+patches=[{offset=1, data="AA"}, {altversion="test", offset=0, data="FF"}]
 `
 	write("doc/mame.xml", `<mame build="0.280">
-<machine name="video" sourcefile="video.cpp"><description>Video (rev 2)</description><rom name="code.bin" size="16" region="maincpu" offset="0"/><display width="512" height="400" rotate="0"/></machine>
+<machine name="video" sourcefile="video.cpp"><description>Video (rev 2)</description><rom name="code.bin" size="16" region="maincpu" offset="0"/><display width="512" height="400" rotate="0"/>
+<dipswitch name="Demo Sounds" tag="DSW" mask="1"><dipvalue name="On" value="1" default="yes"/><dipvalue name="Off" value="0"/></dipswitch></machine>
 <machine name="video1" cloneof="video" sourcefile="video.cpp"><description>Video (rev 1)</description><rom name="code.bin" size="16" region="maincpu" offset="0"/><display width="512" height="400" rotate="0"/></machine>
 </mame>`)
 	args := Args{Core: "video", Target: "mister", SkipROM: true, SkipPocket: true, Xml_path: filepath.Join(root,"doc/mame.xml")}
@@ -125,8 +128,14 @@ patches=[{altversion="test", offset=0, data="FF"}]
 	video := "[video]\ninterleaved_MRAs={machine=\"video\"}"
 	write("cores/video/cfg/mame2mra.toml", fmt.Sprintf(config,video))
 	if e := args.Convert(); e!=nil { t.Fatal(e) }
-	args.Alt=true
-	if e := args.Convert(); e!=nil { t.Fatal(e) }
+	stock, e := os.ReadFile(filepath.Join(root,"release/mra","Video (rev 2).mra"))
+	if e != nil { t.Fatal(e) }
+	if !strings.Contains(string(stock), `<patch offset="0x1">AA</patch>`) ||
+		strings.Contains(string(stock), `<patch offset="0x0">FF</patch>`) {
+		t.Fatal("regular MRA should contain only the regular patch")
+	}
+	dip_options := `ids="Enabled,Disabled"`
+	if !strings.Contains(string(stock), dip_options) { t.Fatal("regular DIP options have unexpected order") }
 	for _, variant := range []struct{ name, setname string }{
 		{"Video (rev 2)", "video-test"},
 		{"Video (15kHz) (rev 2)", "video-test"},
@@ -143,9 +152,10 @@ patches=[{altversion="test", offset=0, data="FF"}]
 		} {
 			if !strings.Contains(string(got),want) { t.Fatalf("%s is missing %q",path,want) }
 		}
+		if strings.Contains(string(got), `<patch offset="0x1">AA</patch>`) { t.Fatalf("%s contains the regular patch",path) }
+		if variant.setname=="video-test" && !strings.Contains(string(got),dip_options) { t.Fatalf("%s changed the DIP options",path) }
 	}
 	args.SkipMRA=true
-	args.Alt=false
 	if e := os.RemoveAll(filepath.Join(root,"release/mra")); e!=nil { t.Fatal(e) }
 	if e := args.Convert(); e!=nil { t.Fatal(e) }
 	if _, e := os.Stat(filepath.Join(root,"release/mra")); !os.IsNotExist(e) { t.Fatal("--skipMRA generated MRAs") }

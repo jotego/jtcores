@@ -86,7 +86,6 @@ copy_all_targets() {
     copy_mister_files
     copy_mist_sidi_files
     copy_pocket_files
-    copy_mister_alt_mras
 }
 
 copy_mister_files() {
@@ -107,17 +106,6 @@ copy_pocket_files() {
     unzip -q $JTUTIL/jtbeta.zip -d $DEST/pocket/Assets/jtpatreon/common
     mkdir $DEST/pocket/readme
     mv $DEST/pocket/*.txt $DEST/pocket/readme
-}
-
-copy_mister_alt_mras() {
-    if [ ! -f "$JTBIN/mister/jtdd.rbf" ]; then
-        return
-    fi
-    local staging="$DEST/alt-mra"
-    JTBIN="$staging" jtframe mra dd --alt --git --nodbg --setname ddragonj
-    if [ -d "$staging/mra" ]; then
-        cp -r "$staging/mra/." "$DEST/_Arcade/"
-    fi
 }
 
 make_zip_files() {

@@ -212,7 +212,7 @@ func Test_fill_PCB_configurations(t *testing.T) {
 		{ Rfb: "24k", Rsums: []string{"15k", "30k", "25k"} },
 		{ Rfb: "34k", Rsums: []string{"25k", "10k", "35k", "40k"} },
 	}
-	e := fill_PCB_configurations(pcbs)
+	e := fill_PCB_configurations(pcbs,0)
 	if e!=nil { t.Error(e) }
 	expected := []string{
 		"48'h80_4C",
@@ -234,7 +234,7 @@ func Test_fill_PCB_configurations_preamp(t *testing.T) {
 		{ Rfb: "24k", Rsums: []string{"15k", "30k", "25k"}, Pres: []float64{0.25,1.5,1.0} },
 		{ Rfb: "34k", Rsums: []string{"25k", "10k", "35k", "40k"}, Pres: []float64{3.0} },
 	}
-	e := fill_PCB_configurations(pcbs)
+	e := fill_PCB_configurations(pcbs,0)
 	if e!=nil { t.Error(e) }
 	expected := []string{
 		"48'h80_4C",
@@ -250,6 +250,20 @@ func Test_fill_PCB_configurations_preamp(t *testing.T) {
 	}
 }
 
+func Test_fill_PCB_configurations_gain(t *testing.T) {
+	pcbs := []AudioPCB{
+		{ Rfb: "10k", Rsums: []string{"5k",   "3k"} },
+		{ Rfb: "10k", Rsums: []string{"5k",   "3k"}, Gain: 1.5 },
+	}
+	if e := fill_PCB_configurations(pcbs,1.2); e!=nil { t.Fatal(e) }
+	expected := []string{ "48'h99_5C", "48'hE6_8A" }
+	for k, pcb:= range pcbs {
+		if pcb.Gaincfg!=expected[k] { t.Errorf("PCB %d: got %s, expected %s",k,pcb.Gaincfg,expected[k]) }
+	}
+	loud := []AudioPCB{ { Rfb: "10k", Rsums: []string{"5k", "3k"}, Gain: 2.0 } }
+	if e := fill_PCB_configurations(loud,1.2); e==nil { t.Errorf("a gain over 0xFF was accepted: %s",loud[0].Gaincfg) }
+}
+
 func Test_extract_gains(t *testing.T) {
 	pcbcfg := AudioPCB{
 		Rfb: "1k",
@@ -262,6 +276,25 @@ func Test_extract_gains(t *testing.T) {
 	for k,_ := range gains {
 		if gains[k]!=expected[k] {
 			t.Errorf("Value mismatch for index %d, got %.2f, wanted %.2f",k,gains[k],expected[k])
+		}
+	}
+}
+
+func Test_pad_PCB_configurations(t *testing.T) {
+	if pcbs := pad_PCB_configurations(nil); len(pcbs) != 0 {
+		t.Errorf("no PCB table must stay empty, got %d entries", len(pcbs))
+	}
+	pcbs := pad_PCB_configurations([]AudioPCB{{Gaincfg: "48'h80"}, {Gaincfg: "48'hFE"}})
+	if len(pcbs) != 8 {
+		t.Fatalf("got %d entries, expected 8", len(pcbs))
+	}
+	for k, pcb := range pcbs {
+		expected := "48'h80"
+		if k == 1 {
+			expected = "48'hFE"
+		}
+		if pcb.Gaincfg != expected {
+			t.Errorf("PCB %d: got %s, expected %s", k, pcb.Gaincfg, expected)
 		}
 	}
 }

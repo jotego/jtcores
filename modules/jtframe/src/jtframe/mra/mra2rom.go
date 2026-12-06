@@ -22,14 +22,25 @@ import (
 )
 
 // save2disk = false is uselful to update the md5 calculation only
-func Mra2rom(root *XMLNode, save2disk bool, zippath string) (e error) {
-	e = save_rom(root, save2disk, zippath )
+func Mra2rom(root *XMLNode, save2disk bool, zippath string) error {
+	_, e := convert_rom(root, save2disk, zippath, false)
+	return e
+}
+
+func convert_rom(root *XMLNode, save2disk bool, zippath string, patched_md5 bool) (string, error) {
+	rombytes, e := build_rom(root, zippath, save2disk || patched_md5)
 	if save2disk {
+		if e == nil {
+			e = rom_file(get_setname_from_mra(root), ".rom", rombytes)
+		}
 		save_nvram(root)
 		save_coremod(root)
 		make_dip_file(root)
 	}
-	return e
+	if e != nil || !patched_md5 || rombytes == nil {
+		return "", e
+	}
+	return fmt.Sprintf("%x", md5.Sum(rombytes)), nil
 }
 
 func RomBytes(root *XMLNode, zippath string, apply_patches bool) ([]byte,error) {
@@ -57,14 +68,6 @@ func save_nvram(root *XMLNode) {
 	xml_nvram = xml_nvram.GetNode("part")
 	if xml_nvram == nil || xml_nvram.GetText()=="" { return }
 	rom_file( strings.ToUpper(setname.GetText()),".RAM",rawdata2bytes(xml_nvram.GetText()))
-}
-
-func save_rom(root *XMLNode, save2disk bool, zippath string) error {
-	rombytes, e := build_rom(root, zippath, save2disk)
-	if e != nil { return e }
-	if !save2disk { return nil }
-	setname := root.GetNode("setname")
-	return rom_file(setname.GetText(), ".rom", rombytes)
 }
 
 func build_rom(root *XMLNode, zippath string, apply_patches bool) ([]byte,error) {
@@ -150,15 +153,12 @@ func patchrom(n *XMLNode, rb *[]byte) error {
 		data := rawdata2bytes(each.GetText())
 		k, err := strconv.ParseInt(each.GetAttr("offset"), 0, 32)
 		if err != nil {
-			fmt.Println(err)
+			return fmt.Errorf("invalid ROM patch offset: %w", err)
 		}
-		if int(k)>len(*rb) {
+		if k < 0 || k > int64(len(*rb)-len(data)) {
 			return errors.New ("Cannot apply patch as it falls outside the .rom file length")
 		}
-		for _, each := range data {
-			(*rb)[k] = each
-			k++
-		}
+		copy((*rb)[k:], data)
 	}
 	return nil
 }

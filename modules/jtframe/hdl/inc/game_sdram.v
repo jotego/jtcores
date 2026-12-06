@@ -416,7 +416,7 @@ jtframe_dwnld #(
     .sdram_ack    ( prog_ack       )
 );
 
-jtframe_headerbyte #(.AW(6)) u_pcbid(
+jtframe_headerbyte #(.AW(6),.OFFSET({{.Audio.PCB_offset}})) u_pcbid(
     .clk          ( clk            ),
     .header       ( header         ),
     .ioctl_addr   ( ioctl_addr[5:0]),

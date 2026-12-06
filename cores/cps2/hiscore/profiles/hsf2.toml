@@ -1,0 +1,15 @@
+fingerprint = "06bbf0cbcf85c9b7ae89d7b21fbfcb8485ff1b13ca4e460cadc9c838b7ef5290"
+
+eeprom_edits = [
+    { address = 0x007b10, sha256 = "3be90d393f91241448d7dceadad32d91c1c94f307805937b46ed01ea669c17c3", data = "1800" },
+    { address = 0x007b5c, sha256 = "44c808fd166dbb8961fb795587e5ee0082f8a2dc781ff06a3f02223dcc06a7da", data = "1300" },
+    { address = 0x007b82, sha256 = "32444d1ca2314b6449d98ed53575e1d1dca3e826e1d622fee4502e355a21dd85", data = "1c00" },
+    { address = 0x007ba6, sha256 = "dd1e2826c0124a6d4f7397a5a71f633928926c0608b62fb9e615ba778acc39ff", data = "1400" },
+    { address = 0x007c48, sha256 = "c87479cd656e7e3ad6bd8db402e8027df454b2b0c42ff29e093458beb98a23d4", data = "000d" },
+    { address = 0x007c4c, sha256 = "c556650c0c35247099a91ba24d1b9d7d4ffef6ef95c2d0ab167a6f8d1efb68fd", data = "e549e349" },
+]
+
+hooks = [
+    { address = 0x0012de, symbol = "hsf2_restore_entry", sha256 = "28ebcf54f533802046872ef28a789f64d9ff4b482b55131fe943e92757c535db" },
+    { address = 0x008e4a, symbol = "hsf2_insert_entry", sha256 = "12842617a71be6cb7278f6b1cf6570c85c8d429f2ebb6fbf378b12761b3adf56" },
+]

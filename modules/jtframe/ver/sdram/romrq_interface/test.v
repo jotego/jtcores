@@ -122,7 +122,7 @@ jtframe_romrq #(.SDRAMW(22),.AW(12),.DW(8),.CACHE_SIZE(LARGE?1024:0),
     .sdram_addr(rq_addr),.addr(addr),.addr_ok(addr_ok),.data_ok(data_ok),.dout(dout));
 
 jtframe_sdram64 #(.AW(22),.HF(1),.SHIFTED(1),.BA0_LEN(64),.BA1_LEN(16),.BA2_LEN(16),.BA3_LEN(16)) u_ctrl(
-    .rst(rst),.clk(clk),.init(init),.ba0_addr(ba0_addr),.ba1_addr(22'd0),.ba2_addr(22'd0),.ba3_addr(22'd0),
+    .rst(rst),.clk(clk),.clk_dq(clk),.init(init),.ba0_addr(ba0_addr),.ba1_addr(22'd0),.ba2_addr(22'd0),.ba3_addr(22'd0),
     .rd(rd),.wr(wr),.ba0_din(16'd0),.ba0_dsn(2'b11),.ba1_din(16'd0),.ba1_dsn(2'b11),.ba2_din(16'd0),.ba2_dsn(2'b11),.ba3_din(16'd0),.ba3_dsn(2'b11),
     .prog_en(1'b0),.prog_addr(22'd0),.prog_rd(1'b0),.prog_wr(1'b0),.prog_din(16'd0),.prog_dsn(2'd0),.prog_ba(2'd0),.rfsh(1'b0),
     .ack(acks),.dst(dsts),.dok(),.rdy(rdys),.dout(data_read),

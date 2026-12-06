@@ -16,16 +16,26 @@
 #
 # The register names below are checked: if a pattern stops matching (a rename
 # in the RTL, or a fitter duplicate that the patterns miss), the guard stops
-# with an error instead of relaxing a single-cycle path. ready* also catches
-# fitter copies such as ready~DUPLICATE. The RTL marks these registers.
+# with an error instead of relaxing a single-cycle path. ready* and wcnt* also
+# catch fitter copies such as ready~DUPLICATE, which stay excluded; the guard
+# counts only the original registers (names without "~"), because the fitter
+# duplicates them in some designs and not in others. The RTL marks these
+# registers.
+proc jtz8000_noriginal { col } {
+    set n 0
+    foreach_in_collection r $col {
+        if { [string first "~" [get_object_info -name $r]] < 0 } { incr n }
+    }
+    return $n
+}
 set jtz8000_regs  [get_registers -nowarn {jtz8000_core:*|* *|jtz8000_core:*|*}]
 set jtz8000_ready [get_registers -nowarn {jtz8000_core:*|ready* *|jtz8000_core:*|ready*}]
 set jtz8000_wcnt  [get_registers -nowarn {*|jtz8000_bus:*|wcnt*}]
 set jtz8000_uword [get_registers -nowarn {*|jtz8000_ctrl:*|uword*}]
 set jtz8000_nregs [get_collection_size $jtz8000_regs]
 if { $jtz8000_nregs > 0 } {
-    set nready [get_collection_size $jtz8000_ready]
-    set nwcnt  [get_collection_size $jtz8000_wcnt]
+    set nready [jtz8000_noriginal $jtz8000_ready]
+    set nwcnt  [jtz8000_noriginal $jtz8000_wcnt]
     set nuword [get_collection_size $jtz8000_uword]
     if { $nready < 1 || $nwcnt != 2*$nready || $nuword == 0 } {
         set msg "jtz8000 timing.sdc: unexpected register names (ready $nready, wcnt $nwcnt, uword $nuword). Update the patterns before relaxing any path"

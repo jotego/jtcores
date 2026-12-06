@@ -55,6 +55,7 @@ func (machine *MachineXML) IsMatch(m Matchable) bool {
 type MameROM struct {
 	Name       string `xml:"name,attr"`
 	Crc        string `xml:"crc,attr"`
+	Sha1       string `xml:"sha1,attr"`
 	Region     string `xml:"region,attr"`
 	Size       int    `xml:"size,attr"`
 	Offset_str string `xml:"offset,attr"`

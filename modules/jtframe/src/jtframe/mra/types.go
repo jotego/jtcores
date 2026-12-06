@@ -21,11 +21,11 @@ type Args struct {
 	Buttons             string
 	Year, Setname       string
 	SkipMRA, SkipPocket bool
+	GeneratePatches     bool
 	SkipROM, Md5        bool // By skipping the ROM generation,
 	// the md5 will be set to None, unless Md5 is true
 	Show_platform        bool
 	MainOnly, PrintNames bool
-	Alt                  bool
 	JTbin                bool // copy to JTbin & disable debug features
 	Nodbg                bool // do not parse games in the debug section
 	URL, Rom_path        string
@@ -34,6 +34,7 @@ type Args struct {
 	cur_alt_version string
 	mra_cfg         Mame2MRA
 	main_copied     bool
+	stale_patch_mras map[string]bool
 }
 
 type Selectable struct {
@@ -218,6 +219,11 @@ type HeaderOffset struct {
 	Reverse bool
 	Start   int // Start location for the offset table
 	Regions []string
+	Optional []string // Trailing generated regions; absent entries are FFFF
+}
+
+type rom_region_key struct {
+	setname, altversion, region string
 }
 
 type Info struct {
@@ -320,12 +326,9 @@ type Mame2MRA struct {
 			Region      string
 			Offset, Len int
 		}
-		Patches []struct {
-			Selectable
-			Altversion string
-			Offset     int
-			Data       string
-		}
+		Patches       []ROMPatch
+		Patch_sources []patchSource
+		region_data   map[rom_region_key][]byte
 		Nvram struct {
 			Selectable
 			length   int        // set internally

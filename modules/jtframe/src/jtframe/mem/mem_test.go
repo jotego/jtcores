@@ -2443,3 +2443,41 @@ func Test_fill_gfx_sort_rejects_conflicting_gfx16b0(t *testing.T) {
 	}()
 	cfg.fill_gfx_sort()
 }
+
+// A sorted bus that is not the first one of its bank ends where the next bus
+// starts: both offsets count from the bank start (Pole Position: the view
+// sort range covered the road control ROM that follows it)
+func Test_gfx_sort_end_is_next_bus_offset_from_bank_start(t *testing.T) {
+	sample := `sdram:
+  banks:
+    - buses:
+      - name: alpha
+        addr_width: 13
+        data_width: 16
+        gfx_sort: hvvv
+      - name: view
+        addr_width: 13
+        data_width: 16
+        gfx_sort: hvvv
+        offset: VIEW_OFFSET
+      - name: road
+        addr_width: 13
+        data_width: 8
+        offset: ROAD_OFFSET
+`
+	var cfg MemConfig
+	if e := yaml.Unmarshal([]byte(sample), &cfg); e != nil {
+		t.Fatal(e)
+	}
+	ranges, _ := cfg.make_gfx_ranges("hvvv")
+	if len(ranges) != 2 {
+		t.Fatalf("expected two ranges, got %v", ranges)
+	}
+	if !strings.Contains(ranges[0], "ioctl_addr<((VIEW_OFFSET<<1))") {
+		t.Errorf("alpha range must end at the view offset: %s", ranges[0])
+	}
+	if !strings.Contains(ranges[1], "ioctl_addr>=(((VIEW_OFFSET<<1)))") ||
+		!strings.Contains(ranges[1], "ioctl_addr<((ROAD_OFFSET<<1))") {
+		t.Errorf("view range must span VIEW_OFFSET to ROAD_OFFSET from the bank start: %s", ranges[1])
+	}
+}

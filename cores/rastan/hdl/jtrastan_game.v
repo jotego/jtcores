@@ -41,7 +41,6 @@ assign ram_dsn  = main_dsn;
 assign objram_we = ~main_dsn & {2{obj_cs & ~main_rnw}};
 assign palram_we = ~main_dsn & {2{pal_cs & ~main_rnw}};
 assign main2snd = opwolf ? main_dout[11:8] : main_dout[3:0];
-assign sample   = 0;
 assign cchip_rnw = main_rnw | main_dsn[0];
 assign ioctl_din = ioctl_addr[5] ? {obj_pal,5'd0} : mmr_din;
 assign mmr_addr = ioctl_addr[4:0];
@@ -135,7 +134,6 @@ jtrastan_snd u_sound(
     .clk        ( clk           ),
     .fm_cen     ( fm_cen        ),
     .pcm_cen    ( pcm_cen       ),
-    .fir_cen    ( fir_cen       ),
 
     .opwolf     ( opwolf        ),
     .rbisland   ( rbisland      ),
@@ -163,9 +161,12 @@ jtrastan_snd u_sound(
     .pcm1_ok    ( pcm1_ok       ),
     .pcm1_data  ( pcm1_data     ),
 
-    .left       ( snd_left      ),
-    .right      ( snd_right     ),
-    .peak       (               ),
+    .fm_l       ( fm_l          ),
+    .fm_r       ( fm_r          ),
+    .pcma_l     ( pcma_l        ),
+    .pcma_r     ( pcma_r        ),
+    .pcmb_l     ( pcmb_l        ),
+    .pcmb_r     ( pcmb_r        ),
     .debug_bus  ( debug_bus     )
 );
 `ifdef SIMSCENE

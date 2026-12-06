@@ -9,6 +9,7 @@ import (
 	"image"
 	"image/png"
 	"io"
+	"math"
 	"os"
 	"path/filepath"
 	"sort"
@@ -29,10 +30,12 @@ type progress struct {
 }
 
 type progress_game struct {
-	Result  Outcome `json:"result"`
-	Board   string  `json:"board,omitempty"`
-	Seconds float64 `json:"seconds,omitempty"`
-	Message string  `json:"message,omitempty"`
+	Result  Outcome     `json:"result"`
+	Board   string      `json:"board,omitempty"`
+	Seconds float64     `json:"seconds,omitempty"`
+	Message string      `json:"message,omitempty"`
+	Audio   *game_audio `json:"audio,omitempty"`
+	StartPop *float64   `json:"start_pop_dbfs,omitempty"`
 }
 
 func (r *runner) progress_path(key string) string {
@@ -72,6 +75,16 @@ func (r *runner) finalize(j *job, dir string) (Outcome, string, error) {
 	game := filepath.Join(r.Root, j.core, j.set)
 	pngs, e := filepath.Glob(filepath.Join(dir, "*.png")); if e != nil { return "", "", e }
 	refs, e := filepath.Glob(filepath.Join(game, "ref", "*.png")); if e != nil { return "", "", e }
+	if lufs, _, peak, ok := audio_header(filepath.Join(dir, audio_crc_name)); ok && j.audio_note == "" && !math.IsNaN(lufs) && !math.IsNaN(peak) {
+		j.audio = &game_audio{LUFS: lufs, Peak: peak, GameVol: j.game_vol}
+	}
+	if pop, ok := audio_start_pop(filepath.Join(dir, audio_crc_name)); ok {
+		j.start_pop = &pop
+	}
+	video, e := video_note(pngs); if e != nil { return "", "", e }
+	if reject := join_note(video, j.audio_note); reject != "" {
+		return Fail, reject, r.publish_fail(j, game, dir)
+	}
 	if len(refs) == 0 {
 		return New, fmt.Sprintf("%d frames", len(pngs)), r.publish_slot(game, "new", dir)
 	}
@@ -85,17 +98,75 @@ func (r *runner) finalize(j *job, dir string) (Outcome, string, error) {
 			differ++
 		}
 	}
-	if differ == 0 && len(refs) == len(pngs) {
+	audio, audio_new, e := audio_verdict(filepath.Join(game, "ref", audio_crc_name), filepath.Join(dir, audio_crc_name),
+		j.cab.Capture, j.cab.LastFrame()); if e != nil { return "", "", e }
+	if differ == 0 && len(refs) == len(pngs) && audio == "" {
 		return Pass, "", r.publish_slot(game, "", "")
+	}
+	if differ == 0 && len(refs) == len(pngs) && audio_new {
+		if e = r.adopt_audio(game, dir); e != nil { return "", "", e }
+		return Pass, "audio adopted", r.publish_slot(game, "", "")
 	}
 	msg := fmt.Sprintf("%d/%d frames differ", differ, len(pngs))
 	if len(refs) != len(pngs) {
 		msg += fmt.Sprintf(", ref has %d frames", len(refs))
 	}
-	for name, log := range j.logs {
-		e = os.WriteFile(filepath.Join(dir, name), log, 0640); if e != nil { return "", "", e }
+	if audio != "" && !audio_new {
+		msg += ", " + audio
 	}
-	return Fail, msg, r.publish_slot(game, "fail", dir)
+	return Fail, msg, r.publish_fail(j, game, dir)
+}
+
+func (r *runner) publish_fail(j *job, game, dir string) error {
+	for name, log := range j.logs {
+		if e := os.WriteFile(filepath.Join(dir, name), log, 0640); e != nil { return e }
+	}
+	return r.publish_slot(game, "fail", dir)
+}
+
+func join_note(a, b string) string {
+	if a == "" || b == "" {
+		return a + b
+	}
+	return a + ", " + b
+}
+
+// A frame is blank when fewer than 1% of its pixels differ from its most
+// common colour. A capture with more than half of its frames blank shows
+// nothing of the game and is rejected
+const (
+	blank_pixels = 0.01
+	max_blank    = 0.5
+)
+
+func video_note(pngs []string) (string, error) {
+	blank := 0
+	for _, p := range pngs {
+		img, e := decode_png(p); if e != nil { return "", e }
+		if is_blank(img) {
+			blank++
+		}
+	}
+	if len(pngs) == 0 || float64(blank) <= max_blank*float64(len(pngs)) {
+		return "", nil
+	}
+	return fmt.Sprintf("video mostly blank, %d/%d frames blank", blank, len(pngs)), nil
+}
+
+func is_blank(img image.Image) bool {
+	r := img.Bounds()
+	count := make(map[[3]uint32]int)
+	most := 0
+	for y := r.Min.Y; y < r.Max.Y; y++ {
+		for x := r.Min.X; x < r.Max.X; x++ {
+			cr, cg, cb, _ := img.At(x, y).RGBA()
+			k := [3]uint32{cr, cg, cb}
+			count[k]++
+			most = max(most, count[k])
+		}
+	}
+	total := r.Dx() * r.Dy()
+	return float64(total-most) < blank_pixels*float64(total)
 }
 
 func same_png(a, b string) (bool, error) {

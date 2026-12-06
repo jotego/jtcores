@@ -50,7 +50,7 @@ wire [127:0] cap_caps, cap_result;
 reg cab_rx_strobe=0; reg [7:0] cab_rx_cmd=0, cab_rx_byte=0; reg [4:0] cab_rx_index=0;
 wire cab_frame_start; wire [31:0] cab_frame_index; wire [2:0] cab_state;
 jtframe_mister_uio transport(.rst(rst),.clk(clk),.io_enable(io_enable),.io_strobe(io_strobe),.host_word(host_word),.start(),
-    .cab_caps(128'd0),.cap_caps(cap_caps),.cap_result(cap_result),.cab_snapshot(256'd0),.cab_snapshot_valid(1'b0),
+    .cab_caps(128'd0),.cap_caps(cap_caps),.cap_result(cap_result),.aud_status(128'd0),.cab_snapshot(256'd0),.cab_snapshot_valid(1'b0),
     .response_enable(response_enable),.response_word(response_word),.finish(uio_finish),.active(),.command(uio_command),
     .words(uio_words),.payload(uio_payload),.bad_word(uio_bad_word),.bad_index());
 jtframe_mister_capture uut(.rst(rst),.clk(clk),.uio_finish(uio_finish),.uio_command(uio_command),.uio_words(uio_words),

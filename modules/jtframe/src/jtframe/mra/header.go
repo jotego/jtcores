@@ -11,6 +11,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"text/template"
@@ -120,14 +121,11 @@ func (cfg *HeaderCfg)make_info_comment(parent *XMLNode) {
 
 func (hdr *HeaderCfg)FillData(reg_offsets map[string]int, total int, machine *MachineXML) (e error) {
 	if hdr.node==nil { return nil }
-	if hdr.Offset.Regions != nil && hdr.len<5 {
-		return fmt.Errorf("Header too short for containing offset regions. Make it at least 5:\nJTFRAME_HEADER = 5")
-	}
 	if hdr.embedded > hdr.len {
 		return fmt.Errorf("Embedded regions need %d bytes but JTFRAME_HEADER=%d",hdr.embedded,hdr.len)
 	}
 	headbytes := make_byte_slice(byte(hdr.Fill),hdr.len-hdr.embedded) // inline bytes
-	if e = hdr.bank_offset( headbytes, reg_offsets); e!=nil { return e }
+	if e = hdr.bank_offset(headbytes, reg_offsets, total); e!=nil { return e }
 	if e = hdr.check_data_offset_overlap(machine); e!=nil { return e }
 	headbytes = hdr.parse_data(headbytes,machine)
 	headbytes, e = hdr.parse_regs(headbytes,machine); if e!=nil { return e }
@@ -143,8 +141,11 @@ func make_byte_slice(fill byte, length int) []byte {
 	return buffer
 }
 
-func (cfg HeaderCfg) bank_offset(headbytes []byte, reg_offsets map[string]int) error {
+func (cfg HeaderCfg) bank_offset(headbytes []byte, reg_offsets map[string]int, total int) error {
 	if len(cfg.Offset.Regions) == 0 { return nil }
+	if cfg.Offset.Start < 0 || max(10, cfg.Offset.Start+len(cfg.Offset.Regions)*2) > len(headbytes) {
+		return fmt.Errorf("header.offset table does not fit in the %d inline header bytes", len(headbytes))
+	}
 	for fill:=len(cfg.Offset.Regions); fill<5;fill++ {
 		// fill in with FFFF to cover 4 banks + PROM start
 		cfg.set_offset( headbytes, fill<<1, false, 0, 0xffff )
@@ -153,6 +154,15 @@ func (cfg HeaderCfg) bank_offset(headbytes []byte, reg_offsets map[string]int) e
 	pos := cfg.Offset.Start
 	for _, r := range cfg.Offset.Regions {
 		offset, ok := reg_offsets[r]
+		optional := slices.Contains(cfg.Offset.Optional, r)
+		if optional && !ok {
+			if total > cfg.Offset.AbsentThreshold() {
+				return fmt.Errorf("ROM payload 0x%X reaches the absent region %s at 0x%X", total, r, cfg.Offset.AbsentThreshold())
+			}
+			cfg.set_offset(headbytes, pos, false, 0, 0xffff)
+			pos += 2
+			continue
+		}
 		if !ok {
 			unknown_regions = append(unknown_regions, r)
 			offset = 0
@@ -160,6 +170,9 @@ func (cfg HeaderCfg) bank_offset(headbytes []byte, reg_offsets map[string]int) e
 		if offset>>cfg.Offset.Bits > 0xffff {
 			return fmt.Errorf("region %s starts at 0x%X, which does not fit in the 16-bit header table with offset.bits=%d",
 				r, offset, cfg.Offset.Bits)
+		}
+		if optional && (offset >= cfg.Offset.AbsentThreshold() || ((offset>>cfg.Offset.Bits)<<cfg.Offset.Bits) != offset) {
+			return fmt.Errorf("optional ROM region %s start 0x%X cannot be represented with offset.bits=%d", r, offset, cfg.Offset.Bits)
 		}
 		cfg.set_offset(headbytes, pos, cfg.Offset.Reverse, cfg.Offset.Bits, offset)
 		pos += 2
@@ -172,6 +185,11 @@ func (cfg HeaderCfg) bank_offset(headbytes []byte, reg_offsets map[string]int) e
 		fmt.Printf(". Offset set to zero in the header\n")
 	}
 	return nil
+}
+
+// AbsentThreshold is the byte address the downloader decodes from FFFF.
+func (o HeaderOffset) AbsentThreshold() int {
+	return (0xffff << o.Bits) & ((1 << 27) - 1)
 }
 
 func (cfg HeaderCfg)set_offset(headbytes []byte, pos int, reverse bool, bits, offset int) {
@@ -209,7 +227,7 @@ func has_dev(name string, devs []MameDevice ) bool {
 
 func (cfg HeaderCfg) get_entry_bytes( data_entry HeaderData, machine *MachineXML ) []byte {
 	if data_entry.Pcb_id {
-		id := machine.Find(cfg.PCBs)
+		id := bestMatch(len(cfg.PCBs), func(k int) int { return cfg.PCBs[k].Match(machine) })
 		return []byte{byte(id)}
 	} else {
 		return rawdata2bytes(data_entry.Data)

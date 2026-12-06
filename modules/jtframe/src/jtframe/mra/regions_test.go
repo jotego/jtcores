@@ -43,6 +43,15 @@ func Test_validate_rom_regions(t *testing.T) {
 			{Name: "maincpu", Rename: "cpu", Skip: true, Selectable: Selectable{Setname: "first"}},
 			{Name: "cpu", Selectable: Selectable{Setname: "second"}},
 		}, want: "second"},
+		{name: "clone-only rule with files", regions: []RegCfg{
+			{Name: "ext", Selectable: Selectable{Setname: "clone"}, Len: 0x4000, Files: []MameROM{{Name: "ext.bin"}}},
+		}, order: []string{"ext"}},
+		{name: "clone-only rule with skip", regions: []RegCfg{
+			{Name: "ext", Selectable: Selectable{Setname: "clone"}, Skip: true},
+		}, order: []string{"ext"}},
+		{name: "clone-only rule without contents", regions: []RegCfg{
+			{Name: "ext", Selectable: Selectable{Setname: "clone"}},
+		}, order: []string{"ext"}, want: "ROM.order"},
 		{name: "missing shared region with override", regions: []RegCfg{
 			{Name: "absent"},
 			{Name: "absent", Selectable: Selectable{Setname: "first"}, Skip: true},

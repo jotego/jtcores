@@ -19,6 +19,7 @@ import (
 var regression_opts regression.Options
 var regression_accept, regression_unaccept, regression_reject []string
 var regression_review string
+var regression_busy bool
 
 var regressionCmd = &cobra.Command{
 	Use:   "regression",
@@ -58,9 +59,14 @@ new/ for review. --reject <names> moves new/ or fail/ to rejected/, replacing an
 older rejected/; the next capture of the game removes it. All three log a manual
 line in the game's log and run no capture.
 
+--busy tells whether a regression is running: it prints "regression in progress"
+and exits with 0, or prints "no regression in progress" and exits with 1. It
+needs no board and does not wait for the lock.
+
 --review[=address] serves web pages, at localhost:8090 by default, to look at the
 pending frames of each core and accept or reject them, one game or a whole core
-at a time. Use --review=:8090 to reach it from other computers.`,
+at a time, and to look at the references of each core and reject them. Use
+--review=:8090 to reach it from other computers.`,
 	Args: cobra.NoArgs,
 	RunE: run_regression_cmd,
 }
@@ -76,6 +82,7 @@ func init() {
 	flag.StringSliceVar(&regression_accept, "accept", nil, "Make the new or fail frames of these setnames or cores the reference")
 	flag.StringSliceVar(&regression_unaccept, "unaccept", nil, "Turn the reference of these setnames or cores back into new frames")
 	flag.StringSliceVar(&regression_reject, "reject", nil, "Move the new or fail frames of these setnames or cores to rejected")
+	flag.BoolVarP(&regression_busy, "busy", "b", false, "Tell whether a regression is running; exit status 1 when none is")
 	flag.StringVar(&regression_review, "review", "", "Serve the review web pages at this address")
 	flag.Lookup("review").NoOptDefVal = "localhost:8090"
 	rootCmd.AddCommand(regressionCmd)
@@ -85,6 +92,9 @@ func run_regression_cmd(cmd *cobra.Command, args []string) error {
 	jotego := os.Getenv("JOTEGO")
 	if jotego == "" {
 		return fmt.Errorf("JOTEGO must name the private regression data directory")
+	}
+	if regression_busy {
+		return regression_busy_cmd(cmd, filepath.Join(jotego, "regression"))
 	}
 	cores, e := manual_regression_cores(regression_opts.Cores)
 	if e != nil {
@@ -110,6 +120,23 @@ func run_regression_cmd(cmd *cobra.Command, args []string) error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	return regression.Run(ctx, opts)
+}
+
+type regression_idle struct{}
+
+func (regression_idle) Error() string { return "no regression in progress" }
+func (regression_idle) ExitCode() int { return 1 }
+
+func regression_busy_cmd(cmd *cobra.Command, root string) error {
+	busy, e := regression.Busy(root); if e != nil { return e }
+	cmd.SilenceUsage = true
+	if busy {
+		fmt.Fprintln(cmd.OutOrStdout(), "regression in progress")
+		return nil
+	}
+	fmt.Fprintln(cmd.OutOrStdout(), "no regression in progress")
+	cmd.SilenceErrors = true
+	return regression_idle{}
 }
 
 // manual_regression_cores checks the --core names and drops repeated ones

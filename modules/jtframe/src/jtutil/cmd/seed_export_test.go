@@ -15,7 +15,8 @@ func TestSeedExportPrefersPassingOutput(t *testing.T) {
 	passed := seed_export_job(t, 17944, "passing-seed", true, "3.614", "0.113", "10.865", true)
 	later_failed := seed_export_job(t, 42, "later-failed-seed", false, "4.500", "-0.200", "11.000", true)
 	for _, job := range []seed_job{failed, passed, later_failed} {
-		if _, e := cfg.copy_if_best(job, job.worst_slack()); e != nil {
+		slack, _ := job.worst_slack()
+		if _, e := cfg.copy_if_best(job, slack); e != nil {
 			t.Fatal(e)
 		}
 	}
@@ -31,7 +32,8 @@ func TestSeedExportNOSTAFallback(t *testing.T) {
 	first := seed_export_job(t, 0, "first-failed-seed", false, "2.800", "-0.020", "5.000", true)
 	best := seed_export_job(t, 3, "best-failed-seed", false, "3.100", "-0.010", "5.100", true)
 	for _, job := range []seed_job{first, best} {
-		if _, e := cfg.copy_if_best(job, job.worst_slack()); e != nil {
+		slack, _ := job.worst_slack()
+		if _, e := cfg.copy_if_best(job, slack); e != nil {
 			t.Fatal(e)
 		}
 	}
@@ -46,7 +48,8 @@ func TestSeedExportRequiresPassingOutputOrNOSTAFallback(t *testing.T) {
 		root := seed_export_root(t)
 		cfg := seed_export_config(root, false)
 		failed := seed_export_job(t, 0, "failed-seed", false, "-0.400", "-0.100", "1.000", true)
-		if _, e := cfg.copy_if_best(failed, failed.worst_slack()); e != nil {
+		slack, _ := failed.worst_slack()
+		if _, e := cfg.copy_if_best(failed, slack); e != nil {
 			t.Fatal(e)
 		}
 		if e := cfg.finish_trials(); e == nil {
@@ -66,14 +69,16 @@ func TestSeedExportRequiresPassingOutputOrNOSTAFallback(t *testing.T) {
 		root := seed_export_root(t)
 		cfg := seed_export_config(root, false)
 		failed := seed_export_job(t, 0, "easy-failed-seed", false, "-0.400", "0.100", "1.000", true)
-		if _, e := cfg.copy_if_best(failed, failed.worst_slack()); e != nil {
+		slack, _ := failed.worst_slack()
+		if _, e := cfg.copy_if_best(failed, slack); e != nil {
 			t.Fatal(e)
 		}
 		if e := cfg.finish_trials(); e == nil {
 			t.Fatal("EASY_STA accepted a failed seed with setup slack above -0.5 ns")
 		}
 		passed := seed_export_job(t, 1, "easy-passed-seed", true, "-0.333", "0.100", "1.000", true)
-		if _, e := cfg.copy_if_best(passed, passed.worst_slack()); e != nil {
+		slack, _ = passed.worst_slack()
+		if _, e := cfg.copy_if_best(passed, slack); e != nil {
 			t.Fatal(e)
 		}
 		if e := cfg.finish_trials(); e != nil {
@@ -88,7 +93,8 @@ func TestSeedExportErrorsOnMissingOrUnwritableRBF(t *testing.T) {
 		root := seed_export_root(t)
 		cfg := seed_export_config(root, false)
 		job := seed_export_job(t, 0, "missing-rbf", true, "1.000", "0.100", "1.000", false)
-		if _, e := cfg.copy_if_best(job, job.worst_slack()); e == nil {
+		slack, _ := job.worst_slack()
+		if _, e := cfg.copy_if_best(job, slack); e == nil {
 			t.Fatal("missing source RBF was not reported")
 		}
 		if cfg.best_valid {
@@ -105,7 +111,8 @@ func TestSeedExportErrorsOnMissingOrUnwritableRBF(t *testing.T) {
 		if e := os.Mkdir(cfg.release.release_rbf(), 0755); e != nil {
 			t.Fatal(e)
 		}
-		if _, e := cfg.copy_if_best(job, job.worst_slack()); e == nil {
+		slack, _ := job.worst_slack()
+		if _, e := cfg.copy_if_best(job, slack); e == nil {
 			t.Fatal("release RBF copy failure was not reported")
 		}
 		if cfg.best_valid {

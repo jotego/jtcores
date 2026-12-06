@@ -1,0 +1,8 @@
+fingerprint = "7ea35903a2936735d35db4f5355a22246bb159f5f05b0426a38a976545fb43d7"
+
+eeprom = [0x002186, 0x002238, 0x002262, 0x002282, 0x00231c, 0x002320]
+
+hooks = [
+    { address = 0x00101a, symbol = "jyangoku_restore_entry", sha256 = "4041b7f4c2e9394bf4e89cf68c6007cff7a0938bd1d0ff1ab8e812524188d308" },
+    { address = 0x01d308, symbol = "jyangoku_completion_entry", sha256 = "92da8ddee7e707ef341c05b1eb7817b3ac0c99911d9ca4e97e195fbd17432dd6" },
+]

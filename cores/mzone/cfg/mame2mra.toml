@@ -35,3 +35,8 @@ regions = [
 order = [
     "maincpu", "audiocpu", "daccpu", "gfx1", "gfx2", "proms"
 ]
+
+[Audio]
+volume = [
+    { machine="megazone", value=0x1E },
+]

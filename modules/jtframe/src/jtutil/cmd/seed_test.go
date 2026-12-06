@@ -29,18 +29,84 @@ func TestSeedSTAAllCorners(t *testing.T) {
 	}
 }
 
-func TestSeedWorstSetupSlack(t *testing.T) {
+func TestSeedWorstTimingSlacks(t *testing.T) {
 	dir := t.TempDir()
 	reports := map[string]string{
-		"cold.sta.rpt": "Worst-case setup slack is 0.154\nWorst-case setup slack is -0.212\n",
-		"hot.sta.rpt":  "Worst-case setup slack is 0.276\nWorst-case setup slack is 0.004\n",
+		"cold.sta.rpt": "Worst-case setup slack is 0.154\nWorst-case setup slack is -2.212\nWorst-case hold slack is 0.100\n",
+		"hot.sta.rpt":  "Worst-case setup slack is 0.276\nWorst-case setup slack is 0.004\nWorst-case hold slack is -0.010\n",
 	}
 	for name, text := range reports {
 		if e := os.WriteFile(filepath.Join(dir, name), []byte(text), 0600); e != nil {
 			t.Fatal(e)
 		}
 	}
-	if got := worst_setup_slack(dir); got != "-0.212" {
-		t.Fatalf("got %s, want -0.212", got)
+	want := seed_timing{setup: "-2.212", hold: "-0.010"}
+	if got := worst_timing_slacks(dir); got != want {
+		t.Fatalf("got %+v, want %+v", got, want)
+	}
+}
+
+func TestSeedNostaTrials(t *testing.T) {
+	cases := []struct {
+		name       string
+		nosta      bool
+		max, limit int
+		want       int
+	}{
+		{"nosta capped", true, 8, 2, 2},
+		{"nosta below cap", true, 1, 2, 1},
+		{"sta untouched", false, 8, 2, 8},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			cfg := &seed_config{nosta: tc.nosta, max_trials: tc.max, nosta_trials: tc.limit}
+			cfg.limit_nosta_trials()
+			if cfg.max_trials != tc.want {
+				t.Fatalf("got %d trials, want %d", cfg.max_trials, tc.want)
+			}
+		})
+	}
+}
+
+func TestSeedHopeless(t *testing.T) {
+	cases := []struct {
+		name        string
+		setup, hold string
+		want        bool
+	}{
+		{"design limit, cps1 sdram", "-2.503", "0.211", true},
+		{"design limit, narc", "-9.803", "0.243", true},
+		{"bad placement, outrun sidi128", "-3.500", "-0.120", false},
+		{"bad placement, contra mist", "-3.148", "-0.050", false},
+		{"close miss", "-0.600", "0.200", false},
+		{"at the limit", "-1.000", "0.100", false},
+		{"hold failure only", "0.300", "-0.060", false},
+		{"no timing", "n/a", "n/a", false},
+		{"no hold value", "-2.000", "n/a", false},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			got := hopeless_seed(seed_timing{setup: tc.setup, hold: tc.hold}, -1.0)
+			if got != tc.want {
+				t.Fatalf("got %v, want %v", got, tc.want)
+			}
+		})
+	}
+}
+
+func TestSeedGivingUp(t *testing.T) {
+	cfg := &seed_config{give_up: 3}
+	for k := 0; k < 3; k++ {
+		if cfg.giving_up() {
+			t.Fatalf("gave up after %d hopeless seeds", k)
+		}
+		cfg.hopeless++
+	}
+	if !cfg.giving_up() {
+		t.Fatal("did not give up after 3 hopeless seeds")
+	}
+	cfg = &seed_config{give_up: 0, hopeless: 8}
+	if cfg.giving_up() {
+		t.Fatal("--give-up 0 must disable the rule")
 	}
 }

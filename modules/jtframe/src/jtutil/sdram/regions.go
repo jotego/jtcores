@@ -16,8 +16,8 @@ import (
 // Places the ROM file according to the header tables of jtframe_dwnld in
 // BALUT_MAP mode (mem.yaml region, download.prom). It mirrors the HDL:
 // a byte at file offset A (without header) belongs to the last table entry k
-// with A >= start[k], or to bank 0 offset 0 if there is none. Every listed
-// entry is used: jtframe mra gives an absent region the start of the next one.
+// with A >= start[k], or to bank 0 offset 0 if there is none. An optional
+// trailing entry marked FFFF has a threshold beyond the payload.
 // A non-PROM entry places it at bank BA[k], byte address A-start[k]+OFS[k]. If the
 // entry is interleaved by bit b, bit b of that address is added to the bank
 // and removed from the address.
@@ -26,6 +26,7 @@ type region_loader struct {
 	rom      []byte
 	header   int
 	starts   []int
+	absent   []bool
 	ofs      []int
 	banks    [][]byte
 	bank_len int
@@ -56,10 +57,14 @@ func (loader *region_loader) read_table(hinfo mra.HeaderOffset) error {
 		return fmt.Errorf("region and download.prom need the header table at byte 0, but [header] offset.start is %d", hinfo.Start)
 	}
 	loader.starts = make([]int, len(entries))
+	loader.absent = make([]bool, len(entries))
 	for k, entry := range entries {
 		word, e := headerWord(loader.rom, k<<1, hinfo.Reverse, entry.Name)
 		if e != nil { return e }
 		loader.starts[k] = word << hinfo.Bits
+		loader.absent[k], e = optional_region_absent(hinfo, entry.Name, word, len(loader.rom)-loader.header)
+		if e != nil { return e }
+		if loader.absent[k] { loader.starts[k] = len(loader.rom)-loader.header }
 		if verbose {
 			fmt.Printf("%-4d %-20s start=%X bank=%d prom=%v ilv=%d\n", k, entry.Name,
 				loader.starts[k], entry.Bank, entry.Prom, entry.Ilv)
@@ -126,8 +131,12 @@ func (loader *region_loader) write_files() error {
 		e := os.WriteFile(sdramBankName(k), data, 0664); if e != nil { return e }
 	}
 	removeStaleBanks(len(loader.banks))
-	for _, entry := range loader.cfg.Region_map.Entries {
+	for k, entry := range loader.cfg.Region_map.Entries {
 		if !entry.Prom { continue }
+		if loader.absent[k] {
+			e := os.Remove(entry.Name); if e != nil && !os.IsNotExist(e) { return e }
+			continue
+		}
 		e := os.WriteFile(entry.Name, loader.proms[entry.Name], 0664); if e != nil { return e }
 	}
 	return nil

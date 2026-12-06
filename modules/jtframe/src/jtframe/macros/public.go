@@ -16,6 +16,9 @@ const JTFRAME_REGRESSION="JTFRAME_REGRESSION"
 
 var macros map[string]string
 
+// macros defined without a value (FOO instead of FOO=1). Their value is "1"
+var bare_macros = make(map[string]bool)
+
 type MacroEnabled struct{
     When    []string `yaml:"when"`
     Unless  []string `yaml:"unless"`
@@ -50,11 +53,24 @@ func IsInt(name string) bool {
 
 func Set(name, value string) {
 	macros[strings.ToUpper(name)]=value
+	delete(bare_macros, strings.ToUpper(name))
+}
+
+// sets a macro defined without a value, as in "FOO" instead of "FOO=1"
+func set_bare(name string) {
+	Set(name, "1")
+	bare_macros[strings.ToUpper(name)] = true
+}
+
+// IsBare reports whether the macro was defined without a value
+func IsBare(name string) bool {
+	return bare_macros[strings.ToUpper(name)]
 }
 
 func Remove(all_names ...string) {
 	for _, name := range all_names {
 		delete(macros,name)
+		delete(bare_macros,name)
 	}
 }
 
@@ -74,11 +90,11 @@ func AddKeyValPairs( key_val ...string ) {
 			name = split[0]
 		}
 		if name=="" { continue }
-		if len(split) == 2 {
-			val = split[1]
-		} else {
-			val="1"
+		if len(split) != 2 {
+			set_bare(name)
+			continue
 		}
+		val = split[1]
 		Set(name,val)
 	}
 }
@@ -86,6 +102,7 @@ func AddKeyValPairs( key_val ...string ) {
 // Mostly meant to be used for unit tests
 func MakeFromMap(ref map[string]string) {
 	macros = make(map[string]string)
+	bare_macros = make(map[string]bool)
 	for key,val := range ref {
 		macros[key]=val
 	}
@@ -113,6 +130,9 @@ func CheckMacros() error {
 		return e
 	}
 	if err := check_credits_pages(); err != nil {
+		return err
+	}
+	if err := check_lever(); err != nil {
 		return err
 	}
 	if IsSet("JTFRAME_PLL_TUNE") && Get("CORE_OSD") != "" {
@@ -169,6 +189,24 @@ func CheckMacros() error {
 	}
 	if e:=check_integer("JTFRAME_WIDTH","JTFRAME_HEIGHT","JTFRAME_LF_HW","JTFRAME_LF_VW"); e!=nil {
 		return e
+	}
+	return nil
+}
+
+// JTFRAME_LEVER must name one of the core buttons, counting from 1
+func check_lever() error {
+	if !IsSet("JTFRAME_LEVER") {
+		return nil
+	}
+	if IsBare("JTFRAME_LEVER") {
+		return fmt.Errorf("jtframe: JTFRAME_LEVER needs the button number, e.g. JTFRAME_LEVER=3")
+	}
+	if !IsInt("JTFRAME_LEVER") {
+		return fmt.Errorf("jtframe: JTFRAME_LEVER must be a button number")
+	}
+	lever, buttons := GetInt("JTFRAME_LEVER"), GetInt("JTFRAME_BUTTONS")
+	if lever < 1 || lever > buttons {
+		return fmt.Errorf("jtframe: JTFRAME_LEVER=%d is not between 1 and JTFRAME_BUTTONS=%d", lever, buttons)
 	}
 	return nil
 }

@@ -56,6 +56,10 @@ func (args *Args) Convert() error {
 		parsed := args.make_from_name(machine, args.mra_cfg)
 		parsed_machines = append(parsed_machines, parsed)
 	}
+	patch_errors, e := args.build_patch_sources(parsed_machines)
+	if e != nil {
+		return e
+	}
 	// Add explicit parents to the list
 	for _, p := range args.mra_cfg.Parse.Parents {
 		parent_names[p.Name] = p.Description
@@ -64,15 +68,10 @@ func (args *Args) Convert() error {
 	if Verbose || len(parsed_machines) == 0 {
 		log.Println("Total: ", len(parsed_machines), " games")
 	}
-	args.main_copied = args.SkipMRA || args.Alt
-	if !args.SkipMRA && !args.Alt {
-		delete_core_mrafiles(macros.Get("CORENAME"), args.outdir)
-	}
-	var all_errors error
-	if args.Alt {
-		all_errors = args.dump_alt_setnames(parsed_machines, parent_names)
-	} else {
-		all_errors = args.dump_setnames(parsed_machines, parent_names)
+	args.main_copied = args.SkipMRA
+	all_errors := common.JoinErrors(patch_errors, args.dump_setnames(parsed_machines, parent_names))
+	if !args.SkipMRA {
+		all_errors = common.JoinErrors(all_errors, delete_stale_patch_mras(args.mra_cfg.rbf, args.outdir, args.stale_patch_mras))
 	}
 	all_errors = common.JoinErrors(all_errors, validate_rom_regions(parsed_machines, args.mra_cfg))
 	bad_header := dump_verilog_header(args.Core, args.mra_cfg.Header)
@@ -90,10 +89,7 @@ func (args *Args) convert_romless() error {
 	if args.Setname != "" {
 		return fmt.Errorf("ROM-less MRA generation does not support --setname")
 	}
-	if !args.SkipMRA && !args.Alt {
-		delete_core_mrafiles(macros.Get("CORENAME"), args.outdir)
-	}
-	if args.SkipMRA || args.Alt {
+	if args.SkipMRA {
 		return nil
 	}
 	machine := &MachineXML{
@@ -148,13 +144,16 @@ func (args *Args) dump_setnames(parsed_machines []ParsedMachine, parent_names ma
 			if args.PrintNames {
 				fmt.Println(d.machine.Description)
 			}
+			if !args.SkipMRA || !args.SkipPocket {
+				all_errors = common.JoinErrors(all_errors, args.dump_alt_versions(d, parent_names))
+			}
 			if !args.SkipMRA {
 				args.produce_mra_rom_nvram(d, parent_names, args.mra_cfg)
 				args.main_copied = args.main_copied || is_main(d.machine, args.mra_cfg)
 				valid_setnames = append(valid_setnames, d.machine.Name)
 			}
 			if !args.SkipPocket {
-				pocket_add(d.machine, args.mra_cfg, *args, d.def_dipsw, d.coremod, d.mra_xml)
+				pocket_add(d.machine, args.mra_cfg, *args, d.def_dipsw, d.coremod, d.mra_xml, find_md5(d.mra_xml, "0"))
 			}
 		} else {
 			fmt.Printf("Skipping derivative '%s' as parent '%s' was not found\n",
@@ -167,36 +166,59 @@ func (args *Args) dump_setnames(parsed_machines []ParsedMachine, parent_names ma
 	return all_errors
 }
 
-func (args *Args) dump_alt_setnames(parsed_machines []ParsedMachine, parent_names map[string]string) (all_errors error) {
-	count := 0
-	for _, d := range parsed_machines {
-		_, good := parent_names[d.machine.Cloneof]
-		if args.is_skippable_setname(d.machine.Name) {
+func (args *Args) dump_alt_versions(d ParsedMachine, parent_names map[string]string) error {
+	var all_errors error
+	for _, altversion := range collect_alt_versions(d.machine, args.mra_cfg) {
+		setname := patch_variant_setname(d.machine.Name, altversion)
+		if args.stale_patch_mras[setname] {
 			continue
 		}
-		if !good && len(d.machine.Cloneof) != 0 {
-			fmt.Printf("Skipping derivative '%s' as parent '%s' was not found\n",
-				d.machine.Name, d.machine.Cloneof)
-			continue
-		}
-		if d.err != nil {
-			all_errors = common.JoinErrors(all_errors, fmt.Errorf("%s: %w", d.machine.Name, d.err))
-			continue
-		}
-		for _, altversion := range collect_alt_versions(d.machine, args.mra_cfg) {
-			alt_args := *args
-			alt_args.cur_alt_version = altversion
-			alt_xml, _, coremod, e := make_mra(d.machine, args.mra_cfg, alt_args)
-			if e != nil {
-				all_errors = common.JoinErrors(all_errors, fmt.Errorf("%s (%s): %w", d.machine.Name, altversion, e))
+		alt_args := *args
+		alt_args.cur_alt_version = altversion
+		source := args.mra_cfg.patch_variant(altversion)
+		alt_args.SkipPocket = alt_args.SkipPocket || source.Mister_only
+		variant := d
+		variant.mra_xml = d.mra_xml.Clone()
+		variant.mra_xml.GetNode("setname").SetText(setname)
+		rom := rom_by_index(variant.mra_xml, "0")
+		if args.mra_cfg.has_variant_regions(d.machine.Name, altversion) {
+			if rom == nil {
+				all_errors = common.JoinErrors(all_errors, fmt.Errorf("%s (%s) cannot add regions without ROM 0", d.machine.Name, altversion))
+				args.stale_patch_mras[setname] = true
 				continue
 			}
-			dump_mra(alt_args, d.machine, args.mra_cfg, alt_xml, parent_names)
-			alt_args.dump_crt_480i_mra(d.machine, args.mra_cfg, alt_xml, coremod, parent_names)
-			count++
+			for _, child := range rom.GetChildren() {
+				rom.RmNode(child)
+			}
+			if e := make_rom_parts(rom, d.machine, args.mra_cfg, alt_args); e != nil {
+				all_errors = common.JoinErrors(all_errors, fmt.Errorf("%s (%s): %w", d.machine.Name, altversion, e))
+				args.stale_patch_mras[setname] = true
+				continue
+			}
+		} else if rom != nil {
+			for _, child := range rom.GetChildren() {
+				if child.GetName() == "patch" {
+					rom.RmNode(child)
+				}
+			}
+			make_patches(rom, d.machine, args.mra_cfg, alt_args)
+		}
+		if rom != nil {
+			source.configure_variant(variant.mra_xml, rom)
+		}
+		rom_md5 := alt_args.produce_mra_rom_nvram(variant, parent_names, args.mra_cfg)
+		if !alt_args.SkipPocket {
+			pocket_add(d.machine, args.mra_cfg, alt_args, d.def_dipsw, d.coremod, variant.mra_xml, rom_md5)
 		}
 	}
 	return all_errors
+}
+
+func (cfg Mame2MRA) has_variant_regions(setname, altversion string) bool {
+	for key := range cfg.ROM.region_data {
+		if key.setname == setname && key.altversion == altversion { return true }
+	}
+	return false
 }
 
 func collect_alt_versions(machine *MachineXML, cfg Mame2MRA) []string {
@@ -207,7 +229,15 @@ func collect_alt_versions(machine *MachineXML, cfg Mame2MRA) []string {
 		}
 		all_versions = append(all_versions, each.Altversion)
 	}
-	return all_versions
+	var region_only []string
+	for key := range cfg.ROM.region_data {
+		if key.setname == machine.Name && key.altversion != "" && !slices.Contains(all_versions, key.altversion) &&
+			!slices.Contains(region_only, key.altversion) {
+			region_only = append(region_only, key.altversion)
+		}
+	}
+	slices.Sort(region_only)
+	return append(all_versions, region_only...)
 }
 
 func (args *Args) is_skippable_setname(name string) bool {
@@ -381,20 +411,25 @@ func (parsed *ParsedMachine) has_paddle() bool {
 	return parsed.machine.Dial() || parsed.machine.HasPaddle()
 }
 
-func (args *Args) produce_mra_rom_nvram(d ParsedMachine, parent_names map[string]string, mra_cfg Mame2MRA) {
-	if !args.SkipROM || args.Md5 {
+func (args *Args) produce_mra_rom_nvram(d ParsedMachine, parent_names map[string]string, mra_cfg Mame2MRA) (rom_md5 string) {
+	save_rom := !args.SkipMRA && !args.SkipROM
+	if save_rom || args.Md5 {
 		if !common.FileExists(args.Rom_path) {
 			fmt.Printf("ROM path %s is invalid. Provide a valid path to zip files in MAME format\nor call jtframe mra skipping .rom file generation.\n", args.Rom_path)
 			os.Exit(1)
 		}
-		e := Mra2rom(d.mra_xml, !args.SkipROM, args.Rom_path)
+		var e error
+		rom_md5, e = convert_rom(d.mra_xml, save_rom, args.Rom_path, args.cur_alt_version != "" && !args.SkipPocket)
 		if e != nil {
 			fmt.Println(e)
 		}
 	}
-	save_nvram(d.mra_xml)
-	dump_mra(*args, d.machine, mra_cfg, d.mra_xml, parent_names)
-	args.dump_crt_480i_mra(d.machine, mra_cfg, d.mra_xml, d.coremod, parent_names)
+	if !args.SkipMRA {
+		save_nvram(d.mra_xml)
+		dump_mra(*args, d.machine, mra_cfg, d.mra_xml, parent_names)
+		args.dump_crt_480i_mra(d.machine, mra_cfg, d.mra_xml, d.coremod, parent_names)
+	}
+	return rom_md5
 }
 
 func skip_game(machine *MachineXML, mra_cfg Mame2MRA, args Args) bool {
@@ -505,6 +540,9 @@ func make_mra_filename(args Args, machine *MachineXML, mra_cfg Mame2MRA, game_na
 		err := os.MkdirAll(alt_parent_dir, 0775)
 		if err != nil && !os.IsExist(err) {
 			log.Fatal(err, alt_parent_dir)
+		}
+		if mra_cfg.patch_variant(args.cur_alt_version).Altversion != "" {
+			return filepath.Join(alt_parent_dir, fmt.Sprintf("%s (%s).mra", fix_filename(game_name), args.cur_alt_version))
 		}
 		return filepath.Join(alt_parent_dir, fmt.Sprintf("(%s)%s.mra", args.cur_alt_version, fix_filename(game_name)))
 	}
@@ -670,7 +708,7 @@ func slice2csv(ss []string) string {
 // Do not pass the macros to make_mra, but instead modifiy the configuration
 // based on the macros in parse_toml
 func make_mra(machine *MachineXML, cfg Mame2MRA, args Args) (*XMLNode, string, int, error) {
-	root := make_root_node(machine, cfg, args)
+	root := make_root_node(machine, cfg)
 	corename := set_rbfname(root, machine, cfg, args).GetText()[2:] // corename = RBF, skipping the JT part
 	if len(machine.Input.Control) > 0 {
 		root.AddNode("joystick", machine.Input.Control[0].Ways)
@@ -706,16 +744,12 @@ func make_mra(machine *MachineXML, cfg Mame2MRA, args Args) (*XMLNode, string, i
 	return root, def_dipsw, coremod, nil
 }
 
-func make_root_node(machine *MachineXML, cfg Mame2MRA, args Args) *XMLNode {
+func make_root_node(machine *MachineXML, cfg Mame2MRA) *XMLNode {
 	root := MakeNode("misterromdescription")
 	make_about_node(&root, cfg.Global)
 	make_rotation_node(&root, machine.Display)
-	setname := machine.Name
-	if version := args.cur_alt_version; version != "" {
-		setname += "-" + strings.Join(strings.Fields(strings.ToLower(version)), "-")
-	}
 	root.AddNode("name", mra_name(machine, cfg))
-	root.AddNode("setname", setname)
+	root.AddNode("setname", machine.Name)
 	root.AddNode("mameversion", Mame_version())
 	root.AddNode("year", machine.Year)
 	root.AddNode("manufacturer", machine.Manufacturer)

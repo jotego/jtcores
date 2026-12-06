@@ -10,7 +10,7 @@ skip = { setnames=["merlinmm","cashquiz"], bootlegs=false }
 
 [Audio]
 volume = [
-    { machine="pingpong", value=0xC1 },
+    { machine="pingpong", value=0xCF },
 ]
 
 [buttons]

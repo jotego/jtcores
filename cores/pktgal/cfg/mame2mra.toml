@@ -45,3 +45,8 @@ regions=[
 ]
 
 order=[ "maincpu", "audiocpu", "chars", "sprites", "proms" ]
+
+[Audio]
+volume = [
+    { machine="pcktgal", value=0xA3 },
+]

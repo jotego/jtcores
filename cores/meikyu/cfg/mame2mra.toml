@@ -12,7 +12,7 @@ skip = { bootlegs=true, setnames=[ "kikcubicb" ] }
 
 [Audio]
 volume = [
-    { machine="kikcubic", value=0x59 },
+    { machine="kikcubic", value=0xB5 },
 ]
 
 [buttons]

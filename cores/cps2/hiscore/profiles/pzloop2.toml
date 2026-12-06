@@ -1,0 +1,8 @@
+fingerprint = "678c35b5c4edbbe0337ec70ee9368fc925faa0c9ad4cc83fbdd8b5d5fac10fd3"
+
+eeprom = [0x009f64, 0x00a016, 0x00a040, 0x00a060, 0x00a0fa, 0x00a0fe]
+
+hooks = [
+    { address = 0x1923e0, symbol = "pzloop2_defaults", sha256 = "0b65895da993c9e02bebdcffb4d1b8e1b18c5b2c75ad9934b8b1eb4900cce809" },
+    { address = 0x196a28, symbol = "pzloop2_name", sha256 = "b22daa706d534e058770186ef1f5d4479b0178eb9ed09504c4d56a1a3130bd41" },
+]
