@@ -79,7 +79,7 @@ func GetMMRPath(name string, module bool) (mmrpath string) {
 	return filepath.Join(get_root(module), name, "cfg", "mmr.yaml")
 }
 
-func Generate(corename string, verbose, module bool) (e error) {
+func Generate(corename string, module bool) (e error) {
 	fname := GetMMRPath(corename, module)
 	buf, e := os.ReadFile(fname)
 	if e != nil {
@@ -360,16 +360,6 @@ func make_event_condition(event string, bus_dw, byte_addr, bit int) string {
 		return fmt.Sprintf("%s && din[%d]==1'b0", write_cond, din_bit)
 	default:
 		return ""
-	}
-}
-
-func (reg *Register) first_address() string {
-	ss := strings.Split(reg.At, ",")
-	bracket := strings.Index(ss[0], "[")
-	if bracket != -1 {
-		return ss[0][0:bracket]
-	} else {
-		return ss[0]
 	}
 }
 

@@ -24,7 +24,6 @@ var mirrorCmd = &cobra.Command{
 
 func init() {
 	rootCmd.AddCommand(mirrorCmd)
-	// mirrorCmd.Flags().BoolP("toggle", "t", false, "Help message for toggle")
 }
 
 func mirror(fname string) {

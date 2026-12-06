@@ -6,9 +6,8 @@ package cmd
 
 import (
 	"fmt"
-	"os"
-	// "path/filepath"
 	"github.com/spf13/cobra"
+	"os"
 )
 
 // inputsCmd represents the inputs command
@@ -27,15 +26,6 @@ var inputArgs struct {
 
 func init() {
 	rootCmd.AddCommand(inputsCmd)
-
-	// Here you will define your flags and configuration settings.
-
-	// Cobra supports Persistent Flags which will work for this command
-	// and all subcommands, e.g.:
-	// inputsCmd.PersistentFlags().String("foo", "", "A help for foo")
-
-	// Cobra supports local flags which will only run when this command
-	// is called directly, e.g.:
 	inputArgs.Verbose = inputsCmd.Flags().BoolP("verbose", "v", false, "verbose")
 	inputArgs.Offset = inputsCmd.Flags().IntP("offset", "o", 0, "Add a frame offset to the output (may be negative).")
 	inputArgs.Skip = inputsCmd.Flags().IntP("skip", "s", 0, "Completely skip the given number of data points")

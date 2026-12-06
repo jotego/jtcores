@@ -51,7 +51,7 @@ func extract_section(line string, target string, section *string) (bool, error) 
 
 func target_uses_dipbase(target string) bool {
 	switch target {
-	case "mist", "sidi", "neptuno", "mc2", "mcp":
+	case "mist", "sidi", "neptuno":
 		return true
 	default:
 		return false
@@ -322,7 +322,7 @@ func set_separator(target string) {
 	switch target {
 	case "mist", "sidi", "neptuno":
 		separator = ""
-	case "mister", "sockit", "de1soc", "de10std", "sidi128":
+	case "mister", "sidi128":
 		separator = "-;"
 	}
 	Set("SEPARATOR", separator)
@@ -451,8 +451,6 @@ func make_clocks(target string) (mclk int) {
 			default:
 				freq = 6289772
 			}
-		case "JTFRAME_PLL5369":
-			freq = 5369318 // drives 42.954544 MHz, doubled to 85.909088 with SDRAM96
 		case "JTFRAME_PLL6671":
 			switch target {
 			case "mister":
@@ -575,7 +573,6 @@ func check_colorw() {
 }
 
 func set_sdram_refresh_rate(mclk int64) {
-	const sdram_refresh_spec = float64(128000)
 	const field_tested_for_years = float64(15625) // used until commit 91841df549070
 	const compromise = field_tested_for_years * 2
 	refresh_freq := compromise

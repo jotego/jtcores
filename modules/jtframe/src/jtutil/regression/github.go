@@ -38,17 +38,8 @@ func (p GitHubPublisher) Preflight(build BuildIdentity) error {
 	if e = json.Unmarshal([]byte(out), &repo); e != nil || repo.Name != githubRepository {
 		return fmt.Errorf("GitHub repository identity did not resolve to %s", githubRepository)
 	}
-	if buildReportsToPR(build) {
-		if build.PR < 1 {
-			return fmt.Errorf("PR build is missing originating pull request number")
-		}
-		if _, e = p.run("pr", "view", fmt.Sprint(build.PR), "--repo", githubRepository, "--json", "number,url"); e != nil {
-			return fmt.Errorf("report PR #%d is inaccessible: %w", build.PR, e)
-		}
-	} else {
-		if build.Ref == "" {
-			return fmt.Errorf("master build is missing its tested ref")
-		}
+	if build.Ref == "" {
+		return fmt.Errorf("master build is missing its tested ref")
 	}
 	return nil
 }
@@ -59,40 +50,6 @@ func (p GitHubPublisher) Publish(summary Summary) (string, map[string]any, error
 	}
 	marker := "<!-- jtutil-regression:" + summary.RunID + " -->"
 	body := formatGitHubSummary(summary, marker)
-	if buildReportsToPR(summary.Build) {
-		if summary.Build.PR < 1 {
-			return "", nil, fmt.Errorf("missing originating PR number")
-		}
-		comments, e := p.run("pr", "view", fmt.Sprint(summary.Build.PR), "--repo", githubRepository, "--json", "comments,url")
-		if e != nil {
-			return "", nil, e
-		}
-		var parsed struct {
-			URL      string `json:"url"`
-			Comments []struct {
-				Body string `json:"body"`
-				URL  string `json:"url"`
-			} `json:"comments"`
-		}
-		if e = json.Unmarshal([]byte(comments), &parsed); e != nil {
-			return "", nil, e
-		}
-		for _, comment := range parsed.Comments {
-			if strings.Contains(comment.Body, marker) {
-				return comment.URL, map[string]any{"status": "published", "type": "pr-comment", "url": comment.URL, "marker": marker}, nil
-			}
-		}
-		bodyFile, e := writeBodyFile(p.TempDir, summary.RunID, body)
-		if e != nil {
-			return "", nil, e
-		}
-		defer os.Remove(bodyFile)
-		out, e := p.run("pr", "comment", fmt.Sprint(summary.Build.PR), "--repo", githubRepository, "--body-file", bodyFile)
-		if e != nil {
-			return "", nil, e
-		}
-		return parseLastURL(out), map[string]any{"status": "published", "type": "pr-comment", "url": parseLastURL(out), "marker": marker}, nil
-	}
 	issues, e := p.run("issue", "list", "--repo", githubRepository, "--state", "all", "--limit", "1000", "--search", marker, "--json", "number,title,body,url")
 	if e != nil {
 		return "", nil, e
@@ -121,17 +78,6 @@ func (p GitHubPublisher) Publish(summary Summary) (string, map[string]any, error
 	}
 	url := parseLastURL(out)
 	return url, map[string]any{"status": "published", "type": "issue", "url": url, "marker": marker}, nil
-}
-
-// Pull-request association metadata can also appear on push/workflow runs.
-// Only an actual PR event, or an explicitly dispatched run on an associated
-// non-master PR branch, should publish a PR comment. Pushes (including master)
-// remain issue reports even if GitHub associates a PR with the commit.
-func buildReportsToPR(build BuildIdentity) bool {
-	if build.Event == "pull_request" || build.Event == "pull_request_target" {
-		return true
-	}
-	return build.Event == "workflow_dispatch" && build.PR > 0 && build.Ref != "master"
 }
 
 func (p GitHubPublisher) run(args ...string) (string, error) {

@@ -30,13 +30,12 @@ type region_loader struct {
 	ofs      []int
 	banks    [][]byte
 	bank_len int
-	swab     bool
 	proms    map[string][]byte
 }
 
 func extract_mapped(cfg *mem.MemConfig, hinfo mra.HeaderOffset, rom []byte) error {
 	loader := region_loader{cfg: cfg, rom: rom, header: macros.GetInt("JTFRAME_HEADER"),
-		bank_len: sdramBankSize(), swab: !cfg.Download.Noswab, proms: make(map[string][]byte)}
+		bank_len: sdramBankSize(), proms: make(map[string][]byte)}
 	if len(cfg.SDRAM.Banks) == 0 || len(cfg.SDRAM.Banks) > 4 {
 		return fmt.Errorf("region requires between 1 and 4 SDRAM banks")
 	}
@@ -148,9 +147,7 @@ func (loader *region_loader) put(bank, addr int, data byte) error {
 	if addr >= loader.bank_len {
 		return fmt.Errorf("ROM byte goes to address %X of bank %d, beyond the bank size %X", addr, bank, loader.bank_len)
 	}
-	if loader.swab {
-		addr ^= 1
-	}
+	addr ^= 1 // jtframe_download swaps the bytes
 	loader.banks[bank][addr] = data
 	return nil
 }

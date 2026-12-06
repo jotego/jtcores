@@ -21,15 +21,6 @@ func store(data []byte, val int64) []byte {
 	return append(data, byte(val&0xff), byte((val>>8)&0xff))
 }
 
-func basename(s string) string {
-	i := strings.LastIndex(s, ".")
-	if i == -1 {
-		return s
-	} else {
-		return s[0:i]
-	}
-}
-
 func swap_bits(d *byte, bit0, bit1 int) {
 	e := *d
 	val0 := ((*d) >> bit0) & 1
@@ -130,7 +121,7 @@ func dump_bin(fname string, data []byte) {
 	}
 }
 
-func picoasm(filename string, cfg Mame2MRA, args Args) []byte {
+func picoasm(filename string, args Args) []byte {
 	olddir, _ := os.Getwd()
 	path := filepath.Join(os.Getenv("CORES"), args.Core, "cheat")
 	// Check if the cheat folder exists

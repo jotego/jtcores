@@ -10,33 +10,6 @@ import (
 	"time"
 )
 
-func Test_gh_build_target_slug(t *testing.T) {
-	slug, e := gh_build_target_slug([]string{"mister", "pocket"})
-	if e != nil {
-		t.Fatal(e)
-	}
-	if slug != "mister-pocket" {
-		t.Fatalf("unexpected slug: %s", slug)
-	}
-	slug, e = gh_build_target_slug([]string{"sidi", "sidi128"})
-	if e != nil {
-		t.Fatal(e)
-	}
-	if slug != "sidi-sidi128" {
-		t.Fatalf("unexpected slug: %s", slug)
-	}
-}
-
-func Test_gh_build_target_slug_allows_mist_combo(t *testing.T) {
-	slug, e := gh_build_target_slug([]string{"mist", "mister"})
-	if e != nil {
-		t.Fatal(e)
-	}
-	if slug != "mist-mister" {
-		t.Fatalf("unexpected slug: %s", slug)
-	}
-}
-
 func Test_new_gh_build_config(t *testing.T) {
 	root := t.TempDir()
 	t.Setenv("JTROOT", root)

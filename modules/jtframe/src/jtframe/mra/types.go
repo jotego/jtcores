@@ -15,10 +15,9 @@ var Verbose bool
 
 type Args struct {
 	Core                string
-	Toml_path, Xml_path string
+	Xml_path            string
 	outdir, altdir      string
 	cheatdir, pocketdir string
-	Info                []Info
 	Buttons             string
 	Year, Setname       string
 	SkipMRA, SkipPocket bool
@@ -232,10 +231,6 @@ type rom_region_key struct {
 	setname, altversion, region string
 }
 
-type Info struct {
-	Tag, Value string
-}
-
 type Overrule_t struct {
 	Selectable
 	Rotate int
@@ -253,7 +248,6 @@ type FrameCfg struct {
 }
 
 type GlobalCfg struct {
-	Info             []Info
 	Author           []string
 	Webpage, Twitter string
 	Platform         string // Used by the Pocket target
@@ -274,8 +268,7 @@ type Mame2MRA struct {
 	}
 
 	Cheat struct {
-		Disable bool
-		Files   []struct {
+		Files []struct {
 			Selectable
 			AsmFile string
 			Skip    bool
@@ -295,15 +288,6 @@ type Mame2MRA struct {
 
 	Dipsw DipswCfg
 	rbf   string
-	// Rbf struct {
-	//  Name string
-	//  Dev  []struct {
-	//      Dev, Rbf string
-	//  }
-	//  Machines []struct {
-	//      Machine, Setname, Rbf string
-	//  }
-	// }
 
 	Header HeaderCfg
 	Video  struct {
@@ -397,16 +381,13 @@ type ParsedMachine struct {
 
 // Configure whether to parse or not a machine
 type ParseCfg struct {
-	All           bool // parse all games
 	Sourcefile    []string
-	Machine       MachineXML // Explicit Machine
-	Main_setnames []string   // setname to be used as the main ones to copy in mister/releases
+	Main_setnames []string // setname to be used as the main ones to copy in mister/releases
 	Rename        []struct {
 		Setname string
 		Name    string
 	}
-	Older int // minimum year allow to parse
-	Skip  struct {
+	Skip struct {
 		Selectable
 		Descriptions []string
 		Bootlegs     bool

@@ -387,7 +387,7 @@ jtframe_dwnld #(
 `ifdef JTFRAME_PROM_START
     .PROM_START( PROM_START ),
 `endif
-    .SWAB      ( {{if .Download.Noswab }}0{{else}}1{{end}}),
+    .SWAB      ( 1),
     .GFX8B0    ( {{ .Gfx8b0 }}),
     .GFX16B0   ( {{ .Gfx16b0 }})
 ) u_dwnld(

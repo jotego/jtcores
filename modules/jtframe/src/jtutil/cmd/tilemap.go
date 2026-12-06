@@ -36,16 +36,6 @@ var tilemapCmd = &cobra.Command{
 
 func init() {
 	rootCmd.AddCommand(tilemapCmd)
-
-	// Here you will define your flags and configuration settings.
-
-	// Cobra supports Persistent Flags which will work for this command
-	// and all subcommands, e.g.:
-	// tilemapCmd.PersistentFlags().String("foo", "", "A help for foo")
-
-	// Cobra supports local flags which will only run when this command
-	// is called directly, e.g.:
-	// tilemapCmd.Flags().BoolP("toggle", "t", false, "Help message for toggle")
 	tilemapCmd.Flags().StringVarP(&tilemap_args.name, "name", "n", "tile", "Prefix for output file names")
 	tilemapCmd.Flags().BoolVarP(&tilemap_args.array, "array", "a", false, "Output System Verilog arrays instead of a .hex file")
 	tilemapCmd.Flags().BoolVarP(&tilemap_args.wround, "width", "w", true, "Round up map width to nearest power of 2")

@@ -10,7 +10,6 @@ import (
 
 type Args struct {
 	Corename string // JT core
-	Parse    string // any file
 	Rel      bool
 	Local    bool
 	Format   string
@@ -33,9 +32,6 @@ type FileListGroup []FileList
 type UcDesc struct {
 	Src    string `yaml:"src"`
 	Output string `yaml:"output"`
-	// private
-	modname string
 }
-type UcFiles map[string]UcDesc // if this is changed to a non reference type, update the functions that take it as an argument
 
 type JTFiles map[string]FileListGroup

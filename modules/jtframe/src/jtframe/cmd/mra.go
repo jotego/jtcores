@@ -32,7 +32,6 @@ func init() {
 	flag := mraCmd.Flags()
 
 	mame_roms := filepath.Join(os.Getenv("HOME"), ".mame", "roms")
-	// flag.StringVar(&mra_args.Xml_path, "xml", os.Getenv("JTROOT")+"/doc/mame.xml", "Path to MAME XML file")
 	flag.StringVar(&mra_args.Year, "year", "", "Year string for MRA file comment")
 	flag.BoolVarP(&cmd_args.reduce, "reduce", "r", false, "Reduce the size of the XML file by creating a new one with only the entries required by the cores.")
 	flag.BoolVar(&cmd_args.clear_folders, "rm", false, "Deletes the release and rom folders in $JTROOT before proceeding")

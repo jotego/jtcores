@@ -395,7 +395,7 @@ func Test_SDRAMCacheLine_Unmarshal(t *testing.T) {
       at:    { bank: 3, offset: CHAR, length: 8MB }
       rw: true
       flush: { enable: true, invalidates: [ scene ] }
-      simfile: { name: tilechar.bin, big_endian: true, data_type: u32 }
+      simfile: { name: tilechar.bin, big_endian: true }
 `
 	var cfg MemConfig
 	if e := unmarshal([]byte(sample), &cfg); e != nil {
@@ -437,9 +437,6 @@ func Test_SDRAMCacheLine_Unmarshal(t *testing.T) {
 	}
 	if !line.Simfile.Big_endian {
 		t.Fatalf("Expected cache-lane simfile.big_endian to unmarshal as true")
-	}
-	if line.Simfile.Data_type != "u32" {
-		t.Fatalf("Expected cache-lane simfile.data_type to unmarshal as u32, got %q", line.Simfile.Data_type)
 	}
 }
 
@@ -619,7 +616,7 @@ func Test_SDRAMBus_Simfile_Unmarshal(t *testing.T) {
         - name: tiles
           addr_width: 12
           data_width: 16
-          simfile: { name: tiles.bin, big_endian: true, data_type: u16 }
+          simfile: { name: tiles.bin, big_endian: true }
 `
 	var cfg MemConfig
 	if e := unmarshal([]byte(sample), &cfg); e != nil {
@@ -630,9 +627,6 @@ func Test_SDRAMBus_Simfile_Unmarshal(t *testing.T) {
 	}
 	if !cfg.SDRAM.Banks[0].Buses[0].Simfile.Big_endian {
 		t.Fatalf("Expected bus simfile.big_endian to unmarshal as true")
-	}
-	if cfg.SDRAM.Banks[0].Buses[0].Simfile.Data_type != "u16" {
-		t.Fatalf("Expected bus simfile.data_type to unmarshal as u16")
 	}
 }
 
@@ -691,9 +685,6 @@ func Test_check_sdram_cache_lanes(t *testing.T) {
 	macros.MakeFromMap(map[string]string{"JTFRAME_SDRAM_LARGE": ""})
 	if e := cfg.check_sdram(); e != nil {
 		t.Fatal(e)
-	}
-	if cfg.SDRAM.Burst_len != 1024 {
-		t.Fatalf("Wrong burst length. Got %d, wanted 1024", cfg.SDRAM.Burst_len)
 	}
 	if cfg.SDRAM.Burst != "1kB" {
 		t.Fatalf("Wrong default burst. Got %s, wanted 1kB", cfg.SDRAM.Burst)
@@ -855,7 +846,7 @@ func Test_check_sdram_cache_lanes_accepts_xl_chip_one(t *testing.T) {
 	if line.At.Chip != 1 {
 		t.Fatalf("Wrong chip decoded. Got %d", line.At.Chip)
 	}
-	start, _, e := cache_lane_abs_range(line, nil)
+	start, _, e := cache_lane_abs_range(line)
 	if e != nil {
 		t.Fatal(e)
 	}
@@ -990,7 +981,7 @@ func Test_check_sdram_rejects_8bit_big_endian_bank_simfile(t *testing.T) {
 	}
 }
 
-func Test_check_sdram_rejects_wide_big_endian_bank_simfile_without_data_type(t *testing.T) {
+func Test_check_sdram_rejects_wide_big_endian_bank_simfile(t *testing.T) {
 	cfg := MemConfig{
 		SDRAM: SDRAMCfg{
 			Banks: []SDRAMBank{{
@@ -1004,10 +995,10 @@ func Test_check_sdram_rejects_wide_big_endian_bank_simfile_without_data_type(t *
 	}
 	err := cfg.check_sdram()
 	if err == nil {
-		t.Fatal("Expected wide big-endian bank simfile without data_type to fail")
+		t.Fatal("Expected wide big-endian bank simfile to fail")
 	}
-	if !strings.Contains(err.Error(), "simfile.data_type") {
-		t.Fatalf("Wrong error for missing bank simfile.data_type. Got %v", err)
+	if !strings.Contains(err.Error(), "simfile.big_endian") {
+		t.Fatalf("Wrong error for wide bank simfile.big_endian. Got %v", err)
 	}
 }
 

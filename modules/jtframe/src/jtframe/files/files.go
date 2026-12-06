@@ -21,12 +21,10 @@ import (
 )
 
 var parsed []string
-var CWD string
 var args Args
 
 func Run(set_args Args) {
 	args = set_args
-	CWD, _ = os.Getwd()
 	prepare_macros()
 
 	filenames, e := parse_yaml_file(common.ConfigFilePath(args.Corename, "files.yaml"))

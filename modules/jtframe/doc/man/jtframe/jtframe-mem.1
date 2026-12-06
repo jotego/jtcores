@@ -62,7 +62,6 @@ The booleans are
 \fBpre_addr\fR,
 \fBpost_addr\fR,
 \fBpost_data\fR.
-Set \fBnoswab\fR to skip byte swapping (prefer MRA-side handling).
 .TP
 .B ports
 Extra game ports to generate in
@@ -129,9 +128,9 @@ audio:
   rsum_feedback_res: false
   rc: { r: 1k, c: 1n }
   pcb:
-    - { machine: pacland, rfb: 10k, rsums: [7.1k, 12.25k], pres: [1.0, 0.19] }
+    - { rfb: 10k, rsums: [7.1k, 12.25k], pres: [1.0, 0.19] }
   channels:
-    - { name: fm, module: jt51, rsum: 3.2k, rout: 100k, pre: 0.5,
+    - { name: fm, module: jt51, rsum: 3.2k, pre: 0.5,
         rc_en: true, vpp: 5, data_width: 12, stereo: true, unsigned: false,
         rc: [ { r: 1k, c: 33n }, { r: 1rout, c: 2.2n } ],
         fir: myfilter.csv }
@@ -173,7 +172,6 @@ sdram:
         simfile:
           name: tiles.bin
           big_endian: false
-          data_type: u16
       - name: obj
         when: [ MISTER ]
         unless: [ TEST ]
@@ -252,7 +250,7 @@ Supported: \fBname\fR, \fBvalue\fR.
 If \fBvalue\fR is omitted, the parser uses the macro \fB<name>\fR.
 .TP
 .B download
-Supported: \fBpre_addr\fR, \fBpost_addr\fR, \fBpost_data\fR, \fBnoswab\fR.
+Supported: \fBpre_addr\fR, \fBpost_addr\fR, \fBpost_data\fR, \fBprom\fR.
 .TP
 .B clocks
 Supported shape: map of
@@ -347,12 +345,12 @@ Supported: \fBmute\fR, \fBrc\fR, \fBrsum\fR, \fBrsum_feedback_res\fR, \fBgain\fR
 Supported: \fBr\fR, \fBc\fR.
 .TP
 .B audio.pcb[]
-Supported: \fBmachine\fR, \fBmachines\fR, \fBrfb\fR, \fBrsums\fR, \fBpres\fR, \fBgain\fR.
+Supported: \fBrfb\fR, \fBrsums\fR, \fBpres\fR, \fBgain\fR.
 Each entry is normalized so its loudest channel gets \fBaudio.gain\fR times its
 own \fBgain\fR (both default to 1.0); no channel can go above 0xFF.
 .TP
 .B audio.channels[]
-Supported: \fBname\fR, \fBmodule\fR, \fBrsum\fR, \fBrout\fR, \fBpre\fR, \fBvpp\fR,
+Supported: \fBname\fR, \fBmodule\fR, \fBrsum\fR, \fBpre\fR, \fBvpp\fR,
 \fBdcrm\fR, \fBstereo\fR, \fBunsigned\fR, \fBdata_width\fR, \fBrc_en\fR,
 \fBfir\fR, \fBrc[]\fR.
 .TP
@@ -369,7 +367,7 @@ Supported: \fBname\fR, \fBoffset\fR, \fBaddr\fR, \fBaddr_width\fR, \fBdata_width
 \fBgfx_sort\fR, \fBgfx_sort_en\fR, \fBsimfile\fR, \fBwhen\fR, \fBunless\fR.
 .TP
 .B sdram.banks[].buses[].simfile
-Supported: \fBname\fR, \fBbig_endian\fR, \fBdata_type\fR (u16/u32).
+Supported: \fBname\fR, \fBbig_endian\fR.
 .TP
 .B sdram.cache-lanes[]
 Supported: \fBname\fR, \fBdata_width\fR, \fBblocks\fR, \fBat\fR, \fBrw\fR,
@@ -397,7 +395,7 @@ Supported: \fBbank\fR, \fBchip\fR, \fBoffset\fR, \fBlength\fR.
 \fBchip\fR is only valid with \fBJTFRAME_SDRAM_XL\fR and may be 0 or 1.
 .TP
 .B sdram.cache-lanes.simfile
-Supported: \fBname\fR, \fBbig_endian\fR, \fBdata_type\fR (u16/u32).
+Supported: \fBname\fR, \fBbig_endian\fR.
 .TP
 .B bram[]
 Supported: \fBname\fR, \fBsize\fR, \fBaddr_width\fR, \fBdata_width\fR, \fBrw\fR, \fBwe\fR,
@@ -499,7 +497,6 @@ If set, \fBsize\fR must be power-of-two, > 0, and no more than 512kB.
 cycle of latency.
 .IP \[bu] 2
 \fBsimfile.big_endian\fR is valid only for 16/32-bit BRAM, caches and SDRAM buses.
-For cache lanes wider than 32 bits with big-endian simulation, \fBdata_type\fR is required.
 .IP \[bu] 2
 A BRAM entry with \fBprom: true\fR requires \fBdata_width <= 8\fR.
 .IP \[bu] 2
@@ -510,10 +507,6 @@ expected in bits [24:23] for MiST-family ROM layouts.
 .TP
 .B \-h, \-\-help
 Show the short command help.
-.TP
-.B \-i, \-\-inc
-Always generate
-\fBmem_ports.inc\fR.
 .TP
 .B \-l, \-\-local
 Write generated files to the local folder instead of the target folder.

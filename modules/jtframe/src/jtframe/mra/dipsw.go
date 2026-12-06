@@ -18,10 +18,6 @@ import (
 	. "jotego/jtframe/xmlnode"
 )
 
-func dipsw_tag(ds MachineDIP) bool {
-	return ds.Tag == "UNUSED" || ds.Tag == "SYSTEM"
-}
-
 // make_DIP
 func make_switches(root *XMLNode, machine *MachineXML, cfg Mame2MRA, args Args) string {
 	if len(machine.Dipswitch) == 0 {

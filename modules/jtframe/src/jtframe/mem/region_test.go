@@ -76,10 +76,10 @@ func Test_SDRAMBus_Region_Rejections(t *testing.T) {
 
 func Test_Download_Prom(t *testing.T) {
 	var cfg MemConfig
-	if e := unmarshal([]byte("download:\n  noswab: true\n  prom: [ firmware, key ]\n"), &cfg); e != nil {
+	if e := unmarshal([]byte("download:\n  prom: [ firmware, key ]\n"), &cfg); e != nil {
 		t.Fatal(e)
 	}
-	if len(cfg.Download.Prom) != 2 || cfg.Download.Prom[0] != "firmware" || cfg.Download.Prom[1] != "key" || !cfg.Download.Noswab {
+	if len(cfg.Download.Prom) != 2 || cfg.Download.Prom[0] != "firmware" || cfg.Download.Prom[1] != "key" {
 		t.Fatalf("Wrong download: %+v", cfg.Download)
 	}
 }

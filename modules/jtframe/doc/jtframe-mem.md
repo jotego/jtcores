@@ -37,7 +37,6 @@ The RC resistance is the parallel equivalent of 1k and 1+1.2.
 - `params`: macro `name/value` pairs available in `sdram.cache-lanes.at.offset`/`sdram.cache-lanes.at.length` and other expressions.
 - `download`: controls optional download path transforms.
   - `pre_addr`, `post_addr`, `post_data`: booleans.
-  - `noswab`: disable byte swapping in the download path.
   - `prom`: MAME regions of `[header] offset.regions` sent to `prom_we`. See [header table destinations](#header-table-destinations).
 - `ports`: additional explicit ports for the game module.
 - `game`: override the default game module name.
@@ -62,7 +61,6 @@ download:
   pre_addr: false   # pass transformed pre-address into jtframe_dwnld
   post_addr: false  # pass transformed address into SDRAM slot arbiter
   post_data: false  # pass transformed data into SDRAM slot arbiter
-  noswab: false
   prom: [ firmware ]  # header table regions sent to prom_we
 
 ports:
@@ -89,13 +87,12 @@ audio:
   mute: true
   rc: { r: 1k, c: 1n }
   pcb:                          # gains selected by the PCB index in the MRA header, unused indices take entry 0
-    - { machine: pacland, rfb: 10k, rsums: [ 7.1k, 12.25k ], pres: [ 1.0, 0.19 ], gain: 1.5 }
+    - { rfb: 10k, rsums: [ 7.1k, 12.25k ], pres: [ 1.0, 0.19 ], gain: 1.5 }
   pcb_offset: 0                 # header byte with the PCB index, as { pcb_id=true, offset=0 } in mame2mra.toml
   channels:
     - name: fm
       module: jt51
       rsum: 3.2k
-      rout: 100k
       pre: 0.5
       vpp: 5
       data_width: 16
@@ -159,7 +156,6 @@ sdram:
       simfile:
         name: sprite_cache.bin
         big_endian: true
-        data_type: u32
 
 bram:
   - name: workram

@@ -26,12 +26,6 @@ func (cfg *Config) Run() (e error) {
 	return e
 }
 
-// Render returns the effective configuration string without writing cfgstr.hex.
-func Render(core, target string) (string, error) {
-	macros.MakeMacros(core, target)
-	return (Config{Core: core, Target: target}).make_cfgstr(macros.CopyToMap())
-}
-
 func (cfg Config) prepare_macros() (copy map[string]string) {
 	macros.MakeMacros(cfg.Core, cfg.Target, cfg.Add...)
 	macros.Remove(cfg.Discard...)
@@ -64,7 +58,6 @@ func (cfg Config) dump_macros(def map[string]string) error {
 		dump_bash(def)
 	case "quartus":
 		dump_verilog(def, "set_global_assignment -name VERILOG_MACRO \"%s=%s\"", false)
-		// dump_parameter(def, "set_parameter -name %s %s")
 	case "iverilog", "verilator":
 		dump_verilog(def, "+define+%s=%s", false) // do not escape quotes
 	case "ncverilog", "synapticad", "modelsim", "questasim":
@@ -223,26 +216,4 @@ func dump_verilog(def map[string]string, fmtstr string, esc_quotes bool) {
 	}
 	// Output an extra macro used by fast_pll.v
 	fmt.Printf(fmtstr+"\n", "JTFRAME_PLLSIM", pllsim)
-}
-
-func dump_parameter(def map[string]string, fmtstr string) {
-	for k, v := range def {
-		if !strings.HasPrefix(k, "JTFRAME_") {
-			continue
-		}
-		if len(v) == 0 {
-			v = "1"
-		}
-		if len(v) > 2 && v[0:2] == "0x" {
-			val, _ := strconv.ParseInt(v, 0, 0)
-			v = fmt.Sprintf("'h%X", val)
-		}
-		// Output the key=value pair in the format
-		// given by fmtstr, but skip it if the value
-		// contains spaces, as simulators will get
-		// confused
-		if strings.Index(v, " ") == -1 {
-			fmt.Printf(fmtstr+"\n", k, v)
-		}
-	}
 }

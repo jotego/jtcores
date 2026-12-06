@@ -210,7 +210,7 @@ func Test_generate_module_writes_under_modules(t *testing.T) {
 	if e := os.WriteFile(filepath.Join(cfgPath, "mmr.yaml"), []byte(text), 0o644); e != nil {
 		t.Fatal(e)
 	}
-	e := Generate("jtmod", false, true)
+	e := Generate("jtmod", true)
 	if e != nil {
 		t.Fatal(e)
 	}

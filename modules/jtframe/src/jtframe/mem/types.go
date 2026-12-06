@@ -16,12 +16,11 @@ import (
 var Verbose bool
 
 type Args struct {
-	Core     string
-	Target   string
-	Verbose  bool
-	Local    bool // Dump to local folder, else dump to target folder
-	Make_inc bool
-	Nodbg    bool
+	Core    string
+	Target  string
+	Verbose bool
+	Local   bool // Dump to local folder, else dump to target folder
+	Nodbg   bool
 	// The memory selection (SDRAM, DDR, BRAM...) will be here
 }
 
@@ -110,7 +109,6 @@ type DownloadCfg struct {
 	Pre_addr  bool     `yaml:"pre_addr"`  // Pass some signals to the game so it can remap the download address
 	Post_addr bool     `yaml:"post_addr"` // Pass some signals to the game so it can remap the download address
 	Post_data bool     `yaml:"post_data"` // Pass some signals to the game so it can remap the download data
-	Noswab    bool     `yaml:"noswab"`    // SWAB parameter of jtframe_download
 	Prom      []string `yaml:"prom"`      // MAME regions delivered through prom_we
 }
 
@@ -191,9 +189,9 @@ type AudioCh struct {
 	Name      string          `yaml:"name"`
 	Module    string          `yaml:"module"`
 	Rsum      string          `yaml:"rsum"`
-	Rout      string          `yaml:"rout"` // output impedance
-	Pre       string          `yaml:"pre"`  // pre-amplifier gain
-	Vpp       string          `yaml:"vpp"`  // peak-to-peak voltage range, 1.0=>5V
+	Rout      string          `yaml:"-"`   // output impedance, from the module
+	Pre       string          `yaml:"pre"` // pre-amplifier gain
+	Vpp       string          `yaml:"vpp"` // peak-to-peak voltage range, 1.0=>5V
 	RC        []AudioRC       `yaml:"rc"`
 	Fir       string          `yaml:"fir"` // CSV file containing filter coefficients
 	SallenKey *AudioSallenKey `yaml:"sallen-key"`
@@ -207,20 +205,27 @@ type AudioCh struct {
 	Firhex  string `yaml:"-"` // name for file with FIR filter coefficients in hexadecimal
 	Filters int    `yaml:"-"` // number of RC filters (each one is made of two poles)
 	Pole    string `yaml:"-"`
-	rcen    string
 	Fcut    [2]int `yaml:"-"`
 	Gain    string `yaml:"-"`
 	gain    float64
 	rout    float64
 }
 
+// AudioModule holds the properties of a sound module in audio_mod.yaml
+type AudioModule struct {
+	Data_width int    `yaml:"data_width"`
+	Unsigned   bool   `yaml:"unsigned"`
+	Stereo     bool   `yaml:"stereo"`
+	DCrm       bool   `yaml:"dcrm"`
+	Vpp        string `yaml:"vpp"`
+	Rout       string `yaml:"rout"` // output impedance
+}
+
 type AudioPCB struct {
-	Machine  string    `yaml:"machine"`
-	Machines string    `yaml:"machines"`
-	Rfb      string    `yaml:"rfb"`   // feedback resistor of final opamp
-	Rsums    []string  `yaml:"rsums"` // summing resistor for each channel
-	Pres     []float64 `yaml:"pres"`  // pre-gains
-	Gain     float64   `yaml:"gain"`  // multiplies audio.gain for this PCB
+	Rfb   string    `yaml:"rfb"`   // feedback resistor of final opamp
+	Rsums []string  `yaml:"rsums"` // summing resistor for each channel
+	Pres  []float64 `yaml:"pres"`  // pre-gains
+	Gain  float64   `yaml:"gain"`  // multiplies audio.gain for this PCB
 	// Derived, not in YAML
 	Gaincfg string `yaml:"-"`
 }
@@ -258,11 +263,9 @@ type MemConfig struct {
 	// This part does not go in the YAML file
 	// But is acquired from the .def or the Args
 	Core   string                `yaml:"-"`
-	Macros map[string]string     `yaml:"-"`
 	Clocks map[string][]ClockCfg `yaml:"clocks"`
 	// Precalculated values
-	Colormsb int     `yaml:"-"`
-	Unused   [4]bool `yaml:"-"` // true for unused banks
+	Unused [4]bool `yaml:"-"` // true for unused banks
 	// Derived information
 	Ioctl          Ioctl     `yaml:"-"`
 	Gfx4           string    `yaml:"-"`
@@ -285,7 +288,6 @@ type SDRAMCfg struct {
 	Burst       string           `yaml:"burst"`
 	Big_endian  bool             `yaml:"big_endian"`
 	Cache_lanes []SDRAMCacheLine `yaml:"cache-lanes"`
-	Burst_len   int              `yaml:"-"`
 	Tag_ram     bool             `yaml:"-"`
 }
 
@@ -350,7 +352,6 @@ type BRAMSimfile struct {
 type SDRAMSimfile struct {
 	Name       string `yaml:"name"`
 	Big_endian bool   `yaml:"big_endian"`
-	Data_type  string `yaml:"data_type"`
 }
 
 type SDRAMCacheAddr struct {

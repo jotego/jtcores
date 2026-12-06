@@ -5,8 +5,8 @@
 package cmd
 
 import (
-	goflag "flag"
 	"fmt"
+	"jotego/jtframe/common"
 	"jotego/jtframe/update"
 	"os"
 	"strings"
@@ -18,10 +18,9 @@ var up_cfg update.Config
 var up_targets []string
 var up_all bool
 
-// memCmd represents the mem command
 var updateCmd = &cobra.Command{
 	Use:   "update [--cores] core1,core2,... <--target mist|mister...>",
-	Short: "Updates compiled files for cores or prepares GitHub action files",
+	Short: "Lists the update jobs for cores",
 	Long:  man_blurb("jtframe-update", "List or launch update tasks for builds, MRA files, and schematics."),
 	Run: func(cmd *cobra.Command, args []string) {
 		cores, extra := args, []string(nil)
@@ -40,17 +39,11 @@ var updateCmd = &cobra.Command{
 			up_cfg.Targets[each] = true
 		}
 		if up_all {
-			up_cfg.Targets["mist"] = true
-			up_cfg.Targets["sidi"] = true
-			up_cfg.Targets["sidi128"] = true
-			up_cfg.Targets["pocket"] = true
-			up_cfg.Targets["mister"] = true
-			up_cfg.Targets["neptuno"] = true
-			up_cfg.Targets["mcp"] = true
-			up_cfg.Targets["mc2"] = true
-			up_cfg.Targets["sockit"] = true
-			up_cfg.Targets["de1soc"] = true
-			up_cfg.Targets["de10std"] = true
+			targets, e := common.Targets()
+			common.Must(e)
+			for _, each := range targets {
+				up_cfg.Targets[each] = true
+			}
 		}
 		update.Run(&up_cfg, extra)
 	},
@@ -61,11 +54,8 @@ func init() {
 	rootCmd.AddCommand(updateCmd)
 	flag := updateCmd.Flags()
 
-	target_flag := goflag.NewFlagSet("Target parser", goflag.ContinueOnError)
-	target_flag.Func("target", "Adds a new target", func(t string) error { up_cfg.Targets[t] = true; return nil })
 	flag.StringSliceVarP(&up_targets, "target", "t", []string{"mist", "sidi", "sidi128", "mister", "pocket"}, "Comma separated list of targets")
 
-	flag.AddGoFlagSet(target_flag)
 	// Ignored flags, which are handled on the script side
 	flag.Bool("dry", false, "Shows the jobs without running them")
 	flag.String("jobs", "", "Limits the number of parallel jobs")
