@@ -32,12 +32,7 @@ func make_switches(root *XMLNode, machine *MachineXML, cfg Mame2MRA, args Args) 
 	base := 0
 	def_all := 0xffffffff // 32 bits
 	game_bitcnt := cfg.Dipsw.Bitcnt
-	for _, ds := range machine.Dipswitch {
-		ignore := cfg.Dipsw.is_deleted(ds.Name, machine)
-		if ds.Condition.Tag != "" && ds.Condition.Value == 0 {
-			continue // This switch depends on others, skip it
-		}
-		cfg.Dipsw.rename(&ds)
+	for _, ds := range cfg.Dipsw.user_dips(machine) {
 		if Verbose {
 			fmt.Printf("\tDIP %s (%s) %d:%d - default = %06X.\n",
 				ds.Name, ds.Tag, ds.msb, ds.lsb, uint(def_all))
@@ -47,11 +42,8 @@ func make_switches(root *XMLNode, machine *MachineXML, cfg Mame2MRA, args Args) 
 			m := n.AddNode(last_tag)
 			m.SetIndent()
 		}
-		sort.Slice(ds.Dipvalue, func(p, q int) bool {
-			return ds.Dipvalue[p].Value < ds.Dipvalue[q].Value
-		})
 		options, opt_dev := dip_option_string(ds.Mask, ds.Dipvalue)
-		if !ignore {
+		if !ds.deleted {
 			dip_add_node(machine.Name, ds.Name, options, n, ds.lsb, ds.msb, &game_bitcnt)
 		}
 		// apply the default value
@@ -82,6 +74,38 @@ func make_switches(root *XMLNode, machine *MachineXML, cfg Mame2MRA, args Args) 
 	n.AddAttr("default", def_str)
 	add_extra_dip(n, false, machine, cfg, args)
 	return def_str
+}
+
+// DIP switch as both the MRA and the Pocket JSON present it
+type user_dip struct {
+	MachineDIP
+	deleted bool // kept for the default value, but not shown
+}
+
+// user_dips lists the switches of a machine with the TOML renames and the
+// short option names applied. Conditional switches are left out
+func (cfg *DipswCfg) user_dips(machine *MachineXML) []user_dip {
+	dips := make([]user_dip, 0, len(machine.Dipswitch))
+	for _, ds := range machine.Dipswitch {
+		if ds.Condition.Tag != "" && ds.Condition.Value == 0 {
+			continue // This switch depends on others, skip it
+		}
+		deleted := cfg.is_deleted(ds.Name, machine)
+		ds.Dipvalue = slices.Clone(ds.Dipvalue)
+		cfg.rename(&ds)
+		sort.Slice(ds.Dipvalue, func(p, q int) bool {
+			return ds.Dipvalue[p].Value < ds.Dipvalue[q].Value
+		})
+		for k, v := range ds.Dipvalue {
+			ds.Dipvalue[k].Name = dip_clean_option(v.Name)
+		}
+		dips = append(dips, user_dip{ds, deleted})
+	}
+	return dips
+}
+
+func dip_clean_option(name string) string {
+	return strings.TrimSpace(dip_clean(strings.ReplaceAll(name, ",", " ")))
 }
 
 func dip_int2str(def, maxbit int) string {

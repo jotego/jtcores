@@ -377,9 +377,8 @@ func pocket_dip_interact(machine *MachineXML, cfg Mame2MRA, def_dipsw, def_bits 
 // the MRA value, which includes the TOML overrides. Switches beyond the def_bits
 // bits that the MRA value defines keep the MAME default
 func pocket_mame_dips(machine *MachineXML, cfg Mame2MRA, def_dipsw, def_bits int, dipcnt *int, maxdip int, i *Interact) {
-diploop:
-	for _, each := range machine.Dipswitch {
-		if cfg.Dipsw.is_deleted(each.Name, machine) {
+	for _, each := range cfg.Dipsw.user_dips(machine) {
+		if each.deleted {
 			continue
 		}
 		if Verbose {
@@ -412,12 +411,6 @@ diploop:
 			default:
 				return found
 			}
-		}
-		if each.Condition.Tag != "" && each.Condition.Value == 0 {
-			if Verbose {
-				fmt.Printf("Skipping DIP setting %s on Pocket because it is conditional\n", each.Name)
-			}
-			continue diploop // This switch depends on others, skip it
 		}
 		o := OSDVariable{
 			Name:    each.Name,
