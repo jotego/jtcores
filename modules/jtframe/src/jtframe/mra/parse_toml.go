@@ -5,17 +5,17 @@
 package mra
 
 import (
-	"encoding/json"
 	"fmt"
 	"io"
 	"os"
+	"regexp"
 	"slices"
 	"strings"
 
 	"jotego/jtframe/common"
 	"jotego/jtframe/macros"
 
-	"github.com/komkom/toml"
+	"github.com/BurntSushi/toml"
 )
 
 func ParseTomlFile(corename string) (mra_cfg Mame2MRA, e error) {
@@ -58,7 +58,7 @@ func ParseToml(corename string, toml_file io.Reader) (mra_cfg Mame2MRA, e error)
 func NewMRAcfgFromTOML(toml_file io.Reader) (mra_cfg Mame2MRA, e error) {
 	e = decode_toml(toml_file, &mra_cfg)
 	if e != nil {
-		return mra_cfg, fmt.Errorf("problem while parsing TOML file after JSON transformation: %w", e)
+		return mra_cfg, fmt.Errorf("problem while parsing TOML file: %w", e)
 	}
 	if e = mra_cfg.expand_sparse_patches(); e != nil {
 		return mra_cfg, e
@@ -66,11 +66,38 @@ func NewMRAcfgFromTOML(toml_file io.Reader) (mra_cfg Mame2MRA, e error) {
 	return mra_cfg, mra_cfg.validate_button_maps()
 }
 
-// decode_toml rejects keys that do not match a field of target
+// decode_toml rejects keys that do not match a field of target.
+// Keys match field names regardless of case
 func decode_toml(source io.Reader, target any) error {
-	decoder := json.NewDecoder(toml.New(source))
-	decoder.DisallowUnknownFields()
-	return decoder.Decode(target)
+	text, e := io.ReadAll(source)
+	if e != nil {
+		return e
+	}
+	meta, e := toml.Decode(string(text), target)
+	if e != nil {
+		return e
+	}
+	undecoded := meta.Undecoded()
+	if len(undecoded) == 0 {
+		return nil
+	}
+	key := undecoded[0]
+	name := key[len(key)-1]
+	return fmt.Errorf("line %d: unknown field \"%s\" (%s)", find_toml_key_line(string(text), name), name, key)
+}
+
+// find_toml_key_line returns the first line outside comments that defines
+// name, or 0. The key path in the error identifies the field when the same
+// name appears earlier in another table
+func find_toml_key_line(text, name string) int {
+	quoted := regexp.QuoteMeta(name)
+	definition := regexp.MustCompile(`(^|[\s{,.\[])("` + quoted + `"|'` + quoted + `'|` + quoted + `)\s*(=|\.|\])`)
+	for k, line := range strings.Split(text, "\n") {
+		if code, _, _ := strings.Cut(line, "#"); definition.MatchString(code) {
+			return k + 1
+		}
+	}
+	return 0
 }
 
 func (mra_cfg *Mame2MRA) apply_macros() {
