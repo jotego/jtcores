@@ -283,7 +283,7 @@ func (p *cab_parser) parse_frame(tokens []string) (CabRun, error) {
 			frame.HasDIPSW = true
 		case strings.HasPrefix(token, "cheat="):
 			name := token[6:]
-			if !cab_identifier(name) {
+			if !ValidName(name) {
 				return frame, p.fail("invalid cheat name")
 			}
 			frame.Cheats = append(frame.Cheats, name)
@@ -386,7 +386,8 @@ func cab_lower(text string) string {
 	return string(result)
 }
 
-func cab_identifier(text string) bool {
+// ValidName accepts letters, digits, _ and - only
+func ValidName(text string) bool {
 	if text == "" {
 		return false
 	}

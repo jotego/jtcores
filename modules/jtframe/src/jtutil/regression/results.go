@@ -8,11 +8,12 @@ import (
 	"fmt"
 	"image"
 	"image/png"
-	"io"
+	"jotego/jtframe/common"
+	"maps"
 	"math"
 	"os"
 	"path/filepath"
-	"sort"
+	"slices"
 	"time"
 )
 
@@ -209,17 +210,9 @@ func same_png(a, b string) (bool, error) {
 	if ia.Bounds() != ib.Bounds() {
 		return false, nil
 	}
-	r := ia.Bounds()
-	for y := r.Min.Y; y < r.Max.Y; y++ {
-		for x := r.Min.X; x < r.Max.X; x++ {
-			r0, g0, b0, _ := ia.At(x, y).RGBA()
-			r1, g1, b1, _ := ib.At(x, y).RGBA()
-			if r0 != r1 || g0 != g1 || b0 != b1 {
-				return false, nil
-			}
-		}
-	}
-	return true, nil
+	return pixels_match(ia, ib, 0, func(l, r rgba) bool {
+		return l.r == r.r && l.g == r.g && l.b == r.b
+	}), nil
 }
 
 func decode_png(path string) (image.Image, error) {
@@ -293,27 +286,9 @@ func (r *runner) publish_slot(game, slot, src string) error {
 }
 
 func copy_file(src, dst string) error {
-	in, e := os.Open(src)
-	if e != nil {
-		return e
-	}
-	defer in.Close()
-	out, e := os.OpenFile(dst, os.O_CREATE|os.O_TRUNC|os.O_WRONLY, 0640)
-	if e != nil {
-		return e
-	}
-	_, e = io.Copy(out, in)
-	if e2 := out.Close(); e == nil {
-		e = e2
-	}
-	return e
+	return common.CopyFile(src, dst, 0640)
 }
 
 func sorted_keys[T any](m map[string]T) []string {
-	keys := make([]string, 0, len(m))
-	for k := range m {
-		keys = append(keys, k)
-	}
-	sort.Strings(keys)
-	return keys
+	return slices.Sorted(maps.Keys(m))
 }

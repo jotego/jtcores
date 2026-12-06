@@ -16,13 +16,6 @@ import (
 	"runtime/debug"
 )
 
-func RequireEnv(v string) {
-	if os.Getenv(v) == "" {
-		fmt.Println("Define and export the ", v, " environment variable before calling jtframe")
-		os.Exit(1)
-	}
-}
-
 func main() {
 	defer func() {
 		if r := recover(); r != nil {
@@ -33,9 +26,6 @@ func main() {
 		}
 	}()
 	log.SetOutput(os.Stderr)
-	for _, each := range []string{"JTROOT", "CORES", "JTBIN", "JTFRAME"} {
-		RequireEnv(each)
-	}
 	betas.Init()
 	cmd.Execute()
 }

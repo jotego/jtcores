@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"fmt"
 	"io"
+	"jtutil/prompt"
 	"os"
 	"strings"
 
@@ -163,7 +164,7 @@ func (tb *trace_browser) read_escape_key(reader *bufio.Reader) trace_browser_key
 	if e != nil || ch != '[' {
 		return trace_browser_key_exit
 	}
-	seq, ok := tb.read_csi_sequence(reader)
+	seq, ok := prompt.ReadCSI(reader)
 	if !ok {
 		return trace_browser_key_unknown
 	}
@@ -184,23 +185,6 @@ func (tb *trace_browser) read_escape_key(reader *bufio.Reader) trace_browser_key
 		return trace_browser_key_page_down
 	default:
 		return trace_browser_key_unknown
-	}
-}
-
-func (tb *trace_browser) read_csi_sequence(reader *bufio.Reader) (string, bool) {
-	seq := make([]byte, 0, 8)
-	for {
-		ch, e := reader.ReadByte()
-		if e != nil {
-			return "", false
-		}
-		seq = append(seq, ch)
-		if ch >= 'A' && ch <= 'Z' || ch >= 'a' && ch <= 'z' || ch == '~' {
-			return string(seq), true
-		}
-		if len(seq) > 12 {
-			return "", false
-		}
 	}
 }
 

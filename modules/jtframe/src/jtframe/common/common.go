@@ -7,6 +7,7 @@ package common
 import (
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -23,11 +24,76 @@ func Must(e error) {
 	}
 }
 
+// RequiredEnv lists the environment variables that jtframe needs
+var RequiredEnv = []string{"JTROOT", "JTFRAME", "CORES", "MODULES", "JTBIN"}
+
+// CheckEnv reports the variables of RequiredEnv that are not set
+func CheckEnv() error {
+	var missing []string
+	for _, each := range RequiredEnv {
+		if os.Getenv(each) == "" {
+			missing = append(missing, each)
+		}
+	}
+	if len(missing) == 0 {
+		return nil
+	}
+	return fmt.Errorf("Define and export the environment variables %s",
+		strings.Join(missing, ", "))
+}
+
+// CoresDir is the folder that holds all cores
+func CoresDir() string {
+	return os.Getenv("CORES")
+}
+
+// CorePath joins parts to the folder of the given core
+func CorePath(core string, parts ...string) string {
+	return filepath.Join(append([]string{CoresDir(), core}, parts...)...)
+}
+
+// FrameworkPath joins parts to the JTFRAME folder
+func FrameworkPath(parts ...string) string {
+	return filepath.Join(append([]string{os.Getenv("JTFRAME")}, parts...)...)
+}
+
 func ConfigFilePath(core, file string) (full_path string) {
 	if core == "" {
 		panic(fmt.Errorf("Blank core name not valid"))
 	}
-	return filepath.Join(os.Getenv("JTROOT"), "cores", core, "cfg", file)
+	return CorePath(core, "cfg", file)
+}
+
+// Root returns the JTROOT folder
+func Root() (string, error) {
+	if root := os.Getenv("JTROOT"); root != "" {
+		return root, nil
+	}
+	return "", fmt.Errorf("JTROOT must be defined")
+}
+
+// Jotego returns the private support-files folder
+func Jotego() (string, error) {
+	if jotego := os.Getenv("JOTEGO"); jotego != "" {
+		return jotego, nil
+	}
+	return "", fmt.Errorf("JOTEGO must name the private support-files directory")
+}
+
+// IncludedFile resolves an include entry of a cfg YAML file, where core
+// defaults to the including core and file to mem.yaml. ok is false for
+// blank entries
+func IncludedFile(core, inc_core, inc_file string) (string, string, bool) {
+	if inc_core == "" && inc_file == "" {
+		return "", "", false
+	}
+	if inc_file == "" {
+		inc_file = "mem.yaml"
+	}
+	if inc_core == "" {
+		inc_core = core
+	}
+	return inc_core, inc_file, true
 }
 
 func MakeJTpath(parts ...string) string {
@@ -46,6 +112,24 @@ func FindFileInFolders(fname string, all_paths []string) (string, error) {
 		}
 	}
 	return "", fmt.Errorf("Error cannot find file %s", fname)
+}
+
+// CopyFile copies src to dst, creating dst with perm if it does not exist
+func CopyFile(src, dst string, perm os.FileMode) error {
+	in, e := os.Open(src)
+	if e != nil {
+		return e
+	}
+	defer in.Close()
+	out, e := os.OpenFile(dst, os.O_CREATE|os.O_TRUNC|os.O_WRONLY, perm)
+	if e != nil {
+		return e
+	}
+	_, e = io.Copy(out, in)
+	if close_e := out.Close(); e == nil {
+		e = close_e
+	}
+	return e
 }
 
 func FileExists(fname string) bool {
@@ -154,26 +238,14 @@ func ShowErrors(all_errors ...error) {
 	}
 }
 
+// JoinErrors joins the errors that are not nil, one per line
 func JoinErrors(all_errors ...error) error {
-	var sb strings.Builder
-	for _, e := range all_errors {
-		if e != nil {
-			if sb.Len() > 0 {
-				sb.WriteString("\n")
-			}
-			sb.WriteString(e.Error())
-		}
-	}
-	if sb.Len() > 0 {
-		return errors.New(sb.String())
-	} else {
-		return nil
-	}
+	return errors.Join(all_errors...)
 }
 
 // Targets lists the target platforms, one per folder in $JTFRAME/target
 func Targets() ([]string, error) {
-	entries, e := os.ReadDir(filepath.Join(os.Getenv("JTFRAME"), "target"))
+	entries, e := os.ReadDir(FrameworkPath("target"))
 	if e != nil {
 		return nil, e
 	}

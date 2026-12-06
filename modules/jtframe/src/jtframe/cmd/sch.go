@@ -7,6 +7,7 @@ package cmd
 import (
 	"fmt"
 	"io/fs"
+	"jotego/jtframe/common"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -55,7 +56,7 @@ func get_core_folder_names(names []string) (folders []string) {
 }
 
 func find_core_folder_names() (folders []string) {
-	cores_fs := os.DirFS(filepath.Join(os.Getenv("JTROOT"), "cores"))
+	cores_fs := os.DirFS(common.CoresDir())
 	all_entries, e := fs.ReadDir(cores_fs, ".")
 	if e != nil {
 		panic(e)
@@ -80,7 +81,7 @@ func make_output_folder() {
 }
 
 func find_all_sch(core_folders []string) (all_sch []kicad_sch) {
-	cores_fs := os.DirFS(filepath.Join(os.Getenv("JTROOT"), "cores"))
+	cores_fs := os.DirFS(common.CoresDir())
 	all_sch = make([]kicad_sch, 0, 128)
 	for _, corename := range core_folders {
 		newly_found := parse_folder(cores_fs, filepath.Join(corename, "sch"))
@@ -102,7 +103,7 @@ func parse_folder(cores_fs fs.FS, path string) (all_sch []kicad_sch) {
 			continue
 		}
 		if is_KiCAD_project(entry.Name()) {
-			project_path := filepath.Join(os.Getenv("CORES"), path)
+			project_path := common.CorePath(path)
 			found_sch := kicad_sch{
 				name: entry.Name(),
 				path: project_path,

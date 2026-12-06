@@ -30,7 +30,7 @@ func Run(set_args Args) {
 	filenames, e := parse_yaml_file(common.ConfigFilePath(args.Corename, "files.yaml"))
 	common.Must(e)
 
-	jtframe_cfg := filepath.Join(os.Getenv("JTFRAME"), "cfg", "files.yaml")
+	jtframe_cfg := common.FrameworkPath("cfg", "files.yaml")
 	all_jtframe, e := parse_yaml_file(jtframe_cfg)
 	common.Must(e)
 
@@ -77,7 +77,7 @@ func collect_target() ([]string, error) {
 }
 
 func get_target_cfg_filepath(filename string) string {
-	return filepath.Join(os.Getenv("JTFRAME"), "target", args.Target, "cfg", filename)
+	return common.FrameworkPath("target", args.Target, "cfg", filename)
 }
 
 func merge(a, b []string) []string {
@@ -93,7 +93,7 @@ func get_mem_file() string {
 	}
 	game_file := macros.Get("GAMETOP") + ".v"
 	if args.Target != "" && !args.Local {
-		syn_folder := filepath.Join(os.Getenv("CORES"), args.Corename, args.Target)
+		syn_folder := common.CorePath(args.Corename, args.Target)
 		syn_folder, _ = filepath.Rel(cwd, syn_folder)
 		game_file = filepath.Join(syn_folder, game_file)
 	}
@@ -257,7 +257,7 @@ func get_base_path(name string) (basepath string, e error) {
 }
 
 func is_core(name string) (string, bool) {
-	return is_in_folder(name, os.Getenv("CORES"))
+	return is_in_folder(name, common.CoresDir())
 }
 
 func is_module(name string) (string, bool) {

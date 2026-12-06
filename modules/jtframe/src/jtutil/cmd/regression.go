@@ -4,16 +4,14 @@
 package cmd
 
 import (
-	"context"
 	"fmt"
-	"os"
-	"os/signal"
+	"jotego/jtframe/common"
 	"path/filepath"
-	"syscall"
 	"time"
 
-	"github.com/spf13/cobra"
 	"jtutil/regression"
+
+	"github.com/spf13/cobra"
 )
 
 var regression_opts regression.Options
@@ -98,9 +96,9 @@ func init() {
 }
 
 func run_regression_cmd(cmd *cobra.Command, args []string) error {
-	jotego := os.Getenv("JOTEGO")
-	if jotego == "" {
-		return fmt.Errorf("JOTEGO must name the private regression data directory")
+	jotego, e := common.Jotego()
+	if e != nil {
+		return e
 	}
 	if regression_busy {
 		return regression_busy_cmd(cmd, filepath.Join(jotego, "regression"))
@@ -125,8 +123,11 @@ func run_regression_cmd(cmd *cobra.Command, args []string) error {
 	opts := regression_opts
 	opts.Cores = cores
 	opts.Root, opts.Builds = filepath.Join(jotego, "regression"), filepath.Join(jotego, "core-builds")
-	opts.Source, opts.Out = project_root(), cmd.OutOrStdout()
-	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	if opts.Source, e = project_root(); e != nil {
+		return e
+	}
+	opts.Out = cmd.OutOrStdout()
+	ctx, stop := interrupt_ctx()
 	defer stop()
 	return regression.Run(ctx, opts)
 }
@@ -156,7 +157,7 @@ func manual_regression_cores(names []string) ([]string, error) {
 	var cores []string
 	seen := map[string]bool{}
 	for _, name := range names {
-		if !safe_manual_regression_name(name) {
+		if !regression.ValidName(name) {
 			return nil, fmt.Errorf("--core must be a list of core names")
 		}
 		if !seen[name] {
@@ -167,23 +168,10 @@ func manual_regression_cores(names []string) ([]string, error) {
 	return cores, nil
 }
 
-func safe_manual_regression_name(name string) bool {
-	if name == "" {
-		return false
+func project_root() (string, error) {
+	root, e := common.Root()
+	if e != nil {
+		return "", e
 	}
-	for _, c := range name {
-		if !(c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || c >= '0' && c <= '9' || c == '_' || c == '-') {
-			return false
-		}
-	}
-	return true
-}
-
-func project_root() string {
-	root := os.Getenv("JTROOT")
-	if root == "" {
-		root, _ = os.Getwd()
-	}
-	root, _ = filepath.Abs(root)
-	return root
+	return filepath.Abs(root)
 }

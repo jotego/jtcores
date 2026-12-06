@@ -9,12 +9,13 @@ import (
 	"fmt"
 	"io"
 	"os"
-	"path/filepath"
 	"slices"
 	"strings"
 
-	"github.com/komkom/toml"
+	"jotego/jtframe/common"
 	"jotego/jtframe/macros"
+
+	"github.com/komkom/toml"
 )
 
 func ParseTomlFile(corename string) (mra_cfg Mame2MRA, e error) {
@@ -28,7 +29,7 @@ func ParseTomlFile(corename string) (mra_cfg Mame2MRA, e error) {
 }
 
 func TomlPath(corename string) string {
-	return filepath.Join(os.Getenv("CORES"), corename, "cfg", "mame2mra.toml")
+	return common.CorePath(corename, "cfg", "mame2mra.toml")
 }
 
 func ParseToml(corename string, toml_file io.Reader) (mra_cfg Mame2MRA, e error) {

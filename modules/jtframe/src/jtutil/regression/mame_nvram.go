@@ -3,7 +3,6 @@
 package regression
 
 import (
-	"archive/zip"
 	"bytes"
 	"context"
 	"encoding/hex"
@@ -11,7 +10,7 @@ import (
 	"errors"
 	"fmt"
 	"hash/crc32"
-	"io"
+	"io/fs"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -31,12 +30,6 @@ type mame_nvram_default struct {
 	data     []byte
 	declared bool
 	region   bool
-}
-
-type mame_nvram_mra struct {
-	Name    string   `xml:"name"`
-	Setname string   `xml:"setname"`
-	ROM     []mraROM `xml:"rom"`
 }
 
 func prepare_mame_nvram(ctx context.Context, mame, setname, rompath, workspace, source, core string) error {
@@ -272,20 +265,14 @@ func verify_project_nvram_seed(source, setname string, data []byte) error {
 		}
 		return fmt.Errorf("configured NVRAM seed for %s has no generated MRA: %w", setname, err)
 	}
-	var game_mra mame_nvram_mra
-	if err = xml.Unmarshal(mra_data, &game_mra); err != nil {
+	game_mra, err := mra.ParseMRA(mra_data)
+	if err != nil {
 		return fmt.Errorf("parse MRA %s: %w", mra_path, err)
 	}
 	if game_mra.Setname != setname {
 		return fmt.Errorf("MRA %s describes set %s, expected %s", mra_path, game_mra.Setname, setname)
 	}
-	var rom *mraROM
-	for i := range game_mra.ROM {
-		if game_mra.ROM[i].Index == "2" {
-			rom = &game_mra.ROM[i]
-			break
-		}
-	}
+	rom := game_mra.FindROM(2)
 	if rom == nil {
 		return fmt.Errorf("configured NVRAM seed for %s is absent from MRA %s (no index-2 ROM)", setname, mra_path)
 	}
@@ -323,20 +310,14 @@ func mame_region_nvram_default(source, setname, rompath string, machine mra.Mach
 	if err != nil {
 		return mame_nvram_default{}, err
 	}
-	var region_mra mame_nvram_mra
-	if err = xml.Unmarshal(mra_data, &region_mra); err != nil {
+	region_mra, err := mra.ParseMRA(mra_data)
+	if err != nil {
 		return mame_nvram_default{}, fmt.Errorf("parse MRA %s: %w", mra_path, err)
 	}
 	if region_mra.Setname != setname {
 		return mame_nvram_default{}, fmt.Errorf("MRA %s describes set %s, expected %s", mra_path, region_mra.Setname, setname)
 	}
-	var rom *mraROM
-	for i := range region_mra.ROM {
-		if region_mra.ROM[i].Index == "2" {
-			rom = &region_mra.ROM[i]
-			break
-		}
-	}
+	rom := region_mra.FindROM(2)
 	if rom == nil {
 		return mame_nvram_default{}, fmt.Errorf("core config declares NVRAM region for %s but MRA %s has no index-2 ROM", setname, mra_path)
 	}
@@ -372,20 +353,14 @@ func mame_mra_nvram_default(source, setname, rompath string, machine mra.Machine
 		}
 		return mame_nvram_default{}, err
 	}
-	var game_mra mame_nvram_mra
-	if err = xml.Unmarshal(mra_data, &game_mra); err != nil {
+	game_mra, err := mra.ParseMRA(mra_data)
+	if err != nil {
 		return mame_nvram_default{}, fmt.Errorf("parse MRA %s: %w", mra_path, err)
 	}
 	if game_mra.Setname != setname {
 		return mame_nvram_default{}, fmt.Errorf("MRA %s describes set %s, expected %s", mra_path, game_mra.Setname, setname)
 	}
-	var rom *mraROM
-	for i := range game_mra.ROM {
-		if game_mra.ROM[i].Index == "2" {
-			rom = &game_mra.ROM[i]
-			break
-		}
-	}
+	rom := game_mra.FindROM(2)
 	if rom == nil || len(rom.AllParts()) == 0 {
 		return mame_nvram_default{}, nil
 	}
@@ -429,8 +404,7 @@ func find_set_mra(source, setname string) (string, []byte, error) {
 		if e != nil {
 			continue
 		}
-		var m mame_nvram_mra
-		if xml.Unmarshal(b, &m) == nil && m.Setname == setname {
+		if m, e := mra.ParseMRA(b); e == nil && m.Setname == setname {
 			if found != "" {
 				return "", nil, fmt.Errorf("multiple MRAs match set %s: %s and %s", setname, found, candidate)
 			}
@@ -444,38 +418,15 @@ func find_set_mra(source, setname string) (string, []byte, error) {
 }
 
 func read_mame_rom(rompath, setname, parent, name string) ([]byte, error) {
-	for _, dir := range filepath.SplitList(rompath) {
-		sets := []string{setname}
-		if parent != "" && parent != setname {
-			sets = append(sets, parent)
-		}
-		for _, set := range sets {
-			archive := filepath.Join(dir, set+".zip")
-			zr, err := zip.OpenReader(archive)
-			if err != nil {
-				continue
-			}
-			for _, f := range zr.File {
-				if f.Name != name {
-					continue
-				}
-				r, e := f.Open()
-				if e != nil {
-					zr.Close()
-					return nil, e
-				}
-				data, e := io.ReadAll(r)
-				r.Close()
-				zr.Close()
-				if e != nil {
-					return nil, e
-				}
-				return data, nil
-			}
-			zr.Close()
-		}
+	sets := []string{setname + ".zip"}
+	if parent != "" && parent != setname {
+		sets = append(sets, parent+".zip")
 	}
-	return nil, fmt.Errorf("MAME NVRAM ROM %s not found in ROM ZIP path", name)
+	data, e := mra.ReadZipEntry(filepath.SplitList(rompath), sets, name)
+	if errors.Is(e, fs.ErrNotExist) {
+		return nil, fmt.Errorf("MAME NVRAM ROM %s not found in ROM ZIP path", name)
+	}
+	return data, e
 }
 
 func list_mame_nvram_files(root, setname string) ([]mame_nvram_file, error) {
@@ -514,34 +465,4 @@ func list_mame_nvram_files(root, setname string) ([]mame_nvram_file, error) {
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].path < out[j].path })
 	return out, nil
-}
-
-type mraPart struct {
-	Name string `xml:"name,attr"`
-	CRC  string `xml:"crc,attr"`
-	Text string `xml:",chardata"`
-}
-
-type mraInterleave struct {
-	Parts      []mraPart       `xml:"part"`
-	Interleave []mraInterleave `xml:"interleave"`
-}
-
-type mraROM struct {
-	Index      string          `xml:"index,attr"`
-	Parts      []mraPart       `xml:"part"`
-	Interleave []mraInterleave `xml:"interleave"`
-}
-
-func (r mraROM) AllParts() []mraPart {
-	parts := append([]mraPart(nil), r.Parts...)
-	var visit func([]mraInterleave)
-	visit = func(groups []mraInterleave) {
-		for _, group := range groups {
-			parts = append(parts, group.Parts...)
-			visit(group.Interleave)
-		}
-	}
-	visit(r.Interleave)
-	return parts
 }

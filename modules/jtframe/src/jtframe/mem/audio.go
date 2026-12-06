@@ -183,7 +183,7 @@ func load_audio_modules() error {
 	if audio_modules != nil {
 		return nil
 	}
-	buf, e := os.ReadFile(filepath.Join(os.Getenv("JTFRAME"), "hdl", "sound", "audio_mod.yaml"))
+	buf, e := os.ReadFile(common.FrameworkPath("hdl", "sound", "audio_mod.yaml"))
 	if e != nil {
 		return e
 	}
@@ -288,7 +288,7 @@ func make_fir(core, outpath string, ch *AudioCh, fs float64) {
 	coeff := make([]int, 128)
 	folders := []string{
 		common.ConfigFilePath(core, ""),
-		filepath.Join(os.Getenv("JTFRAME"), "hdl", "sound"),
+		common.FrameworkPath("hdl", "sound"),
 	}
 	if ch.SallenKey != nil {
 		folders = append([]string{outpath}, folders...)

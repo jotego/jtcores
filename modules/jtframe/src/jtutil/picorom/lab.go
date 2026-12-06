@@ -10,6 +10,7 @@ package picorom
 
 import (
 	"fmt"
+	"jotego/jtframe/common"
 	"os"
 	"path/filepath"
 
@@ -44,9 +45,9 @@ type Lab struct {
 
 // DefaultLabPath is $JOTEGO/picorom.yaml
 func DefaultLabPath() (string, error) {
-	jotego := os.Getenv("JOTEGO")
-	if jotego == "" {
-		return "", fmt.Errorf("JOTEGO is not set: the lab configuration is $JOTEGO/picorom.yaml (or use --lab)")
+	jotego, e := common.Jotego()
+	if e != nil {
+		return "", fmt.Errorf("%w: the lab configuration is $JOTEGO/picorom.yaml (or use --lab)", e)
 	}
 	return filepath.Join(jotego, "picorom.yaml"), nil
 }

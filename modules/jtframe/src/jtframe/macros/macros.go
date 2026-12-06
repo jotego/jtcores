@@ -158,7 +158,7 @@ func make_mr_lf_bram_macro(target string) {
 }
 
 func read_target_macros(target string) {
-	fname := filepath.Join(os.Getenv("JTFRAME"), "target", target, "target.def")
+	fname := FrameworkPath("target", target, "target.def")
 	if FileExists(fname) {
 		parse_def(fname, target)
 	}
@@ -263,7 +263,7 @@ func parse_def(path string, target string) {
 }
 
 func is_mem_managed(corename string) bool {
-	f, e := os.Open(filepath.Join(os.Getenv("CORES"), corename, "cfg", "mem.yaml"))
+	f, e := os.Open(CorePath(corename, "cfg", "mem.yaml"))
 	f.Close()
 	return e == nil
 }
@@ -301,16 +301,8 @@ func uses_sdram_cache_file(corename, filename string, visited map[string]bool) b
 		return true
 	}
 	for _, each := range probe.Include {
-		if each.File == "" && each.Core == "" {
-			continue
-		}
-		if each.File == "" {
-			each.File = "mem.yaml"
-		}
-		if each.Core == "" {
-			each.Core = corename
-		}
-		if uses_sdram_cache_file(each.Core, each.File, visited) {
+		core, file, ok := IncludedFile(corename, each.Core, each.File)
+		if ok && uses_sdram_cache_file(core, file, visited) {
 			return true
 		}
 	}
@@ -461,12 +453,11 @@ func make_clocks(target string) (mclk int) {
 		default:
 			{
 				Set(pll, "")
-				freq_str := regexp.MustCompile("[0-9]+$").FindString(pll)
-				if freq_str == "" {
+				khz, e := PLLkHz(pll)
+				if e != nil {
 					log.Fatal("JTFRAME: macro JTFRAME_PLL=", pll, " is not well formed. It should contain the pixel clock in kHz")
 				}
-				freq, _ = strconv.Atoi(freq_str)
-				freq *= 1000
+				freq = khz * 1000
 			}
 		}
 		mclk = freq * 8
@@ -621,4 +612,16 @@ func make_beta_macros(core, target string) {
 
 func init() {
 	macros = make(map[string]string)
+}
+
+var pll_khz_re = regexp.MustCompile("[0-9]+$")
+
+// PLLkHz returns the pixel clock in kHz encoded in a JTFRAME_PLL value,
+// such as jtframe_pll6000
+func PLLkHz(pll string) (int, error) {
+	khz := pll_khz_re.FindString(pll)
+	if khz == "" {
+		return 0, fmt.Errorf("JTFRAME_PLL=%s does not end in the pixel clock in kHz", pll)
+	}
+	return strconv.Atoi(khz)
 }

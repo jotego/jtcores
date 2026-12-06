@@ -66,20 +66,9 @@ func quantizeCaptureChannel(value uint8, bits int) uint8 {
 
 // ImagesEqualRGB confirms the full decoded pixels after a signature match.
 func ImagesEqualRGB(left, right image.Image) bool {
-	a, b := left.Bounds(), right.Bounds()
-	if a.Dx() != b.Dx() || a.Dy() != b.Dy() {
-		return false
-	}
-	for y := 0; y < a.Dy(); y++ {
-		for x := 0; x < a.Dx(); x++ {
-			lr, lg, lb, la := left.At(a.Min.X+x, a.Min.Y+y).RGBA()
-			rr, rg, rb, ra := right.At(b.Min.X+x, b.Min.Y+y).RGBA()
-			if la != 0xffff || ra != 0xffff || lr != rr || lg != rg || lb != rb {
-				return false
-			}
-		}
-	}
-	return true
+	return pixels_match(left, right, 0, func(l, r rgba) bool {
+		return l.a == 0xffff && r.a == 0xffff && l.r == r.r && l.g == r.g && l.b == r.b
+	})
 }
 
 // ImagesEqualAtCapturePrecision confirms pixels after applying native channel quantization.
@@ -88,18 +77,31 @@ func ImagesEqualAtCapturePrecision(left, right image.Image, bits int) bool {
 }
 
 func images_equal_capture_region(left, right image.Image, bits, border int) bool {
+	dx, dy := left.Bounds().Dx(), left.Bounds().Dy()
+	if bits < 1 || bits > 8 || dx <= 2*border || dy <= 2*border {
+		return false
+	}
+	q := func(v uint32) uint8 { return quantizeCaptureChannel(uint8(v>>8), bits) }
+	return pixels_match(left, right, border, func(l, r rgba) bool {
+		return l.a == 0xffff && r.a == 0xffff && q(l.r) == q(r.r) && q(l.g) == q(r.g) && q(l.b) == q(r.b)
+	})
+}
+
+type rgba struct{ r, g, b, a uint32 }
+
+// pixels_match compares two images of the same size pixel by pixel,
+// skipping border pixels on each side
+func pixels_match(left, right image.Image, border int, same func(l, r rgba) bool) bool {
 	a, b := left.Bounds(), right.Bounds()
-	if a.Dx() != b.Dx() || a.Dy() != b.Dy() || a.Dx() <= 2*border || a.Dy() <= 2*border || bits < 1 || bits > 8 {
+	if a.Dx() != b.Dx() || a.Dy() != b.Dy() {
 		return false
 	}
 	for y := border; y < a.Dy()-border; y++ {
 		for x := border; x < a.Dx()-border; x++ {
-			lr, lg, lb, la := left.At(a.Min.X+x, a.Min.Y+y).RGBA()
-			rr, rg, rb, ra := right.At(b.Min.X+x, b.Min.Y+y).RGBA()
-			if la != 0xffff || ra != 0xffff ||
-				quantizeCaptureChannel(uint8(lr>>8), bits) != quantizeCaptureChannel(uint8(rr>>8), bits) ||
-				quantizeCaptureChannel(uint8(lg>>8), bits) != quantizeCaptureChannel(uint8(rg>>8), bits) ||
-				quantizeCaptureChannel(uint8(lb>>8), bits) != quantizeCaptureChannel(uint8(rb>>8), bits) {
+			var l, r rgba
+			l.r, l.g, l.b, l.a = left.At(a.Min.X+x, a.Min.Y+y).RGBA()
+			r.r, r.g, r.b, r.a = right.At(b.Min.X+x, b.Min.Y+y).RGBA()
+			if !same(l, r) {
 				return false
 			}
 		}

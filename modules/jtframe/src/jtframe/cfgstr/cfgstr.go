@@ -73,10 +73,6 @@ func (cfg Config) dump_macros(def map[string]string) error {
 }
 
 func (cfg Config) make_cfgstr(def map[string]string) (cfgstr string, e error) {
-	jtframe_path := os.Getenv("JTFRAME")
-	if jtframe_path == "" {
-		log.Fatal("Environment variable JTFRAME must be set")
-	}
 	var tpath string
 	if cfg.Template == "" {
 		tfolder := cfg.Target
@@ -86,7 +82,7 @@ func (cfg Config) make_cfgstr(def map[string]string) (cfgstr string, e error) {
 		if cfg.Target == "pocket" { // Pocket doesn't have a config string
 			return "", nil
 		}
-		tpath = jtframe_path + "/target/" + tfolder + "/cfgstr"
+		tpath = FrameworkPath("target", tfolder, "cfgstr")
 	} else {
 		tpath = cfg.Template
 	}
@@ -146,7 +142,9 @@ func dump_cpp(def map[string]string) {
 	}
 	for k, v := range def {
 		if k == "JTFRAME_PLL" {
-			v = strings.TrimPrefix(v, "jtframe_pll")
+			if khz, e := macros.PLLkHz(v); e == nil {
+				v = strconv.Itoa(khz)
+			}
 		}
 		if k == "JTFRAME_MCLK" && (v == "48000000" || v == "96000000") {
 			continue
@@ -206,7 +204,7 @@ func dump_verilog(def map[string]string, fmtstr string, esc_quotes bool) {
 		}
 		if k == "JTFRAME_PLL" {
 			// Converts to ns for simulation
-			khz, err := strconv.Atoi(strings.TrimPrefix(v, "jtframe_pll"))
+			khz, err := macros.PLLkHz(v)
 			if err != nil {
 				log.Fatal("cfgstr: while parsing JTFRAME_PLL ", nil)
 			}

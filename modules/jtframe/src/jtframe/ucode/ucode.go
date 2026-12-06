@@ -770,7 +770,7 @@ func dump_ucrom_vh(fname string, latch bool, lenentry, lenuc int, params []UcPar
 		context.Jsr = append(context.Jsr, chunk)
 	}
 
-	tpath := filepath.Join(os.Getenv("JTFRAME"), "src", "jtframe", "ucode", "ucode.vh")
+	tpath := common.FrameworkPath("src", "jtframe", "ucode", "ucode.vh")
 	t, e := template.New("ucode.vh").Funcs(sprig.FuncMap()).ParseFiles(tpath)
 	if e != nil {
 		return e
@@ -802,7 +802,7 @@ func dump_param_vh(fname string, params []UcParam, seqa map[string]int, tw int, 
 		Seqa: seqa,
 	}
 	// execute the template
-	tpath := filepath.Join(os.Getenv("JTFRAME"), "src", "jtframe", "ucode", "ucparam.vh")
+	tpath := common.FrameworkPath("src", "jtframe", "ucode", "ucparam.vh")
 	t, e := template.New("ucparam.vh").Funcs(sprig.FuncMap()).ParseFiles(tpath)
 	if e != nil {
 		return e

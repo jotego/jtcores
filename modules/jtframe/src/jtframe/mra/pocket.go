@@ -2,6 +2,7 @@ package mra
 
 import (
 	"bytes"
+	_ "embed"
 	"encoding/json"
 	"fmt"
 	"log"
@@ -250,7 +251,7 @@ func make_dir(dir string, delete_first bool) {
 }
 
 func copy_image(dst, src string) {
-	src = filepath.Join(os.Getenv("JTFRAME"), "target", "pocket", "images", src)
+	src = common.FrameworkPath("target", "pocket", "images", src)
 	input, err := os.ReadFile(src)
 	if err != nil {
 		fmt.Println(err, "\n\twhile reading ", src)
@@ -334,40 +335,7 @@ func pocket_init(cfg Mame2MRA, args Args) {
 	make_dir(pck_dir.platform, false)
 	make_dir(pck_dir.presets, true)
 	make_dir(pck_dir.inputs, true)
-	os.WriteFile(filepath.Join(pck_dir.common, "LICENSE"),
-		[]byte(`
-FPGA arcade hardware by JOTEGO
-This work is licensed to be used with software legally owned
-by the final user.
-
-This work is not mantained or supported by Analogue
-
-Third party arcade games may be compatible with this work
-provided the game owner does some transformation from
-the ROM chips in the PCB to a file compatible with this work.
-
-Third party arcade games released as software for home
-game consoles may be compatible with this work, provided
-the software owner does some transformation from the software
-files to a file compatible with this work. This transformation
-should be allowed by the third party software EULA.
-
-This work can be used with a file obtained in a method described
-above only if that method is legal in the end user's country.
-
-Third party software may be developed to run on this work. The
-software developer will set the software license for that case.
-If the software is distributed with this work, then the software
-needs to comply with the GPL v3 license.
-
-JOTEGO does not endorse or participate in illegal distribution
-of copyrighted material. This work can be used with compatible
-software. This software can be homebrew projects or legally
-obtained memory dumps of compatible games.
-
-Please support this development
-Patreon: https://patreon.com/jotego
-`), 0644)
+	saveLicense(pck_dir.common)
 	// Copy images
 	images := filepath.Join(args.pocketdir, "Platforms", "_images")
 	make_dir(images, false)
@@ -1047,41 +1015,20 @@ func json_name(raw string) string {
 	return goodname + ".json"
 }
 
+//go:embed pocket_text/LICENSE
+var pocket_license string
+
+//go:embed pocket_text/mra_tool.txt
+var pocket_mra_tool string
+
+//go:embed pocket_text/orca.txt
+var pocket_orca string
+
+//go:embed pocket_text/disclaimer.txt
+var pocket_disclaimer string
+
 func saveLicense(path string) {
-	buf := bytes.NewBufferString(
-		`FPGA arcade hardware by JOTEGO
-This work is licensed to be used with software legally owned
-by the final user.
-
-This work is not mantained or supported by Analogue
-
-Third party arcade games may be compatible with this work
-provided the game owner does some transformation from
-the ROM chips in the PCB to a file compatible with this work.
-
-Third party arcade games released as software for home
-game consoles may be compatible with this work, provided
-the software owner does some transformation from the software
-files to a file compatible with this work. This transformation
-should be allowed by the third party software EULA.
-
-This work can be used with a file obtained in a method described
-above only if that method is legal in the end user's country.
-
-Third party software may be developed to run on this work. The
-software developer will set the software license for that case.
-If the software is distributed with this work, then the software
-needs to comply with the GPL v3 license.
-
-JOTEGO does not endorse or participate in illegal distribution
-of copyrighted material. This work can be used with compatible
-software. This software can be homebrew projects or legally
-obtained memory dumps of compatible games.
-
-Please support this development
-Patreon: https://patreon.com/jotego
-`)
-	os.WriteFile(filepath.Join(path, "LICENSE"), buf.Bytes(), 0644)
+	os.WriteFile(filepath.Join(path, "LICENSE"), []byte(pocket_license), 0644)
 }
 
 func (meta *CoreMetadata) SavePocket() {
@@ -1137,17 +1084,7 @@ func (meta *CoreMetadata) SavePocket() {
 		rom_readme.WriteString(each.inst.Data_slots[0].Filename)
 		rom_readme.WriteString("\n")
 	}
-	rom_readme.WriteString(`
-These files are generated using the mra tool in:
-https://github.com/sebdel/mra-tools-c/tree/master/release
-
-Check out the short tutorial in:
-https://github.com/jotego/jtbin/wiki/Analogue-Pocket-Cores
-
-DISCLAIMER: This PocketFPGA core is licensed to be used only
-with legally owned dumps of videogame data. It is also licensed
-to be used with freeware (homebrew) compatible with the platform.
-`)
+	rom_readme.WriteString(pocket_mra_tool + pocket_disclaimer)
 	os.WriteFile(filepath.Join(pck_dir.common, "README"), []byte(rom_readme.String()), 0644)
 
 	for _, each := range pck_interacts {
@@ -1182,21 +1119,7 @@ Place the *.rom files in `)
 	for _, each := range pck_instances {
 		file_readme.WriteString(fmt.Sprintf("%s --> %s\n", each.desc, each.inst.Data_slots[0].Filename))
 	}
-	file_readme.WriteString(`
-
-These files are generated using the mra tool in:
-https://github.com/sebdel/mra-tools-c/tree/master/release
-
-Boogermann's ORCA tool can also be used to generate the files:
-https://github.com/opengateware/tools-orca
-
-Check out the short tutorial in:
-https://github.com/jotego/jtbin/wiki/Analogue-Pocket-Cores
-
-DISCLAIMER: This PocketFPGA core is licensed to be used only
-with legally owned dumps of videogame data. It is also licensed
-to be used with freeware (homebrew) compatible with the platform.
-`)
+	file_readme.WriteString("\n" + pocket_mra_tool + pocket_orca + pocket_disclaimer)
 	os.WriteFile(filepath.Join(pck_dir.root, platform_name+".txt"), []byte(file_readme.String()), 0644)
 	//////// Create shell script to copy each ROM file to the right place
 	var cp_script strings.Builder
@@ -1233,7 +1156,7 @@ func find_md5(mra *XMLNode, index string) string {
 	if mra == nil {
 		return ""
 	}
-	n := mra.FindMatch(func(x *XMLNode) bool { return x.GetName() == "rom" && x.GetAttr("index") == index })
+	n := rom_by_index(mra, index)
 	if n == nil {
 		return ""
 	}

@@ -174,7 +174,7 @@ func Test_BRAMBus_Size_To_AddrWidth(t *testing.T) {
 	}
 }
 
-func Test_parse_memory_size(t *testing.T) {
+func Test_ParseSize(t *testing.T) {
 	cases := map[string]int{
 		"1024": 1024,
 		"1k":   1024,
@@ -184,7 +184,7 @@ func Test_parse_memory_size(t *testing.T) {
 		"8 MB": 8 * 1024 * 1024,
 	}
 	for raw, expected := range cases {
-		got, err := parse_memory_size(raw)
+		got, err := ParseSize(raw)
 		if err != nil {
 			t.Fatalf("Unexpected error for %s: %v", raw, err)
 		}
@@ -1149,6 +1149,7 @@ func Test_check_sdram_cache_lanes_rejects_bad_flush_invalidates(t *testing.T) {
 func Test_ParseFile_Converts_BRAM_Size(t *testing.T) {
 	root := t.TempDir()
 	t.Setenv("JTROOT", root)
+	t.Setenv("CORES", filepath.Join(root, "cores"))
 
 	cfgDir := filepath.Join(root, "cores", "sizeparse", "cfg")
 	if e := os.MkdirAll(cfgDir, 0o755); e != nil {
@@ -2457,6 +2458,7 @@ func Test_solve_bit0_panic_message(t *testing.T) {
 func Test_include_errors(t *testing.T) {
 	root := t.TempDir()
 	t.Setenv("JTROOT", root)
+	t.Setenv("CORES", filepath.Join(root, "cores"))
 	write := func(core, fname, content string) {
 		dir := filepath.Join(root, "cores", core, "cfg")
 		if e := os.MkdirAll(dir, 0o755); e != nil {
@@ -2488,6 +2490,7 @@ func Test_include_errors(t *testing.T) {
 func Test_include_normalized_once(t *testing.T) {
 	root := t.TempDir()
 	t.Setenv("JTROOT", root)
+	t.Setenv("CORES", filepath.Join(root, "cores"))
 	write := func(core, fname, content string) {
 		dir := filepath.Join(root, "cores", core, "cfg")
 		if e := os.MkdirAll(dir, 0o755); e != nil {
@@ -2533,6 +2536,7 @@ func Test_make_ioctl_same_order(t *testing.T) {
 func Test_include_siblings(t *testing.T) {
 	root := t.TempDir()
 	t.Setenv("JTROOT", root)
+	t.Setenv("CORES", filepath.Join(root, "cores"))
 	write := func(core, fname, content string) {
 		dir := filepath.Join(root, "cores", core, "cfg")
 		if e := os.MkdirAll(dir, 0o755); e != nil {

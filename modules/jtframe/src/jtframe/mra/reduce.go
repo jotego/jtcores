@@ -10,7 +10,6 @@ import (
 	"io"
 	"log"
 	"os"
-	"path/filepath"
 	"strings"
 
 	"jotego/jtframe/common"
@@ -32,7 +31,7 @@ func Reduce(xml_in string) error {
 
 func collect_sources() ([]string, error) {
 	sources := make([]string, 0, 16)
-	cores := filepath.Join(os.Getenv("JTROOT"), "cores")
+	cores := common.CoresDir()
 	cores_dir, e := os.ReadDir(cores)
 	if e != nil {
 		return nil, e

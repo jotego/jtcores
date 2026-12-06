@@ -17,7 +17,6 @@ package cmd
 
 import (
 	"fmt"
-	"io"
 	"os"
 	"os/exec"
 	"os/signal"
@@ -25,8 +24,10 @@ import (
 	"regexp"
 	"strconv"
 
-	"github.com/spf13/cobra"
+	"jotego/jtframe/common"
 	"jotego/jtframe/macros"
+
+	"github.com/spf13/cobra"
 )
 
 type MP4 struct {
@@ -203,7 +204,7 @@ func (mp4 *MP4) copy_folder(source, dest string) error {
 		}
 		source_file := filepath.Join(source, entry.Name())
 		dest_file := filepath.Join(dest, entry.Name())
-		e = mp4.copy_file(source_file, dest_file)
+		e = common.CopyFile(source_file, dest_file, 0666)
 		if e != nil {
 			return e
 		}
@@ -221,31 +222,13 @@ func (mp4 *MP4) fill_frames() error {
 		if previous == "" {
 			return fmt.Errorf("missing first frame %d", mp4.first)
 		}
-		e := mp4.copy_file(previous, dest)
+		e := common.CopyFile(previous, dest, 0666)
 		if e != nil {
 			return e
 		}
 		previous = dest
 	}
 	return nil
-}
-
-func (mp4 *MP4) copy_file(source, dest string) error {
-	in, e := os.Open(source)
-	if e != nil {
-		return e
-	}
-	defer in.Close()
-	out, e := os.Create(dest)
-	if e != nil {
-		return e
-	}
-	_, e = io.Copy(out, in)
-	close_e := out.Close()
-	if e != nil {
-		return e
-	}
-	return close_e
 }
 
 func (mp4 *MP4) default_rate() (float64, error) {
@@ -270,7 +253,7 @@ func (mp4 *MP4) default_rate() (float64, error) {
 }
 
 func (mp4 *MP4) get_corename() string {
-	cores := filepath.Join(os.Getenv("JTROOT"), "cores")
+	cores := filepath.Clean(common.CoresDir())
 	path := mp4.path
 	for {
 		if filepath.Dir(path) == cores {

@@ -15,7 +15,7 @@ func (args Args) dump_crt_480i_mra(machine *MachineXML, cfg Mame2MRA, root *XMLN
 		return
 	}
 	name := root.GetNode("name")
-	rom := root.FindMatch(func(n *XMLNode) bool { return n.GetName() == "rom" && n.GetAttr("index") == "1" })
+	rom := rom_by_index(root, "1")
 	part := rom.GetNode("part")
 	native_name, native_mod := name.GetText(), part.GetText()
 	// Restore the native tree before Pocket generation or other consumers use it.

@@ -111,7 +111,7 @@ func get_root(module bool) string {
 	if module {
 		return os.Getenv("MODULES")
 	}
-	return os.Getenv("CORES")
+	return common.CoresDir()
 }
 
 func (mmr *mmr_gen) expand(entries []mmr_entry, includes map[string]bool) (cfg []MMRdef, e error) {
@@ -309,31 +309,56 @@ func (reg Register) IsEvent() bool {
 func (reg *Register) parse_event_location() (byte_addr, bit int, has_bit bool, e error) {
 	ss := strings.Split(reg.At, ",")
 	addr := strings.TrimSpace(ss[0])
-	re := regexp.MustCompile(`^(0[xX][0-9A-Fa-f]+|0[0-7]+|\d+)(?:\[(0[xX][0-9A-Fa-f]+|0[0-7]+|\d+)(?::(0[xX][0-9A-Fa-f]+|0[0-7]+|\d+))?\])?$`)
-	matches := re.FindStringSubmatch(addr)
-	if len(matches) == 0 {
-		return 0, 0, false, fmt.Errorf("Error: jtframe mmr cannot parse event location %s", addr)
-	}
-	a, e := strconv.ParseInt(matches[1], 0, 16)
+	loc, e := parse_location(addr)
 	if e != nil {
-		return 0, 0, false, fmt.Errorf("While parsing address for register %s, found %w", reg.Name, e)
+		return 0, 0, false, fmt.Errorf("Error: jtframe mmr cannot parse event location %s for register %s: %w", addr, reg.Name, e)
 	}
-	byte_addr = int(a)
-	if matches[2] == "" {
-		return byte_addr, 0, false, nil
+	if !loc.has_bit {
+		return loc.byte_addr, 0, false, nil
 	}
-	if matches[3] != "" {
+	if loc.has_range {
 		return 0, 0, false, fmt.Errorf("MMR register %s event location must select one bit", reg.Name)
 	}
-	a, e = strconv.ParseInt(matches[2], 0, 16)
-	if e != nil {
-		return 0, 0, false, fmt.Errorf("While parsing bit for register %s, found %w", reg.Name, e)
-	}
-	bit = int(a)
-	if bit < 0 || bit > 7 {
+	if loc.msb < 0 || loc.msb > 7 {
 		return 0, 0, false, fmt.Errorf("MMR register %s event bit must be between 0 and 7", reg.Name)
 	}
-	return byte_addr, bit, true, nil
+	return loc.byte_addr, loc.msb, true, nil
+}
+
+var location_re = regexp.MustCompile(`^(0[xX][0-9A-Fa-f]+|0[0-7]+|\d+)(?:\[(0[xX][0-9A-Fa-f]+|0[0-7]+|\d+)(?::(0[xX][0-9A-Fa-f]+|0[0-7]+|\d+))?\])?$`)
+
+type location struct {
+	byte_addr, msb, lsb int
+	has_bit, has_range  bool
+}
+
+// parse_location reads byte, byte[bit] or byte[msb:lsb]. A plain byte
+// selects bits 7 to 0
+func parse_location(text string) (loc location, e error) {
+	matches := location_re.FindStringSubmatch(text)
+	if matches == nil {
+		return loc, fmt.Errorf("wrong format, expecting byte, byte[bit] or byte[msb:lsb]")
+	}
+	var values [3]int
+	for k, each := range matches[1:] {
+		if each == "" {
+			continue
+		}
+		a, e := strconv.ParseInt(each, 0, 16)
+		if e != nil {
+			return loc, e
+		}
+		values[k] = int(a)
+	}
+	loc.byte_addr, loc.msb, loc.lsb = values[0], 7, 0
+	loc.has_bit, loc.has_range = matches[2] != "", matches[3] != ""
+	if loc.has_bit {
+		loc.msb, loc.lsb = values[1], values[1]
+	}
+	if loc.has_range {
+		loc.lsb = values[2]
+	}
+	return loc, nil
 }
 
 func make_event_condition(event string, bus_dw, byte_addr, bit int) string {
@@ -369,49 +394,14 @@ func (reg *Register) parse_chunks(ck checker) error {
 		ss[j] = strings.TrimSpace(ss[j])
 	}
 	reg.Chunks = make([]Chunk, len(ss))
-	for m, _ := range ss {
+	for m := range ss {
+		loc, e := parse_location(ss[m])
+		if e != nil {
+			return fmt.Errorf("Error: jtframe mmr cannot parse location %s\n", ss[m])
+		}
 		aux := &reg.Chunks[m]
-		var a int64
-		// match a single number
-		re := regexp.MustCompile(`^0[xX][0-9a-fA-F]+$|^0[0-7]+$|^\d+$`)
-		if re.MatchString(ss[m]) {
-			a, _ = strconv.ParseInt(ss[m], 0, 16)
-			aux.Byte = int(a)
-			aux.Msb = 7
-			aux.Lsb = 0
-			// fmt.Printf("%s matched as single digit\n",ss[m])
-			ck.check(aux.Byte, aux.Lsb, aux.Msb)
-			continue
-		}
-		// match number[number]
-		re = regexp.MustCompile(`(0[xX][0-9A-Fa-f]+|0[0-7]+|\d+)\[(0[xX][0-9A-Fa-f]+|0[0-7]+|\d+)\]`)
-		matches := re.FindStringSubmatch(ss[m])
-		if len(matches) == 3 {
-			a, _ = strconv.ParseInt(matches[1], 0, 16)
-			aux.Byte = int(a)
-			a, _ = strconv.ParseInt(matches[2], 0, 16)
-			aux.Msb = int(a)
-			aux.Lsb = aux.Msb
-			ck.check(aux.Byte, aux.Lsb, aux.Msb)
-			// fmt.Printf("%s matched as n[m]\n",ss[m])
-			continue
-		}
-		// match number[number:number]
-		re = regexp.MustCompile(`^(0[xX][0-9A-Fa-f]+|0[0-7]+|\d+)\[(0[xX][0-9A-Fa-f]+|0[0-7]+|\d+):(0[xX][0-9A-Fa-f]+|0[0-7]+|\d+)\]$`)
-		matches = re.FindStringSubmatch(ss[m])
-		if len(matches) == 4 {
-			a, _ = strconv.ParseInt(matches[1], 0, 16)
-			aux.Byte = int(a)
-			a, _ = strconv.ParseInt(matches[2], 0, 16)
-			aux.Msb = int(a)
-			a, _ = strconv.ParseInt(matches[3], 0, 16)
-			aux.Lsb = int(a)
-			ck.check(aux.Byte, aux.Lsb, aux.Msb)
-			// fmt.Printf("%s matched as n[m:l]\n",ss[m])
-			continue
-		}
-		// Cannot parse it
-		return fmt.Errorf("Error: jtframe mmr cannot parse location %s\n", ss[m])
+		aux.Byte, aux.Msb, aux.Lsb = loc.byte_addr, loc.msb, loc.lsb
+		ck.check(aux.Byte, aux.Lsb, aux.Msb)
 	}
 	return nil
 }
@@ -438,7 +428,7 @@ func (mmr *mmr_gen) check(bytenum, lsb, msb int) {
 }
 
 func (cfg MMRdef) convert() (conv string, e error) {
-	tpath := filepath.Join(os.Getenv("JTFRAME"), "hdl", "inc", "mmr.v")
+	tpath := common.FrameworkPath("hdl", "inc", "mmr.v")
 	t, e := template.New("mmr.v").Funcs(sprig.FuncMap()).ParseFiles(tpath)
 	if e != nil {
 		return "", e

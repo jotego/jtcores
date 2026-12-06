@@ -13,6 +13,7 @@ import (
 func TestNvramFileFallsBackToParent(t *testing.T) {
 	dir := t.TempDir()
 	t.Setenv("JTROOT", dir)
+	t.Setenv("CORES", filepath.Join(dir, "cores"))
 	cfg := filepath.Join(dir, "cores", "core", "cfg")
 	if e := os.MkdirAll(cfg, 0775); e != nil {
 		t.Fatal(e)

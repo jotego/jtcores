@@ -7,7 +7,6 @@ package cmd
 import (
 	"fmt"
 	"os"
-	"path/filepath"
 
 	"jotego/jtframe/cfgstr"
 	. "jotego/jtframe/common"
@@ -67,7 +66,7 @@ func new_cfgstr_runner(flags *pflag.FlagSet, args []string) (cfg *cfgstr.Config,
 }
 
 func validate_target(target string) (e error) {
-	folderpath := filepath.Join(os.Getenv("JTFRAME"), "target", target)
+	folderpath := FrameworkPath("target", target)
 	folderInfo, e := os.Stat(folderpath)
 	if os.IsNotExist(e) || !folderInfo.IsDir() {
 		return fmt.Errorf("jtframe cfgstr: unsupported target '%s'", target)

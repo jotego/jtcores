@@ -14,10 +14,10 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
-	"sort"
 	"strings"
 	"time"
 
@@ -326,7 +326,7 @@ func (r *Runner) capture() (err error) {
 func (r *Runner) collect(link *picorom.Link) error {
 	events := map[int]picorom.Event{}
 	defer func() { // keep what arrived, also when returning early
-		for _, s := range sorted_keys(events) {
+		for _, s := range slices.Sorted(maps.Keys(events)) {
 			r.res.Events = append(r.res.Events, events[s])
 		}
 	}()
@@ -363,7 +363,7 @@ func (r *Runner) collect(link *picorom.Link) error {
 				last_new = time.Now()
 			}
 		}
-		seqs := sorted_keys(events)
+		seqs := slices.Sorted(maps.Keys(events))
 		boots := 0
 		for _, s := range seqs {
 			if events[s].Address == MarkStart {
@@ -452,15 +452,6 @@ func (r *Runner) compute() {
 	}
 	_, end := t[MarkEnd]
 	r.res.Complete = end && len(r.res.Gaps) == 0
-}
-
-func sorted_keys(m map[int]picorom.Event) []int {
-	var k []int
-	for s := range m {
-		k = append(k, s)
-	}
-	sort.Ints(k)
-	return k
 }
 
 func contains(list []int, v int) bool {

@@ -6,13 +6,14 @@ package cmd
 
 import (
 	"encoding/json"
-	"encoding/xml"
 	"fmt"
-	"github.com/spf13/cobra"
+	"jotego/jtframe/mra"
 	"os"
 	"path/filepath"
 	"sort"
 	"strings"
+
+	"github.com/spf13/cobra"
 )
 
 func init() {
@@ -78,19 +79,13 @@ func (clc *md5Collector) collect_all_mra() (e error) {
 			return nil
 		}
 		// get the information
-		var game MRA
 		buf, e := os.ReadFile(fname)
 		if e != nil {
 			return e
 		}
-		xml.Unmarshal(buf, &game)
-		if slc, _ := clc.bycore[game.Rbf]; slc == nil {
-			clc.bycore[game.Rbf] = make([]*MRA, 1)
-			clc.bycore[game.Rbf][0] = &game
-		} else {
-			clc.bycore[game.Rbf] = append(clc.bycore[game.Rbf], &game)
-		}
-		all = append(all, &game)
+		game, _ := mra.ParseMRA(buf) // incomplete files are listed too
+		clc.bycore[game.Rbf] = append(clc.bycore[game.Rbf], game)
+		all = append(all, game)
 		return nil
 	}
 	e = filepath.WalkDir(clc.mrafolder, get_mradata)
@@ -151,21 +146,9 @@ type md5Collector struct {
 
 type MRACollection []*MRA
 
-type MRA struct {
-	Name    string   `xml:"name"`
-	Setname string   `xml:"setname"`
-	Rbf     string   `xml:"rbf"`
-	Rom     []MRAROM `xml:"rom"`
-	Dip     struct {
-		Default string `xml:"default,attr"`
-	} `xml:"switches"`
-}
+type MRA = mra.MRA
 
-type MRAROM struct {
-	Index int    `xml:"index,attr"`
-	Zip   string `xml:"zip,attr"`
-	Md5   string `xml:"asm_md5,attr"`
-}
+type MRAROM = mra.MRAROM
 
 func compare(newfile, reference string) (diff []string, e error) {
 	var new, ref MRACollection

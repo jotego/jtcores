@@ -3,18 +3,17 @@
 package cmd
 
 import (
-	"context"
 	"fmt"
+	"jotego/jtframe/common"
 	"os"
 	"os/exec"
-	"os/signal"
 	"path/filepath"
 	"strconv"
 	"strings"
-	"syscall"
+
+	"jtutil/regression"
 
 	"github.com/spf13/cobra"
-	"jtutil/regression"
 )
 
 var mame_frames_opts regression.MameFrameOptions
@@ -64,7 +63,11 @@ var mameColorwCmd = &cobra.Command{
 	Args:   cobra.ExactArgs(1),
 	RunE: func(cmd *cobra.Command, args []string) error {
 		cmd.SilenceUsage = true
-		bits, e := regression.CoreColorW(project_root(), args[0])
+		root, e := project_root()
+		if e != nil {
+			return e
+		}
+		bits, e := regression.CoreColorW(root, args[0])
 		if e != nil {
 			return e
 		}
@@ -94,20 +97,23 @@ func mame_colorw(core string) (int, error) {
 }
 
 func run_mame_frames_cmd(cmd *cobra.Command, args []string) error {
-	jotego := os.Getenv("JOTEGO")
-	if jotego == "" {
-		return fmt.Errorf("JOTEGO must name the private regression data directory")
+	jotego, e := common.Jotego()
+	if e != nil {
+		return e
 	}
 	for _, name := range append([]string{mame_frames_opts.Core}, mame_frames_opts.Setnames...) {
-		if name != "" && !safe_manual_regression_name(name) {
+		if name != "" && !regression.ValidName(name) {
 			return fmt.Errorf("%q is not a core or setname", name)
 		}
 	}
 	cmd.SilenceUsage = true
 	opts := mame_frames_opts
-	opts.Root, opts.Source, opts.Out = filepath.Join(jotego, "regression"), project_root(), cmd.OutOrStdout()
+	if opts.Source, e = project_root(); e != nil {
+		return e
+	}
+	opts.Root, opts.Out = filepath.Join(jotego, "regression"), cmd.OutOrStdout()
 	opts.ColorW = mame_colorw
-	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	ctx, stop := interrupt_ctx()
 	defer stop()
 	results, e := regression.RunMameFrames(ctx, opts)
 	count := map[string]int{}

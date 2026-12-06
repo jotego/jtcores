@@ -9,6 +9,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"jotego/jtframe/common"
 	"net/url"
 	"os"
 	"os/exec"
@@ -77,9 +78,9 @@ func new_gh_build_config(cores, targets []string) (*gh_build_config, error) {
 	if e != nil {
 		return nil, e
 	}
-	jtroot := os.Getenv("JTROOT")
-	if jtroot == "" {
-		return nil, fmt.Errorf("JTROOT is not defined in the environment")
+	jtroot, e := common.Root()
+	if e != nil {
+		return nil, e
 	}
 	return &gh_build_config{
 		cores:   clean_cores,

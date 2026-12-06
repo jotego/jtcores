@@ -10,10 +10,11 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"os"
 	"os/exec"
 	"path/filepath"
-	"sort"
+	"slices"
 	"strings"
 	"time"
 )
@@ -28,11 +29,7 @@ const (
 )
 
 func SizeNames() string {
-	var n []string
-	for k := range Sizes {
-		n = append(n, k)
-	}
-	sort.Strings(n)
+	n := slices.Sorted(maps.Keys(Sizes))
 	return strings.Join(n, ", ")
 }
 

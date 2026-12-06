@@ -107,14 +107,6 @@ func (cen_cfg *ClockCfg) set_gate_signal() {
 func (cen_cfg *ClockCfg) set_factors() error {
 	fmhz := macros.GetInt("JTFRAME_MCLK")
 	cen_cfg.KHz = int(float64(fmhz) * cen_cfg.ratio / 1000)
-	max := func(a, b int) int {
-		if a > b {
-			return a
-		} else {
-			return b
-		}
-	}
-
 	if e := cen_cfg.find_factors(float64(fmhz) * cen_cfg.ratio); e != nil {
 		return fmt.Errorf("Error: %w", e)
 	}
@@ -195,27 +187,22 @@ func (cen_cfg *ClockCfg) parse_freq() error {
 }
 
 func find_div_for_mul(fin, fout float64, mul int) int {
-	best_d := 0.0
-	best := float64(fin)
-
-	for d := 1.0; d < 1024*64; d++ {
-		f := fin * float64(mul) / d
-		err := math.Abs(fout - f)
-		if err < best {
-			best_d = d
-			best = err
-		}
-	}
-	return int(best_d)
+	_, d := best_fraction(fin, fout, func(float64) float64 { return float64(mul) })
+	return d
 }
 
 func find_div(fin, fout float64) (int, int) {
-	best_n, best_d := 0.0, 0.0
-	best := float64(fin)
 	ratio := fout / fin
+	return best_fraction(fin, fout, func(d float64) float64 { return math.Round(ratio * d) })
+}
 
+// best_fraction finds the divider d, up to 64k, that brings fin*n/d
+// closest to fout, where n depends on d
+func best_fraction(fin, fout float64, numerator func(float64) float64) (int, int) {
+	best_n, best_d := 0.0, 0.0
+	best := fin
 	for d := 1.0; d < 1024*64; d++ {
-		n := math.Round(ratio * d)
+		n := numerator(d)
 		f := fin * n / d
 		err := math.Abs(fout - f)
 		if err < best {

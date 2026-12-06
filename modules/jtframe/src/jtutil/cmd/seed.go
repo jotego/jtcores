@@ -7,7 +7,6 @@ package cmd
 import (
 	"bufio"
 	"fmt"
-	"io"
 	"math/rand"
 	"os"
 	"os/exec"
@@ -17,9 +16,11 @@ import (
 	"strings"
 	"time"
 
+	"jotego/jtframe/common"
+	"jotego/jtframe/macros"
+
 	"github.com/spf13/cobra"
 	"github.com/spf13/pflag"
-	"jotego/jtframe/macros"
 )
 
 type seed_config struct {
@@ -189,7 +190,7 @@ func validate_core_name(args []string) error {
 	if len(args) == 0 {
 		return fmt.Errorf("Error: specify a core name")
 	}
-	root, e := get_jtroot()
+	root, e := common.Root()
 	if e != nil {
 		return e
 	}
@@ -597,7 +598,7 @@ func default_target() string {
 }
 
 func (info seed_release) target_exists(target string) bool {
-	root, e := get_jtroot()
+	root, e := common.Root()
 	if e != nil {
 		return false
 	}
@@ -616,13 +617,6 @@ func (info seed_release) target_from_arg(arg string) (string, bool) {
 	return target, true
 }
 
-func get_jtroot() (string, error) {
-	if root := os.Getenv("JTROOT"); root != "" {
-		return root, nil
-	}
-	return "", fmt.Errorf("JTROOT must be defined")
-}
-
 func (info seed_release) source_rbf(output string) string {
 	base := output
 	name := info.rbf_name() + ".rbf"
@@ -636,7 +630,7 @@ func (info seed_release) source_rbf(output string) string {
 }
 
 func (info seed_release) release_rbf() string {
-	root, e := get_jtroot()
+	root, e := common.Root()
 	if e != nil {
 		return ""
 	}
@@ -647,7 +641,7 @@ func (info seed_release) release_rbf() string {
 }
 
 func (info seed_release) stats_file() string {
-	root, e := get_jtroot()
+	root, e := common.Root()
 	if e != nil {
 		return ""
 	}
@@ -663,32 +657,17 @@ func (info seed_release) rbf_name() string {
 
 func (info seed_release) is_mister_target() bool {
 	switch info.target {
-	case "mister", "sockit", "de1soc", "de10std":
+	case "mister":
 		return true
 	}
 	return false
 }
 
 func copy_file(src, dst string) error {
-	e := os.MkdirAll(filepath.Dir(dst), 0775)
-	if e != nil {
+	if e := os.MkdirAll(filepath.Dir(dst), 0775); e != nil {
 		return e
 	}
-	in, e := os.Open(src)
-	if e != nil {
-		return e
-	}
-	defer in.Close()
-	out, e := os.Create(dst)
-	if e != nil {
-		return e
-	}
-	_, e = io.Copy(out, in)
-	close_e := out.Close()
-	if e != nil {
-		return e
-	}
-	return close_e
+	return common.CopyFile(src, dst, 0666)
 }
 
 func (cfg *seed_config) next_seed() int {
@@ -935,7 +914,7 @@ func (cfg *seed_config) output_base() (string, error) {
 			return "", e
 		}
 	}
-	root, e := get_jtroot()
+	root, e := common.Root()
 	if e != nil {
 		return "", e
 	}

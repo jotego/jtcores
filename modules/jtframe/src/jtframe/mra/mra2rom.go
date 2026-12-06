@@ -47,7 +47,7 @@ func convert_rom(root *XMLNode, save2disk bool, zippath string, patched_md5 bool
 
 func save_coremod(root *XMLNode) {
 	setname := root.GetNode("setname")
-	xml_rom := root.FindMatch(func(n *XMLNode) bool { return n.GetName() == "rom" && n.GetAttr("index") == "1" })
+	xml_rom := rom_by_index(root, "1")
 	if xml_rom == nil || setname == nil {
 		log.Println("Warning: no ROM files associated with machine")
 		return
@@ -61,7 +61,7 @@ func save_coremod(root *XMLNode) {
 func save_nvram(root *XMLNode) {
 	setname := root.GetNode("setname")
 	// optional default NVRAM
-	xml_nvram := root.FindMatch(func(n *XMLNode) bool { return n.GetName() == "rom" && n.GetAttr("index") == "2" })
+	xml_nvram := rom_by_index(root, "2")
 	if xml_nvram == nil {
 		return
 	}
@@ -74,7 +74,7 @@ func save_nvram(root *XMLNode) {
 
 func build_rom(root *XMLNode, zippath string, apply_patches bool) ([]byte, error) {
 	setname := root.GetNode("setname")
-	xml_rom := root.FindMatch(func(n *XMLNode) bool { return n.GetName() == "rom" && n.GetAttr("index") == "0" })
+	xml_rom := rom_by_index(root, "0")
 	if xml_rom == nil || setname == nil {
 		log.Println("Warning: no ROM files associated with machine")
 		return nil, nil
@@ -198,7 +198,7 @@ func parts2rom(zf []*zip.ReadCloser, n *XMLNode, rb *[]byte) (fail error) {
 				}
 			} else {
 				data, e := readrom(zf, each)
-				fail = comb_errors(fail, e)
+				fail = errors.Join(fail, e)
 				*rb = append(*rb, data...)
 			}
 		case "interleave":
@@ -206,7 +206,7 @@ func parts2rom(zf []*zip.ReadCloser, n *XMLNode, rb *[]byte) (fail error) {
 				fmt.Printf("\tinterleave found\n")
 			}
 			data, e := interleave2rom(zf, each)
-			fail = comb_errors(fail, e)
+			fail = errors.Join(fail, e)
 			if data == nil {
 				*rb = nil
 				// fmt.Printf("\t.rom processing stopped\n")
@@ -304,13 +304,7 @@ func interleave2rom(allzips []*zip.ReadCloser, n *XMLNode) (data []byte, fail er
 		var f finger
 		var e error
 		f.data, e = readrom(allzips, each)
-		if e != nil {
-			if fail == nil {
-				fail = e
-			} else {
-				fail = errors.Join(fail, e)
-			}
-		}
+		fail = errors.Join(fail, e)
 		f.mapstr = each.GetAttr("map")
 		if len(f.data) == 0 {
 			return nil, errors.Join(fail, fmt.Errorf("Skipping ROM generation. Missing files for interleave\n"))

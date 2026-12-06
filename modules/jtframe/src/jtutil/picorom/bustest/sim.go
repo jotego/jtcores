@@ -12,6 +12,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"jotego/jtframe/common"
 	"math"
 	"os"
 	"os/exec"
@@ -116,7 +117,7 @@ func (s *Simulation) run_tool(logname, name string, args ...string) error {
 // patch_rom writes rom.bin: rom/<set>.rom with the test program in place of
 // the original program ROM
 func (s *Simulation) patch_rom() error {
-	orig, e := os.ReadFile(filepath.Join(os.Getenv("JTROOT"), "rom", s.t.Set+".rom"))
+	orig, e := os.ReadFile(common.MakeJTpath("rom", s.t.Set+".rom"))
 	if e != nil {
 		return fmt.Errorf("%w (run jtframe mra %s)", e, s.t.Core)
 	}
@@ -161,7 +162,7 @@ func swap16(data []byte) []byte {
 // patch_sdram finds the original program in the SDRAM bank files made by
 // jtutil sdram and overwrites it with the test program
 func (s *Simulation) patch_sdram() (map[string]any, error) {
-	orig, _ := os.ReadFile(filepath.Join(os.Getenv("JTROOT"), "rom", s.t.Set+".rom"))
+	orig, _ := os.ReadFile(common.MakeJTpath("rom", s.t.Set+".rom"))
 	native := orig[s.t.Rom.RomOffset : s.t.Rom.RomOffset+len(s.cpu)]
 	if s.t.Rom.WordSwap {
 		native = swap16(native)
@@ -197,7 +198,7 @@ func (s *Simulation) write_hook() error {
 // copy_mod provides the game selection and DIP switches that -setname would
 // give; -setname is not used because it would link rom.bin to the original
 func (s *Simulation) copy_mod() error {
-	mod, e := os.ReadFile(filepath.Join(os.Getenv("JTROOT"), "rom", s.t.Set+".mod"))
+	mod, e := os.ReadFile(common.MakeJTpath("rom", s.t.Set+".mod"))
 	if os.IsNotExist(e) {
 		return nil
 	}
