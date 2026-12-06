@@ -25,7 +25,6 @@ You can read the whole license file at http://www.gnu.org/licenses/
 //  jtnemsis_gx400a_video: Nemesis video module
 //================================================================================
 
-`default_nettype none
 `timescale 1ns/1ps
 
 module jtnemsis_gx400a_video

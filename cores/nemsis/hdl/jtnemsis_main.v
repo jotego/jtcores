@@ -26,8 +26,6 @@ You can read the whole license file at http://www.gnu.org/licenses/
 //  Nemesis Main Module (68000 CPU board minus audio)
 //================================================================================
 
-`default_nettype none
-
 module jtnemsis_main
 (
     input         rst,

@@ -28,8 +28,6 @@ You can read the whole license file at http://www.gnu.org/licenses/
 //  Part of the K0005293 Konami custom chip.
 //  Implemented in a PAL in the bootleg version.
 
-`default_nettype none
-
 /*
 
 This module implements the priority handler of the GX400 video. Each tile on both

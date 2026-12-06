@@ -25,8 +25,6 @@ You can read the whole license file at http://www.gnu.org/licenses/
 //  Nemesis Sound Module (audio components of main CPU board)
 //================================================================================
 
-`default_nettype none
-
 module jtnemsis_sound(
     input         rst,
     input         clk,             // 48 MHz

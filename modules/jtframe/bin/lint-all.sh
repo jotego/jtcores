@@ -12,6 +12,7 @@ main() {
     fi
 
     setup
+    python3 "$JTFRAME/bin/lint-nettype.py" "$JTROOT" || return "$?"
     lint_cores
     report_logs
     report_result

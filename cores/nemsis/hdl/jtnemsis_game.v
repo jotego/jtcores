@@ -20,8 +20,6 @@ You can read the whole license file at http://www.gnu.org/licenses/
 //  Nemesis Top-Level Module
 //================================================================================
 
-`default_nettype none
-
 module jtnemsis_game(
 	`include "jtframe_game_ports.inc" // see $JTFRAME/hdl/inc/jtframe_game_ports.inc
 );
