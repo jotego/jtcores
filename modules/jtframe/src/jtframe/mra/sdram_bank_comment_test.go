@@ -7,8 +7,7 @@ import (
 	"jotego/jtframe/xmlnode"
 )
 
-// Comments for the macros that start at the same position appear sorted
-// by name, whatever the map order
+// Only the *_START macros get a comment, sorted by name, whatever the map order
 func Test_sdram_bank_comment_sorted(t *testing.T) {
 	macros := map[string]string{
 		"JTFRAME_BA3_START":  "0x80000",
@@ -16,9 +15,11 @@ func Test_sdram_bank_comment_sorted(t *testing.T) {
 		"JTFRAME_PROM_START": "0x80000",
 		"JTFRAME_BA2_START":  "0x80000",
 		"JTFRAME_HEADER":     "32",
-		"OTHER":              "0x40000",
+		"JTFRAME_IOCTL_RD":   "0x80000",
+		"OTHER":              "0x80000",
+		"PCM_START":          "0x80000",
 	}
-	expected := "JTFRAME_BA1_START JTFRAME_BA2_START JTFRAME_BA3_START JTFRAME_PROM_START"
+	expected := "JTFRAME_BA1_START JTFRAME_BA2_START JTFRAME_BA3_START JTFRAME_PROM_START PCM_START"
 	for k := range 50 {
 		root := xmlnode.MakeNode("rom")
 		sdram_bank_comment(&root, 0x80000, macros)

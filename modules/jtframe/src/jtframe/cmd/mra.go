@@ -31,7 +31,6 @@ func init() {
 	rootCmd.AddCommand(mraCmd)
 	flag := mraCmd.Flags()
 
-	mra_args.Target = "mist"
 	mame_roms := filepath.Join(os.Getenv("HOME"), ".mame", "roms")
 	// flag.StringVar(&mra_args.Xml_path, "xml", os.Getenv("JTROOT")+"/doc/mame.xml", "Path to MAME XML file")
 	flag.StringVar(&mra_args.Year, "year", "", "Year string for MRA file comment")
@@ -95,7 +94,6 @@ func clear_folders() {
 
 func parse_cores(corenames []string) error {
 	mra_args.Xml_path = MakeJTpath("doc", "mame.xml")
-	mra_args.Target = "pocket"
 	if verbose {
 		fmt.Println("Parsing", mra_args.Xml_path)
 	}

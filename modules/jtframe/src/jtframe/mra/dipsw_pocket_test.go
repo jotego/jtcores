@@ -25,10 +25,7 @@ func Test_pocket_def_dipsw(t *testing.T) {
 
 // extra DIP switches take their default from the MRA string
 func Test_pocket_extra_dip_defaults(t *testing.T) {
-	type extra = struct {
-		Selectable
-		Name, Options, Bits, Target string
-	}
+	type extra = DipswExtra
 	var cfg Mame2MRA
 	cfg.Dipsw.Extra = []extra{
 		{Name: "OffOn", Options: "Off,On", Bits: "22"},

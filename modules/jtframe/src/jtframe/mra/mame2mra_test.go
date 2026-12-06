@@ -77,7 +77,7 @@ func Test_Convert_romless_mra(t *testing.T) {
 		t.Fatal(e)
 	}
 
-	args := Args{Core: "test85", Target: "mister", SkipROM: true, SkipPocket: true}
+	args := Args{Core: "test85", SkipROM: true, SkipPocket: true}
 	if e := args.Convert(); e != nil {
 		t.Fatal(e)
 	}
@@ -191,7 +191,7 @@ patches=[{setname="goodlast", altversion="Fast", offset=0, data="FF"}]
 		xml += fmt.Sprintf(`<machine name="%s" sourcefile="audit.cpp"><description>%s</description><rom name="code.bin" size="16" region="maincpu" offset="0"/><display width="320" height="240" rotate="0"/></machine>`, name, name)
 	}
 	write("doc/mame.xml", xml+"</mame>")
-	args := Args{Core: "audit", Target: "mister", SkipROM: true, SkipPocket: true, Xml_path: filepath.Join(root, "doc/mame.xml"), Rom_path: filepath.Join(root, "no-rom-directory")}
+	args := Args{Core: "audit", SkipROM: true, SkipPocket: true, Xml_path: filepath.Join(root, "doc/mame.xml"), Rom_path: filepath.Join(root, "no-rom-directory")}
 	e := args.Convert()
 	for _, want := range []string{"badfirst", "length+offset", "badsecond", "singleton"} {
 		if e == nil || !strings.Contains(e.Error(), want) {
@@ -267,5 +267,27 @@ patches=[{setname="goodlast", altversion="Fast", offset=0, data="FF"}]
 	}
 	if _, e := os.Stat(filepath.Join(root, "rom")); !os.IsNotExist(e) {
 		t.Fatalf("Pocket checksum-only mode created ROM output: %v", e)
+	}
+}
+
+func Test_guess_world_region(t *testing.T) {
+	tests := []struct{ name, expected string }{
+		{"Game (Japan)", "Japan"},
+		{"Game (World)", "World"},
+		{"Game (Euro)", "Europe"},
+		{"Game (Asia, set 2)", "Asia"},
+		{"Game (Korea)", "Korea"},
+		{"Game (Taiwan)", "Taiwan"},
+		{"Game (Hispanic)", "Hispanic"},
+		{"Game (Brazil)", "Brazil"},
+		{"Game (US, Japan)", "Japan"},
+		{"Game (US)", "World"},
+		{"Game", "World"},
+		{"Game (Japan", "World"},
+	}
+	for _, each := range tests {
+		if got := guess_world_region(each.name); got != each.expected {
+			t.Errorf("%s: got %s, expected %s", each.name, got, each.expected)
+		}
 	}
 }

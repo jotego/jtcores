@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"strings"
 )
 
 func ReadFile(filename string) (*XMLNode, error) {
@@ -45,11 +46,20 @@ func read_stream(f io.Reader) (*XMLNode, error) {
 				cur.AddAttr(attr.Name.Local, attr.Value)
 			}
 		case xml.EndElement:
+			cur.drop_layout_text()
 			cur = cur.Parent()
 		case xml.CharData:
 			if cur != nil {
-				cur.text = string(t)
+				cur.text += string(t)
 			}
 		}
+	}
+}
+
+// drop_layout_text removes the white space that indents the children
+// of a node, as Dump ignores the children of a node with text
+func (n *XMLNode) drop_layout_text() {
+	if len(n.children) > 0 && strings.TrimSpace(n.text) == "" {
+		n.text = ""
 	}
 }

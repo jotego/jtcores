@@ -60,3 +60,16 @@ func show(all []*XMLNode, t *testing.T) {
 		t.Logf("%s - %s\n", node.name, node.text)
 	}
 }
+
+func Test_xml_str(t *testing.T) {
+	tests := []struct{ in, expected string }{
+		{`a "b"`, `a &quot;b&quot;`},
+		{`a\b`, `a\b`},
+		{`<&'>`, `&lt;&amp;&apos;&gt;`},
+	}
+	for _, each := range tests {
+		if got := xml_str(each.in); got != each.expected {
+			t.Errorf("xml_str(%q)=%q, expected %q", each.in, got, each.expected)
+		}
+	}
+}

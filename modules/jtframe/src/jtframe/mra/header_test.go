@@ -27,7 +27,10 @@ func Test_parse_data(t *testing.T) {
 	}
 	headbytes := make([]byte, 16)
 	b_machine := &MachineXML{Name: "b"}
-	parsed := hdr.parse_data(headbytes, b_machine)
+	parsed, e := hdr.parse_data(headbytes, b_machine)
+	if e != nil {
+		t.Fatal(e)
+	}
 	if parsed[0] != byte(1) {
 		t.Errorf("Game id failed. Found %d", parsed[0])
 	}
@@ -56,7 +59,10 @@ func Test_pcb_id_best_match(t *testing.T) {
 		{MachineXML{Name: "b2", Cloneof: "b"}, 1},
 	}
 	for _, tc := range cases {
-		parsed := hdr.parse_data(make([]byte, 8), &tc.machine)
+		parsed, e := hdr.parse_data(make([]byte, 8), &tc.machine)
+		if e != nil {
+			t.Fatal(e)
+		}
 		if parsed[3] != tc.id {
 			t.Errorf("%s: PCB id %d, expected %d", tc.machine.Name, parsed[3], tc.id)
 		}

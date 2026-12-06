@@ -32,6 +32,8 @@ func convert_rom(root *XMLNode, save2disk bool, zippath string, patched_md5 bool
 	if save2disk {
 		if e == nil {
 			e = rom_file(get_setname_from_mra(root), ".rom", rombytes)
+		} else { // never leave a truncated or stale .rom file
+			remove_rom_file(get_setname_from_mra(root), ".rom")
 		}
 		save_nvram(root)
 		save_coremod(root)
@@ -107,7 +109,7 @@ func build_rom(root *XMLNode, zippath string, apply_patches bool) ([]byte, error
 	}
 	e := parts2rom(zf, xml_rom, &rombytes)
 	if e != nil {
-		fmt.Println(setname.GetText(), "\n", e)
+		return nil, fmt.Errorf("%s: %w", setname.GetText(), e)
 	}
 	if rombytes == nil {
 		return nil, fmt.Errorf("No .rom created for %s\n\n", setname.GetText())
@@ -150,6 +152,10 @@ func rom_file(setname string, ext string, rombytes []byte) error {
 	fout.Write(rombytes)
 	fout.Close()
 	return nil
+}
+
+func remove_rom_file(setname, ext string) {
+	os.Remove(filepath.Join(os.Getenv("JTROOT"), "rom", setname+ext))
 }
 
 func update_md5(n *XMLNode, rb []byte) {

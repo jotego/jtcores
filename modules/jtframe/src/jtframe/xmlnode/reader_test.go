@@ -59,3 +59,33 @@ func Test_read_stream(t *testing.T) {
 		t.Errorf("wrong a1.2")
 	}
 }
+
+// A dumped tree reads back to the same tree
+func Test_read_dump_roundtrip(t *testing.T) {
+	root := MakeNode("misterromdescription")
+	root.AddNode("name", `Game "Deluxe" \ edition`)
+	rom := root.AddNode("rom").AddAttr("index", "0").AddAttr("zip", `a"b\c.zip`)
+	rom.AddNode("part").AddAttr("name", "a.bin")
+	rom.AddNode("part").SetText("00 01 02 03\n04 05 06 07\n").SetIndent()
+	sw := root.AddNode("switches")
+	sw.AddNode("dip").AddAttr("name", "Lives").AddAttr("ids", "3,4")
+	dumped := root.Dump()
+	n, e := read_stream(strings.NewReader(dumped))
+	if e != nil {
+		t.Fatal(e)
+	}
+	if again := n.Dump(); again != dumped {
+		t.Errorf("read and dump changed the file\ngot:\n%s\nexpected:\n%s", again, dumped)
+	}
+}
+
+// Text split by a comment is kept whole
+func Test_read_text_around_comment(t *testing.T) {
+	n, e := read_stream(strings.NewReader(`<a>ab<!-- c -->cd</a>`))
+	if e != nil {
+		t.Fatal(e)
+	}
+	if n.GetText() != "abcd" {
+		t.Errorf("got text %q", n.GetText())
+	}
+}

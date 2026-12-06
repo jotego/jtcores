@@ -640,7 +640,11 @@ next:
 }
 
 func dump_uclist(fname string, EntryLen int, code []string) {
-	f, _ := os.Create(fname + ".ucl")
+	f, e := os.Create(fname + ".ucl")
+	if e != nil {
+		fmt.Println(e)
+		exit_error()
+	}
 	defer f.Close()
 	for k, _ := range code {
 		fmt.Fprintf(f, "%02X:%X - %s\n", k/EntryLen, k%EntryLen, strings.TrimSpace(code[k]))
@@ -671,11 +675,11 @@ next:
 
 func dump_list(fname string, code []string, desc *UcDesc) {
 	f, e := os.Create(fname + ".lst")
-	defer f.Close()
 	if e != nil {
 		fmt.Println(e)
 		exit_error()
 	}
+	defer f.Close()
 	fs := fmt.Sprintf("%%0%dX\t%%s", int(math.Ceil(math.Log2(float64(len(code)))/4)))
 	for k, each := range code {
 		line := fmt.Sprintf(fs, k, each)
@@ -724,11 +728,11 @@ func dump_ucode(fname string, params []UcParam, code []string) {
 	}
 	fs := fmt.Sprintf("%%0%db\n", dw)
 	f, e := os.Create(fname + ".uc")
-	defer f.Close()
 	if e != nil {
 		fmt.Println(e)
 		exit_error()
 	}
+	defer f.Close()
 	for _, each := range code {
 		c := encode(each, params)
 		fmt.Fprintf(f, fs, c)
