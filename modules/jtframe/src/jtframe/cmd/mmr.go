@@ -9,7 +9,7 @@ import (
 
 	"github.com/spf13/cobra"
 
-	. "jotego/jtframe/common"
+	"jotego/jtframe/common"
 	"jotego/jtframe/mmr"
 )
 
@@ -25,7 +25,7 @@ func init() {
 			corename, e = get_mmr_name(args, module)
 			Must(e)
 			mmrpath := mmr.GetMMRPath(corename, module)
-			if FileExists(mmrpath) {
+			if common.FileExists(mmrpath) {
 				Must(mmr.Generate(corename, module))
 			} else if verbose {
 				fmt.Printf("Skipping MMR for %s (%s not present)\n", corename, mmrpath)

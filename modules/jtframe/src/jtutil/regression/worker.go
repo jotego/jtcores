@@ -6,6 +6,7 @@ package regression
 import (
 	"context"
 	"fmt"
+	"jotego/jtframe/common"
 	"os"
 	"path/filepath"
 	"slices"
@@ -17,6 +18,7 @@ import (
 // execute runs one worker per board over the shared queue. Each board starts
 // as soon as its own copy of the release folder is done
 func (r *runner) execute() error {
+	// /tmp, not $TMPDIR: the ControlMaster sockets need a short unix socket path
 	sockets, e := os.MkdirTemp("/tmp", "jtreg-ssh-")
 	if e != nil {
 		return e
@@ -77,7 +79,7 @@ func (r *runner) worker(b Board) {
 			return
 		}
 		start := time.Now()
-		dir, e := os.MkdirTemp("", "jtreg-png-")
+		dir, e := common.MkdirTemp("jtreg-png-")
 		if e == nil {
 			e = r.attempt(b, j, folder, dir)
 		}
@@ -151,8 +153,8 @@ func (r *runner) attempt(b Board, j *job, folder, dir string) error {
 	if st.State == "error" {
 		return fmt.Errorf("capture: %s", st.Error)
 	}
-	if st.Protocol != 3 || st.ID != j.set {
-		return fmt.Errorf("status of %q has protocol %d, expected %s and 3", st.ID, st.Protocol, j.set)
+	if st.Protocol != capture_protocol || st.ID != j.set {
+		return fmt.Errorf("status of %q has protocol %d, expected %s and %d", st.ID, st.Protocol, j.set, capture_protocol)
 	}
 	e = b.Fetch(r.ctx, j.set, dir)
 	if e != nil {

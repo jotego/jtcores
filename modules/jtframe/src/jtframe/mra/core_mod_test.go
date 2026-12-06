@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 Jose Tejada Gomez
+ * SPDX-License-Identifier: GPL-3.0-or-later */
+
 package mra
 
 import (
@@ -132,7 +135,7 @@ func Test_coremod_XML(t *testing.T) {
 	mod.coremod = COREMOD_VERTICAL
 	root := MakeNode("mra")
 	mod.makeXML(&root)
-	rom := root.GetNode("rom")
+	rom := root.Child("rom")
 	if rom == nil {
 		t.Error("Missing rom node")
 		t.FailNow()
@@ -140,7 +143,7 @@ func Test_coremod_XML(t *testing.T) {
 	if rom.GetAttr("index") != "1" {
 		t.Error("Missing index attribute")
 	}
-	part := rom.GetNode("part")
+	part := rom.Child("part")
 	if part == nil {
 		t.Error("Missing part node")
 		t.FailNow()
@@ -155,12 +158,12 @@ func Test_coremod_XML_with_dial(t *testing.T) {
 	mod.coremod = COREMOD_VERTICAL | COREMOD_DIAL_ENABLE | COREMOD_DIAL_REVERSE
 	root := MakeNode("mra")
 	mod.makeXML(&root)
-	rom := root.GetNode("rom")
+	rom := root.Child("rom")
 	if rom == nil {
 		t.Error("Missing rom node")
 		t.FailNow()
 	}
-	part := rom.GetNode("part")
+	part := rom.Child("part")
 	if part == nil {
 		t.Error("Missing part node")
 		t.FailNow()

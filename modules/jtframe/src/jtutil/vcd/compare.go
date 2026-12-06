@@ -122,13 +122,13 @@ func match_signals(c [2]cmpData, verbose bool) (pairs map[string]*VCDSignal, e e
 	for _, signal := range c[0].data {
 		matched := c[1].data.Get(signal.FullName())
 		if matched != nil {
-			pairs[signal.alias] = matched
+			pairs[signal.Alias] = matched
 		} else {
 			all_with_same_name := c[1].data.GetAll(signal.Name, false)
 			switch len(all_with_same_name) {
 			case 1:
 				{
-					pairs[signal.alias] = all_with_same_name[0]
+					pairs[signal.Alias] = all_with_same_name[0]
 					if verbose {
 						fmt.Println("Partial match:", signal.FullName(), all_with_same_name[0].FullName())
 					}
@@ -166,8 +166,8 @@ func Compare(fnames []string, sname string, args CmpArgs) (int, error) {
 	defer d[0].file.Close()
 	defer d[1].file.Close()
 	mismatches := 0
-	d0Names := []string{d[0].signal.alias}
-	d1Names := []string{d[1].signal.alias}
+	d0Names := []string{d[0].signal.Alias}
+	d1Names := []string{d[1].signal.Alias}
 	d[0].file.MoveTo(d[0].data, args.Time0a)
 	d[1].file.MoveTo(d[1].data, args.Time0b)
 	if args.Ignore_rst {

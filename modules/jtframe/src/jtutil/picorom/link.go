@@ -34,10 +34,16 @@ const (
 
 var ErrParam = errors.New("parameter not available")
 
+// usb_port carries the bulk transfers of a Link: usbfs, or a fake in tests
+type usb_port interface {
+	bulk(ep uint32, buf []byte, timeout_ms int) (int, error)
+	close()
+}
+
 // Link is an open connection to one PicoROM unit
 type Link struct {
 	Dev      UsbDevice
-	usb      *usb_handle
+	usb      usb_port
 	received []byte // CommsData bytes collected while waiting for other packets
 }
 

@@ -35,7 +35,8 @@ func (n *XMLNode) Rename(name string) *XMLNode {
 	return n
 }
 
-func (n *XMLNode) GetNode(name string) *XMLNode {
+// Child returns the first direct child called name
+func (n *XMLNode) Child(name string) *XMLNode {
 	for _, c := range n.children {
 		if c.name == name {
 			return c
@@ -153,12 +154,13 @@ func (n *XMLNode) GetText() string {
 	return n.text
 }
 
-func (n *XMLNode) FindNode(name string) (found *XMLNode) {
+// FindRecursive returns n or the first node called name below it, depth first
+func (n *XMLNode) FindRecursive(name string) (found *XMLNode) {
 	if n.name == name {
 		return n
 	} else {
 		for _, each := range n.children {
-			found = each.FindNode(name)
+			found = each.FindRecursive(name)
 			if found != nil {
 				return found
 			}
@@ -168,7 +170,8 @@ func (n *XMLNode) FindNode(name string) (found *XMLNode) {
 	return found
 }
 
-func (n *XMLNode) FindMatch(f func(n *XMLNode) bool) *XMLNode {
+// MatchChild returns n or the first direct child for which f is true
+func (n *XMLNode) MatchChild(f func(n *XMLNode) bool) *XMLNode {
 	if f(n) {
 		return n
 	} else {

@@ -11,8 +11,10 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/spf13/cobra"
+	"jotego/jtframe/common"
 	"jotego/jtframe/mem"
+
+	"github.com/spf13/cobra"
 )
 
 // auditCmd represents the audit command
@@ -31,7 +33,7 @@ func init() {
 }
 
 func audit_audio() error {
-	tmp_dir, e := os.MkdirTemp("", "jtutil-audit-")
+	tmp_dir, e := common.MkdirTemp("jtutil-audit-")
 	if e != nil {
 		return e
 	}

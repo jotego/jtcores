@@ -5,7 +5,6 @@ package cmd
 import (
 	"fmt"
 	"jotego/jtframe/common"
-	"os"
 	"path/filepath"
 
 	"jtutil/regression"
@@ -46,8 +45,7 @@ func init() {
 	flag.BoolVar(&mame_frames_opts.Dryrun, "dryrun", false, "Compare without promoting")
 	flag.IntVar(&mame_frames_opts.Jobs, "jobs", 4, "Games compared at the same time")
 	flag.StringVar(&mame_frames_opts.MAME, "mame", "mame", "MAME executable")
-	home, _ := os.UserHomeDir()
-	flag.StringVar(&mame_frames_opts.ROMPath, "rompath", filepath.Join(home, ".mame", "roms"), "MAME ROM folder")
+	flag.StringVar(&mame_frames_opts.ROMPath, "rompath", common.MameROMs(), "MAME ROM folder")
 	rootCmd.AddCommand(mameFramesCmd)
 }
 

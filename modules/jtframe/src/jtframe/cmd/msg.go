@@ -1,6 +1,6 @@
 /* SPDX-FileCopyrightText: 2026 Jose Tejada Gomez
  * SPDX-License-Identifier: GPL-3.0-or-later
- * Date: 28-8-20122 */
+ * Date: 28-8-2022 */
 
 package cmd
 

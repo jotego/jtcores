@@ -14,9 +14,9 @@ func (args *Args) dump_crt_480i_mra(machine *MachineXML, cfg Mame2MRA, root *XML
 	if cfg.Video.Interleaved_MRAs == nil || !machine.IsMatch(cfg.Video.Interleaved_MRAs) {
 		return nil
 	}
-	name := root.GetNode("name")
+	name := root.Child("name")
 	rom := rom_by_index(root, "1")
-	part := rom.GetNode("part")
+	part := rom.Child("part")
 	native_name, native_mod := name.GetText(), part.GetText()
 	// Restore the native tree before Pocket generation or other consumers use it.
 	defer func() {

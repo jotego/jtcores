@@ -226,7 +226,7 @@ func decode_png(path string) (image.Image, error) {
 
 // publish_error keeps the Main logs of the failed attempts in the error folder
 func (r *runner) publish_error(j *job) {
-	dir, e := os.MkdirTemp("", "jtreg-err-")
+	dir, e := common.MkdirTemp("jtreg-err-")
 	if e == nil {
 		for name, log := range j.logs {
 			os.WriteFile(filepath.Join(dir, name), log, 0640)

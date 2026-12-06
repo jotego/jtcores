@@ -56,8 +56,8 @@ esac
 		t.Run(tc.name, func(t *testing.T) {
 			_ = os.Remove(callLog)
 			commit := strings.Repeat("a", 40)
-			build := BuildIdentity{Repository: githubRepository, SHA: commit, Ref: tc.ref, Event: tc.event}
-			publisher := GitHubPublisher{TempDir: filepath.Join(root, "publication", tc.name)}
+			build := BuildIdentity{Repository: "jotego/jtcores", SHA: commit, Ref: tc.ref, Event: tc.event}
+			publisher := GitHubPublisher{Repository: "jotego/jtcores", TempDir: filepath.Join(root, "publication", tc.name)}
 			if err := publisher.Preflight(build); err != nil {
 				t.Fatal(err)
 			}

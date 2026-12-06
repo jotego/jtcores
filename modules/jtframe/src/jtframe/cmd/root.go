@@ -55,7 +55,7 @@ func init() {
 	// rootCmd.Flags().BoolP("toggle", "t", false, "Help message for toggle")
 }
 
-var CANNOT_SOLVE_CORENAME error = errors.New("Cannot derive the core name from the current path")
+var cannot_solve_corename error = errors.New("Cannot derive the core name from the current path")
 
 func get_corenames(args []string) ([]string, error) {
 	if len(args) > 0 {
@@ -116,11 +116,11 @@ func get_corename(args []string) (string, error) {
 	cores_path := common.CoresDir()
 	rel, e := filepath.Rel(cores_path, cwd)
 	if e != nil {
-		return "", CANNOT_SOLVE_CORENAME
+		return "", cannot_solve_corename
 	}
 	parts := strings.Split(filepath.ToSlash(rel), "/")
 	if len(parts) == 0 {
-		return "", CANNOT_SOLVE_CORENAME
+		return "", cannot_solve_corename
 	}
 	corename := parts[0]
 	if e := valid_core(corename); e != nil {

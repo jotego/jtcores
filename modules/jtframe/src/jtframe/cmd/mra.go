@@ -6,10 +6,9 @@ package cmd
 
 import (
 	"fmt"
-	. "jotego/jtframe/common"
+	"jotego/jtframe/common"
 	"jotego/jtframe/mra"
 	"os"
-	"path/filepath"
 
 	"github.com/spf13/cobra"
 )
@@ -31,7 +30,7 @@ func init() {
 	rootCmd.AddCommand(mraCmd)
 	flag := mraCmd.Flags()
 
-	mame_roms := filepath.Join(os.Getenv("HOME"), ".mame", "roms")
+	mame_roms := common.MameROMs()
 	flag.StringVar(&mra_args.Year, "year", "", "Year string for MRA file comment")
 	flag.BoolVarP(&cmd_args.reduce, "reduce", "r", false, "Reduce the size of the XML file by creating a new one with only the entries required by the cores.")
 	flag.BoolVar(&cmd_args.clear_folders, "rm", false, "Deletes the release and rom folders in $JTROOT before proceeding")
@@ -84,35 +83,35 @@ func validate_mra_core_args(cores []string) {
 }
 
 func clear_folders() {
-	e1 := os.RemoveAll(MakeJTpath("release"))
-	e2 := os.RemoveAll(MakeJTpath("rom"))
+	e1 := os.RemoveAll(common.MakeJTpath("release"))
+	e2 := os.RemoveAll(common.MakeJTpath("rom"))
 	if verbose {
-		ShowErrors(e1, e2)
+		common.ShowErrors(e1, e2)
 	}
 }
 
 func parse_cores(corenames []string) error {
-	mra_args.Xml_path = MakeJTpath("doc", "mame.xml")
+	mra_args.Xml_path = common.MakeJTpath("doc", "mame.xml")
 	if verbose {
 		fmt.Println("Parsing", mra_args.Xml_path)
 	}
 	var all_errors error
 	for _, corename := range corenames {
 		if e := valid_core(corename); e != nil {
-			all_errors = JoinErrors(all_errors, e)
+			all_errors = common.JoinErrors(all_errors, e)
 			continue
 		}
 		core_args := mra_args
 		core_args.Core = corename
 		if !check_files(corename) {
-			all_errors = JoinErrors(all_errors, fmt.Errorf("%s: missing def/toml", corename))
+			all_errors = common.JoinErrors(all_errors, fmt.Errorf("%s: missing def/toml", corename))
 			continue
 		}
 		core_errors := core_args.Convert()
 		if core_errors != nil {
 			core_errors = fmt.Errorf("%s: %w", corename, core_errors)
 		}
-		all_errors = JoinErrors(all_errors, core_errors)
+		all_errors = common.JoinErrors(all_errors, core_errors)
 	}
 	return all_errors
 }
@@ -120,8 +119,8 @@ func parse_cores(corenames []string) error {
 func check_files(corename string) bool {
 	required_files := []string{"macros.def", "mame2mra.toml"}
 	for _, name := range required_files {
-		path := ConfigFilePath(corename, name)
-		if !FileExists(path) {
+		path := common.ConfigFilePath(corename, name)
+		if !common.FileExists(path) {
 			return false
 		}
 	}

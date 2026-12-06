@@ -41,7 +41,7 @@ type Board interface {
 	Close()
 }
 
-// BoardStatus is /tmp/jtcap/status.json, protocol 3
+// BoardStatus is /tmp/jtcap/status.json, protocol capture_protocol
 type BoardStatus struct {
 	State         string `json:"state"`
 	Error         string `json:"error"`
@@ -57,14 +57,18 @@ type BoardStatus struct {
 
 const mister_fifo = "/dev/MiSTer_cmd"
 
+// capture_protocol is the status.json version that jtframe_mister_capture writes
+const capture_protocol = 3
+
 // ssh_board shares one SSH connection (ControlMaster) for the whole run.
 // MISTERPASSWD, when set, is passed to sshpass, as jtbin2mr does
 type ssh_board struct {
 	host, socket string
+	user, mame   string
 }
 
-func new_ssh_board(host, socket_dir string) Board {
-	return &ssh_board{host: host, socket: filepath.Join(socket_dir, host)}
+func new_ssh_board(host, socket_dir string, site Site) Board {
+	return &ssh_board{host: host, socket: filepath.Join(socket_dir, host), user: site.SSHUser, mame: site.MAMEPath}
 }
 
 func (b *ssh_board) Name() string { return b.host }
@@ -158,7 +162,7 @@ func (b *ssh_board) Reboot(ctx context.Context) error {
 			return e
 		}
 		// boards that read the ROMs over NFS mount them in the background after boot
-		e = b.run(ctx, 30*time.Second, "d=/media/fat/cifs/games/mame; [ ! -d $d ] || mountpoint -q $d || { echo $d is not mounted >&2; exit 1; }", nil)
+		e = b.check_mount(ctx)
 		if e == nil {
 			e = b.Health(ctx)
 		}
@@ -166,6 +170,15 @@ func (b *ssh_board) Reboot(ctx context.Context) error {
 			return e
 		}
 	}
+}
+
+// check_mount fails while the network ROM folder of the site is not mounted
+// yet. Without mame_path there is nothing to check
+func (b *ssh_board) check_mount(ctx context.Context) error {
+	if b.mame == "" {
+		return nil
+	}
+	return b.run(ctx, 30*time.Second, "d="+sh_quote(b.mame)+"; [ ! -d $d ] || mountpoint -q $d || { echo $d is not mounted >&2; exit 1; }", nil)
 }
 
 func (b *ssh_board) Close() {
@@ -176,7 +189,7 @@ func (b *ssh_board) run(ctx context.Context, timeout time.Duration, script strin
 	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
 	args := []string{"ssh", "-o", "ControlMaster=auto", "-o", "ControlPath=" + b.socket, "-o", "ControlPersist=yes",
-		"-o", "ConnectTimeout=10", "-o", "ServerAliveInterval=5", "-l", "root", b.host, script}
+		"-o", "ConnectTimeout=10", "-o", "ServerAliveInterval=5", "-l", b.user, b.host, script}
 	if os.Getenv("MISTERPASSWD") != "" {
 		args = append([]string{"sshpass", "-e"}, args...)
 	}

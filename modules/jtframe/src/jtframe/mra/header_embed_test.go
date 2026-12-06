@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 Jose Tejada Gomez
+ * SPDX-License-Identifier: GPL-3.0-or-later */
+
 package mra
 
 import (
@@ -30,8 +33,8 @@ func embed_cfg(t *testing.T, embed []string, order []string, header string) Mame
 }
 
 func header_text(root *XMLNode) string {
-	rom := root.GetNode("rom")
-	return strings.Join(strings.Fields(rom.GetNode("part").GetText()), "")
+	rom := root.Child("rom")
+	return strings.Join(strings.Fields(rom.Child("part").GetText()), "")
 }
 
 func Test_header_embed(t *testing.T) {
@@ -56,7 +59,7 @@ func Test_header_embed(t *testing.T) {
 		t.Errorf("offset table moved: %s vs %s", rh[:10], eh[:10])
 	}
 	// the key part comes right after the header and the stream goes on without it
-	parts := emb.GetNode("rom").GetChildren()
+	parts := emb.Child("rom").GetChildren()
 	var names []string
 	for _, p := range parts {
 		if n := p.GetAttr("name"); n != "" {

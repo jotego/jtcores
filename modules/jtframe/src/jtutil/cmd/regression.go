@@ -75,7 +75,7 @@ func init() {
 	flag.StringVar(&regression_opts.Commit, "commit", "", "Test the compile-all zip of this commit")
 	flag.BoolVar(&regression_opts.Poll, "poll", false, "Test the newest successful compile-all build")
 	flag.StringSliceVar(&regression_opts.Cores, "core", nil, "Test these cores from the working tree")
-	flag.StringSliceVar(&regression_opts.Boards, "boards", []string{"mister.home", "mister2.home", "mister3.home"}, "MiSTer host names")
+	flag.StringSliceVar(&regression_opts.Boards, "boards", nil, "MiSTer host names (default: boards in $JOTEGO/regression.yaml)")
 	flag.DurationVar(&regression_opts.LoadLimit, "load-limit", 30*time.Second, "Time limit to load a game")
 	flag.StringVar(&regression_opts.PublishTo, "publish-to", "github", "Report destination for full runs: github, gitea (GITEA_SERVER_URL, GITEA_REPOSITORY, GITEA_TOKEN) or none")
 	flag.StringSliceVar(&regression_accept, "accept", nil, "Make the new or fail frames of these setnames or cores the reference")
@@ -122,6 +122,12 @@ func run_regression_cmd(cmd *cobra.Command, args []string) error {
 	}
 	opts := regression_opts
 	opts.Cores = cores
+	if opts.Site, e = regression.LoadSite(filepath.Join(jotego, "regression.yaml")); e != nil {
+		return e
+	}
+	if len(opts.Boards) == 0 {
+		opts.Boards = opts.Site.Boards
+	}
 	opts.Root, opts.Builds = filepath.Join(jotego, "regression"), filepath.Join(jotego, "core-builds")
 	if opts.Source, e = project_root(); e != nil {
 		return e

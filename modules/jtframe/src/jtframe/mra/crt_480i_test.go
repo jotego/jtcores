@@ -39,7 +39,7 @@ func Test_dump_crt_480i_preserves_native(t *testing.T) {
 			if e != nil {
 				t.Fatal(e)
 			}
-			part := interlaced.FindMatch(func(n *XMLNode) bool { return n.GetName() == "rom" && n.GetAttr("index") == "1" }).GetNode("part")
+			part := interlaced.MatchChild(func(n *XMLNode) bool { return n.GetName() == "rom" && n.GetAttr("index") == "1" }).Child("part")
 			want := "00 B5 04"
 			if dial != 0 {
 				want = "00 B5 07"
@@ -47,14 +47,14 @@ func Test_dump_crt_480i_preserves_native(t *testing.T) {
 			if part.GetText() != want {
 				t.Fatalf("mod bytes: got %q, want %q", part.GetText(), want)
 			}
-			interlaced.GetNode("name").SetText(machine.Description)
+			interlaced.Child("name").SetText(machine.Description)
 			part.SetText(mod.hex_string())
 			// Parsed XML omits comments, so compare its payload and metadata directly.
-			if interlaced.GetNode("rbf").GetText() != "jtnarc" || interlaced.GetNode("setname").GetText() != "narc" {
+			if interlaced.Child("rbf").GetText() != "jtnarc" || interlaced.Child("setname").GetText() != "narc" {
 				t.Fatal("variant changed RBF or setname")
 			}
-			payload := interlaced.GetNode("rom")
-			if payload.GetAttr("asm_md5") != "payload-checksum" || payload.GetNode("part").GetText() != "AA BB CC DD" {
+			payload := interlaced.Child("rom")
+			if payload.GetAttr("asm_md5") != "payload-checksum" || payload.Child("part").GetText() != "AA BB CC DD" {
 				t.Fatal("variant changed game ROM or its checksum")
 			}
 		})

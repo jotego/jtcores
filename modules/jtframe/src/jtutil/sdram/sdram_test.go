@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 Jose Tejada Gomez
+ * SPDX-License-Identifier: GPL-3.0-or-later */
+
 package sdram
 
 import (
@@ -17,14 +20,14 @@ var quiet = &sdram_run{}
 
 func TestSwapBytes(t *testing.T) {
 	rom := []byte{0, 1, 2, 3, 4, 5}
-	swapBytes(rom, 0)
+	swap_bytes(rom, 0)
 	want := []byte{1, 0, 3, 2, 5, 4}
 	if !bytes.Equal(rom, want) {
 		t.Fatalf("swapBytes start 0 mismatch: got=%v want=%v", rom, want)
 	}
 
 	rom = []byte{0, 1, 2, 3, 4, 5}
-	swapBytes(rom, 2)
+	swap_bytes(rom, 2)
 	want = []byte{0, 1, 3, 2, 5, 4}
 	if !bytes.Equal(rom, want) {
 		t.Fatalf("swapBytes start 2 mismatch: got=%v want=%v", rom, want)
@@ -38,7 +41,7 @@ func TestDeriveGameFromWD(t *testing.T) {
 
 	t.Chdir(gameDir)
 
-	got, err := deriveGameFromWD()
+	got, err := derive_game_from_wd()
 	if err != nil {
 		t.Fatalf("deriveGameFromWD returned error: %v", err)
 	}
@@ -54,7 +57,7 @@ func TestDeriveGameFromWDFailsForGenericFolder(t *testing.T) {
 
 	t.Chdir(gameDir)
 
-	_, err := deriveGameFromWD()
+	_, err := derive_game_from_wd()
 	if err == nil {
 		t.Fatalf("deriveGameFromWD should fail for folder named game")
 	}
@@ -72,13 +75,13 @@ func TestValidateWD(t *testing.T) {
 
 	t.Chdir(good)
 
-	if err := validateWD(); err != nil {
+	if err := validate_wd(); err != nil {
 		t.Fatalf("validateWD should pass in ver/game folder: %v", err)
 	}
 
 	t.Chdir(bad)
 
-	err := validateWD()
+	err := validate_wd()
 	if err == nil {
 		t.Fatalf("validateWD should fail outside ver/game")
 	}
@@ -99,7 +102,7 @@ func TestDeriveCoreFromWD(t *testing.T) {
 
 	t.Chdir(wd)
 
-	got, err := deriveCoreFromWD()
+	got, err := derive_core_from_wd()
 	if err != nil {
 		t.Fatalf("deriveCoreFromWD returned error: %v", err)
 	}
@@ -120,7 +123,7 @@ func TestDeriveCoreFromWDFailsWhenCoreFolderMissing(t *testing.T) {
 
 	t.Chdir(wd)
 
-	_, err := deriveCoreFromWD()
+	_, err := derive_core_from_wd()
 	if err == nil {
 		t.Fatalf("deriveCoreFromWD should fail when core folder does not exist")
 	}
@@ -244,7 +247,7 @@ func TestDumpAcceptsMissingEmptyRegionFile(t *testing.T) {
 
 func TestSdramBankSizeDefaultsTo8MB(t *testing.T) {
 	macros.MakeFromMap(map[string]string{})
-	got := sdramBankSize()
+	got := sdram_bank_size()
 	want := 8 * 1024 * 1024
 	if got != want {
 		t.Fatalf("sdramBankSize default mismatch: got=%d want=%d", got, want)
@@ -255,7 +258,7 @@ func TestSdramBankSizeUsesLargeMacroFallback(t *testing.T) {
 	macros.MakeFromMap(map[string]string{
 		"JTFRAME_SDRAM_LARGE": "1",
 	})
-	got := sdramBankSize()
+	got := sdram_bank_size()
 	want := 16 * 1024 * 1024
 	if got != want {
 		t.Fatalf("sdramBankSize large mismatch: got=%d want=%d", got, want)
@@ -280,7 +283,7 @@ func TestBankOffsetReadsReversedHeaderEntries(t *testing.T) {
 		Regions: []string{"maincpu", "audiocpu", "k052109", "obj"},
 	}
 
-	offsets, regions, err := quiet.bankOffset(len(hinfo.Regions), hinfo, rom)
+	offsets, regions, err := quiet.bank_offset(len(hinfo.Regions), hinfo, rom)
 	if err != nil {
 		t.Fatalf("bankOffset returned error: %v", err)
 	}
@@ -318,7 +321,7 @@ func TestBankOffsetSkipsHeaderEntryZeroForBankLUT(t *testing.T) {
 		Regions: []string{"simm1.0", "simm3.0", "simm4.0", "simm5.0", "simm2.0", "simm6.0"},
 	}
 
-	offsets, _, err := quiet.bankOffset(len(hinfo.Regions), hinfo, rom)
+	offsets, _, err := quiet.bank_offset(len(hinfo.Regions), hinfo, rom)
 	if err != nil {
 		t.Fatalf("bankOffset returned error: %v", err)
 	}
@@ -338,42 +341,42 @@ func TestBankOffsetSkipsHeaderEntryZeroForBankLUT(t *testing.T) {
 
 func TestBankEndOffsetEndsLastDeclaredBankAtProm(t *testing.T) {
 	offsets := []int{0, 0x30004, 0x38004, 0x90004, 0xc0004}
-	if got, want := bankEndOffset(0, 3, offsets, offsets[4]), offsets[1]; got != want {
+	if got, want := bank_end_offset(0, 3, offsets, offsets[4]), offsets[1]; got != want {
 		t.Fatalf("bank 0 end mismatch: got=%#x want=%#x", got, want)
 	}
-	if got, want := bankEndOffset(1, 3, offsets, offsets[4]), offsets[2]; got != want {
+	if got, want := bank_end_offset(1, 3, offsets, offsets[4]), offsets[2]; got != want {
 		t.Fatalf("bank 1 end mismatch: got=%#x want=%#x", got, want)
 	}
-	if got, want := bankEndOffset(2, 3, offsets, offsets[4]), offsets[4]; got != want {
+	if got, want := bank_end_offset(2, 3, offsets, offsets[4]), offsets[4]; got != want {
 		t.Fatalf("last declared bank end mismatch: got=%#x want=%#x", got, want)
 	}
 }
 
 func TestBankEndOffsetUsesPromForSingleBankCore(t *testing.T) {
 	offsets := []int{0, 0x200000, 0x200000, 0x200000, 0x128000}
-	if got, want := bankEndOffset(0, 1, offsets, offsets[4]), offsets[4]; got != want {
+	if got, want := bank_end_offset(0, 1, offsets, offsets[4]), offsets[4]; got != want {
 		t.Fatalf("single bank end mismatch: got=%#x want=%#x", got, want)
 	}
 }
 
 func TestBankEndOffsetCapsNextBankAtProm(t *testing.T) {
 	offsets := []int{0, 0x40008, 0x340008, 0x3e0008, 0x3d0008}
-	if got, want := bankEndOffset(2, 4, offsets, offsets[4]), offsets[4]; got != want {
+	if got, want := bank_end_offset(2, 4, offsets, offsets[4]), offsets[4]; got != want {
 		t.Fatalf("bank before PROM end mismatch: got=%#x want=%#x", got, want)
 	}
-	if got, want := bankEndOffset(3, 4, offsets, offsets[4]), offsets[4]; got != want {
+	if got, want := bank_end_offset(3, 4, offsets, offsets[4]), offsets[4]; got != want {
 		t.Fatalf("blank bank after PROM end mismatch: got=%#x want=%#x", got, want)
 	}
 }
 
 func TestPromEndOffsetClampsPastROMEnd(t *testing.T) {
-	const romLen = 0x210008
+	const rom_len = 0x210008
 	got := 0
 	output := captureStdout(t, func() {
-		got = promEndOffset([]int{0, 0x80008, 0x110008, 0x190008, 0x280008}, 4, romLen)
+		got = prom_end_offset([]int{0, 0x80008, 0x110008, 0x190008, 0x280008}, 4, rom_len)
 	})
-	if got != romLen {
-		t.Fatalf("PROM end mismatch: got=%#x want=%#x", got, romLen)
+	if got != rom_len {
+		t.Fatalf("PROM end mismatch: got=%#x want=%#x", got, rom_len)
 	}
 	if !strings.Contains(output, "WARNING: JTFRAME_PROM_START ($280008) is beyond ROM end ($210008)") {
 		t.Fatalf("expected PROM warning, got %q", output)
@@ -381,10 +384,10 @@ func TestPromEndOffsetClampsPastROMEnd(t *testing.T) {
 }
 
 func TestPromEndOffsetUsesInRangePROM(t *testing.T) {
-	const promStart = 0x280008
+	const prom_start = 0x280008
 	output := captureStdout(t, func() {
-		if got := promEndOffset([]int{0, 0x80008, 0x110008, 0x190008, promStart}, 4, 0x283008); got != promStart {
-			t.Fatalf("PROM end mismatch: got=%#x want=%#x", got, promStart)
+		if got := prom_end_offset([]int{0, 0x80008, 0x110008, 0x190008, prom_start}, 4, 0x283008); got != prom_start {
+			t.Fatalf("PROM end mismatch: got=%#x want=%#x", got, prom_start)
 		}
 	})
 	if output != "" {
@@ -395,7 +398,7 @@ func TestPromEndOffsetUsesInRangePROM(t *testing.T) {
 func TestSdramDumpBankCountUsesDeclaredBanks(t *testing.T) {
 	cfg := &mem.MemConfig{}
 	cfg.SDRAM.Banks = make([]mem.SDRAMBank, 3)
-	if got, want := sdramDumpBankCount(cfg, []int{0, 1, 2, 3, 4, 5}, 8, 8), 3; got != want {
+	if got, want := sdram_dump_bank_count(cfg, []int{0, 1, 2, 3, 4, 5}, 8, 8), 3; got != want {
 		t.Fatalf("declared bank count mismatch: got=%d want=%d", got, want)
 	}
 }
@@ -406,7 +409,7 @@ func TestSdramDumpBankCountUsesHeaderOffsetsForCacheLanes(t *testing.T) {
 		Name: "simm2",
 		At:   mem.SDRAMCacheAddr{Defined: true, Bank: 0, Chip: 1},
 	}}
-	if got, want := sdramDumpBankCount(cfg, []int{0, 1, 2, 3, 4, 5}, 8, 8), 6; got != want {
+	if got, want := sdram_dump_bank_count(cfg, []int{0, 1, 2, 3, 4, 5}, 8, 8), 6; got != want {
 		t.Fatalf("cache-lane header-offset bank count mismatch: got=%d want=%d", got, want)
 	}
 }
@@ -414,20 +417,20 @@ func TestSdramDumpBankCountUsesHeaderOffsetsForCacheLanes(t *testing.T) {
 func TestSdramDumpBankCountUsesFullRangeForCacheLanes(t *testing.T) {
 	cfg := &mem.MemConfig{}
 	cfg.SDRAM.Cache_lanes = []mem.SDRAMCacheLine{{Name: "gfxdma"}}
-	if got, want := sdramDumpBankCount(cfg, []int{0, 1, 2, 3, 4, 5}, 8, 8), 8; got != want {
+	if got, want := sdram_dump_bank_count(cfg, []int{0, 1, 2, 3, 4, 5}, 8, 8), 8; got != want {
 		t.Fatalf("full-range cache-lane bank count mismatch: got=%d want=%d", got, want)
 	}
 }
 
 func TestRemapAddressBitsHvvvx(t *testing.T) {
 	macros.MakeFromMap(map[string]string{"JTFRAME_HEADER": "0"})
-	gfx, err := parseGfxPattern("hvvvx")
+	gfx, err := parse_gfx_pattern("hvvvx")
 	if err != nil {
 		t.Fatalf("parseGfxPattern returned error: %v", err)
 	}
 	got := make([]int, 16)
 	for k := range got {
-		got[k] = remapAddressBits(k, gfx)
+		got[k] = remap_address_bits(k, gfx)
 	}
 	want := []int{0, 1, 4, 5, 8, 9, 12, 13, 16, 17, 20, 21, 24, 25, 28, 29}
 	if !bytes.Equal(intsToBytes(got), intsToBytes(want)) {
@@ -441,16 +444,16 @@ func TestApplyGfxSortRangeHvvvx(t *testing.T) {
 	for k := range rom {
 		rom[k] = byte(k)
 	}
-	err := applyGfxSortRange(rom, 0, len(rom), "hvvvx")
+	err := apply_gfx_sort_range(rom, 0, len(rom), "hvvvx")
 	if err != nil {
 		t.Fatalf("applyGfxSortRange returned error: %v", err)
 	}
-	gfx, err := parseGfxPattern("hvvvx")
+	gfx, err := parse_gfx_pattern("hvvvx")
 	if err != nil {
 		t.Fatalf("parseGfxPattern returned error: %v", err)
 	}
 	for src := range rom {
-		dst := remapAddressBits(src, gfx)
+		dst := remap_address_bits(src, gfx)
 		if rom[dst] != byte(src) {
 			t.Fatalf("wrong byte at dst=%d: got=%d want=%d", dst, rom[dst], src)
 		}
@@ -463,16 +466,16 @@ func TestApplyGfxSortRangeHvvvv(t *testing.T) {
 	for k := range rom {
 		rom[k] = byte(k)
 	}
-	err := applyGfxSortRange(rom, 0, len(rom), "hvvvv")
+	err := apply_gfx_sort_range(rom, 0, len(rom), "hvvvv")
 	if err != nil {
 		t.Fatalf("applyGfxSortRange returned error: %v", err)
 	}
-	gfx, err := parseGfxPattern("hvvvv")
+	gfx, err := parse_gfx_pattern("hvvvv")
 	if err != nil {
 		t.Fatalf("parseGfxPattern returned error: %v", err)
 	}
 	for src := range rom {
-		dst := remapAddressBits(src, gfx)
+		dst := remap_address_bits(src, gfx)
 		if rom[dst] != byte(src) {
 			t.Fatalf("wrong byte at dst=%d: got=%d want=%d", dst, rom[dst], src)
 		}
@@ -480,16 +483,16 @@ func TestApplyGfxSortRangeHvvvv(t *testing.T) {
 }
 
 func TestShouldApplyGfxEn(t *testing.T) {
-	if !shouldApplyGfxEn("not_higemaru", "1942", nil, nil) {
+	if !should_apply_gfx_en("not_higemaru", "1942", nil, nil) {
 		t.Fatalf("not_higemaru should apply for game 1942")
 	}
-	if shouldApplyGfxEn("not_higemaru", "higemaru", nil, nil) {
+	if should_apply_gfx_en("not_higemaru", "higemaru", nil, nil) {
 		t.Fatalf("not_higemaru should not apply for game higemaru")
 	}
-	if shouldApplyGfxEn("metrocrs", "rthunder", nil, nil) {
+	if should_apply_gfx_en("metrocrs", "rthunder", nil, nil) {
 		t.Fatalf("metrocrs should not apply for game rthunder")
 	}
-	if !shouldApplyGfxEn("metrocrs", "metrocrs", nil, nil) {
+	if !should_apply_gfx_en("metrocrs", "metrocrs", nil, nil) {
 		t.Fatalf("metrocrs should apply for game metrocrs")
 	}
 }
@@ -497,11 +500,11 @@ func TestShouldApplyGfxEn(t *testing.T) {
 func TestShouldApplyGfxEnUsesHeaderRegister(t *testing.T) {
 	regs := []mra.HeaderReg{{Name: "metrocrs", Pos: "2[3]"}}
 	rom := []byte{0, 0, 0x08}
-	if !shouldApplyGfxEn("metrocrs", "aliensec", rom, regs) {
+	if !should_apply_gfx_en("metrocrs", "aliensec", rom, regs) {
 		t.Fatalf("metrocrs header bit should apply for aliensec")
 	}
 	rom[2] = 0
-	if shouldApplyGfxEn("metrocrs", "metrocrs", rom, regs) {
+	if should_apply_gfx_en("metrocrs", "metrocrs", rom, regs) {
 		t.Fatalf("cleared metrocrs header bit should override setname fallback")
 	}
 }
@@ -528,7 +531,7 @@ func TestCollectSimFiles(t *testing.T) {
 			}},
 		},
 	}
-	all, err := collectSimFiles(cfg)
+	all, err := collect_sim_files(cfg)
 	if err != nil {
 		t.Fatalf("collectSimFiles returned error: %v", err)
 	}
@@ -556,7 +559,7 @@ func TestCollectSimFilesRejects8BitBigEndian(t *testing.T) {
 			}},
 		},
 	}
-	_, err := collectSimFiles(cfg)
+	_, err := collect_sim_files(cfg)
 	if err == nil {
 		t.Fatalf("collectSimFiles should reject 8-bit big-endian simfiles")
 	}
@@ -574,7 +577,7 @@ func TestCollectSimFilesRejectsWideBigEndian(t *testing.T) {
 			}},
 		},
 	}
-	_, err := collectSimFiles(cfg)
+	_, err := collect_sim_files(cfg)
 	if err == nil {
 		t.Fatalf("collectSimFiles should reject wide big-endian simfiles")
 	}
@@ -600,15 +603,15 @@ func TestApplySimFileCreatesAndPatchesBank(t *testing.T) {
 		data_width: 16,
 		big_endian: true,
 	}
-	if err := quiet.applySimFile(entry); err != nil {
+	if err := quiet.apply_sim_file(entry); err != nil {
 		t.Fatalf("applySimFile returned error: %v", err)
 	}
 	got, err := os.ReadFile("sdram_bank2.bin")
 	if err != nil {
 		t.Fatalf("failed reading output bank: %v", err)
 	}
-	if len(got) != sdramBankSize() {
-		t.Fatalf("bank size mismatch: got=%d want=%d", len(got), sdramBankSize())
+	if len(got) != sdram_bank_size() {
+		t.Fatalf("bank size mismatch: got=%d want=%d", len(got), sdram_bank_size())
 	}
 	want := []byte{0, 0, 1, 0, 3, 2}
 	if !bytes.Equal(got[:6], want) {
@@ -632,7 +635,7 @@ func TestApplySimFileRejectsWrongSize(t *testing.T) {
 		length:     4,
 		data_width: 16,
 	}
-	err := quiet.applySimFile(entry)
+	err := quiet.apply_sim_file(entry)
 	if err == nil {
 		t.Fatalf("applySimFile should reject wrong-sized simfiles")
 	}
@@ -649,7 +652,7 @@ func TestSdramBankNameUsesSecondChipPrefix(t *testing.T) {
 		7: "sdram2_bank3.bin",
 	}
 	for bank, want := range cases {
-		if got := sdramBankName(bank); got != want {
+		if got := sdram_bank_name(bank); got != want {
 			t.Fatalf("wrong bank name for %d: got=%q want=%q", bank, got, want)
 		}
 	}
@@ -657,7 +660,7 @@ func TestSdramBankNameUsesSecondChipPrefix(t *testing.T) {
 
 func TestValidateSimBoundsRejectsSecondChipWithoutXL(t *testing.T) {
 	macros.MakeFromMap(nil)
-	err := validateSimBoundsChip(0, 1, 0, 1024, "cache-lane", "tiles")
+	err := validate_sim_bounds_chip(0, 1, 0, 1024, "cache-lane", "tiles")
 	if err == nil {
 		t.Fatal("Expected second SDRAM chip to require JTFRAME_SDRAM_XL")
 	}
@@ -668,7 +671,7 @@ func TestValidateSimBoundsRejectsSecondChipWithoutXL(t *testing.T) {
 
 func TestValidateSimBoundsAcceptsSecondChipWithXL(t *testing.T) {
 	macros.MakeFromMap(map[string]string{"JTFRAME_SDRAM_XL": ""})
-	if err := validateSimBoundsChip(3, 1, 0, 16*1024*1024, "cache-lane", "tiles"); err != nil {
+	if err := validate_sim_bounds_chip(3, 1, 0, 16*1024*1024, "cache-lane", "tiles"); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -690,7 +693,7 @@ func TestMakeSymlinkLinksNvramToRestoreBramNames(t *testing.T) {
 			{Name: "shadow", Ioctl: mem.BRAMBus_Ioctl{Save: true}},
 		},
 	}
-	if err := makeSymlink(cfg, "jojon"); err != nil {
+	if err := make_symlink(cfg, "jojon"); err != nil {
 		t.Fatalf("makeSymlink returned error: %v", err)
 	}
 
@@ -768,7 +771,7 @@ func TestDumpBRAMROMsSplitsBanksAndBytes(t *testing.T) {
 	cfg.BRAM[1].Name, cfg.BRAM[1].Addr_width, cfg.BRAM[1].Data_width = "low", 3, 8
 	cfg.BRAM[1].ROM.Offset = "1"
 	offsets := []int{0, 0x30, 0x30, 0x12, 0x30}
-	if err := quiet.dumpBRAMROMs(cfg, rom, offsets); err != nil {
+	if err := quiet.dump_bram_roms(cfg, rom, offsets); err != nil {
 		t.Fatalf("dumpBRAMROMs returned error: %v", err)
 	}
 	for name, want := range map[string][]byte{
@@ -789,12 +792,12 @@ func TestDumpBRAMROMsSplitsBanksAndBytes(t *testing.T) {
 // broken inputs come back as errors, not as a process exit
 func TestBrokenInputErrors(t *testing.T) {
 	t.Setenv("JTROOT", t.TempDir())
-	if _, e := readROM("missing"); e == nil {
+	if _, e := read_rom("missing"); e == nil {
 		t.Error("readROM accepted a missing file")
 	}
 	os.MkdirAll(filepath.Join(os.Getenv("JTROOT"), "rom"), 0755)
 	os.WriteFile(filepath.Join(os.Getenv("JTROOT"), "rom", "odd.rom"), []byte{1, 2, 3}, 0644)
-	if _, e := readROM("odd"); e == nil {
+	if _, e := read_rom("odd"); e == nil {
 		t.Error("readROM accepted an odd-length ROM")
 	}
 	if e := RunWithOptions([]string{"odd"}, RunOptions{}); e == nil {

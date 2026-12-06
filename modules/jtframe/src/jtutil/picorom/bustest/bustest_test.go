@@ -21,6 +21,7 @@ func use_repo(t *testing.T) {
 		t.Fatal(e)
 	}
 	t.Setenv("JTROOT", root)
+	t.Setenv("CORES", filepath.Join(root, "cores"))
 }
 
 func TestGoldenSources(t *testing.T) {

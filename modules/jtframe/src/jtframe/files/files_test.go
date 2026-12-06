@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 Jose Tejada Gomez
+ * SPDX-License-Identifier: GPL-3.0-or-later */
+
 package files
 
 import (
@@ -20,7 +23,7 @@ func Test_parse_yaml_file_not_existing(t *testing.T) {
 
 func Test_parse_yaml_file(t *testing.T) {
 	fl := &file_list{}
-	collected, e := fl.parse_yaml_file("test_here.yaml")
+	collected, e := fl.parse_yaml_file("testdata/here.yaml")
 	if e != nil {
 		t.Error(e)
 	}
@@ -253,7 +256,7 @@ func Test_append_or_expand(t *testing.T) {
 	filepaths := []string{
 		"a.v",
 	}
-	expand_file := "test_expand.yaml"
+	expand_file := "testdata/expand.yaml"
 	newfiles := []string{
 		"b.v",
 		expand_file,
