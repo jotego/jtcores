@@ -36,6 +36,7 @@ type review_game struct {
 	Core, Set, Slot string
 	Frames          []review_frame
 	Differ          int
+	RefFrames       int      // fail/ only: PNG frames in ref
 	Files           []string // the non-PNG files of the slot, like Main logs
 	Log             []string // last lines of the game log
 	Audio, RefAudio bool     // audio.flac in the slot and in ref
@@ -44,6 +45,13 @@ type review_game struct {
 	Reject          string // why the capture shows too little of the game
 	Levels          []review_level
 	Pending         string // ref only: the new or fail frames that wait for review
+}
+
+// VideoPass is true for a fail/ capture whose frames all match ref, so the
+// page can fold them away and leave the audio in view
+func (g review_game) VideoPass() bool {
+	return g.Slot == "fail" && g.Differ == 0 && g.Reject == "" && len(g.Frames) > 0 &&
+		g.RefFrames == len(g.Frames)
 }
 
 type review_frame struct {
@@ -338,6 +346,13 @@ func review_read_game(game, core, set, slot string) (review_game, error) {
 		g.Frames = append(g.Frames, f)
 	}
 	if slot == "fail" {
+		if refs, e := os.ReadDir(filepath.Join(game, "ref")); e == nil {
+			for _, entry := range refs {
+				if !entry.IsDir() && review_file(entry.Name()) && strings.HasSuffix(entry.Name(), ".png") {
+					g.RefFrames++
+				}
+			}
+		}
 		var pngs []string
 		for _, f := range g.Frames {
 			pngs = append(pngs, filepath.Join(game, slot, f.Name))
@@ -438,6 +453,7 @@ td:first-child,th:first-child { text-align:left; }
 .game.excluded { opacity:.55; }
 .tag { font-size:12px; padding:1px 6px; border-radius:4px; border:1px solid var(--line); }
 .tag.fail { border-color:var(--bad); } .bad { color:var(--bad); }
+summary { cursor:pointer; color:var(--muted); margin:4px 0; }
 .frames { zoom:var(--zoom,.5); display:flex; flex-wrap:wrap; gap:6px; }
 .frame { font-size:calc(11px / var(--zoom,.5)); color:var(--muted); }
 .frame img { display:block; image-rendering:pixelated; height:auto; }
@@ -487,7 +503,7 @@ var review_core_tmpl = template.Must(template.New("core").Parse(`<!doctype html>
 {{$core := .Core}}
 {{range .Games}}<div class="game" data-pending data-set="{{.Set}}">
 <h2><label><input type="checkbox" class="exclude" onchange="toggle(this)"> exclude</label>
-{{.Set}} <span class="tag {{.Slot}}">{{.Slot}}{{if .Reject}} · <span class="bad">{{.Reject}}</span>{{else if eq .Slot "fail"}} · <span{{if .Differ}} class="bad"{{end}}>{{.Differ}}/{{len .Frames}} frames differ</span>{{if .AudioTotal}} · <span{{if .AudioDiffer}} class="bad"{{end}}>audio {{.AudioDiffer}}/{{.AudioTotal}} frames differ</span>{{end}}{{end}}</span>
+{{.Set}} <span class="tag {{.Slot}}">{{.Slot}}{{if .Reject}} · <span class="bad">{{.Reject}}</span>{{else if eq .Slot "fail"}} · <span{{if .Differ}} class="bad"{{end}}>{{.Differ}}/{{len .Frames}} frames differ</span>{{if ne .RefFrames (len .Frames)}} · <span class="bad">ref has {{.RefFrames}} frames</span>{{end}}{{if .AudioTotal}} · <span{{if .AudioDiffer}} class="bad"{{end}}>audio {{.AudioDiffer}}/{{.AudioTotal}} frames differ</span>{{end}}{{end}}</span>
 <button onclick="post('/accept','{{$core}}',['{{.Set}}'])">accept</button>
 <button onclick="post('/reject','{{$core}}',['{{.Set}}'])">reject</button></h2>
 {{if .Log}}<pre>{{range .Log}}{{.}}
@@ -496,13 +512,14 @@ var review_core_tmpl = template.Must(template.New("core").Parse(`<!doctype html>
 {{if .Levels}}<table class="levels"><tr><th></th><th>loudness</th><th>peak</th><th>audible</th></tr>
 {{range .Levels}}<tr><td>{{.Name}}</td><td{{if .Changed}} class="changed"{{end}}>{{.Loudness}}</td><td>{{.Peak}}</td><td>{{.Audible}}</td></tr>
 {{end}}</table>{{end}}{{end}}
+{{if .VideoPass}}<details><summary>video matches ref: {{len .Frames}} frames</summary>{{end}}
 <div class="frames">{{range .Frames}}{{if .Differs}}<div class="frame differs"><div class="trio">
 <a href="/file/{{$core}}/{{$g.Set}}/ref/{{.Name}}" target="_blank"><img loading="lazy" width="{{.W}}" height="{{.H}}" src="/file/{{$core}}/{{$g.Set}}/ref/{{.Name}}" title="ref"></a>
 <a href="/file/{{$core}}/{{$g.Set}}/fail/{{.Name}}" target="_blank"><img loading="lazy" width="{{.W}}" height="{{.H}}" src="/file/{{$core}}/{{$g.Set}}/fail/{{.Name}}" title="capture"></a>
 <a href="/diff/{{$core}}/{{$g.Set}}/{{.Name}}" target="_blank"><img loading="lazy" width="{{.W}}" height="{{.H}}" src="/diff/{{$core}}/{{$g.Set}}/{{.Name}}" title="differences"></a></div>
 {{.Frame}}: ref · capture · differences</div>
 {{else}}<div class="frame"><a href="/file/{{$core}}/{{$g.Set}}/{{$g.Slot}}/{{.Name}}" target="_blank"><img loading="lazy" width="{{.W}}" height="{{.H}}" src="/file/{{$core}}/{{$g.Set}}/{{$g.Slot}}/{{.Name}}"></a>{{.Frame}}</div>
-{{end}}{{end}}</div>
+{{end}}{{end}}</div>{{if .VideoPass}}</details>{{end}}
 {{if .Files}}<p>{{range .Files}}<a href="/file/{{$core}}/{{$g.Set}}/{{$g.Slot}}/{{.}}" target="_blank">{{.}}</a> {{end}}</p>{{end}}
 </div>{{end}}
 {{if .Errors}}<h2>Errors</h2>{{range .Errors}}{{$g := .}}<p>{{.Set}}: {{range .Files}}<a href="/file/{{$core}}/{{$g.Set}}/error/{{.}}" target="_blank">{{.}}</a> {{end}}</p>{{end}}{{end}}

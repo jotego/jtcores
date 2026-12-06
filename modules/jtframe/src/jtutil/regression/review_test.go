@@ -340,3 +340,45 @@ func TestReviewLevels(t *testing.T) {
 		t.Error("a new game without a reference has a change row")
 	}
 }
+
+func TestReviewFoldsMatchingVideo(t *testing.T) {
+	root := t.TempDir()
+	red, blue := color.RGBA{255, 0, 0, 255}, color.RGBA{0, 0, 255, 255}
+	write_game_png(t, filepath.Join(root, "cps1", "sf2", "ref", "frame_00000100.png"), red)
+	write_game_png(t, filepath.Join(root, "cps1", "sf2", "fail", "frame_00000100.png"), red)
+	write_game_png(t, filepath.Join(root, "cps1", "kod", "ref", "frame_00000100.png"), red)
+	write_game_png(t, filepath.Join(root, "cps1", "kod", "fail", "frame_00000100.png"), blue)
+	// mvsc matches ref frame by frame but lacks one ref frame
+	write_game_png(t, filepath.Join(root, "cps1", "mvsc", "ref", "frame_00000100.png"), red)
+	write_game_png(t, filepath.Join(root, "cps1", "mvsc", "ref", "frame_00000200.png"), red)
+	write_game_png(t, filepath.Join(root, "cps1", "mvsc", "fail", "frame_00000100.png"), red)
+	page, e := review_core_page(root, "cps1")
+	if e != nil {
+		t.Fatal(e)
+	}
+	for _, g := range page.Games {
+		if want := g.Set == "sf2"; g.VideoPass() != want {
+			t.Errorf("%s: VideoPass=%v", g.Set, !want)
+		}
+	}
+	server := httptest.NewServer(review_handler(root))
+	defer server.Close()
+	r, e := http.Get(server.URL + "/core/cps1")
+	if e != nil {
+		t.Fatal(e)
+	}
+	defer r.Body.Close()
+	body, _ := io.ReadAll(r.Body)
+	if n := strings.Count(string(body), "<details><summary>video matches ref: 1 frames</summary>"); n != 1 {
+		t.Errorf("%d folded games, expected 1", n)
+	}
+	if !strings.Contains(string(body), "/diff/cps1/kod/frame_00000100.png") {
+		t.Error("the differing game lost its frames")
+	}
+	if n := strings.Count(string(body), "</details>"); n != 1 {
+		t.Errorf("%d closing tags, expected 1", n)
+	}
+	if !strings.Contains(string(body), `<span class="bad">ref has 2 frames</span>`) {
+		t.Error("a missing ref frame is not reported")
+	}
+}
