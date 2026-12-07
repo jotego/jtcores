@@ -1,7 +1,7 @@
 audio:
   gain: 1.99
   rsum: 1k
-  missing_info: true # double check VLM5030's output impedance
+  # missing information: double check VLM5030's output impedance
   channels:
     # vlm's pre is 82/(4.7+VLM5030's Rout), VLM5030's might be 55 kOhm based on rough measurements
     - { name: vlm, module: vlm5030, rsum: 1k, pre: 2.74, rc: [

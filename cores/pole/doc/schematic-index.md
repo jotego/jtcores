@@ -1,6 +1,6 @@
 # Pole Position schematic index
 
-Schematic: `/gdrive/jotego/arcade/schematics/ATARI/Pole Position (SP-218 8th Printing) [Schematic Package] [English].pdf`.
+Schematic: `ATARI/Pole Position (SP-218 8th Printing) [Schematic Package] [English].pdf`.
 A 5th printing in the same folder helps with unreadable nets. Render a sheet with
 `pdftoppm -r 110 -gray -png -f N -l N`; use `-r 230` with `-x -y -W -H` for details.
 

@@ -201,8 +201,8 @@ taken (`--poll` then skips that round).
 The release folder goes to `/media/fat/_<short hash>` of each board with `jtbin2mr`.
 That needs `MISTERPASSWD` and wipes the core settings of the board; a board
 whose copy takes over 10 minutes is left out. The boards are given by
-`--boards` (`mister.home`, `mister2.home` and `mister3.home` by default) and
-share one SSH connection each. Every board takes the next game from a shared
+`--boards`, or else by `boards` in the lab file (see below); with neither the
+run stops. They share one SSH connection each. Every board takes the next game from a shared
 queue:
 
 1. check SSH, Main and its FIFO `/dev/MiSTer_cmd`
@@ -220,6 +220,31 @@ queue:
 An operational error is retried once, preferably on another board, and is then
 recorded as ERROR with the Main logs. The board reboots after each error and
 leaves the run if it does not come back. Frame mismatches are not retried.
+
+### Lab file
+
+Values specific to one lab live in `$JOTEGO/regression.yaml`, never in the
+repository. A missing file, or a missing key, takes the default:
+
+| Key          | Default                      | Use                                                   |
+|--------------|------------------------------|-------------------------------------------------------|
+| `boards`     | none: the run stops          | MiSTer host names, unless `--boards` gives them       |
+| `ssh_user`   | `root`                       | SSH login on the boards                               |
+| `mame_path`  | none: no mount check         | Network ROM mount that must be up after a reboot      |
+| `repository` | `gh repo set-default --view` | GitHub owner/name for `--poll` and GitHub reports     |
+| `workflow`   | `compile-all.yaml`           | GitHub workflow whose builds `--poll` takes           |
+
+```yaml
+boards: [board1.local, board2.local]
+ssh_user: root
+mame_path: /media/fat/<network-mount>/games/mame
+repository: owner/jtcores
+workflow: compile-all.yaml
+```
+
+Unknown keys are an error. The repository is resolved before the run starts,
+and only when the run reaches GitHub: `--poll`, or a full run with
+`--publish-to github`.
 
 ## Results
 

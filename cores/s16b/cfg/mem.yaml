@@ -3,8 +3,8 @@ include:
 game: s16
 audio:
   rsum: 10k
-  missing_info: true # measure jt7759 output impedance and calculate FIR filter
-  rc: { r: 47k, c:1n }
+  # missing information: measure jt7759 output impedance and calculate FIR filter
+  rc: { r: 47k, c: 1n } # final opamp feedback, R7 || C20
   # PCB index 1: quiet games in the PCBs list of mame2mra.toml
   pcb:
     - { rfb: 1, rsums: [ 1, 1 ], pres: [ 0.375, 1.0 ] }

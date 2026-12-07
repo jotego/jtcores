@@ -16,10 +16,9 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
-	"time"
 
 	"jotego/jtframe/betas"
-	. "jotego/jtframe/common"
+	"jotego/jtframe/common"
 
 	"gopkg.in/yaml.v2"
 )
@@ -36,8 +35,8 @@ func extract_section(line string, target string, section *string) (bool, error) 
 	if idx == -1 {
 		return false, errors.New("Unclosed bracket. Expecting ]")
 	}
-	sections := strings.Split(strings.TrimSpace(line[1:idx]), "|")
-	for _, name := range sections {
+	sections := strings.SplitSeq(strings.TrimSpace(line[1:idx]), "|")
+	for name := range sections {
 		*section = strings.TrimSpace(name)
 		found, e := filepath.Match(*section, target)
 		if found {
@@ -53,7 +52,7 @@ func extract_section(line string, target string, section *string) (bool, error) 
 
 func target_uses_dipbase(target string) bool {
 	switch target {
-	case "mist", "sidi", "neptuno", "mc2", "mcp":
+	case "mist", "sidi", "neptuno":
 		return true
 	default:
 		return false
@@ -81,15 +80,48 @@ func str2macro(a string) string {
 	return strings.ToUpper(a)
 }
 
-func MakeMacros(core, target string, extra ...string) {
+// MakeMacros reads the target and core macros, derives the framework ones
+// and validates the result. The macro table is a process-wide singleton.
+func MakeMacros(core, target string, extra ...string) error {
+	return MakeMacrosWithout(core, target, nil, extra...)
+}
+
+// MakeMacrosWithout removes the discarded macros before validating them
+func MakeMacrosWithout(core, target string, discard []string, extra ...string) error {
+	e := read_macros(core, target, extra...)
+	if e != nil {
+		return e
+	}
+	e = derive_macros(core, target)
+	if e != nil {
+		return e
+	}
+	Remove(discard...)
+	return CheckMacros()
+}
+
+// command-line definitions go first, so release and debug lines see them,
+// and again after the .def files, so they win over them
+func read_macros(core, target string, extra ...string) error {
 	macros = make(map[string]string)
 	bare_macros = make(map[string]bool)
-	if len(extra) > 0 {
-		AddKeyValPairs(extra...)
+	AddKeyValPairs(extra...)
+	e := read_target_macros(target)
+	if e != nil {
+		return e
 	}
-	read_target_macros(target)
-	core_def := ConfigFilePath(core, "macros.def")
-	parse_def(core_def, target)
+	e = parse_def(common.ConfigFilePath(core, "macros.def"), target)
+	if e != nil {
+		return e
+	}
+	AddKeyValPairs(extra...)
+	return nil
+}
+
+// derive_macros adds the framework macros. The order matters: the clock
+// macros need the defaults, and the regression removal needs the LF buffer
+// decision of make_mr_lf_bram_macro
+func derive_macros(core, target string) error {
 	make_credits_pages(core)
 	make_mr_lf_bram_macro(target)
 	remove_lf_buffer_rotation_conflict()
@@ -108,23 +140,40 @@ func MakeMacros(core, target string, extra ...string) {
 	if uses_sdram_cache(core) {
 		Set("JTFRAME_SDRAM_CACHE", "")
 	}
-	make_commit_macro()
-	fill_defaults(core, target)
+	e := make_commit_macro()
+	if e != nil {
+		return e
+	}
+	if e = fill_defaults(core, target); e != nil {
+		return e
+	}
 	make_gametop_macro()
 	if IsSet("JTFRAME_VERTICAL") {
 		Set("MISTER_FB", "")
 	}
 	prepare_input_record()
 	clean_osd_macro()
-	check_colorw()
-	mclk := make_clocks(target)
+	if e = check_colorw(); e != nil {
+		return e
+	}
+	mclk, e := make_clocks(target)
+	if e != nil {
+		return e
+	}
 	warn_hsize_clock(core)
-	set_hsize_params(mclk)
+	e = set_hsize_params(mclk)
+	if e != nil {
+		return e
+	}
 	set_sdram_refresh_rate(int64(mclk))
 	add_subcarrier_clk(int64(mclk))
-	make_beta_macros(core, target)
+	e = make_beta_macros(core, target)
+	if e != nil {
+		return e
+	}
 	remove_regression_without_hdmi(target)
 	remove_regression_with_ddr_video(target)
+	return nil
 }
 
 func remove_regression_without_hdmi(target string) {
@@ -158,20 +207,21 @@ func make_mr_lf_bram_macro(target string) {
 	}
 }
 
-func read_target_macros(target string) {
-	fname := filepath.Join(os.Getenv("JTFRAME"), "target", target, "target.def")
-	if FileExists(fname) {
-		parse_def(fname, target)
+func read_target_macros(target string) error {
+	fname := common.FrameworkPath("target", target, "target.def")
+	if !common.FileExists(fname) {
+		return nil
 	}
+	return parse_def(fname, target)
 }
 
-func parse_def(path string, target string) {
+func parse_def(path string, target string) error {
 	if path == "" {
-		return
+		return nil
 	}
 	f, err := os.Open(path)
 	if err != nil {
-		log.Fatal("Cannot open " + path)
+		return fmt.Errorf("Cannot open %s", path)
 	}
 	defer f.Close()
 	scanner := bufio.NewScanner(f)
@@ -192,9 +242,7 @@ func parse_def(path string, target string) {
 			continue
 		}
 		if e != nil {
-			fmt.Println("Malformed expression at line ", linecnt, " of file ", path)
-			fmt.Println(e)
-			os.Exit(1)
+			return fmt.Errorf("Malformed expression at line %d of file %s\n%w", linecnt, path, e)
 		}
 		if section != target {
 			continue
@@ -211,7 +259,9 @@ func parse_def(path string, target string) {
 			if slash != -1 && inc[0] != '/' {
 				inc = path[0:slash+1] + inc
 			}
-			parse_def(inc, target)
+			if e := parse_def(inc, target); e != nil {
+				return e
+			}
 			continue
 		}
 		// lines starting with debug are not parsed for release builds
@@ -260,11 +310,11 @@ func parse_def(path string, target string) {
 		}
 		Set(key, val)
 	}
-	return
+	return nil
 }
 
 func is_mem_managed(corename string) bool {
-	f, e := os.Open(filepath.Join(os.Getenv("CORES"), corename, "cfg", "mem.yaml"))
+	f, e := os.Open(common.CorePath(corename, "cfg", "mem.yaml"))
 	f.Close()
 	return e == nil
 }
@@ -282,11 +332,11 @@ func uses_sdram_cache_file(corename, filename string, visited map[string]bool) b
 	type mem_probe struct {
 		Include []include_entry `yaml:"include"`
 		SDRAM   struct {
-			Cache_lanes []interface{} `yaml:"cache-lanes"`
+			Cache_lanes []any `yaml:"cache-lanes"`
 		} `yaml:"sdram"`
 	}
-	fullname := ConfigFilePath(corename, filename)
-	if visited[fullname] || !FileExists(fullname) {
+	fullname := common.ConfigFilePath(corename, filename)
+	if visited[fullname] || !common.FileExists(fullname) {
 		return false
 	}
 	visited[fullname] = true
@@ -302,16 +352,8 @@ func uses_sdram_cache_file(corename, filename string, visited map[string]bool) b
 		return true
 	}
 	for _, each := range probe.Include {
-		if each.File == "" && each.Core == "" {
-			continue
-		}
-		if each.File == "" {
-			each.File = "mem.yaml"
-		}
-		if each.Core == "" {
-			each.Core = corename
-		}
-		if uses_sdram_cache_file(each.Core, each.File, visited) {
+		core, file, ok := common.IncludedFile(corename, each.Core, each.File)
+		if ok && uses_sdram_cache_file(core, file, visited) {
 			return true
 		}
 	}
@@ -323,25 +365,30 @@ func set_separator(target string) {
 	switch target {
 	case "mist", "sidi", "neptuno":
 		separator = ""
-	case "mister", "sockit", "de1soc", "de10std", "sidi128":
+	case "mister", "sidi128":
 		separator = "-;"
 	}
 	Set("SEPARATOR", separator)
 }
 
-func make_commit_macro() {
-	commit, e := GetCommit()
+func make_commit_macro() error {
+	commit, e := common.GetCommit()
 	if e != nil {
-		panic(fmt.Errorf("Cannot retrieve git commit. Using 'unknown' instead.\n%s\n", e.Error()))
+		return fmt.Errorf("Cannot retrieve git commit: %w", e)
 	}
 	Set("JTFRAME_COMMIT", commit)
 	as_int, _ := strconv.ParseInt(commit, 16, 64)
 	as_dec := fmt.Sprintf("%d", as_int)
 	Set("JTFRAME_COMMIT_DEC", as_dec)
+	return nil
 }
 
-func fill_defaults(core, target string) {
-	year, month, day := time.Now().Date()
+func fill_defaults(core, target string) error {
+	now, e := common.Now()
+	if e != nil {
+		return e
+	}
+	year, month, day := now.Date()
 	default_values := map[string]string{
 		str2macro(core):         "", // the core is always set
 		"JTFRAME_180SHIFT":      "0",
@@ -358,7 +405,7 @@ func fill_defaults(core, target string) {
 		"JTFRAME_SHIFT":         "0",
 		"JTFRAME_MR_FASTIO":     "0",
 		"JTFRAME_SIGNED_SND":    "1",
-		"JTFRAME_TIMESTAMP":     fmt.Sprintf("%d", time.Now().Unix()),
+		"JTFRAME_TIMESTAMP":     fmt.Sprintf("%d", now.Unix()),
 		"CORENAME":              core,
 		"DATE":                  fmt.Sprintf("%d%02d%02d", year%100, month, day),
 		"TARGET":                target,
@@ -374,12 +421,13 @@ func fill_defaults(core, target string) {
 			Set(key, val)
 		}
 	}
+	return nil
 }
 
 // Derives the number of 1 KiB credits pages from the 32-character rows in cfg/msg.
 // Blank rows count because the message compiler emits a full row for each input line.
 func make_credits_pages(core string) {
-	msgpath := ConfigFilePath(core, "msg")
+	msgpath := common.ConfigFilePath(core, "msg")
 	data, err := os.ReadFile(msgpath)
 	if err != nil {
 		return
@@ -388,10 +436,7 @@ func make_credits_pages(core string) {
 	if len(data) > 0 && data[len(data)-1] != '\n' {
 		rows++
 	}
-	pages := (rows + 31) / 32
-	if pages < 1 {
-		pages = 1
-	}
+	pages := max((rows+31)/32, 1)
 	Set("JTFRAME_CREDITS_PAGES", strconv.Itoa(pages))
 }
 
@@ -420,13 +465,15 @@ func prepare_input_record() {
 	}
 }
 
-func make_clocks(target string) (mclk int) {
-	if e := check_pxlclk(); e != nil {
-		log.Fatal(e)
-	}
+func make_clocks(target string) (mclk int, e error) {
 	// JTFRAME_PLL is defined as the PLL name
 	// in the .def file. This will define that
 	// name as a macro on its own too
+	// The default values come from 27 MHz. Quartus builds the sidi128 PLLs
+	// (target/sidi128/hdl/pllNNNN) with the same counters as the mist ones,
+	// as the sidi128 fit reports show (Quartus 20.1.1, Cyclone 10 LP):
+	// 6048 27*224/125=48.384 MHz, 6144 27*71/39=49.154 MHz,
+	// 6293 27*41/22=50.318 MHz, 6671 27*87/44=53.386 MHz
 	mclk = 48000000
 	if pll, f := macros["JTFRAME_PLL"]; f {
 		var freq int
@@ -436,46 +483,44 @@ func make_clocks(target string) (mclk int) {
 		case "JTFRAME_PLLE6048":
 			freq = 6048000
 			pllFactor = 9
-		case "JTFRAME_PLL7159": freq = 7159090
+		case "JTFRAME_PLL7159":
+			freq = 7159090
 		case "JTFRAME_PLL6048":
 			switch target {
-			case "MISTER":
+			case "mister":
 				freq = 6047453 // ideally 6.048000
 			default:
-				freq = 6048000
+				freq = 6048000 // 27 MHz*224/125/8
 			}
 		case "JTFRAME_PLL6144":
 			switch target {
-			case "MISTER":
+			case "mister":
 				freq = 6143465 // ideally 6.144000
 			default:
-				freq = 6144230
+				freq = 6144230 // 27 MHz*71/39/8
 			}
 		case "JTFRAME_PLL6293":
 			switch target {
-			case "MISTER":
+			case "mister":
 				freq = 6293402 // ideally 6.293700
 			default:
-				freq = 6289772
+				freq = 6289772 // 27 MHz*41/22/8
 			}
-		case "JTFRAME_PLL5369":
-			freq = 5369318 // drives 42.954544 MHz, doubled to 85.909088 with SDRAM96
 		case "JTFRAME_PLL6671":
 			switch target {
-			case "MISTER":
+			case "mister":
 				freq = 6670673 // ideally 6.671000
 			default:
-				freq = 6673954
+				freq = 6673295 // 27 MHz*87/44/8
 			}
 		default:
 			{
 				Set(pll, "")
-				freq_str := regexp.MustCompile("[0-9]+$").FindString(pll)
-				if freq_str == "" {
-					log.Fatal("JTFRAME: macro JTFRAME_PLL=", pll, " is not well formed. It should contain the pixel clock in kHz")
+				khz, e := PLLkHz(pll)
+				if e != nil {
+					return 0, fmt.Errorf("JTFRAME: macro JTFRAME_PLL=%s is not well formed. It should contain the pixel clock in kHz", pll)
 				}
-				freq, _ = strconv.Atoi(freq_str)
-				freq*=1000
+				freq = khz * 1000
 			}
 		}
 		mclk = freq * pllFactor
@@ -487,7 +532,7 @@ func make_clocks(target string) (mclk int) {
 		mclk *= 2
 	}
 	Set("JTFRAME_MCLK", fmt.Sprintf("%d", mclk))
-	return mclk
+	return mclk, nil
 }
 
 // prevent the CORE_OSD from having two ;; in a row or starting with ;
@@ -526,18 +571,18 @@ func warn_hsize_clock(core string) {
 // so the re-timer needs the clk-to-pixel-clock ratio. It also needs a FIFO able
 // to hold the peak lead between writer and reader, which is at most
 // JTFRAME_WIDTH*8/JTFRAME_HSIZE_STEP samples (8 = the largest scale step).
-func set_hsize_params(mclk int) {
+func set_hsize_params(mclk int) error {
 	if !IsSet("JTFRAME_HSIZE_STEP") {
 		Set("JTFRAME_HSIZE_STEP", "64")
 	}
 	step, e := strconv.Atoi(Get("JTFRAME_HSIZE_STEP"))
 	if e != nil || step < 16 || step&(step-1) != 0 {
-		log.Fatal("JTFRAME: JTFRAME_HSIZE_STEP must be a power of two of 16 or more, got ", Get("JTFRAME_HSIZE_STEP"))
+		return fmt.Errorf("JTFRAME: JTFRAME_HSIZE_STEP must be a power of two of 16 or more, got %s", Get("JTFRAME_HSIZE_STEP"))
 	}
 	if IsSet("JTFRAME_HSIZE_DIV") {
 		div, e := strconv.Atoi(Get("JTFRAME_HSIZE_DIV"))
 		if e != nil || div < 2 {
-			log.Fatal("JTFRAME: JTFRAME_HSIZE_DIV must be an integer of at least 2")
+			return fmt.Errorf("JTFRAME: JTFRAME_HSIZE_DIV must be an integer of at least 2")
 		}
 	} else if IsSet("JTFRAME_PXL_DIV") {
 		Set("JTFRAME_HSIZE_DIV", Get("JTFRAME_PXL_DIV"))
@@ -573,18 +618,19 @@ func set_hsize_params(mclk int) {
 		depth <<= 1
 	}
 	Set("JTFRAME_HSIZE_DEPTH", fmt.Sprintf("%d", depth))
+	return nil
 }
 
-func check_colorw() {
+func check_colorw() error {
 	// Do not accept less than 4bpp
 	colorw, _ := strconv.Atoi(Get("JTFRAME_COLORW"))
 	if colorw < 4 || colorw > 8 {
-		log.Fatal("JTFRAME: macro JTFRAME_COLORW must be between 4 and 8")
+		return fmt.Errorf("JTFRAME: macro JTFRAME_COLORW must be between 4 and 8")
 	}
+	return nil
 }
 
 func set_sdram_refresh_rate(mclk int64) {
-	const sdram_refresh_spec = float64(128000)
 	const field_tested_for_years = float64(15625) // used until commit 91841df549070
 	const compromise = field_tested_for_years * 2
 	refresh_freq := compromise
@@ -620,13 +666,31 @@ func add_subcarrier_clk(mclk int64) {
 	Set("JTFRAME_PAL_LEN", fmt.Sprintf("%d", calc_len(4433618.75)))
 }
 
-func make_beta_macros(core, target string) {
-	if betas.IsBetaFor(core, target) {
-		Set("JTFRAME_UNLOCKKEY", fmt.Sprintf("%d", betas.Betakey))
-		Set("BETA", "")
+func make_beta_macros(core, target string) error {
+	if !betas.IsBetaFor(core, target) {
+		return nil
 	}
+	_, _, key, e := betas.Key()
+	if e != nil {
+		return e
+	}
+	Set("JTFRAME_UNLOCKKEY", fmt.Sprintf("%d", key))
+	Set("BETA", "")
+	return nil
 }
 
 func init() {
 	macros = make(map[string]string)
+}
+
+var pll_khz_re = regexp.MustCompile("[0-9]+$")
+
+// PLLkHz returns the pixel clock in kHz encoded in a JTFRAME_PLL value,
+// such as jtframe_pll6000
+func PLLkHz(pll string) (int, error) {
+	khz := pll_khz_re.FindString(pll)
+	if khz == "" {
+		return 0, fmt.Errorf("JTFRAME_PLL=%s does not end in the pixel clock in kHz", pll)
+	}
+	return strconv.Atoi(khz)
 }

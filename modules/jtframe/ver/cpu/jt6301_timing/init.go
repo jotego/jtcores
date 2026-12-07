@@ -20,7 +20,7 @@ func main() {
 	}
 	assertDigest("6801.uc", "445163a157db81389aa36da928bde9615943305547283ab64bd47614eafa83db")
 	assertDigest("6801.vh", "0d788b6687e8cd475fab0fdcaa03a1826e345196280bc239141cb51c66592f94")
-	checkOtherProfile("6801", "61bf360b0e0bddb9170594d80735e9f543f4081511afab95a572b270e6f560ca")
+	checkOtherProfile("6801", "4753399ca3f3d5e6c64d4ffd5bd6554e41603deb404841550fdf6549013236ea")
 	path := os.Getenv("JTROOT") + "/modules/jt680x/hdl/jt680x_ctrl.v"
 	src, err := os.ReadFile(path)
 	if err != nil {

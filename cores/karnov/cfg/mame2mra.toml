@@ -1,6 +1,5 @@
 [global]
 author=["jotego"]
-beta = true
 
 [parse]
 sourcefile=[ "karnov.cpp" ]
@@ -17,9 +16,6 @@ volume = [
 Names = [ { machine="karnov",   names="Shoot,Jump,Twist"},
           { machine="wndrplnt", names="Fire,Bomb"},
           { machine="chelnov",  names="Shoot,Jump,Twist"} ]
-
-[rbf]
-name="jtkarnov"
 
 [dipsw]
 bitcnt = 16

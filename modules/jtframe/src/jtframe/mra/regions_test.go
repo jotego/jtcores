@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 Jose Tejada Gomez
+ * SPDX-License-Identifier: GPL-3.0-or-later */
+
 package mra
 
 import (
@@ -7,10 +10,10 @@ import (
 
 func Test_validate_rom_regions(t *testing.T) {
 	for _, tc := range []struct {
-		name string
+		name    string
 		regions []RegCfg
-		order []string
-		want string
+		order   []string
+		want    string
 	}{
 		{name: "literal", regions: []RegCfg{{Name: "maincpu"}}},
 		{name: "stale literal", regions: []RegCfg{{Name: "oldcpu"}}, want: "oldcpu"},
@@ -23,38 +26,38 @@ func Test_validate_rom_regions(t *testing.T) {
 		{name: "explicit files", regions: []RegCfg{{Name: "firmware", Files: []MameROM{{Name: "fw.bin"}}}}, order: []string{"firmware"}},
 		{name: "skip", regions: []RegCfg{{Name: "plds", Skip: true}}, order: []string{"plds"}},
 		{name: "generated table", regions: []RegCfg{{Name: "fd1089"}}, order: []string{"fd1089"}},
-		{name: "unselected rule", regions: []RegCfg{{Name: "absent", Selectable: Selectable{Setname: "other"}}}},
-		{name: "selected missing", regions: []RegCfg{{Name: "simm?.?", Selectable: Selectable{Setname: "second"}}}, want: "second"},
+		{name: "unselected rule", regions: []RegCfg{{Name: "absent", Setname: "other"}}},
+		{name: "selected missing", regions: []RegCfg{{Name: "simm?.?", Setname: "second"}}, want: "second"},
 		{name: "shared optional", regions: []RegCfg{{Name: "simm?.?"}}, order: []string{"simm1.0"}},
 		{name: "shared optional with override", regions: []RegCfg{
 			{Name: "simm1.0"},
-			{Name: "simm1.0", Selectable: Selectable{Setname: "first"}, Width: 16},
+			{Name: "simm1.0", Setname: "first", Width: 16},
 		}, order: []string{"simm1.0"}},
 		{name: "alias consumed by selected rule", regions: []RegCfg{
 			{Name: "maincpu", Rename: "cpu", Skip: true},
-			{Name: "cpu", Selectable: Selectable{Setname: "first"}, Width: 16},
-			{Name: "cpu", Selectable: Selectable{Setname: "second"}, Width: 16},
+			{Name: "cpu", Setname: "first", Width: 16},
+			{Name: "cpu", Setname: "second", Width: 16},
 		}, order: []string{"cpu"}},
 		{name: "alias with unmatched source", regions: []RegCfg{
 			{Name: "oldcpu", Rename: "cpu", Skip: true},
-			{Name: "cpu", Selectable: Selectable{Setname: "first"}},
+			{Name: "cpu", Setname: "first"},
 		}, want: "cpu"},
 		{name: "alias outside selector", regions: []RegCfg{
-			{Name: "maincpu", Rename: "cpu", Skip: true, Selectable: Selectable{Setname: "first"}},
-			{Name: "cpu", Selectable: Selectable{Setname: "second"}},
+			{Name: "maincpu", Rename: "cpu", Skip: true, Setname: "first"},
+			{Name: "cpu", Setname: "second"},
 		}, want: "second"},
 		{name: "clone-only rule with files", regions: []RegCfg{
-			{Name: "ext", Selectable: Selectable{Setname: "clone"}, Len: 0x4000, Files: []MameROM{{Name: "ext.bin"}}},
+			{Name: "ext", Setname: "clone", Len: 0x4000, Files: []MameROM{{Name: "ext.bin"}}},
 		}, order: []string{"ext"}},
 		{name: "clone-only rule with skip", regions: []RegCfg{
-			{Name: "ext", Selectable: Selectable{Setname: "clone"}, Skip: true},
+			{Name: "ext", Setname: "clone", Skip: true},
 		}, order: []string{"ext"}},
 		{name: "clone-only rule without contents", regions: []RegCfg{
-			{Name: "ext", Selectable: Selectable{Setname: "clone"}},
+			{Name: "ext", Setname: "clone"},
 		}, order: []string{"ext"}, want: "ROM.order"},
 		{name: "missing shared region with override", regions: []RegCfg{
 			{Name: "absent"},
-			{Name: "absent", Selectable: Selectable{Setname: "first"}, Skip: true},
+			{Name: "absent", Setname: "first", Skip: true},
 		}, want: "absent"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -70,7 +73,9 @@ func Test_validate_rom_regions(t *testing.T) {
 				rename_rom_regions(cfg.ROM.Regions, m.machine.Rom, m.machine)
 			}
 			e := validate_rom_regions(machines, cfg)
-			if tc.want == "" && e != nil { t.Fatal(e) }
+			if tc.want == "" && e != nil {
+				t.Fatal(e)
+			}
 			if tc.want != "" && (e == nil || !strings.Contains(e.Error(), tc.want)) {
 				t.Fatalf("wanted error containing %q, got %v", tc.want, e)
 			}

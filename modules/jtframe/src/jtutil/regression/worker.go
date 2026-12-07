@@ -6,8 +6,10 @@ package regression
 import (
 	"context"
 	"fmt"
+	"jotego/jtframe/common"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -16,23 +18,25 @@ import (
 // execute runs one worker per board over the shared queue. Each board starts
 // as soon as its own copy of the release folder is done
 func (r *runner) execute() error {
-	sockets, e := os.MkdirTemp("/tmp", "jtreg-ssh-"); if e != nil { return e }
+	// /tmp, not $TMPDIR: the ControlMaster sockets need a short unix socket path
+	sockets, e := os.MkdirTemp("/tmp", "jtreg-ssh-")
+	if e != nil {
+		return e
+	}
 	defer os.RemoveAll(sockets)
 	r.cond, r.alive = sync.NewCond(&r.mu), len(r.Boards)
 	r.busy += len(r.Boards) // a board holds the queue open while it deploys
 	var wg sync.WaitGroup
 	for _, host := range r.Boards {
 		b := r.new_board(host, sockets)
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
+		wg.Go(func() {
 			defer b.Close()
 			r.worker(b)
 			r.mu.Lock()
 			r.alive--
 			r.cond.Broadcast()
 			r.mu.Unlock()
-		}()
+		})
 	}
 	wg.Wait()
 	r.mu.Lock()
@@ -43,7 +47,10 @@ func (r *runner) execute() error {
 			r.progress.Status = "incomplete"
 		}
 	}
-	e = r.save_locked(); if e != nil { return e }
+	e = r.save_locked()
+	if e != nil {
+		return e
+	}
 	if r.ctx.Err() != nil {
 		return r.ctx.Err()
 	}
@@ -72,7 +79,7 @@ func (r *runner) worker(b Board) {
 			return
 		}
 		start := time.Now()
-		dir, e := os.MkdirTemp("", "jtreg-png-")
+		dir, e := common.MkdirTemp("jtreg-png-")
 		if e == nil {
 			e = r.attempt(b, j, folder, dir)
 		}
@@ -118,24 +125,45 @@ func (r *runner) worker(b Board) {
 
 // attempt runs one game on a board and leaves its PNGs in dir. Any error is operational
 func (r *runner) attempt(b Board, j *job, folder, dir string) error {
-	e := b.Health(r.ctx); if e != nil { return fmt.Errorf("health: %w", e) }
-	e = b.Load(r.ctx, "/media/fat/"+folder+"/"+j.mra); if e != nil { return fmt.Errorf("load_core: %w", e) }
-	st, e := r.wait(b, "load", r.LoadLimit, "loaded", "load_error"); if e != nil { return e }
+	e := b.Health(r.ctx)
+	if e != nil {
+		return fmt.Errorf("health: %w", e)
+	}
+	e = b.Load(r.ctx, "/media/fat/"+folder+"/"+j.mra)
+	if e != nil {
+		return fmt.Errorf("load_core: %w", e)
+	}
+	st, e := r.wait(b, "load", r.LoadLimit, "loaded", "load_error")
+	if e != nil {
+		return e
+	}
 	if st.State == "load_error" {
 		return fmt.Errorf("load_error: %s", st.Error)
 	}
 	cab := "/media/fat/" + folder + "/cab/" + j.set + ".cab"
-	e = b.Send(r.ctx, "cab_session_start "+j.set+" "+cab); if e != nil { return fmt.Errorf("cab_session_start: %w", e) }
+	e = b.Send(r.ctx, "cab_session_start "+j.set+" "+cab)
+	if e != nil {
+		return fmt.Errorf("cab_session_start: %w", e)
+	}
 	limit := time.Duration(capture_slack * float64(j.cab.LastFrame()+1) / min_refresh * float64(time.Second))
-	st, e = r.wait(b, "capture", limit, "done", "error"); if e != nil { return e }
+	st, e = r.wait(b, "capture", limit, "done", "error")
+	if e != nil {
+		return e
+	}
 	if st.State == "error" {
 		return fmt.Errorf("capture: %s", st.Error)
 	}
-	if st.Protocol != 3 || st.ID != j.set {
-		return fmt.Errorf("status of %q has protocol %d, expected %s and 3", st.ID, st.Protocol, j.set)
+	if st.Protocol != capture_protocol || st.ID != j.set {
+		return fmt.Errorf("status of %q has protocol %d, expected %s and %d", st.ID, st.Protocol, j.set, capture_protocol)
 	}
-	e = b.Fetch(r.ctx, j.set, dir); if e != nil { return fmt.Errorf("fetch: %w", e) }
-	got, e := filepath.Glob(filepath.Join(dir, "*.png")); if e != nil { return e }
+	e = b.Fetch(r.ctx, j.set, dir)
+	if e != nil {
+		return fmt.Errorf("fetch: %w", e)
+	}
+	got, e := filepath.Glob(filepath.Join(dir, "*.png"))
+	if e != nil {
+		return e
+	}
 	frames := j.cab.CaptureFrames()
 	for _, frame := range frames {
 		if _, e = os.Stat(filepath.Join(dir, fmt.Sprintf("frame_%08d.png", frame))); e != nil {
@@ -155,7 +183,10 @@ func (r *runner) attempt(b Board, j *job, folder, dir string) error {
 func (r *runner) wait(b Board, stage string, limit time.Duration, states ...string) (BoardStatus, error) {
 	deadline := time.Now().Add(limit)
 	for {
-		st, e := b.Status(r.ctx); if e != nil { return st, fmt.Errorf("%s status: %w", stage, e) }
+		st, e := b.Status(r.ctx)
+		if e != nil {
+			return st, fmt.Errorf("%s status: %w", stage, e)
+		}
 		if st.Main != "" {
 			r.mu.Lock()
 			if r.progress.Main == "" {
@@ -163,10 +194,8 @@ func (r *runner) wait(b Board, stage string, limit time.Duration, states ...stri
 			}
 			r.mu.Unlock()
 		}
-		for _, state := range states {
-			if st.State == state {
-				return st, nil
-			}
+		if slices.Contains(states, st.State) {
+			return st, nil
 		}
 		if time.Now().After(deadline) && st.State == "" {
 			return st, fmt.Errorf("%s limit of %s exceeded: no status file", stage, limit.Round(time.Second))

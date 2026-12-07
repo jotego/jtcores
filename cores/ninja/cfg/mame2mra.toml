@@ -2,7 +2,6 @@
 author=["jotego"]
 
 [cheat]
-enable=true
 files=[
     { skip=true },
     { machine="hbarrel",asmfile="hbarrel.s"}
@@ -34,7 +33,6 @@ Names = [
 
 [dipsw]
 bitcnt = 16
-base = 17
 delete=[{names=["Unused","Unknown"]}]
 rename = [
     { name="Enemy Power Decrease on Continue", to="Player strenght"},

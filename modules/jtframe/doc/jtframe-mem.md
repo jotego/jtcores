@@ -37,7 +37,6 @@ The RC resistance is the parallel equivalent of 1k and 1+1.2.
 - `params`: macro `name/value` pairs available in `sdram.cache-lanes.at.offset`/`sdram.cache-lanes.at.length` and other expressions.
 - `download`: controls optional download path transforms.
   - `pre_addr`, `post_addr`, `post_data`: booleans.
-  - `noswab`: disable byte swapping in the download path.
   - `prom`: MAME regions of `[header] offset.regions` sent to `prom_we`. See [header table destinations](#header-table-destinations).
 - `ports`: additional explicit ports for the game module.
 - `game`: override the default game module name.
@@ -62,7 +61,6 @@ download:
   pre_addr: false   # pass transformed pre-address into jtframe_dwnld
   post_addr: false  # pass transformed address into SDRAM slot arbiter
   post_data: false  # pass transformed data into SDRAM slot arbiter
-  noswab: false
   prom: [ firmware ]  # header table regions sent to prom_we
 
 ports:
@@ -89,13 +87,12 @@ audio:
   mute: true
   rc: { r: 1k, c: 1n }
   pcb:                          # gains selected by the PCB index in the MRA header, unused indices take entry 0
-    - { machine: pacland, rfb: 10k, rsums: [ 7.1k, 12.25k ], pres: [ 1.0, 0.19 ], gain: 1.5 }
+    - { rfb: 10k, rsums: [ 7.1k, 12.25k ], pres: [ 1.0, 0.19 ], gain: 1.5 }
   pcb_offset: 0                 # header byte with the PCB index, as { pcb_id=true, offset=0 } in mame2mra.toml
   channels:
     - name: fm
       module: jt51
       rsum: 3.2k
-      rout: 100k
       pre: 0.5
       vpp: 5
       data_width: 16
@@ -122,7 +119,7 @@ sdram:
         cache_size: 4
         rw: false
         do_not_erase: true
-        gfx_sort: hvvvh
+        gfx_sort: hvvv
         gfx_sort_en: video_en
         simfile:
           name: tiles.bin
@@ -159,7 +156,6 @@ sdram:
       simfile:
         name: sprite_cache.bin
         big_endian: true
-        data_type: u32
 
 bram:
   - name: workram
@@ -198,7 +194,7 @@ bram:
 
 ### Validation and defaults
 
-- Unknown keys are rejected with an error. `mem.yaml` keys are strict.
+- Unknown and repeated keys are rejected with an error that gives the key and its line. `mem.yaml` keys are strict, and so are those of `files.yaml`, `mmr.yaml` and the ucode YAML files.
 - `sdram.banks` and `sdram.cache-lanes` are mutually exclusive.
 - `sdram.banks` must contain **1–4** banks.
 - `sdram.cache-lanes` must contain **1–8** entries.
@@ -214,7 +210,9 @@ bram:
   - `freq`: optional absolute frequency string. Accepted forms include `3579545`, `8e6`, `12M`, `12.5kHz`, and `8 MHz`.
   - `mul`, `div`: optional integer factors for the fractional enable generator.
 - If an output name does not already contain `cen`, the generator appends `_cen`.
-- If both `mul` and `div` are non-zero, they take precedence. Otherwise both are derived from `freq`.
+- If both `mul` and `div` are non-zero, they take precedence and `freq` is not used. Otherwise `freq` is
+  required: with `mul: 1` only `div` is derived from it, else both are. `freq` cannot be combined with a
+  `mul` larger than 1.
 - `freq` suffixes are case-sensitive: `p`, `n`, `u`, `m`, `k`, `M`, `G`, `T`, with optional `Hz`. Values below `1 Hz` are rejected.
 - Base-clock remapping depends on `JTFRAME_SDRAM96`:
   - without `JTFRAME_SDRAM96`, `clk48` becomes `clk`.
@@ -224,7 +222,9 @@ bram:
     The 64-bit client requires the large-cache support from
     [PR #1685](https://github.com/jotego/jtcores/pull/1685), a string
     `cache_size` and an explicit `JTFRAME_BAn_LEN=64` for its bank.
-  - bus `addr_width` is counted in 16-bit words (LSB is bank address bit 0 for 8-bit, bit 1 for 16/32-bit).
+  - bus `addr_width` counts bytes: the bus spans `2**addr_width` bytes. The game module address is
+    `addr[addr_width-1:0]` for 8-bit buses, `[addr_width-1:1]` for 16-bit, `[addr_width-1:2]` for 32-bit
+    and `[addr_width-1:3]` for 64-bit. BRAM `addr_width` counts bytes in the same way.
   - `latch` passes a per-slot `SLOTn_LATCH` parameter into the generated SDRAM helper for read-only buses.
   - in a bank with `JTFRAME_BAn_LEN=64`, the `offset` of every read-only bus must be a multiple of
     4 words, because the burst wraps inside a 4-word block of the SDRAM address. Simulations of the
@@ -239,36 +239,6 @@ bram:
     to 128 kB). Its cache line is the bank burst (16, 32, or 64 bits); read/write
     buses are rejected. See [SDRAM ROM caches and burst sizes](rom-caches.md)
     for the three cache paths, supported widths, tags and sizing examples.
-  - `transform` is **not implemented** yet: the key is rejected. The intended design:
-    `transform: true` (requires a string `cache_size`) exposes the large cache's
-    line-fill address to the game module as `<name>_pre_addr` and takes the
-    SDRAM-side address back on `<name>_post_addr` — the same concept as the
-    download's `post_addr`. The core can thus place an address transform between
-    the cache and the SDRAM, e.g. the descrambler of a CPU with on-chip ROM
-    decryption: the cache keys on the CPU-side address (where code locality
-    lives), the ROM stays in its native layout, and the scrambler runs on every
-    miss fill as it does on the real bus. The transform **must be combinational**
-    (`assign` or `always @*`): a registered transform lags the request by one
-    clock and the SDRAM controller can capture a stale address. It must also
-    keep the words of a line adjacent; with the burst equal to the data width
-    every line is a single word, so any word-level transform is valid. Supported
-    on banks with up to two buses.
-
-    ```yaml
-    sdram:
-      banks:
-        - buses:
-            - name: main
-              addr_width: 20
-              data_width: 32
-              cache_size: 4kB
-              transform: true
-    ```
-    ```verilog
-    // in the game module: pre_addr -> scrambled SDRAM address, combinational
-    assign main_post_addr = { main_pre_addr[24:19], scramble(main_pre_addr[18:1]),
-                              main_pre_addr[0] };
-    ```
   - `do_not_erase` is only meaningful for writable SDRAM banks.
   - `gfx_sort` is limited to supported patterns (`hvvv`, `hvvvv`, `hhvvv`, `hhvvvv`, `vhhvvv` and `x` variants).
   - `region` loads a MAME region at the bus' bank and `offset`. See [header table destinations](#header-table-destinations).
@@ -286,7 +256,7 @@ bram:
   - `prom: true` requires `data_width <= 8`.
   - `ioctl.order` defines file ordering for `dump2bin.sh`.
   - `rom.offset` is in `prog_addr<<1` space, with bank bits in `[24:23]` for MiST-family ROM layouts.
-- BRAM `ioctl` and `dual_port` entries support `when`/`unless` as conditionals.
+- BRAM entries and their `ioctl` settings support `when`/`unless` as conditionals. `dual_port` does not.
 - `sdram.big_endian` affects cache-lane data ordering; for 32-bit cache lanes, it controls which SDRAM word becomes `dout[31:16]`.
 
 ### Resets

@@ -83,7 +83,7 @@ This is not a simunit test: it needs the ROMs and the MAME logs.
   `-DSTEER_SRC=1` steers with the D-pad (joystick bits 0-1), the
   default with the dial quadrature. `-DPCM_LAT=n` delays the speech
   ROM by n clk cycles (the jtpole_sndcus check stops the run from 24 on).
-- Mutation runs: `/nobackup/tasks/polepos/scripts/trackB/mut.sh` (written
+- Mutation runs: `mut.sh` in the Pole Position task notes (written
   for the old `init.go` flow: copy the `mkref.sh` files instead).
 
 ## Results (2026-11-28)

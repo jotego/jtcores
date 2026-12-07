@@ -4,7 +4,6 @@
 package regression
 
 import (
-	"context"
 	"encoding/binary"
 	"math"
 	"os"
@@ -32,7 +31,9 @@ func TestAudioStartPop(t *testing.T) {
 	dir := t.TempDir()
 	write := func(text string) string {
 		path := filepath.Join(dir, audio_crc_name)
-		if e := os.WriteFile(path, []byte(text), 0640); e != nil { t.Fatal(e) }
+		if e := os.WriteFile(path, []byte(text), 0640); e != nil {
+			t.Fatal(e)
+		}
 		return path
 	}
 	head := "# frames 100-2200: -23.0 LUFS, 27% audible, peak -1.9 dBFS\n"
@@ -54,8 +55,12 @@ func TestReduceAudioStartPeak(t *testing.T) {
 		pop   bool
 	}{{0, false}, {100, true}} {
 		dir := t.TempDir()
-		if e := fake_audio(dir, 30, c.level); e != nil { t.Fatal(e) }
-		if _, e := reduce_audio(context.Background(), dir, 1, 30); e != nil { t.Fatal(e) }
+		if e := fake_audio(dir, 30, c.level); e != nil {
+			t.Fatal(e)
+		}
+		if _, e := reduce_audio(t.Context(), dir, 1, 30); e != nil {
+			t.Fatal(e)
+		}
 		data, _ := os.ReadFile(filepath.Join(dir, audio_crc_name))
 		if !strings.Contains(string(data), "\n# start-up peak ") {
 			t.Errorf("level %d: no start-up line in %q", c.level, data[:100])

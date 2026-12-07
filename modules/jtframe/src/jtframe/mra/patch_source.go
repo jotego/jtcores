@@ -176,7 +176,7 @@ func read_patch_toml(file io.Reader, setname, altversion string, limit int, fing
 			}
 		}
 	}
-	if err := decode_toml_exact(file, &document); err != nil {
+	if err := decode_toml(file, &document); err != nil {
 		return nil, err
 	}
 	if document.ROM.Fingerprint != fingerprint {
@@ -196,7 +196,7 @@ func read_patch_toml(file io.Reader, setname, altversion string, limit int, fing
 			patch.Setname != setname || patch.Altversion != altversion {
 			return nil, fmt.Errorf("invalid patch range or identity for %s", setname)
 		}
-		entry := ROMPatch{Selectable: Selectable{Setname: setname},
+		entry := ROMPatch{Setname: setname,
 			Altversion: altversion, Offset: *patch.Offset}
 		runs, err := split_patch_data(entry, fields)
 		if err != nil {
@@ -283,15 +283,13 @@ func (cfg Mame2MRA) patch_variant(altversion string) patchSource {
 func patch_stage[T any](input <-chan T, workers int, run func(T)) <-chan T {
 	output := make(chan T, 2)
 	var group sync.WaitGroup
-	for i := 0; i < workers; i++ {
-		group.Add(1)
-		go func() {
-			defer group.Done()
+	for range workers {
+		group.Go(func() {
 			for job := range input {
 				run(job)
 				output <- job
 			}
-		}()
+		})
 	}
 	go func() {
 		group.Wait()
@@ -301,7 +299,7 @@ func patch_stage[T any](input <-chan T, workers int, run func(T)) <-chan T {
 }
 
 func rom_by_index(root *xmlnode.XMLNode, index string) *xmlnode.XMLNode {
-	return root.FindMatch(func(node *xmlnode.XMLNode) bool {
+	return root.MatchChild(func(node *xmlnode.XMLNode) bool {
 		return node.GetName() == "rom" && node.GetAttr("index") == index
 	})
 }
@@ -311,7 +309,7 @@ func (source patchSource) validate_variant(root *xmlnode.XMLNode) error {
 	if source.NvramSize == 0 {
 		return nil
 	}
-	nvram := root.FindMatch(func(node *xmlnode.XMLNode) bool {
+	nvram := root.MatchChild(func(node *xmlnode.XMLNode) bool {
 		return node.GetName() == "nvram" && node.GetAttr("index") == "2"
 	})
 	defaults := rom_by_index(root, "2")
@@ -339,7 +337,7 @@ func (source patchSource) configure_variant(root, rom *xmlnode.XMLNode) {
 	extended := make([]byte, source.NvramSize)
 	copy(extended, settings)
 	part.SetText("\n" + strings.TrimRight(hexdump(extended, 16), "\n") + "\n")
-	root.FindMatch(func(node *xmlnode.XMLNode) bool {
+	root.MatchChild(func(node *xmlnode.XMLNode) bool {
 		return node.GetName() == "nvram" && node.GetAttr("index") == "2"
 	}).ChangeAttr("size", strconv.Itoa(source.NvramSize))
 	// MiSTer reads this document in order. Upload the program after NVRAM.

@@ -9,15 +9,15 @@ jobs:
     if: ${{ github.repository != 'jotego/jtcores-private' || github.event_name == 'pull_request' }}
     runs-on: ubuntu-latest
     steps:
-    - name: Set up Go
-      uses: actions/setup-go@v6
-      with:
-        go-version: '1.21.3'
     - uses: actions/checkout@v5
       with:
         submodules: 'recursive'
         token: ${{ secrets.PAT || github.token }}
         fetch-depth: 50
+    - name: Set up Go
+      uses: actions/setup-go@v6
+      with:
+        go-version-file: modules/jtframe/src/jtframe/go.mod
     - id: files
       name: filechange.sh
       env:

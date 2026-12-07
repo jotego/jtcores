@@ -17,3 +17,18 @@ func TestManualRegressionCores(t *testing.T) {
 		t.Error("a path was accepted as a core name")
 	}
 }
+
+func TestRegression_modes_are_exclusive(t *testing.T) {
+	flags := regressionCmd.Flags()
+	defer func() {
+		regression_accept, regression_reject = nil, nil
+		flags.Lookup("accept").Changed = false
+		flags.Lookup("reject").Changed = false
+	}()
+	if e := flags.Parse([]string{"--accept", "x", "--reject", "y"}); e != nil {
+		t.Fatal(e)
+	}
+	if e := regressionCmd.ValidateFlagGroups(); e == nil {
+		t.Fatal("--accept and --reject were accepted together")
+	}
+}

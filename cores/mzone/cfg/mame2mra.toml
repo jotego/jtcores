@@ -4,12 +4,9 @@
 author=["Ulf Skutnabba"]
 overrule=[ {rotate=90} ]
 
-[features]
-beta=true
-
 [parse]
 sourcefile=[ "megazone.cpp" ]
-main="megazone"
+main_setnames=[ "megazone" ]
 
 [buttons]
 names=[

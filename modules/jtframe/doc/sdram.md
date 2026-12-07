@@ -123,7 +123,6 @@ In order to tackle these two problems, it is possible to create a YAML file call
 ```
 sdram:
   preaddr: true
-  noswab: true
   banks:
     -
       buses:
@@ -174,19 +173,12 @@ When a *mem.yaml* file exists, *jtframe* automatically declares the **JTFRAME_ME
 
 ## Ports in the Game Module
 
-The memory ports can be taken into the design by including the file `mem_ports.inc`, which will be created if the include state is found. The ports can be automatically added to the core game module by adding this at the bottom of the port list:
+`jtframe mem` always writes the memory ports to `mem_ports.inc`. The game module takes them by including `jtframe_game_ports.inc` in its port list:
 
 ```
-    /* jtframe mem_ports */
-);
-
-or
-
-    `include "mem_ports.inc"
+    `include "jtframe_game_ports.inc"
 );
 ```
-
-Note that no ports should be added manually after the `jtframe mem_ports` line.
 
 Following the standard [naming convention](style.md) for memories, 8-bit memory ports start at memory address 0, 16-bit ports at 1 and 32-bit ports at 2.
 

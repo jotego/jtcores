@@ -16,22 +16,21 @@ var mirrorCmd = &cobra.Command{
 	Use:   "mirror",
 	Short: "Find mirrored data in a ROM file",
 	Long:  man_blurb("jtutil-mirror", "Find mirrored data in a ROM file."),
-	Run: func(cmd *cobra.Command, args []string) {
-		mirror(args[0])
+	RunE: func(cmd *cobra.Command, args []string) error {
+		cmd.SilenceUsage = true
+		return mirror(args[0])
 	},
 	Args: cobra.ExactArgs(1),
 }
 
 func init() {
 	rootCmd.AddCommand(mirrorCmd)
-	// mirrorCmd.Flags().BoolP("toggle", "t", false, "Help message for toggle")
 }
 
-func mirror(fname string) {
+func mirror(fname string) error {
 	buf, e := os.ReadFile(fname)
 	if e != nil {
-		fmt.Println(e)
-		os.Exit(1)
+		return e
 	}
 	maxbit := 1
 	abits := 0
@@ -62,4 +61,5 @@ func mirror(fname string) {
 	} else {
 		fmt.Println("No redundancy found")
 	}
+	return nil
 }

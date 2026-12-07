@@ -5,9 +5,9 @@ package mra
 
 import (
 	"fmt"
+	"jotego/jtframe/common"
 	"slices"
 	"strings"
-	"jotego/jtframe/common"
 )
 
 // Shared rules and ROM.order may include regions used by only some games.
@@ -15,11 +15,15 @@ import (
 func validate_rom_regions(machines []ParsedMachine, cfg Mame2MRA) (all_errors error) {
 	for _, reg := range cfg.ROM.Regions {
 		if reg.Skip || reg.Name == "nvram" || generated_rom_region(reg.Name) || len(reg.Files) != 0 ||
-			slices.Contains(cfg.Header.Offset.Optional, reg.Name) { continue }
+			slices.Contains(cfg.Header.Offset.Optional, reg.Name) {
+			continue
+		}
 		applicable := []string{}
 		found := false
 		for _, parsed := range machines {
-			if reg.Match(parsed.machine) == 0 { continue }
+			if reg.Match(parsed.machine) == 0 {
+				continue
+			}
 			selected := find_region_cfg(parsed.machine, reg.EffName(), cfg)
 			if selected.Name == reg.Name && selected.Match(parsed.machine) == reg.Match(parsed.machine) {
 				applicable = append(applicable, parsed.machine.Name)
@@ -33,8 +37,8 @@ func validate_rom_regions(machines []ParsedMachine, cfg Mame2MRA) (all_errors er
 				names = add_unlisted_regions(parsed.machine.Rom, nil)
 			}
 			source := RegCfg{Name: reg.Name}
-			for _, name := range names {
-				if source.MatchRegion(name) { found = true; break }
+			if slices.ContainsFunc(names, source.MatchRegion) {
+				found = true
 			}
 		}
 		if !found && len(applicable) != 0 {
@@ -42,21 +46,33 @@ func validate_rom_regions(machines []ParsedMachine, cfg Mame2MRA) (all_errors er
 		}
 	}
 	for _, name := range cfg.ROM.Order {
-		if slices.Contains(cfg.Header.Offset.Optional, name) { continue }
+		if slices.Contains(cfg.Header.Offset.Optional, name) {
+			continue
+		}
 		// A rule that defines the region contents (files, padding or skip)
 		// makes the name valid even when no parsed machine selects it, for
 		// example a clone-only rule while only the parent is parsed (--mainonly)
 		found := defined_rom_region(name, cfg)
 		for _, parsed := range machines {
-			if found { break }
+			if found {
+				break
+			}
 			reg := find_region_cfg(parsed.machine, name, cfg)
 			// Configured padding, explicit files and skip rules define valid
 			// output regions even when the input has no corresponding ROMs.
-			if reg.Skip || reg.Name == "nvram" || generated_rom_region(name) || reg.Len > 0 || len(reg.Files) != 0 { found = true; break }
-			for _, rom := range parsed.machine.Rom {
-				if reg.MatchRegion(rom.Region) { found = true; break }
+			if reg.Skip || reg.Name == "nvram" || generated_rom_region(name) || reg.Len > 0 || len(reg.Files) != 0 {
+				found = true
+				break
 			}
-			if found { break }
+			for _, rom := range parsed.machine.Rom {
+				if reg.MatchRegion(rom.Region) {
+					found = true
+					break
+				}
+			}
+			if found {
+				break
+			}
 		}
 		if !found && len(machines) != 0 {
 			all_errors = common.JoinErrors(all_errors, fmt.Errorf("ROM.order region %q does not match any MAME region", name))
@@ -67,8 +83,12 @@ func validate_rom_regions(machines []ParsedMachine, cfg Mame2MRA) (all_errors er
 
 func defined_rom_region(name string, cfg Mame2MRA) bool {
 	for _, reg := range cfg.ROM.Regions {
-		if reg.Rename != "" || !reg.MatchRegion(name) { continue }
-		if reg.Skip || reg.Len > 0 || len(reg.Files) != 0 { return true }
+		if reg.Rename != "" || !reg.MatchRegion(name) {
+			continue
+		}
+		if reg.Skip || reg.Len > 0 || len(reg.Files) != 0 {
+			return true
+		}
 	}
 	return false
 }

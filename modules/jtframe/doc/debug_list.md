@@ -27,7 +27,7 @@ If a core synthesizes correctly but shows odd behaviour, these are some of the i
 
 # CPU Debugging
 
-The `jtutil vcd` utility can compare MAME trace files with simulation VCDs. But step comparison with MAME is hard because of interrupts happening at different times and the number of stack pointer transitions during in and out of the interrupt service. Workarounds:
+The `jtutil trace` utility compares MAME trace files with simulation VCDs. But step comparison with MAME is hard because of interrupts happening at different times and the number of stack pointer transitions during in and out of the interrupt service. Workarounds:
 
 1. Disable interrupts. If the CPU error may still arise if CPUs are disabled.
 2. Locate the interrupt wait loop. Replace the last branch instruction for a halt/sync (wait for interrupt) and then a branch. This may still not work if the program does not get to the wait loop in busy frames. It will still be useful in situations where the CPU makes a count down for an interrupt, like the ADC interrupt in NeoGeo Pocket.

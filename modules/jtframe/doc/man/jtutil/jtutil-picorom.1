@@ -92,7 +92,8 @@ under \fBbustest:\fR, and its files go to
 three times, between marker reads that the recorder unit timestamps.
 .TP
 .B show
-Describes the test, or lists the core's sets when only the core is given.
+Describes the test, or lists the core's sets when only the core is given. The other
+bus test commands need both \fIcore\fR and \fIset\fR.
 .TP
 .B gen
 Generates the program (test.s), the ROM lane images and manifest.json.
@@ -107,11 +108,14 @@ Prints the placement and checklist, waits for confirmation (\fB\-\-yes\fR once t
 board is ready), checks power is off, loads every lane, arms the recorder, powers the
 PCB, acknowledges each case and switches the PCB off. The recorder unit serves the
 marker lane; \fB\-\-unit\fR \fIlane\fR=\fINAME\fR overrides the choice.
-\fB\-\-stall\-probe\fR samples the recorder pins when the markers stop.
+\fB\-\-timeout\fR sets the maximum powered time (default 30s).
+\fB\-\-stall\-probe\fR samples the recorder pins when the markers stop for that
+long (default 2s, 0 disables it).
 \fB\-\-dry\-run\fR prints the plan only.
 .TP
 .B report
-Compares the latest PCB run with the jtsim result as a Markdown table.
+Compares the latest PCB run, or the run folder given with \fB\-\-run\fR, with the
+jtsim result as a Markdown table.
 .SH EXAMPLES
 .nf
 jtutil picorom units

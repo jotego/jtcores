@@ -4,7 +4,7 @@ author=["jotego"]
 zip.alt="cchip.zip"
 
 [parse]
-main="volfied"
+main_setnames=[ "volfied" ]
 sourcefile=[ "volfied.cpp" ]
 skip.bootlegs=true
 

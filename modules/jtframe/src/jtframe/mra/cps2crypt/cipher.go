@@ -21,7 +21,7 @@ type Cipher struct {
 // New accepts the 20-byte CPS2 key stored in the ROM set.
 func New(key [20]byte) Cipher {
 	var decoded [10]uint16
-	for i := 0; i < 160; i++ {
+	for i := range 160 {
 		position := (317 - i) % 160
 		if key[position/8]>>((position^7)%8)&1 != 0 {
 			decoded[i/16] |= 0x8000 >> (i % 16)

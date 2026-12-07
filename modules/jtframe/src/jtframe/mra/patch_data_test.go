@@ -29,7 +29,7 @@ patches = [
 		t.Fatal(err)
 	}
 	root := xmlnode.MakeNode("rom")
-	make_patches(&root, &MachineXML{Name: "test"}, cfg, Args{})
+	make_patches(&root, &MachineXML{Name: "test"}, cfg, &Args{})
 	patches := root.FindAll("patch")
 	if len(patches) != 3 || patches[0].GetAttr("offset") != "0x5" ||
 		patches[1].GetAttr("offset") != "0x8" || patches[2].GetText() != "DD  EE" {
@@ -51,7 +51,7 @@ patches = [{ offset = 0, data = "AA ?B" }]`)); err == nil {
 
 func TestGeneratedPatchCompactsTwoByteGap(t *testing.T) {
 	path := t.TempDir() + "/test.toml"
-	first := ROMPatch{Selectable: Selectable{Setname: "test"}, Altversion: "Scores", Offset: 2, Data: "BA DC"}
+	first := ROMPatch{Setname: "test", Altversion: "Scores", Offset: 2, Data: "BA DC"}
 	second := first
 	second.Offset, second.Data = 6, "FE DC"
 	code := []byte{0x4e, 0x75}

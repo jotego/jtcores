@@ -5,6 +5,32 @@ Macro         |  Usage                  | Default Value
 CORENAME      | Core name               | Core's folder name
 GAMETOP       | Core's game module name | $CORENAME_game(_sdram)
 
+# Build Identity
+
+jtframe sets these macros. The environment variables in the last column replace
+the clock and the git commit, so two runs of the same commit give the same output.
+
+Macro              | Value                                      | Override
+-------------------|--------------------------------------------|----------------------
+DATE               | Build date as YYMMDD                       | SOURCE_DATE_EPOCH
+JTFRAME_TIMESTAMP  | Build time in seconds since the Unix epoch | SOURCE_DATE_EPOCH
+JTFRAME_COMMIT     | First 7 hex digits of the JTROOT commit    | JTFRAME_SOURCE_COMMIT
+JTFRAME_COMMIT_DEC | JTFRAME_COMMIT in decimal                  | JTFRAME_SOURCE_COMMIT
+
+# Other Generated Macros
+
+jtframe also sets these macros. Do not define them in macros.def.
+
+Macro             | Set when                                                  | Value
+------------------|-----------------------------------------------------------|-------------------------------------------------------------------
+*target*          | always                                                    | The target name in capitals, such as MISTER, set to 1
+SEPARATOR         | always                                                    | `-;` for MiSTer and SiDi128, blank for MiST, SiDi and NeptUNO
+JTFRAME_MEMGEN    | cfg/mem.yaml exists                                       | Blank. The game module is wrapped by the generated `GAMETOP`
+MISTER_FB         | JTFRAME_VERTICAL is set                                   | Blank. Enables the MiSTer frame buffer
+BETA              | the core is a beta for the target in `$JTROOT/.beta.yaml` | Blank
+JTFRAME_UNLOCKKEY | the core is a beta for the target                         | Beta unlock key, in decimal
+JTFRAME_PLL*nnnn* | always                                                    | Blank. Named after JTFRAME_PLL, JTFRAME_PLL6000 when it is not set
+
 # Macros for FPGA Synthesis
 
 Macro                    | Target  |  Usage
@@ -32,7 +58,7 @@ JTFRAME_DIAL_NOJOY       |         | The joystick does not turn the dial (JTFRAM
 JTFRAME_FLIP_RESET       |         | Varying the flip DIP setting causes a reset
 JTFRAME_FORCED_DIPSW     | Pocket  | Forces a fixed value for the DIP switches
 JTFRAME_FEEDTHRU         | MiST    | Bypasses video blending hardware. Saves some logic elements
-JTFRAME_HEADER           |         | Set to the length of the ROM file header (derived from TOML)
+JTFRAME_HEADER           |         | Length of the ROM file header. mame2mra.toml `[header]` describes its contents
 JTFRAME_HEIGHT           |         | Sets the video height
 JTFRAME_HSIZE_STEP       | MiSTer  | Size change per OSD step, as 1/STEP. Power of two, 64 (1.6%) by default
 JTFRAME_HSIZE_DIV        | MiSTer  | clk-to-pixel ratio used by jtframe_hretime; derived from JTFRAME_PXLCLK. Define explicitly for custom pixel clocks; missing both macros warns (except ngp/ngpc)

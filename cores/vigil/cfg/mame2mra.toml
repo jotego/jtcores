@@ -13,8 +13,6 @@ volume = [
 [buttons]
 Names = [ { names="Punch, Kick "} ]
 
-[rbf]
-name="jtvigil"
 
 [dipsw]
 bitcnt = 16

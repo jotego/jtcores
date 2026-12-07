@@ -24,7 +24,7 @@ initialize_state() {
   STATE_FILE="$HOST_DIR/.jtsandbox"
   SKILLS_DIR="${HOME}/jtcores-skills"
   OPT_DIR="/opt"
-  MAME_ROMS_HOST="/nobackup/mame/current"
+  MAME_ROMS_HOST="${JTSANDBOX_MAME_ROMS:-$HOME/.mame/roms}"
   MAME_ROMS_CONTAINER="/root/.mame/roms"
   CONTAINER_USER="${JTSANDBOX_CONTAINER_USER:-0:0}"
   NAME_PREFIX="jtsandbox-$(basename "$HOST_DIR")"
@@ -50,7 +50,7 @@ validate_requirements() {
 
   if [[ ! -d "$MAME_ROMS_HOST" ]]; then
     echo "[jtsandbox] Missing required directory: $MAME_ROMS_HOST" >&2
-    echo "Create it before running jtsandbox." >&2
+    echo "Create it or set JTSANDBOX_MAME_ROMS before running jtsandbox." >&2
     exit 1
   fi
 
@@ -177,6 +177,9 @@ Usage: jtsandbox [--shell] [--skip-codex-install]
   --shell                  Open an interactive shell in the container
   --skip-codex-install     Skip automatic codex install/update step
   -h, --help              Show this help text
+
+JTSANDBOX_MAME_ROMS sets the MAME ROM folder mounted at /root/.mame/roms
+(default $HOME/.mame/roms)
 EOF
 }
 

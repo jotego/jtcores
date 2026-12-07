@@ -1,19 +1,22 @@
+/* SPDX-FileCopyrightText: 2026 Jose Tejada Gomez
+ * SPDX-License-Identifier: GPL-3.0-or-later */
+
 package mra
 
-import(
+import (
 	"archive/zip"
 	"crypto/md5"
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
-	"fmt"
 )
 
 func Test_get_altdir_name(t *testing.T) {
 	dirname := get_altdir_name("Teenage Mutant Hero Turtles - Turtles in Time (2 Players ver EBA)")
-	if dirname!="Turtles in Time" {
+	if dirname != "Turtles in Time" {
 		t.Log(dirname)
 		t.Errorf("Bad dir name")
 	}
@@ -24,14 +27,14 @@ func Test_collect_alt_versions(t *testing.T) {
 	cfg := Mame2MRA{}
 	cfg.ROM.Patches = []struct {
 		Selectable
-		Altversion       string
-		Offset           int
-		Data             string
+		Altversion string
+		Offset     int
+		Data       string
 	}{
-		{ Selectable: Selectable{Setname: "gng"}, Altversion: "color", Offset: 0x10, Data: "AA" },
-		{ Selectable: Selectable{Setname: "gng"}, Altversion: "color", Offset: 0x20, Data: "BB" },
-		{ Selectable: Selectable{Setname: "gng"}, Altversion: "boss",  Offset: 0x30, Data: "CC" },
-		{ Selectable: Selectable{Setname: "other"}, Altversion: "skip", Offset: 0x40, Data: "DD" },
+		{Setname: "gng", Altversion: "color", Offset: 0x10, Data: "AA"},
+		{Setname: "gng", Altversion: "color", Offset: 0x20, Data: "BB"},
+		{Setname: "gng", Altversion: "boss", Offset: 0x30, Data: "CC"},
+		{Setname: "other", Altversion: "skip", Offset: 0x40, Data: "DD"},
 	}
 	versions := collect_alt_versions(machine, cfg)
 	if len(versions) != 2 || versions[0] != "color" || versions[1] != "boss" {
@@ -77,7 +80,7 @@ func Test_Convert_romless_mra(t *testing.T) {
 		t.Fatal(e)
 	}
 
-	args := Args{Core: "test85", Target: "mister", SkipROM: true, SkipPocket: true}
+	args := Args{Core: "test85", SkipROM: true, SkipPocket: true}
 	if e := args.Convert(); e != nil {
 		t.Fatal(e)
 	}
@@ -129,26 +132,26 @@ func run_test_git(t *testing.T, root string, args []string) {
 func clean_test_git_env(env []string) []string {
 	local := map[string]bool{
 		"GIT_ALTERNATE_OBJECT_DIRECTORIES": true,
-		"GIT_CONFIG": true,
-		"GIT_CONFIG_PARAMETERS": true,
-		"GIT_CONFIG_COUNT": true,
-		"GIT_OBJECT_DIRECTORY": true,
-		"GIT_DIR": true,
-		"GIT_WORK_TREE": true,
-		"GIT_IMPLICIT_WORK_TREE": true,
-		"GIT_GRAFT_FILE": true,
-		"GIT_INDEX_FILE": true,
-		"GIT_NO_REPLACE_OBJECTS": true,
-		"GIT_REPLACE_REF_BASE": true,
-		"GIT_PREFIX": true,
-		"GIT_SHALLOW_FILE": true,
-		"GIT_COMMON_DIR": true,
+		"GIT_CONFIG":                       true,
+		"GIT_CONFIG_PARAMETERS":            true,
+		"GIT_CONFIG_COUNT":                 true,
+		"GIT_OBJECT_DIRECTORY":             true,
+		"GIT_DIR":                          true,
+		"GIT_WORK_TREE":                    true,
+		"GIT_IMPLICIT_WORK_TREE":           true,
+		"GIT_GRAFT_FILE":                   true,
+		"GIT_INDEX_FILE":                   true,
+		"GIT_NO_REPLACE_OBJECTS":           true,
+		"GIT_REPLACE_REF_BASE":             true,
+		"GIT_PREFIX":                       true,
+		"GIT_SHALLOW_FILE":                 true,
+		"GIT_COMMON_DIR":                   true,
 	}
 	clean := make([]string, 0, len(env))
 	for _, each := range env {
 		name := each
-		if eq := strings.IndexByte(each, '='); eq >= 0 {
-			name = each[:eq]
+		if before, _, ok := strings.Cut(each, "="); ok {
+			name = before
 		}
 		if !local[name] {
 			clean = append(clean, each)
@@ -166,14 +169,16 @@ func Test_Convert_skipROM_audit(t *testing.T) {
 	write := func(name, data string) {
 		t.Helper()
 		path := filepath.Join(root, name)
-		if e := os.MkdirAll(filepath.Dir(path), 0775); e != nil { t.Fatal(e) }
-		if e := os.WriteFile(path, []byte(data), 0664); e != nil { t.Fatal(e) }
+		if e := os.MkdirAll(filepath.Dir(path), 0775); e != nil {
+			t.Fatal(e)
+		}
+		if e := os.WriteFile(path, []byte(data), 0664); e != nil {
+			t.Fatal(e)
+		}
 	}
 	write("cores/audit/cfg/macros.def", "CORENAME=JTAUDIT\nJTFRAME_WIDTH=320\nJTFRAME_HEIGHT=240\nJTFRAME_LF_HW=9\nJTFRAME_LF_VW=8\n")
 	write("cores/audit/cfg/mame2mra.toml", `[parse]
 sourcefile=["audit.cpp"]
-[cheat]
-disable=true
 [ROM]
 order=["maincpu"]
 regions=[
@@ -187,45 +192,103 @@ patches=[{setname="goodlast", altversion="Fast", offset=0, data="FF"}]
 		xml += fmt.Sprintf(`<machine name="%s" sourcefile="audit.cpp"><description>%s</description><rom name="code.bin" size="16" region="maincpu" offset="0"/><display width="320" height="240" rotate="0"/></machine>`, name, name)
 	}
 	write("doc/mame.xml", xml+"</mame>")
-	args := Args{Core: "audit", Target: "mister", SkipROM: true, SkipPocket: true, Xml_path: filepath.Join(root, "doc/mame.xml"), Rom_path: filepath.Join(root, "no-rom-directory")}
+	args := Args{Core: "audit", SkipROM: true, SkipPocket: true, Xml_path: filepath.Join(root, "doc/mame.xml"), Rom_path: filepath.Join(root, "no-rom-directory")}
 	e := args.Convert()
 	for _, want := range []string{"badfirst", "length+offset", "badsecond", "singleton"} {
-		if e == nil || !strings.Contains(e.Error(), want) { t.Fatalf("missing %q in %v", want, e) }
+		if e == nil || !strings.Contains(e.Error(), want) {
+			t.Fatalf("missing %q in %v", want, e)
+		}
 	}
 	mras, e := filepath.Glob(filepath.Join(root, "release/mra/*.mra"))
-	if e != nil || len(mras) != 1 { t.Fatalf("expected only the valid MRA, got %v (%v)", mras, e) }
+	if e != nil || len(mras) != 1 {
+		t.Fatalf("expected only the valid MRA, got %v (%v)", mras, e)
+	}
 	data, e := os.ReadFile(mras[0])
-	if e != nil || !strings.Contains(string(data), "goodlast") { t.Fatalf("later set was not generated: %s (%v)", data, e) }
+	if e != nil || !strings.Contains(string(data), "goodlast") {
+		t.Fatalf("later set was not generated: %s (%v)", data, e)
+	}
 	args.Setname = "goodlast"
-	if e := args.Convert(); e != nil { t.Fatal(e) }
-	if _, e := os.Stat(filepath.Join(root, "rom")); !os.IsNotExist(e) { t.Fatalf("ROM output created: %v", e) }
+	if e := args.Convert(); e != nil {
+		t.Fatal(e)
+	}
+	if _, e := os.Stat(filepath.Join(root, "rom")); !os.IsNotExist(e) {
+		t.Fatalf("ROM output created: %v", e)
+	}
 	args.Md5 = true
 	args.Rom_path = filepath.Join(root, "rom-zips")
-	if e := os.MkdirAll(args.Rom_path, 0775); e != nil { t.Fatal(e) }
+	if e := os.MkdirAll(args.Rom_path, 0775); e != nil {
+		t.Fatal(e)
+	}
 	zip_file, e := os.Create(filepath.Join(args.Rom_path, "goodlast.zip"))
-	if e != nil { t.Fatal(e) }
+	if e != nil {
+		t.Fatal(e)
+	}
 	writer := zip.NewWriter(zip_file)
 	part, e := writer.Create("code.bin")
-	if e != nil { t.Fatal(e) }
+	if e != nil {
+		t.Fatal(e)
+	}
 	rom_data := []byte("0123456789abcdef")
-	if _, e := part.Write(rom_data); e != nil { t.Fatal(e) }
-	if e := writer.Close(); e != nil { t.Fatal(e) }
-	if e := zip_file.Close(); e != nil { t.Fatal(e) }
-	if e := args.Convert(); e != nil { t.Fatal(e) }
+	if _, e := part.Write(rom_data); e != nil {
+		t.Fatal(e)
+	}
+	if e := writer.Close(); e != nil {
+		t.Fatal(e)
+	}
+	if e := zip_file.Close(); e != nil {
+		t.Fatal(e)
+	}
+	if e := args.Convert(); e != nil {
+		t.Fatal(e)
+	}
 	data, e = os.ReadFile(mras[0])
-	if e != nil { t.Fatal(e) }
+	if e != nil {
+		t.Fatal(e)
+	}
 	want_md5 := fmt.Sprintf(`asm_md5="%x"`, md5.Sum(rom_data))
-	if !strings.Contains(string(data), want_md5) { t.Fatalf("MRA missing ZIP payload checksum %s: %s", want_md5, data) }
-	if _, e := os.Stat(filepath.Join(root, "rom")); !os.IsNotExist(e) { t.Fatalf("--skipROM --md5 created ROM output: %v", e) }
+	if !strings.Contains(string(data), want_md5) {
+		t.Fatalf("MRA missing ZIP payload checksum %s: %s", want_md5, data)
+	}
+	if _, e := os.Stat(filepath.Join(root, "rom")); !os.IsNotExist(e) {
+		t.Fatalf("--skipROM --md5 created ROM output: %v", e)
+	}
 	args.SkipMRA, args.SkipPocket = true, false
-	if e := args.Convert(); e != nil { t.Fatal(e) }
+	if e := args.Convert(); e != nil {
+		t.Fatal(e)
+	}
 	instance := filepath.Join(root, "release/pocket/raw/Assets/jtaudit/jotego.jtaudit/_alternatives/goodlast (Fast).json")
 	data, e = os.ReadFile(instance)
-	if e != nil { t.Fatal(e) }
+	if e != nil {
+		t.Fatal(e)
+	}
 	rom_data[0] = 0xff
 	want_md5 = fmt.Sprintf(`"md5": "%x"`, md5.Sum(rom_data))
 	if !strings.Contains(string(data), want_md5) || !strings.Contains(string(data), `"filename": "goodlast-fast.rom"`) {
 		t.Fatalf("Pocket alternate missing patched ROM filename or checksum: %s", data)
 	}
-	if _, e := os.Stat(filepath.Join(root, "rom")); !os.IsNotExist(e) { t.Fatalf("Pocket checksum-only mode created ROM output: %v", e) }
+	if _, e := os.Stat(filepath.Join(root, "rom")); !os.IsNotExist(e) {
+		t.Fatalf("Pocket checksum-only mode created ROM output: %v", e)
+	}
+}
+
+func Test_guess_world_region(t *testing.T) {
+	tests := []struct{ name, expected string }{
+		{"Game (Japan)", "Japan"},
+		{"Game (World)", "World"},
+		{"Game (Euro)", "Europe"},
+		{"Game (Asia, set 2)", "Asia"},
+		{"Game (Korea)", "Korea"},
+		{"Game (Taiwan)", "Taiwan"},
+		{"Game (Hispanic)", "Hispanic"},
+		{"Game (Brazil)", "Brazil"},
+		{"Game (US, Japan)", "Japan"},
+		{"Game (US)", "World"},
+		{"Game", "World"},
+		{"Game (Japan", "World"},
+	}
+	for _, each := range tests {
+		if got := guess_world_region(each.name); got != each.expected {
+			t.Errorf("%s: got %s, expected %s", each.name, got, each.expected)
+		}
+	}
 }

@@ -1,4 +1,3 @@
-set_global_assignment -name QIP_FILE [file join $::quartus(qip_path) "../hdl/pll5369/jtframe_pll5369.qip"]
 set_global_assignment -name QIP_FILE [file join $::quartus(qip_path) "../hdl/pll6000/jtframe_pll6000.qip"]
 set_global_assignment -name QIP_FILE [file join $::quartus(qip_path) "../hdl/pll6125/jtframe_pll6125.qip"]
 set_global_assignment -name QIP_FILE [file join $::quartus(qip_path) "../hdl/pll6048/jtframe_pll6048.qip"]

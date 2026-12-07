@@ -1,8 +1,15 @@
+/* SPDX-FileCopyrightText: 2026 Jose Tejada Gomez
+ * SPDX-License-Identifier: GPL-3.0-or-later */
+
 package mra
 
 import (
+	"slices"
+	"strconv"
 	"strings"
 	"testing"
+
+	. "jotego/jtframe/xmlnode"
 )
 
 func Test_pocket_def_dipsw(t *testing.T) {
@@ -25,10 +32,7 @@ func Test_pocket_def_dipsw(t *testing.T) {
 
 // extra DIP switches take their default from the MRA string
 func Test_pocket_extra_dip_defaults(t *testing.T) {
-	type extra = struct {
-		Selectable
-		Name, Options, Bits, Target string
-	}
+	type extra = DipswExtra
 	var cfg Mame2MRA
 	cfg.Dipsw.Extra = []extra{
 		{Name: "OffOn", Options: "Off,On", Bits: "22"},
@@ -75,10 +79,11 @@ func Test_pocket_mame_dip_defaults(t *testing.T) {
 		}
 		return d
 	}
+	// values sorted, as the MAME XML parser leaves them
 	machine := &MachineXML{Name: "test", Dipswitch: []MachineDIP{
 		{Name: "Flip", Tag: "DSWA", Mask: 0x02, Dipvalue: MAMEDIPValues{val("Off", 2, true), val("On", 0, false)}},
 		{Name: "Demo", Tag: "DSWA", Mask: 0x80, Dipvalue: MAMEDIPValues{val("On", 0x80, true), val("Off", 0, false)}},
-		{Name: "Lives", Tag: "DSWB", Mask: 0x30, Dipvalue: MAMEDIPValues{val("1", 0x30, true), val("2", 0x20, false), val("3", 0x10, false)}},
+		{Name: "Lives", Tag: "DSWB", Mask: 0x30, Dipvalue: MAMEDIPValues{val("3", 0x10, false), val("2", 0x20, false), val("1", 0x30, true)}},
 		{Name: "Coin", Tag: "DSWB", Mask: 0x01, Dipvalue: MAMEDIPValues{val("A", 0, false), val("B", 0, true), val("C", 1, false)}},
 		{Name: "Pause", Tag: "DSWB", Mask: 0x40, Dipvalue: MAMEDIPValues{val("Off", 0x40, true), val("On", 0, false)}},
 	}}
@@ -87,14 +92,14 @@ func Test_pocket_mame_dip_defaults(t *testing.T) {
 		mra                            string
 		flip, demo, lives, coin, pause int
 	}{
-		{"ff,ff", 0, 1, 0, 2, 0},
-		{"fd,7f", 1, 1, 0, 2, 0},
-		{"ff,df", 0, 1, 2, 2, 0},
+		{"ff,ff", 0, 1, 2, 2, 0},
+		{"fd,7f", 1, 1, 2, 2, 0},
+		{"ff,df", 0, 1, 0, 2, 0},
 		{"7d,ef", 1, 0, 1, 2, 0},
-		{"ff,cf", 0, 1, 0, 2, 0}, // 00 matches no option: MAME default
-		{"ff,fe", 0, 1, 0, 1, 0}, // options A and B share 0: MAME default B
-		{"ff,bf", 0, 1, 0, 2, 1},
-		{"7d", 1, 0, 0, 1, 0}, // DSWB not in the MRA value: MAME defaults
+		{"ff,cf", 0, 1, 2, 2, 0}, // 00 matches no option: MAME default
+		{"ff,fe", 0, 1, 2, 1, 0}, // options A and B share 0: MAME default B
+		{"ff,bf", 0, 1, 2, 2, 1},
+		{"7d", 1, 0, 2, 1, 0}, // DSWB not in the MRA value: MAME defaults
 	} {
 		var i Interact
 		cnt := 0
@@ -118,5 +123,71 @@ func Test_pocket_mame_dip_defaults(t *testing.T) {
 		if lives.Type != "list" || lives.Options[1].Value != "0x2000" || lives.Defaultval != tc.lives {
 			t.Errorf("%q Lives: %+v, want default %d", tc.mra, lives, tc.lives)
 		}
+	}
+}
+
+// Pocket deletes the same DIP switches as the MRA, including exact
+// matches of names that hold glob characters or '/'
+func Test_pocket_mame_dip_delete(t *testing.T) {
+	val := func(name string, v int) MAMEDIPValue { return MAMEDIPValue{Name: name, Value: v} }
+	machine := &MachineXML{Name: "test", Dipswitch: []MachineDIP{
+		{Name: "Start Credits (P1&P2)/Extra", Tag: "DSWA", Mask: 0x03, Dipvalue: MAMEDIPValues{val("A", 0), val("B", 1), val("C", 2)}},
+		{Name: "Flip [Screen]", Tag: "DSWA", Mask: 0x04, Dipvalue: MAMEDIPValues{val("A", 0), val("B", 4), val("C", 4)}},
+		{Name: "Lives", Tag: "DSWA", Mask: 0x30, Dipvalue: MAMEDIPValues{val("1", 0x30), val("2", 0x20), val("3", 0x10)}},
+	}}
+	var cfg Mame2MRA
+	cfg.Dipsw.Delete = []DIPswDelete{{Names: []string{"Start Credits (P1&P2)/Extra", "flip [screen]"}}}
+	cfg.Dipsw.Delete[0].Machine = "test"
+	calc_DIP_bits(machine, cfg.Dipsw)
+	var i Interact
+	cnt := 0
+	pocket_mame_dips(machine, cfg, 0xff, 8, &cnt, DIP_LIMIT, &i)
+	if len(i.Variables) != 1 || i.Variables[0].Name != "Lives" {
+		t.Fatalf("got %+v, want only Lives", i.Variables)
+	}
+}
+
+// Pocket shows the same DIP names and options as the MRA: TOML renames and
+// short option names, with the same values
+func Test_pocket_mame_dip_names(t *testing.T) {
+	val := func(name string, v int, def bool) MAMEDIPValue {
+		d := MAMEDIPValue{Name: name, Value: v}
+		if def {
+			d.Default = "yes"
+		}
+		return d
+	}
+	machine := &MachineXML{Name: "test", Dipswitch: []MachineDIP{
+		{Name: "Coin A", Tag: "DSWA", Mask: 0x03, Dipvalue: MAMEDIPValues{
+			val("2 Coins/1 Credit", 0, false), val("1 Coin/1 Credit", 3, true),
+			val("1 Coin/2 Credits", 2, false), val("Free Play", 1, false)}},
+		{Name: "Bonus Life", Tag: "DSWA", Mask: 0x0c, Dipvalue: MAMEDIPValues{
+			val("20000 and every 70000", 0x0c, true), val("50000 (once)", 0x08, false),
+			val("100000, 200000", 0x04, false), val("None", 0, false)}},
+	}}
+	var cfg Mame2MRA
+	cfg.Dipsw.Rename = []DipswCfgRename{{Name: "bonus life", To: "Bonus"}}
+	calc_DIP_bits(machine, cfg.Dipsw)
+	var i Interact
+	cnt := 0
+	pocket_mame_dips(machine, cfg, 0xff, 8, &cnt, DIP_LIMIT, &i)
+	root := MakeNode("misterromdescription")
+	make_switches(&root, machine, cfg, &Args{})
+	var mra []string
+	for _, dip := range root.FindRecursive("switches").FindAll("dip") {
+		mra = append(mra, dip.GetAttr("name")+": "+dip.GetAttr("ids"))
+	}
+	var pocket []string
+	for _, v := range i.Variables {
+		opts := make([]string, 4)
+		for _, o := range v.Options {
+			k, _ := strconv.ParseInt(o.Value, 0, 32)
+			opts[int(k)>>(2*len(pocket))] = o.Name
+		}
+		pocket = append(pocket, v.Name+": "+strings.Join(opts, ","))
+	}
+	want := []string{"Coin A: 2/1,Free Play,1/2,1/1", "Bonus: None,100k 200k,50k,20k & *70k"}
+	if !slices.Equal(mra, want) || !slices.Equal(pocket, want) {
+		t.Errorf("MRA %q\nPocket %q\nwant %q", mra, pocket, want)
 	}
 }

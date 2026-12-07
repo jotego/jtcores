@@ -4,8 +4,7 @@ params:
   - { name: MAP_OFFSET,  value: "(`MAP_START -`JTFRAME_BA3_START)>>1" }
 clocks:
   clk:
-    - name: fm
-      freq: 4M
+    - freq: 4M # fm
       outputs:
         - cen4
 audio:

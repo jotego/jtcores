@@ -14,11 +14,10 @@ import (
 	"time"
 )
 
-const githubRepository = "jotego/jtcores"
-
 type GitHubPublisher struct {
-	Timeout time.Duration
-	TempDir string
+	Repository string // owner/name
+	Timeout    time.Duration
+	TempDir    string
 }
 
 func (p GitHubPublisher) Preflight(build BuildIdentity) error {
@@ -28,27 +27,18 @@ func (p GitHubPublisher) Preflight(build BuildIdentity) error {
 	if _, e := p.run("auth", "status", "--hostname", "github.com"); e != nil {
 		return fmt.Errorf("GitHub authentication failed: %w", e)
 	}
-	out, e := p.run("repo", "view", githubRepository, "--json", "nameWithOwner")
+	out, e := p.run("repo", "view", p.Repository, "--json", "nameWithOwner")
 	if e != nil {
-		return fmt.Errorf("GitHub repository %s is inaccessible: %w", githubRepository, e)
+		return fmt.Errorf("GitHub repository %s is inaccessible: %w", p.Repository, e)
 	}
 	var repo struct {
 		Name string `json:"nameWithOwner"`
 	}
-	if e = json.Unmarshal([]byte(out), &repo); e != nil || repo.Name != githubRepository {
-		return fmt.Errorf("GitHub repository identity did not resolve to %s", githubRepository)
+	if e = json.Unmarshal([]byte(out), &repo); e != nil || repo.Name != p.Repository {
+		return fmt.Errorf("GitHub repository identity did not resolve to %s", p.Repository)
 	}
-	if buildReportsToPR(build) {
-		if build.PR < 1 {
-			return fmt.Errorf("PR build is missing originating pull request number")
-		}
-		if _, e = p.run("pr", "view", fmt.Sprint(build.PR), "--repo", githubRepository, "--json", "number,url"); e != nil {
-			return fmt.Errorf("report PR #%d is inaccessible: %w", build.PR, e)
-		}
-	} else {
-		if build.Ref == "" {
-			return fmt.Errorf("master build is missing its tested ref")
-		}
+	if build.Ref == "" {
+		return fmt.Errorf("master build is missing its tested ref")
 	}
 	return nil
 }
@@ -58,42 +48,8 @@ func (p GitHubPublisher) Publish(summary Summary) (string, map[string]any, error
 		return "", nil, fmt.Errorf("the run ID must be a full commit SHA")
 	}
 	marker := "<!-- jtutil-regression:" + summary.RunID + " -->"
-	body := formatGitHubSummary(summary, marker)
-	if buildReportsToPR(summary.Build) {
-		if summary.Build.PR < 1 {
-			return "", nil, fmt.Errorf("missing originating PR number")
-		}
-		comments, e := p.run("pr", "view", fmt.Sprint(summary.Build.PR), "--repo", githubRepository, "--json", "comments,url")
-		if e != nil {
-			return "", nil, e
-		}
-		var parsed struct {
-			URL      string `json:"url"`
-			Comments []struct {
-				Body string `json:"body"`
-				URL  string `json:"url"`
-			} `json:"comments"`
-		}
-		if e = json.Unmarshal([]byte(comments), &parsed); e != nil {
-			return "", nil, e
-		}
-		for _, comment := range parsed.Comments {
-			if strings.Contains(comment.Body, marker) {
-				return comment.URL, map[string]any{"status": "published", "type": "pr-comment", "url": comment.URL, "marker": marker}, nil
-			}
-		}
-		bodyFile, e := writeBodyFile(p.TempDir, summary.RunID, body)
-		if e != nil {
-			return "", nil, e
-		}
-		defer os.Remove(bodyFile)
-		out, e := p.run("pr", "comment", fmt.Sprint(summary.Build.PR), "--repo", githubRepository, "--body-file", bodyFile)
-		if e != nil {
-			return "", nil, e
-		}
-		return parseLastURL(out), map[string]any{"status": "published", "type": "pr-comment", "url": parseLastURL(out), "marker": marker}, nil
-	}
-	issues, e := p.run("issue", "list", "--repo", githubRepository, "--state", "all", "--limit", "1000", "--search", marker, "--json", "number,title,body,url")
+	body := format_github_summary(summary, marker)
+	issues, e := p.run("issue", "list", "--repo", p.Repository, "--state", "all", "--limit", "1000", "--search", marker, "--json", "number,title,body,url")
 	if e != nil {
 		return "", nil, e
 	}
@@ -110,28 +66,17 @@ func (p GitHubPublisher) Publish(summary Summary) (string, map[string]any, error
 			return issue.URL, map[string]any{"status": "published", "type": "issue", "number": issue.Number, "url": issue.URL, "marker": marker}, nil
 		}
 	}
-	bodyFile, e := writeBodyFile(p.TempDir, summary.RunID, body)
+	body_file, e := write_body_file(p.TempDir, summary.RunID, body)
 	if e != nil {
 		return "", nil, e
 	}
-	defer os.Remove(bodyFile)
-	out, e := p.run("issue", "create", "--repo", githubRepository, "--title", "MiSTer regression: "+summary.RunID[:12], "--body-file", bodyFile)
+	defer os.Remove(body_file)
+	out, e := p.run("issue", "create", "--repo", p.Repository, "--title", "MiSTer regression: "+summary.RunID[:12], "--body-file", body_file)
 	if e != nil {
 		return "", nil, e
 	}
-	url := parseLastURL(out)
+	url := parse_last_url(out)
 	return url, map[string]any{"status": "published", "type": "issue", "url": url, "marker": marker}, nil
-}
-
-// Pull-request association metadata can also appear on push/workflow runs.
-// Only an actual PR event, or an explicitly dispatched run on an associated
-// non-master PR branch, should publish a PR comment. Pushes (including master)
-// remain issue reports even if GitHub associates a PR with the commit.
-func buildReportsToPR(build BuildIdentity) bool {
-	if build.Event == "pull_request" || build.Event == "pull_request_target" {
-		return true
-	}
-	return build.Event == "workflow_dispatch" && build.PR > 0 && build.Ref != "master"
 }
 
 func (p GitHubPublisher) run(args ...string) (string, error) {
@@ -155,18 +100,18 @@ func (p GitHubPublisher) run(args ...string) (string, error) {
 	return out.String(), nil
 }
 
-func writeBodyFile(tempDir, runID, body string) (string, error) {
-	if strings.ContainsAny(runID, `/\\`) || runID == "" {
+func write_body_file(temp_dir, run_id, body string) (string, error) {
+	if strings.ContainsAny(run_id, `/\\`) || run_id == "" {
 		return "", fmt.Errorf("unsafe run id")
 	}
-	dir := tempDir
+	dir := temp_dir
 	if dir == "" {
 		return "", fmt.Errorf("GitHub publication temp directory must be inside regression storage")
 	}
 	if e := os.MkdirAll(dir, 0700); e != nil {
 		return "", e
 	}
-	f, e := os.CreateTemp(dir, runID+"-*.md")
+	f, e := os.CreateTemp(dir, run_id+"-*.md")
 	if e != nil {
 		return "", e
 	}
@@ -182,8 +127,8 @@ func writeBodyFile(tempDir, runID, body string) (string, error) {
 	return f.Name(), nil
 }
 
-func parseLastURL(output string) string {
-	for _, field := range strings.Fields(output) {
+func parse_last_url(output string) string {
+	for field := range strings.FieldsSeq(output) {
 		if strings.HasPrefix(field, "https://github.com/") {
 			return strings.TrimRight(field, ".,")
 		}
@@ -191,7 +136,7 @@ func parseLastURL(output string) string {
 	return ""
 }
 
-func formatGitHubSummary(summary Summary, marker string) string {
+func format_github_summary(summary Summary, marker string) string {
 	var b strings.Builder
 	fmt.Fprintf(&b, "# MiSTer video regression\n\n%s\n\n", marker)
 	fmt.Fprintf(&b, "RBF source commit: `%s`.\n\n", summary.Build.SHA)
@@ -229,9 +174,13 @@ func formatGitHubSummary(summary Summary, marker string) string {
 }
 
 func valid_commit(commit string) bool {
-	if len(commit) != 40 { return false }
+	if len(commit) != 40 {
+		return false
+	}
 	for _, c := range commit {
-		if !(c >= '0' && c <= '9' || c >= 'a' && c <= 'f') { return false }
+		if !(c >= '0' && c <= '9' || c >= 'a' && c <= 'f') {
+			return false
+		}
 	}
 	return true
 }

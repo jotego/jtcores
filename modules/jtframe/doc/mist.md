@@ -11,8 +11,6 @@ System       | RBF file extension
 -------------|---------------------
 MiST, SiDi   | rbf
 Neptuno      | np1
-Multicore 2+ | mcp
-Multicore 2  | mc2
 
 ## NeptUNO
 

@@ -4,27 +4,29 @@
 
 package macros
 
-import(
+import (
 	"fmt"
+	"maps"
+	"slices"
 	"strconv"
 	"strings"
 )
 
-const JTFRAME_RELEASE="JTFRAME_RELEASE"
-const JTFRAME_CREDITS="JTFRAME_CREDITS"
-const JTFRAME_REGRESSION="JTFRAME_REGRESSION"
+const JTFRAME_RELEASE = "JTFRAME_RELEASE"
+const JTFRAME_CREDITS = "JTFRAME_CREDITS"
+const JTFRAME_REGRESSION = "JTFRAME_REGRESSION"
 
 var macros map[string]string
 
 // macros defined without a value (FOO instead of FOO=1). Their value is "1"
 var bare_macros = make(map[string]bool)
 
-type MacroEnabled struct{
-    When    []string `yaml:"when"`
-    Unless  []string `yaml:"unless"`
+type MacroEnabled struct {
+	When   []string `yaml:"when"`
+	Unless []string `yaml:"unless"`
 }
 
-func IsSet( name string ) (set bool) {
+func IsSet(name string) (set bool) {
 	_, set = macros[name]
 	return set
 }
@@ -34,25 +36,29 @@ func Get(name string) (value string) {
 	return value
 }
 
-func GetInt(name string) (int) {
+func GetInt(name string) int {
 	as_string, _ := macros[name]
-	if as_string=="" { return 0 }
-	value, e := strconv.ParseInt(as_string,0,64)
-	if e!=nil {
-		panic(fmt.Errorf("Tried to parse macro %s=%s as integer",name,as_string))
+	if as_string == "" {
+		return 0
+	}
+	value, e := strconv.ParseInt(as_string, 0, 64)
+	if e != nil {
+		panic(fmt.Errorf("Tried to parse macro %s=%s as integer", name, as_string))
 	}
 	return int(value)
 }
 
 func IsInt(name string) bool {
 	val := Get(name)
-	if val=="" { return false }
-	_, e := strconv.ParseInt( val, 0, 64 )
-	return e==nil
+	if val == "" {
+		return false
+	}
+	_, e := strconv.ParseInt(val, 0, 64)
+	return e == nil
 }
 
 func Set(name, value string) {
-	macros[strings.ToUpper(name)]=value
+	macros[strings.ToUpper(name)] = value
 	delete(bare_macros, strings.ToUpper(name))
 }
 
@@ -69,33 +75,43 @@ func IsBare(name string) bool {
 
 func Remove(all_names ...string) {
 	for _, name := range all_names {
-		delete(macros,name)
-		delete(bare_macros,name)
+		name = strings.ToUpper(name)
+		delete(macros, name)
+		delete(bare_macros, name)
 	}
 }
 
 func CopyToMap() (copy map[string]string) {
 	copy = make(map[string]string)
-	for key,val := range macros {
-		copy[key]=val
-	}
+	maps.Copy(copy, macros)
 	return copy
 }
 
-func AddKeyValPairs( key_val ...string ) {
+func AddKeyValPairs(key_val ...string) {
 	for _, def := range key_val {
 		split := strings.SplitN(def, "=", 2)
 		var name, val string
 		if len(split) >= 1 {
 			name = split[0]
 		}
-		if name=="" { continue }
+		if name == "" {
+			continue
+		}
 		if len(split) != 2 {
 			set_bare(name)
 			continue
 		}
 		val = split[1]
-		Set(name,val)
+		Set(name, val)
+	}
+}
+
+// Backup copies the macro table. The returned function restores it,
+// including which macros were defined without a value
+func Backup() (restore func()) {
+	old_macros, old_bare := CopyToMap(), maps.Clone(bare_macros)
+	return func() {
+		macros, bare_macros = old_macros, old_bare
 	}
 }
 
@@ -103,25 +119,19 @@ func AddKeyValPairs( key_val ...string ) {
 func MakeFromMap(ref map[string]string) {
 	macros = make(map[string]string)
 	bare_macros = make(map[string]bool)
-	for key,val := range ref {
-		macros[key]=val
-	}
+	maps.Copy(macros, ref)
 }
 
 func (item *MacroEnabled) Enabled() bool {
-    for _,disabler := range item.Unless {
-        if IsSet(disabler) {
-            // if verbose { fmt.Printf("Disabled because %s was set\n",disabler)}
-            return false
-        }
-    }
-    for _,enabler := range item.When {
-        if IsSet(enabler) {
-            // if verbose { fmt.Printf("Enabled because %s was set\n",enabler)}
-            return true
-        }
-    }
-    return len(item.When)==0
+	if slices.ContainsFunc(item.Unless, IsSet) {
+		// if verbose { fmt.Printf("Disabled because %s was set\n",disabler)}
+		return false
+	}
+	if slices.ContainsFunc(item.When, IsSet) {
+		// if verbose { fmt.Printf("Enabled because %s was set\n",enabler)}
+		return true
+	}
+	return len(item.When) == 0
 }
 
 // check incompatible macro settings
@@ -142,9 +152,6 @@ func CheckMacros() error {
 	// last used status bit
 	dipbase, _ := strconv.Atoi(Get("JTFRAME_DIPBASE"))
 	if target_uses_dipbase(Get("TARGET")) {
-		if IsSet("JTFRAME_AUTOFIRE0") && dipbase < 17 {
-			return fmt.Errorf("MiST DIP base is smaller than the required value by JTFRAME_AUTOFIRE0")
-		}
 		if IsSet("JTFRAME_OSD_TEST") && dipbase < 11 {
 			return fmt.Errorf("MiST DIP base is smaller than the required value by JTFRAME_OSD_TEST")
 		}
@@ -159,7 +166,7 @@ func CheckMacros() error {
 			}
 		}
 	}
-	if IsSet("JTFRAME_JOY1_POS") && GetInt("JTFRAME_DIPBASE")<20 {
+	if IsSet("JTFRAME_JOY1_POS") && GetInt("JTFRAME_DIPBASE") < 20 {
 		return fmt.Errorf("jtframe: JTFRAME_JOY1_POS requires JTFRAME_DIPBASE to be at least 20")
 	}
 	if IsSet("JTFRAME_SDRAM_XL") && IsSet("JTFRAME_SDRAM_LARGE") {
@@ -173,21 +180,21 @@ func CheckMacros() error {
 		}
 	}
 	// sim macros
-	maxframe_str   := Get("MAXFRAME")
-	dumpstart_str  := Get("DUMP_START")
+	maxframe_str := Get("MAXFRAME")
+	dumpstart_str := Get("DUMP_START")
 	maxframe, _ := strconv.Atoi(maxframe_str)
-	dumpstart,_ := strconv.Atoi(dumpstart_str)
+	dumpstart, _ := strconv.Atoi(dumpstart_str)
 	if dumpstart > maxframe {
 		return fmt.Errorf("Set a frame start for dumping within the simulation range")
 	}
 	if IsSet("JTFRAME_HEADER") && !IsInt("JTFRAME_HEADER") {
 		header := Get("JTFRAME_HEADER")
-		return fmt.Errorf("Cannot parse JTFRAME_HEADER=%s\n", header )
+		return fmt.Errorf("Cannot parse JTFRAME_HEADER=%s\n", header)
 	}
-	if IsSet("JTFRAME_HEADER") && GetInt("JTFRAME_HEADER")%4!=0 {
+	if IsSet("JTFRAME_HEADER") && GetInt("JTFRAME_HEADER")%4 != 0 {
 		return fmt.Errorf("jtframe: JTFRAME_HEADER must be a multiple of four for Analogue Pocket compatibility")
 	}
-	if e:=check_integer("JTFRAME_WIDTH","JTFRAME_HEIGHT","JTFRAME_LF_HW","JTFRAME_LF_VW"); e!=nil {
+	if e := check_integer("JTFRAME_WIDTH", "JTFRAME_HEIGHT", "JTFRAME_LF_HW", "JTFRAME_LF_VW"); e != nil {
 		return e
 	}
 	return nil

@@ -31,16 +31,16 @@ func TestPatchVariantLoadsProgramAfterNvram(t *testing.T) {
 		t.Fatal(err)
 	}
 	source.configure_variant(variant, rom_by_index(variant, "0"))
-	if got := variant.GetNode("rbf").GetText(); got != "stock" {
+	if got := variant.Child("rbf").GetText(); got != "stock" {
 		t.Errorf("variant RBF %q, want stock", got)
 	}
-	if variant.FindMatch(func(node *xmlnode.XMLNode) bool { return node.GetName() == "misteronly" }) == nil {
+	if variant.MatchChild(func(node *xmlnode.XMLNode) bool { return node.GetName() == "misteronly" }) == nil {
 		t.Fatal("MiSTer-only variant should carry its target marker")
 	}
-	if got := variant.GetNode("nvram").GetAttr("size"); got != "8" {
+	if got := variant.Child("nvram").GetAttr("size"); got != "8" {
 		t.Errorf("variant NVRAM size %q, want 8", got)
 	}
-	defaults := rawdata2bytes(rom_by_index(variant, "2").GetNode("part").GetText())
+	defaults := rawdata2bytes(rom_by_index(variant, "2").Child("part").GetText())
 	if !bytes.Equal(defaults, []byte{1, 2, 3, 4, 0, 0, 0, 0}) {
 		t.Errorf("variant defaults %x", defaults)
 	}
@@ -48,7 +48,7 @@ func TestPatchVariantLoadsProgramAfterNvram(t *testing.T) {
 	if children[len(children)-1].GetAttr("index") != "0" {
 		t.Fatal("program ROM does not follow NVRAM")
 	}
-	if root.GetNode("rbf").GetText() != "stock" || root.GetNode("nvram").GetAttr("size") != "4" {
+	if root.Child("rbf").GetText() != "stock" || root.Child("nvram").GetAttr("size") != "4" {
 		t.Fatal("variant changed the stock MRA")
 	}
 }
@@ -79,8 +79,6 @@ JTFRAME_LF_VW=8
 	write("cores/audit/cfg/mame2mra.toml", []byte(`
 [parse]
 sourcefile=["audit.cpp"]
-[cheat]
-disable=true
 [header]
 embed=["key"]
 offset={regions=["scorecode"], optional=["scorecode"]}
@@ -118,7 +116,7 @@ altversion="Scores"
 	}
 	write_manifest := func(name, digest string, binary []byte) {
 		t.Helper()
-		patches := []ROMPatch{{Selectable: Selectable{Setname: name}, Altversion: "Scores", Offset: 2, Data: "BA DC"}}
+		patches := []ROMPatch{{Setname: name, Altversion: "Scores", Offset: 2, Data: "BA DC"}}
 		if err := write_patch_toml(manifest_path(name), patches, digest, binary); err != nil {
 			t.Fatal(err)
 		}
@@ -128,7 +126,7 @@ altversion="Scores"
 		write_manifest(name, fingerprint, code)
 	}
 
-	args := Args{Core: "audit", Target: "mister", SkipROM: true, SkipPocket: true, Xml_path: filepath.Join(root, "doc/mame.xml")}
+	args := Args{Core: "audit", SkipROM: true, SkipPocket: true, Xml_path: filepath.Join(root, "doc/mame.xml")}
 	if err := args.Convert(); err != nil {
 		t.Fatal(err)
 	}
@@ -198,7 +196,7 @@ func TestGeneratedPatchTomlRoundTrip(t *testing.T) {
 	code := []byte{0x4e, 0x75}
 	const fingerprint = "stock-layout"
 	want := []ROMPatch{
-		{Selectable: Selectable{Setname: "test"}, Altversion: "Scores", Offset: 2, Data: "BA DC\nFE DC"},
+		{Setname: "test", Altversion: "Scores", Offset: 2, Data: "BA DC\nFE DC"},
 	}
 	if err := write_patch_toml(path, want, fingerprint, code); err != nil {
 		t.Fatal(err)

@@ -16,19 +16,26 @@ var verilogCmd = &cobra.Command{
 	Use:   "verilog file[.vcd]",
 	Short: "Converts a VCD to a verilog .bin and .v files for simulation use",
 	Long:  man_blurb("jtutil-vcd-verilog", "Convert a VCD file into Verilog simulation assets."),
-	Run:   verilogCmdRun,
+	RunE:  verilogCmdRun,
 	Args:  cobra.ExactArgs(1),
 }
 
-func verilogCmdRun(cmd *cobra.Command, args []string) {
+func verilogCmdRun(cmd *cobra.Command, args []string) error {
+	cmd.SilenceUsage = true
 	fname := args[0]
 	if strings.HasSuffix(args[0], ".vcd") {
 		fname = args[0][0 : len(args[0])-4]
 	}
 	var d vcd.LnFile
-	d.Open(fname + ".vcd")
-	ss := vcd.GetSignals(&d)
-	must(d.DumpHex(ss, fname))
+	if e := d.Open(fname + ".vcd"); e != nil {
+		return e
+	}
+	defer d.Close()
+	ss, e := vcd.GetSignals(&d)
+	if e != nil {
+		return e
+	}
+	return d.DumpHex(ss, fname)
 }
 
 func init() {

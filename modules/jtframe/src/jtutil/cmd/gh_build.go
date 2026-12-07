@@ -9,6 +9,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"jotego/jtframe/common"
 	"net/url"
 	"os"
 	"os/exec"
@@ -39,7 +40,7 @@ var ghBuildCmd = &cobra.Command{
 	Long: man_blurb("jtutil-gh-build", `Triggers the compile-custom GitHub Actions workflow for one or more
 cores and a comma-separated target list, waits for the run to finish, and
 downloads the matching release artifacts into $JTROOT/release.`),
-	Run:  run_gh_build,
+	RunE: run_gh_build,
 	Args: cobra.MinimumNArgs(1),
 }
 
@@ -51,11 +52,13 @@ func init() {
 	rootCmd.AddCommand(ghBuildCmd)
 }
 
-func run_gh_build(cmd *cobra.Command, args []string) {
+func run_gh_build(cmd *cobra.Command, args []string) error {
+	cmd.SilenceUsage = true
 	cfg, e := new_gh_build_config(args, gh_build_targets)
-	must(e)
-	e = cfg.run()
-	must(e)
+	if e != nil {
+		return e
+	}
+	return cfg.run()
 }
 
 type gh_build_config struct {
@@ -68,18 +71,18 @@ type gh_build_config struct {
 
 func new_gh_build_config(cores, targets []string) (*gh_build_config, error) {
 	clean_cores := gh_build_clean_values(cores)
-	_, e := gh_build_list_slug(clean_cores, "core")
+	e := gh_build_require_values(clean_cores, "core")
 	if e != nil {
 		return nil, e
 	}
-	clean_targets := gh_build_clean_targets(targets)
-	_, e = gh_build_list_slug(clean_targets, "target")
+	clean_targets := gh_build_clean_values(targets)
+	e = gh_build_require_values(clean_targets, "target")
 	if e != nil {
 		return nil, e
 	}
-	jtroot := os.Getenv("JTROOT")
-	if jtroot == "" {
-		return nil, fmt.Errorf("JTROOT is not defined in the environment")
+	jtroot, e := common.Root()
+	if e != nil {
+		return nil, e
 	}
 	return &gh_build_config{
 		cores:   clean_cores,
@@ -93,7 +96,11 @@ func (cfg *gh_build_config) run() error {
 	core_list := strings.Join(cfg.cores, ",")
 	target_list := strings.Join(cfg.targets, ",")
 	fmt.Printf("Triggering %s for %s on %s\n", gh_build_workflow, core_list, target_list)
-	output, e := cfg.gh_output("workflow", "run", gh_build_workflow, "-f", "core="+core_list, "-f", "target="+target_list)
+	args := []string{"workflow", "run", gh_build_workflow, "-f", "core=" + core_list, "-f", "target=" + target_list}
+	if gh_build_ref != "" {
+		args = append(args, "--ref", gh_build_ref)
+	}
+	output, e := cfg.gh_output(args...)
 	if e != nil {
 		return e
 	}
@@ -208,9 +215,6 @@ type gh_build_job_status struct {
 }
 
 func (cfg *gh_build_config) gh_output(args ...string) (string, error) {
-	if len(args) >= 2 && args[0] == "workflow" && args[1] == "run" && gh_build_ref != "" {
-		args = append(args, "--ref", gh_build_ref)
-	}
 	cmd := exec.Command("gh", args...)
 	cmd.Stderr = os.Stderr
 	out, e := cmd.Output()
@@ -237,20 +241,11 @@ func (cfg *gh_build_config) gh_run(args ...string) error {
 	return cmd.Run()
 }
 
-func gh_build_target_slug(targets []string) (string, error) {
-	return gh_build_list_slug(targets, "target")
-}
-
-func gh_build_list_slug(values []string, label string) (string, error) {
-	fields := gh_build_clean_values(values)
-	if len(fields) == 0 {
-		return "", fmt.Errorf("%s list must contain at least one value", label)
+func gh_build_require_values(values []string, label string) error {
+	if len(values) == 0 {
+		return fmt.Errorf("%s list must contain at least one value", label)
 	}
-	return strings.Join(fields, "-"), nil
-}
-
-func gh_build_clean_targets(targets []string) []string {
-	return gh_build_clean_values(targets)
+	return nil
 }
 
 func gh_build_clean_values(values []string) []string {
@@ -265,7 +260,7 @@ func gh_build_clean_values(values []string) []string {
 }
 
 func gh_build_run_id(output string) (string, error) {
-	for _, field := range strings.Fields(output) {
+	for field := range strings.FieldsSeq(output) {
 		parsed, e := url.Parse(field)
 		if e != nil || parsed.Host == "" {
 			continue

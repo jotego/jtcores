@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 Jose Tejada Gomez
+ * SPDX-License-Identifier: GPL-3.0-or-later */
+
 package cmd
 
 import (
@@ -59,6 +62,60 @@ func TestMP4_default_rate(t *testing.T) {
 	if rate != 59.64 {
 		t.Fatalf("unexpected rate %.2f", rate)
 	}
+}
+
+func TestMP4_run_reads_JTFRAME_RATE(t *testing.T) {
+	root := t.TempDir()
+	jtroot := mp4_test_jtroot(t)
+	t.Setenv("JTROOT", root)
+	t.Setenv("JTFRAME", filepath.Join(jtroot, "modules", "jtframe"))
+	t.Setenv("CORES", filepath.Join(root, "cores"))
+	t.Setenv("TARGET", "mister")
+	t.Setenv("JTFRAME_SOURCE_COMMIT", "1234567")
+	cfg := filepath.Join(root, "cores", "foo", "cfg")
+	sim := filepath.Join(root, "cores", "foo", "ver", "bar")
+	for _, each := range []string{cfg, filepath.Join(sim, "frames")} {
+		if e := os.MkdirAll(each, 0755); e != nil {
+			t.Fatal(e)
+		}
+	}
+	files := map[string]string{
+		filepath.Join(cfg, "macros.def"):               "CORENAME=FOO\nJTFRAME_RATE=57.5\nJTFRAME_WIDTH=320\nJTFRAME_HEIGHT=240\n",
+		filepath.Join(sim, "frames", "frame_0001.png"): "frame",
+		filepath.Join(sim, "test.wav"):                 "audio",
+	}
+	for name, data := range files {
+		if e := os.WriteFile(name, []byte(data), 0644); e != nil {
+			t.Fatal(e)
+		}
+	}
+	args_file := mp4_fake_ffmpeg(t, sim)
+	t.Chdir(sim)
+	e := (&MP4{path: ".", output: "test.mp4"}).run()
+	if e != nil {
+		t.Fatal(e)
+	}
+	args, e := os.ReadFile(args_file)
+	if e != nil {
+		t.Fatal(e)
+	}
+	if !strings.Contains(string(args), "-framerate\n57.5\n") {
+		t.Fatalf("JTFRAME_RATE was not passed to ffmpeg: %s", args)
+	}
+}
+
+func mp4_fake_ffmpeg(t *testing.T, dir string) string {
+	args_file := filepath.Join(dir, "ffmpeg.args")
+	fake_ffmpeg := filepath.Join(dir, "ffmpeg")
+	script := "#!/bin/sh\nprintf '%s\\n' \"$@\" > \"$MP4_ARGS\"\nfor arg; do output=$arg; done\ntouch \"$output\"\n"
+	if e := os.WriteFile(fake_ffmpeg, []byte(script), 0755); e != nil {
+		t.Fatal(e)
+	}
+	t.Setenv("MP4_ARGS", args_file)
+	original := mp4_ffmpeg
+	mp4_ffmpeg = fake_ffmpeg
+	t.Cleanup(func() { mp4_ffmpeg = original })
+	return args_file
 }
 
 func TestMP4_cleanup(t *testing.T) {

@@ -21,20 +21,36 @@ import (
 	. "jotego/jtframe/xmlnode"
 )
 
+// rom_builder makes .rom files from MRA ROM nodes. It keeps the zip files
+// open until close is called
+type rom_builder struct {
+	zippath string
+	verbose bool
+	zips    map[string]*zip.ReadCloser
+}
+
+func new_rom_builder(zippath string, verbose bool) *rom_builder {
+	return &rom_builder{zippath: zippath, verbose: verbose, zips: make(map[string]*zip.ReadCloser)}
+}
+
 // save2disk = false is uselful to update the md5 calculation only
-func Mra2rom(root *XMLNode, save2disk bool, zippath string) error {
-	_, e := convert_rom(root, save2disk, zippath, false)
+func Mra2rom(root *XMLNode, save2disk bool, zippath string, verbose bool) error {
+	bld := new_rom_builder(zippath, verbose)
+	defer bld.close()
+	_, e := bld.convert_rom(root, save2disk, false)
 	return e
 }
 
-func convert_rom(root *XMLNode, save2disk bool, zippath string, patched_md5 bool) (string, error) {
-	rombytes, e := build_rom(root, zippath, save2disk || patched_md5)
+func (bld *rom_builder) convert_rom(root *XMLNode, save2disk bool, patched_md5 bool) (string, error) {
+	rombytes, e := bld.build_rom(root, save2disk || patched_md5)
 	if save2disk {
 		if e == nil {
 			e = rom_file(get_setname_from_mra(root), ".rom", rombytes)
+		} else { // never leave a truncated or stale .rom file
+			remove_rom_file(get_setname_from_mra(root), ".rom")
 		}
 		save_nvram(root)
-		save_coremod(root)
+		bld.save_coremod(root)
 		make_dip_file(root)
 	}
 	if e != nil || !patched_md5 || rombytes == nil {
@@ -43,48 +59,51 @@ func convert_rom(root *XMLNode, save2disk bool, zippath string, patched_md5 bool
 	return fmt.Sprintf("%x", md5.Sum(rombytes)), nil
 }
 
-func RomBytes(root *XMLNode, zippath string, apply_patches bool) ([]byte,error) {
-	return build_rom(root, zippath, apply_patches)
-}
-
-func save_coremod(root *XMLNode) {
-	setname := root.GetNode("setname")
-	xml_rom := root.FindMatch(func(n *XMLNode) bool { return n.GetName() == "rom" && n.GetAttr("index") == "1" })
+func (bld *rom_builder) save_coremod(root *XMLNode) {
+	setname := root.Child("setname")
+	xml_rom := rom_by_index(root, "1")
 	if xml_rom == nil || setname == nil {
 		log.Println("Warning: no ROM files associated with machine")
 		return
 	}
 	// main ROM file
 	rombytes := make([]byte, 0)
-	parts2rom(nil, xml_rom, &rombytes)
+	bld.parts2rom(nil, xml_rom, &rombytes)
 	rom_file(setname.GetText(), ".mod", rombytes)
 }
 
 func save_nvram(root *XMLNode) {
-	setname := root.GetNode("setname")
+	setname := root.Child("setname")
 	// optional default NVRAM
-	xml_nvram := root.FindMatch(func(n *XMLNode) bool { return n.GetName() == "rom" && n.GetAttr("index") == "2" })
-	if xml_nvram == nil { return }
-	xml_nvram = xml_nvram.GetNode("part")
-	if xml_nvram == nil || xml_nvram.GetText()=="" { return }
-	rom_file( strings.ToUpper(setname.GetText()),".RAM",rawdata2bytes(xml_nvram.GetText()))
+	xml_nvram := rom_by_index(root, "2")
+	if xml_nvram == nil {
+		return
+	}
+	xml_nvram = xml_nvram.Child("part")
+	if xml_nvram == nil || xml_nvram.GetText() == "" {
+		return
+	}
+	rom_file(strings.ToUpper(setname.GetText()), ".RAM", rawdata2bytes(xml_nvram.GetText()))
 }
 
-func build_rom(root *XMLNode, zippath string, apply_patches bool) ([]byte,error) {
-	setname := root.GetNode("setname")
-	xml_rom := root.FindMatch(func(n *XMLNode) bool { return n.GetName() == "rom" && n.GetAttr("index") == "0" })
+func (bld *rom_builder) build_rom(root *XMLNode, apply_patches bool) ([]byte, error) {
+	zippath := bld.zippath
+	setname := root.Child("setname")
+	xml_rom := rom_by_index(root, "0")
 	if xml_rom == nil || setname == nil {
 		log.Println("Warning: no ROM files associated with machine")
-		return nil,nil
+		return nil, nil
 	}
 	rombytes := make([]byte, 0)
 	var zf []*zip.ReadCloser
 	if rom_needs_zip(xml_rom) {
 		var zipe error
-		for _, each := range strings.Split(xml_rom.GetAttr("zip"), "|") {
-			aux, e := get_zipfile(each, zippath )
-			if aux != nil { zf = append(zf, aux) }
-			if e   != nil {
+		for each := range strings.SplitSeq(xml_rom.GetAttr("zip"), "|") {
+			aux, e := bld.get_zipfile(each)
+			if aux != nil {
+				zf = append(zf, aux)
+			}
+			if e != nil {
 				if zipe != nil {
 					zipe = fmt.Errorf("%s, %s", each, zipe.Error())
 				} else {
@@ -92,41 +111,50 @@ func build_rom(root *XMLNode, zippath string, apply_patches bool) ([]byte,error)
 				}
 			}
 		}
-		if len(zf)==0 { return nil,fmt.Errorf("%-10s cannot find %s in path %s",setname.GetText(), zipe.Error(),zippath) }
+		if len(zf) == 0 {
+			return nil, fmt.Errorf("%-10s cannot find %s in path %s", setname.GetText(), zipe.Error(), zippath)
+		}
 	}
-	if Verbose {
+	if bld.verbose {
 		fmt.Println("**** Creating .rom file for", setname.GetText())
 	}
-	e := parts2rom(zf, xml_rom, &rombytes)
-	if e != nil { fmt.Println(setname.GetText(),"\n",e)}
-	if rombytes == nil { return nil,fmt.Errorf("No .rom created for %s\n\n", setname.GetText()) }
+	e := bld.parts2rom(zf, xml_rom, &rombytes)
+	if e != nil {
+		return nil, fmt.Errorf("%s: %w", setname.GetText(), e)
+	}
+	if rombytes == nil {
+		return nil, fmt.Errorf("No .rom created for %s\n\n", setname.GetText())
+	}
 	update_md5(xml_rom, rombytes)
 	if len(rombytes)%4 != 0 {
 		log.Printf("Warning (%-12s): ROM length is not multiple of four. Analogue Pocket will not load it well\n", setname.GetText())
 	}
 	if apply_patches {
-		if e = patchrom(xml_rom, &rombytes); e!=nil {
+		if e = patchrom(xml_rom, &rombytes); e != nil {
 			return nil, fmt.Errorf("%s: %w\n", setname.GetText(), e)
 		}
 	}
-	return rombytes,nil
+	return rombytes, nil
 }
-
 
 func rom_needs_zip(n *XMLNode) bool {
 	for _, each := range n.GetChildren() {
 		switch each.GetName() {
 		case "part":
-			if each.GetAttr("name") != "" { return true }
+			if each.GetAttr("name") != "" {
+				return true
+			}
 		case "interleave":
-			if rom_needs_zip(each) { return true }
+			if rom_needs_zip(each) {
+				return true
+			}
 		}
 	}
 	return false
 }
 
 func rom_file(setname string, ext string, rombytes []byte) error {
-	os.MkdirAll( filepath.Join(os.Getenv("JTROOT"), "rom"), 0775 )
+	os.MkdirAll(filepath.Join(os.Getenv("JTROOT"), "rom"), 0775)
 	fout_name := filepath.Join(os.Getenv("JTROOT"), "rom", setname+ext)
 	fout, err := os.Create(fout_name)
 	if err != nil {
@@ -135,6 +163,10 @@ func rom_file(setname string, ext string, rombytes []byte) error {
 	fout.Write(rombytes)
 	fout.Close()
 	return nil
+}
+
+func remove_rom_file(setname, ext string) {
+	os.Remove(filepath.Join(os.Getenv("JTROOT"), "rom", setname+ext))
 }
 
 func update_md5(n *XMLNode, rb []byte) {
@@ -156,14 +188,14 @@ func patchrom(n *XMLNode, rb *[]byte) error {
 			return fmt.Errorf("invalid ROM patch offset: %w", err)
 		}
 		if k < 0 || k > int64(len(*rb)-len(data)) {
-			return errors.New ("Cannot apply patch as it falls outside the .rom file length")
+			return errors.New("Cannot apply patch as it falls outside the .rom file length")
 		}
 		copy((*rb)[k:], data)
 	}
 	return nil
 }
 
-func parts2rom(zf []*zip.ReadCloser, n *XMLNode, rb *[]byte) (fail error) {
+func (bld *rom_builder) parts2rom(zf []*zip.ReadCloser, n *XMLNode, rb *[]byte) (fail error) {
 	for _, each := range n.GetChildren() {
 		switch each.GetName() {
 		case "part":
@@ -180,16 +212,16 @@ func parts2rom(zf []*zip.ReadCloser, n *XMLNode, rb *[]byte) (fail error) {
 					*rb = append(*rb, data...)
 				}
 			} else {
-				data, e := readrom(zf, each)
-				fail = comb_errors(fail,e)
+				data, e := bld.readrom(zf, each)
+				fail = errors.Join(fail, e)
 				*rb = append(*rb, data...)
 			}
 		case "interleave":
-			if Verbose {
+			if bld.verbose {
 				fmt.Printf("\tinterleave found\n")
 			}
-			data, e := interleave2rom(zf, each)
-			fail = comb_errors(fail,e)
+			data, e := bld.interleave2rom(zf, each)
+			fail = errors.Join(fail, e)
 			if data == nil {
 				*rb = nil
 				// fmt.Printf("\t.rom processing stopped\n")
@@ -201,8 +233,8 @@ func parts2rom(zf []*zip.ReadCloser, n *XMLNode, rb *[]byte) (fail error) {
 	return fail
 }
 
-func readrom(allzips []*zip.ReadCloser, n *XMLNode) (rdin []byte, fail error) {
-	valid_crc := n.GetAttr("crc")!=""
+func (bld *rom_builder) readrom(allzips []*zip.ReadCloser, n *XMLNode) (rdin []byte, fail error) {
+	valid_crc := n.GetAttr("crc") != ""
 	crc, err := strconv.ParseUint(strings.ToLower(n.GetAttr("crc")), 16, 32)
 	if err != nil && valid_crc {
 		fmt.Println(err)
@@ -212,7 +244,9 @@ func readrom(allzips []*zip.ReadCloser, n *XMLNode) (rdin []byte, fail error) {
 lookup:
 	// try to find the file using CRC
 	for _, each := range allzips {
-		if !valid_crc { break }
+		if !valid_crc {
+			break
+		}
 		for _, file := range each.File {
 			if file.CRC32 == uint32(crc) {
 				f = file
@@ -223,8 +257,10 @@ lookup:
 	if f == nil {
 		// try again just by file name
 		fname := n.GetAttr("name")
-		if(Verbose) { fmt.Printf("\tcannot find file %s (%s) in zip by CRC\n", n.GetAttr("name"), n.GetAttr("crc")) }
-lookup_name:
+		if bld.verbose {
+			fmt.Printf("\tcannot find file %s (%s) in zip by CRC\n", n.GetAttr("name"), n.GetAttr("crc"))
+		}
+	lookup_name:
 		for _, each := range allzips {
 			for _, file := range each.File {
 				// only checking the file name, but it may be better to compare
@@ -260,14 +296,14 @@ lookup_name:
 	}
 	alldata := buf.Bytes()
 	rdin = alldata[offset:lenght]
-	if Verbose {
+	if bld.verbose {
 		fmt.Printf("\tread %x bytes from %s (%x) read from %x up to %x\n", len(rdin), n.GetAttr("name"), crc, offset, lenght)
 	}
 	defer zpart.Close()
-	return rdin,nil
+	return rdin, nil
 }
 
-func interleave2rom(allzips []*zip.ReadCloser, n *XMLNode) (data []byte, fail error) {
+func (bld *rom_builder) interleave2rom(allzips []*zip.ReadCloser, n *XMLNode) (data []byte, fail error) {
 	width, _ := strconv.ParseInt(n.GetAttr("output"), 0, 32)
 	width = width >> 3
 	type finger struct {
@@ -282,17 +318,11 @@ func interleave2rom(allzips []*zip.ReadCloser, n *XMLNode) (data []byte, fail er
 		}
 		var f finger
 		var e error
-		f.data, e = readrom(allzips, each)
-		if e!=nil {
-			if fail==nil {
-				fail = e
-			} else {
-				fail = errors.Join(fail,e)
-			}
-		}
+		f.data, e = bld.readrom(allzips, each)
+		fail = errors.Join(fail, e)
 		f.mapstr = each.GetAttr("map")
 		if len(f.data) == 0 {
-			return nil, errors.Join(fail,fmt.Errorf("Skipping ROM generation. Missing files for interleave\n"))
+			return nil, errors.Join(fail, fmt.Errorf("Skipping ROM generation. Missing files for interleave\n"))
 		}
 		for _, k := range f.mapstr {
 			kint := int(k - '0')
@@ -300,17 +330,17 @@ func interleave2rom(allzips []*zip.ReadCloser, n *XMLNode) (data []byte, fail er
 				f.step = kint
 			}
 		}
-		if Verbose {
+		if bld.verbose {
 			fmt.Printf("\tfinger %s len = %X\n", f.mapstr, len(f.data))
 		}
 		fingers = append(fingers, f)
 	}
 	if len(fingers) == 0 {
-		return nil, errors.Join(fail,fmt.Errorf("Unexpected empty interleave"))
+		return nil, errors.Join(fail, fmt.Errorf("Unexpected empty interleave"))
 	}
 	// map each output byte to the input file that has it
 	sel := make([]int, width)
-	if Verbose {
+	if bld.verbose {
 		for k, each := range fingers {
 			fmt.Println("finger ", k, " mapstr = ", each.mapstr)
 		}
@@ -325,7 +355,7 @@ fingersel_loop:
 			}
 		}
 	}
-	if Verbose {
+	if bld.verbose {
 		fmt.Println("Mapping as ", sel)
 	}
 	data = make([]byte, 0, len(fingers[0].data))

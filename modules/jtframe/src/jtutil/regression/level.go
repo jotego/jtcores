@@ -36,7 +36,10 @@ func slot_level(dir string) (audio_level, bool) {
 		return audio_level{lufs, peak, audible}, true
 	}
 	flac := filepath.Join(dir, "audio.flac")
-	st, e := os.Stat(flac); if e != nil { return audio_level{}, false }
+	st, e := os.Stat(flac)
+	if e != nil {
+		return audio_level{}, false
+	}
 	key := flac + "@" + strconv.FormatInt(st.ModTime().UnixNano(), 10)
 	if l, ok := level_cache.Load(key); ok {
 		return l.(audio_level), true
@@ -45,7 +48,9 @@ func slot_level(dir string) (audio_level, bool) {
 	defer cancel()
 	pcm, e := exec.CommandContext(ctx, "ffmpeg", "-nostdin", "-loglevel", "error", "-i", flac,
 		"-f", "s16le", "-ac", "2", "-ar", strconv.Itoa(audio_out_rate), "-").Output()
-	if e != nil { return audio_level{}, false }
+	if e != nil {
+		return audio_level{}, false
+	}
 	m := measure_loudness(pcm, audio_out_rate)
 	l := audio_level{m.lufs, m.peak, m.audible_ratio()}
 	level_cache.Store(key, l)
@@ -66,7 +71,10 @@ func (l audio_level) row(name string) review_level {
 // review_levels gives the rows of the level table: the reference when it has
 // audio, the capture and, for both, the change
 func review_levels(game, slot string) []review_level {
-	got, ok := slot_level(filepath.Join(game, slot)); if !ok { return nil }
+	got, ok := slot_level(filepath.Join(game, slot))
+	if !ok {
+		return nil
+	}
 	ref, has_ref := audio_level{}, false
 	if slot == "fail" {
 		ref, has_ref = slot_level(filepath.Join(game, "ref"))

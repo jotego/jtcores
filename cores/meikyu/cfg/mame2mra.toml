@@ -20,8 +20,6 @@ volume = [
 # Names are used verbatim (no trimming), so no spaces around the comma.
 names = [ { names="Freeze,Pillar" } ]
 
-[rbf]
-name="jtmeikyu"
 
 [dipsw]
 bitcnt = 16

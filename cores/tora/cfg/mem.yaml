@@ -4,28 +4,24 @@ params:
   - { name: OBJ_OFFSET,  value: "(`OBJ_START-`JTFRAME_BA3_START)>>1" }
 clocks:
   clk:
-    - name: sprites
-      freq: 8MHz
+    - freq: 8MHz # sprites
       outputs:
         - video_cen8
-    - name: other
-      freq: 3MHz
+    - freq: 3MHz # other
       outputs:
         - cen3
         - mcu_cen
-    - name: fm
-      freq: 3579545
+    - freq: 3579545 # fm
       outputs:
         - cenfm
-    - name: pcm
-      freq: 384k
+    - freq: 384k # pcm
       outputs:
         - cenp384
 audio:
-  missing_info: true
+  # missing information
   channels:
-    - { name: fm0,  module: jt03_fm,  rsum: 39k, rc: [{ r:1rout, c: 1n }, { r: 4.7k, c: 1.5n }]}
-    - { name: fm1,  module: jt03_fm,  rsum: 39k, rc: [{ r:1rout, c: 1n }, { r: 4.7k, c: 1.5n }]}
+    - { name: fm0,  module: jt03_fm,  rsum: 39k, rc: [{ r: 1rout, c: 1n }, { r: 4.7k, c: 1.5n }]}
+    - { name: fm1,  module: jt03_fm,  rsum: 39k, rc: [{ r: 1rout, c: 1n }, { r: 4.7k, c: 1.5n }]}
     - { name: psg0, module: jt03_psg, rsum: 68k }
     - { name: psg1, module: jt03_psg, rsum: 68k }
     # rsum value is not visible on the schematics (marked as R13)

@@ -25,7 +25,10 @@ audio:
     # and also the vpp given the 470 Ohm in the schematics
     # so the FM/PSG sound balance is not accurate.
     # sup's vpp matches that of jt51
-    - { name: sup,  data_width: 16, rsum: 33k, vpp: 0.5, stereo: true, fir:"fir_192k_6k.csv" }
+    # fir_192k_6k.csv follows the passband of the two Sallen-Key stages and RC on
+    # Superman sheet 9 up to about 6 kHz; above that the FIR is much steeper than the PCB.
+    # The P0-057A board (gigandes, ballbros, kyustrkr) filter is not verified.
+    - { name: sup,  data_width: 16, rsum: 33k, vpp: 0.5, stereo: true, fir: fir_192k_6k.csv }
     # gigandes and kyustrkr use PSG sound too
     - { name: psg, data_width: 10, rsum: 150k, vpp: 1.0, dcrm: true }
     # daisenpu uses fm while keeping sup/psg silent, so gain is unity

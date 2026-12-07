@@ -1,10 +1,12 @@
+/* SPDX-FileCopyrightText: 2026 Jose Tejada Gomez
+ * SPDX-License-Identifier: GPL-3.0-or-later */
+
 package macros
 
 import (
 	"bytes"
 	"log"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -26,26 +28,12 @@ func Test_set_sdram_refresh_rate(t *testing.T) {
 	}
 }
 
-func Test_make_clocks_pll5369_sdram96(t *testing.T) {
-	MakeFromMap(map[string]string{
-		"JTFRAME_PLL":     "jtframe_pll5369",
-		"JTFRAME_SDRAM96": "1",
-	})
-	mclk := make_clocks("MISTER")
-	if mclk != 85909088 {
-		t.Fatalf("Bad JTFRAME_MCLK for jtframe_pll5369 with SDRAM96. Got %d", mclk)
-	}
-	if got := Get("JTFRAME_MCLK"); got != "85909088" {
-		t.Fatalf("Bad JTFRAME_MCLK macro. Got %s", got)
-	}
-}
-
 func Test_make_clocks_pll7000_sdram96(t *testing.T) {
 	MakeFromMap(map[string]string{
 		"JTFRAME_PLL":     "jtframe_pll7000",
 		"JTFRAME_SDRAM96": "1",
 	})
-	mclk := make_clocks("MISTER")
+	mclk := must_clocks(t, "mister")
 	if mclk != 112000000 {
 		t.Fatalf("Bad JTFRAME_MCLK for jtframe_pll7000 with SDRAM96. Got %d", mclk)
 	}
@@ -61,13 +49,13 @@ func Test_make_clocks_pll6048(t *testing.T) {
 	MakeFromMap(map[string]string{
 		"JTFRAME_PLL": "jtframe_pll6048",
 	})
-	if mclk := make_clocks("MISTER"); mclk != 48379624 {
+	if mclk := must_clocks(t, "mister"); mclk != 48379624 {
 		t.Fatalf("Bad JTFRAME_MCLK for jtframe_pll6048 on MiSTer. Got %d", mclk)
 	}
 	MakeFromMap(map[string]string{
 		"JTFRAME_PLL": "jtframe_pll6048",
 	})
-	if mclk := make_clocks("MIST"); mclk != 48384000 {
+	if mclk := must_clocks(t, "mist"); mclk != 48384000 {
 		t.Fatalf("Bad JTFRAME_MCLK for jtframe_pll6048 on MiST. Got %d", mclk)
 	}
 	if !IsSet("JTFRAME_PLL6048") {
@@ -99,6 +87,7 @@ func Test_uses_sdram_cache(t *testing.T) {
 func Test_make_credits_pages_boundaries(t *testing.T) {
 	root := t.TempDir()
 	t.Setenv("JTROOT", root)
+	t.Setenv("CORES", filepath.Join(root, "cores"))
 	msgpath := filepath.Join(root, "cores", "msgcore", "cfg", "msg")
 	if err := os.MkdirAll(filepath.Dir(msgpath), 0o755); err != nil {
 		t.Fatal(err)
@@ -132,6 +121,7 @@ func Test_make_credits_pages_boundaries(t *testing.T) {
 func Test_make_credits_pages_keeps_default_without_msg(t *testing.T) {
 	root := t.TempDir()
 	t.Setenv("JTROOT", root)
+	t.Setenv("CORES", filepath.Join(root, "cores"))
 	Set("JTFRAME_CREDITS_PAGES", "3")
 	make_credits_pages("missing")
 	if got := Get("JTFRAME_CREDITS_PAGES"); got != "3" {
@@ -321,11 +311,11 @@ func Test_check_macros_rejects_sdram_xl_and_large(t *testing.T) {
 
 func Test_check_macros_rejects_sdram_xl_ba_start(t *testing.T) {
 	MakeFromMap(map[string]string{
-		"TARGET":             "mister",
-		"JTFRAME_SDRAM_XL":   "1",
-		"JTFRAME_BA1_START":  "0x100000",
-		"JTFRAME_WIDTH":      "320",
-		"JTFRAME_HEIGHT":     "224",
+		"TARGET":            "mister",
+		"JTFRAME_SDRAM_XL":  "1",
+		"JTFRAME_BA1_START": "0x100000",
+		"JTFRAME_WIDTH":     "320",
+		"JTFRAME_HEIGHT":    "224",
 	})
 	if err := CheckMacros(); err == nil {
 		t.Fatal("Expected JTFRAME_SDRAM_XL with JTFRAME_BA1_START to be rejected")
@@ -394,36 +384,60 @@ func Test_pixel_clock_16_requires_sdram96(t *testing.T) {
 }
 
 func Test_make_clocks_rejects_pixel_16_without_sdram96(t *testing.T) {
-	const childEnv = "JTFRAME_TEST_INVALID_PXLCLK"
-	if os.Getenv(childEnv) == "1" {
-		MakeFromMap(map[string]string{
-			"JTFRAME_PXLCLK":    "16",
-			"JTFRAME_HSIZE_DIV": "6",
-		})
-		make_clocks("MISTER")
-		t.Fatal("make_clocks accepted JTFRAME_PXLCLK=16 without JTFRAME_SDRAM96")
+	MakeFromMap(map[string]string{
+		"JTFRAME_PXLCLK":    "16",
+		"JTFRAME_HSIZE_DIV": "6",
+	})
+	e := check_pxlclk()
+	if e == nil || !strings.Contains(e.Error(), "JTFRAME_PXLCLK=16 requires JTFRAME_SDRAM96") {
+		t.Fatalf("Expected 16 MHz without SDRAM96 to be rejected, got %v", e)
 	}
-	cmd := exec.Command(os.Args[0], "-test.run=^Test_make_clocks_rejects_pixel_16_without_sdram96$")
-	cmd.Env = append(os.Environ(), childEnv+"=1")
-	output, err := cmd.CombinedOutput()
-	if err == nil || !strings.Contains(string(output), "JTFRAME_PXLCLK=16 requires JTFRAME_SDRAM96") {
-		t.Fatalf("Expected make_clocks to reject 16 MHz without SDRAM96, got err=%v output=%s", err, output)
-	}
-
 	MakeFromMap(map[string]string{
 		"JTFRAME_PXLCLK":  "16",
 		"JTFRAME_SDRAM96": "1",
 	})
-	if got := make_clocks("MISTER"); got != 96000000 {
+	if got := must_clocks(t, "mister"); got != 96000000 {
 		t.Fatalf("Expected 96 MHz clock with valid 16 MHz pixel setup, got %d", got)
+	}
+}
+
+func must_clocks(t *testing.T, target string) int {
+	t.Helper()
+	mclk, e := make_clocks(target)
+	if e != nil {
+		t.Fatal(e)
+	}
+	return mclk
+}
+
+// broken macros.def files and settings are returned as errors
+func Test_make_macros_errors(t *testing.T) {
+	def := filepath.Join(t.TempDir(), "macros.def")
+	os.WriteFile(def, []byte("[mister\nFOO=1\n"), 0644)
+	if e := parse_def(def, "mister"); e == nil || !strings.Contains(e.Error(), "Malformed expression") {
+		t.Errorf("Expected a malformed section error, got %v", e)
+	}
+	if e := parse_def(def+".missing", "mister"); e == nil {
+		t.Error("Expected an error for a missing file")
+	}
+	if e := MakeMacros("gng", "mister", "JTFRAME_COLORW=9"); e == nil || !strings.Contains(e.Error(), "JTFRAME_COLORW") {
+		t.Errorf("Expected a JTFRAME_COLORW error, got %v", e)
+	}
+	MakeFromMap(map[string]string{"JTFRAME_HSIZE_STEP": "20"})
+	if e := set_hsize_params(48000000); e == nil {
+		t.Error("Expected a JTFRAME_HSIZE_STEP error")
+	}
+	MakeFromMap(map[string]string{"JTFRAME_PLL": "jtframe_pllbad"})
+	if _, e := make_clocks("mister"); e == nil {
+		t.Error("Expected a malformed JTFRAME_PLL error")
 	}
 }
 
 func Test_hsize_explicit_divisor(t *testing.T) {
 	MakeFromMap(map[string]string{
-		"JTFRAME_SDRAM96": "1",
+		"JTFRAME_SDRAM96":   "1",
 		"JTFRAME_HSIZE_DIV": "14",
-		"JTFRAME_WIDTH": "384",
+		"JTFRAME_WIDTH":     "384",
 	})
 	set_hsize_params(112000000)
 	if Get("JTFRAME_HSIZE_DIV") != "14" || Get("JTFRAME_HSIZE_DEPTH") != "64" {
@@ -437,9 +451,9 @@ func Test_hsize_missing_ratio_warning(t *testing.T) {
 	log.SetOutput(&output)
 	defer log.SetOutput(previous)
 	for _, tc := range []struct {
-		core string
+		core   string
 		values map[string]string
-		warn bool
+		warn   bool
 	}{
 		{"custom", map[string]string{}, true},
 		{"custom", map[string]string{"JTFRAME_SDRAM96": "1"}, true},
@@ -452,14 +466,16 @@ func Test_hsize_missing_ratio_warning(t *testing.T) {
 		MakeFromMap(tc.values)
 		output.Reset()
 		warn_hsize_clock(tc.core)
-		warned := strings.Contains(output.String(), "WARNING: " + tc.core + " defines neither JTFRAME_HSIZE_DIV nor JTFRAME_PXLCLK")
+		warned := strings.Contains(output.String(), "WARNING: "+tc.core+" defines neither JTFRAME_HSIZE_DIV nor JTFRAME_PXLCLK")
 		if warned != tc.warn {
 			t.Fatalf("Unexpected warning for %s %v: %s", tc.core, tc.values, output.String())
 		}
 		set_hsize_params(48000000)
 		if tc.warn {
 			want := "8"
-			if IsSet("JTFRAME_SDRAM96") { want = "16" }
+			if IsSet("JTFRAME_SDRAM96") {
+				want = "16"
+			}
 			if Get("JTFRAME_HSIZE_DIV") != want {
 				t.Fatalf("Warning changed legacy divisor: got %s, want %s", Get("JTFRAME_HSIZE_DIV"), want)
 			}
@@ -485,14 +501,82 @@ func Test_pixel_divider_preserves_pll_frequency(t *testing.T) {
 				values["JTFRAME_SDRAM96"] = "1"
 			}
 			MakeFromMap(values)
-			got := make_clocks("MISTER")
+			got := must_clocks(t, "mister")
 			if got != tc.want {
 				t.Fatalf("clock = %d, want %d", got, tc.want)
 			}
-			set_hsize_params(got)
+			if e := set_hsize_params(got); e != nil {
+				t.Fatal(e)
+			}
 			if Get("JTFRAME_HSIZE_DIV") != tc.div {
 				t.Fatalf("horizontal divider = %s, want %s", Get("JTFRAME_HSIZE_DIV"), tc.div)
 			}
 		})
+	}
+}
+
+func Test_source_overrides(t *testing.T) {
+	t.Setenv("SOURCE_DATE_EPOCH", "0")
+	t.Setenv("JTFRAME_SOURCE_COMMIT", "abcdef0123")
+	old_macros, old_bare := macros, bare_macros
+	t.Cleanup(func() { macros, bare_macros = old_macros, old_bare })
+	macros = make(map[string]string)
+	bare_macros = make(map[string]bool)
+	make_commit_macro()
+	fill_defaults("gng", "mister")
+	expected := map[string]string{
+		"DATE":               "700101",
+		"JTFRAME_TIMESTAMP":  "0",
+		"JTFRAME_COMMIT":     "abcdef0",
+		"JTFRAME_COMMIT_DEC": "180150000",
+	}
+	for key, val := range expected {
+		if got := macros[key]; got != val {
+			t.Errorf("%s=%s, wanted %s", key, got, val)
+		}
+	}
+}
+
+// JTFRAME_MCLK follows the PLL that each target compiles: MiSTer derives it
+// from 50 MHz (target/mister/hdl/pllNNNN), mist, sidi, neptuno and pocket
+// from 27 MHz (target/mist/hdl/pllNNNN). The sidi128 PLLs ask for exact
+// ratios, but its fit reports show Quartus builds them with the mist
+// counters, so sidi128 shares the 27 MHz values
+func Test_make_clocks_per_target(t *testing.T) {
+	for _, tc := range []struct {
+		pll    string
+		target string
+		mclk   int
+	}{
+		{"jtframe_pll6048", "mister", 6047453 * 8},
+		{"jtframe_pll6144", "mister", 6143465 * 8},
+		{"jtframe_pll6293", "mister", 6293402 * 8},
+		{"jtframe_pll6671", "mister", 6670673 * 8},
+		{"jtframe_pll6048", "mist", 6048000 * 8},
+		{"jtframe_pll6144", "mist", 6144230 * 8},
+		{"jtframe_pll6293", "mist", 6289772 * 8},
+		{"jtframe_pll6671", "mist", 6673295 * 8},
+		{"jtframe_pll6671", "sidi", 6673295 * 8},
+		{"jtframe_pll6671", "neptuno", 6673295 * 8},
+		{"jtframe_pll6671", "pocket", 6673295 * 8},
+		{"jtframe_pll6048", "sidi128", 6048000 * 8},
+		{"jtframe_pll6144", "sidi128", 6144230 * 8},
+		{"jtframe_pll6293", "sidi128", 6289772 * 8},
+		{"jtframe_pll6671", "sidi128", 6673295 * 8},
+	} {
+		MakeFromMap(map[string]string{"JTFRAME_PLL": tc.pll})
+		if got := must_clocks(t, tc.target); got != tc.mclk {
+			t.Errorf("%s on %s: JTFRAME_MCLK=%d, expected %d", tc.pll, tc.target, got, tc.mclk)
+		}
+	}
+}
+
+// MakeMacros passes the target as given on the command line
+func Test_make_macros_mister_pll(t *testing.T) {
+	if e := MakeMacros("fround", "mister"); e != nil { // JTFRAME_PLL=jtframe_pll6144
+		t.Fatal(e)
+	}
+	if got := Get("JTFRAME_MCLK"); got != "49147720" {
+		t.Errorf("fround on MiSTer: JTFRAME_MCLK=%s, expected 49147720", got)
 	}
 }

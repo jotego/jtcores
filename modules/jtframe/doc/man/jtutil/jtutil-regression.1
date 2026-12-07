@@ -1,0 +1,189 @@
+.\" Hand-maintained. src/jtutil/cmd/man_test.go checks it against the command.
+.TH JTUTIL-REGRESSION 1 "December 2026" "JTFRAME" "User Commands"
+.SH NAME
+jtutil-regression \- run the MiSTer hardware regression
+.SH SYNOPSIS
+.B jtutil regression
+.RB "\-\-commit " \fIhash\fR " | \-\-poll | \-\-core " \fIcores\fR
+.RI [flags]
+.br
+.B jtutil regression
+.RB "\-\-accept | \-\-unaccept | \-\-reject " \fInames\fR
+.br
+.B jtutil regression
+.RB "\-\-review" [=\fIaddress\fR] " | \-\-busy"
+.SH DESCRIPTION
+\fBjtutil regression\fR
+runs every game that has a CAB file on the MiSTer boards and compares the
+captured frames with
+\fB$JOTEGO/regression/<core>/<setname>/ref\fR.
+\fB$JTFRAME/doc/hardware\-regression.md\fR
+describes the whole flow.
+.SS Sources
+Choose one:
+.TP
+.BI "\-\-commit " hash
+the compile-all zip
+\fB$JOTEGO/core\-builds/<hash>.zip\fR.
+The games are
+\fBrelease/cab/*.cab\fR.
+.TP
+.B \-\-poll
+the newest successful compile-all build, downloaded with
+\fBgh\fR
+when its zip is missing. Nothing happens if it was tested already or another
+regression is running.
+.TP
+.BI "\-\-core " cores
+the games of these cores, a comma-separated list, from a fresh release folder:
+the RBF files in
+\fB$JTROOT/release/mister\fR,
+MRA files from
+\fBjtframe mra\fR
+and the
+\fBcores/<core>/ver/*/reg.cab\fR
+files. A dirty tree is allowed.
+.SS Run
+The release folder goes to
+\fB/media/fat/_<hash>\fR
+of each board with
+\fBjtbin2mr\fR,
+which needs
+\fBMISTERPASSWD\fR
+and wipes the core settings; a board whose copy takes over 10 minutes is left
+out. Each board then takes the next game from a shared queue: load the core,
+start the CAB session, wait for the capture status file and fetch the PNG
+files. The load has its own limit; the capture limit is 1.2*(M+1)/50 seconds for
+a CAB whose last line is M (50 Hz is the lowest refresh rate of the cores). An
+operational error is retried once, then recorded as ERROR with
+\fB/tmp/MiSTer.log\fR;
+the board reboots after each one and leaves the run if it does not come back.
+Frame mismatches are not retried.
+.PP
+Results go to
+\fB$JOTEGO/regression/<core>/<setname>/{new,fail,error}\fR
+and the progress to
+\fB$JOTEGO/regression/log/<hash>.json\fR
+(\fBmanual\-<hash>[\-dirty].json\fR
+for
+\fB\-\-core\fR,
+which never marks a commit as tested). Running the same commit again resumes
+it;
+\fB\-\-commit\fR
+also reruns its ERROR games.
+.SS Lab file
+Values specific to one lab live in
+\fB$JOTEGO/regression.yaml\fR,
+never in the repository. A missing file, or a missing key, takes the default.
+Unknown keys are an error.
+.TP
+.B boards
+MiSTer host names. There is no default: without
+\fB\-\-boards\fR
+or this key the run stops.
+.TP
+.B ssh_user
+SSH login on the boards, root by default.
+.TP
+.B mame_path
+network ROM mount that must be up after a reboot. Blank skips the check.
+.TP
+.B repository
+GitHub owner/name for
+\fB\-\-poll\fR
+and GitHub reports. By default, the
+\fBgh\fR
+default repository of the working tree.
+.TP
+.B workflow
+GitHub workflow whose builds
+\fB\-\-poll\fR
+takes, compile-all.yaml by default.
+.SS Review
+\fB\-\-accept\fR
+makes the new/ or fail/ frames of each setname, or of all the pending games of
+each core, the new ref/.
+\fB\-\-unaccept\fR
+turns ref/ back into new/ for review.
+\fB\-\-reject\fR
+moves new/ or fail/ to rejected/, replacing an older rejected/; the next capture
+of the game removes it. All three log a manual line in the game's log and run
+no capture.
+\fB\-\-accept\fR,
+\fB\-\-unaccept\fR,
+\fB\-\-reject\fR,
+\fB\-\-review\fR
+and
+\fB\-\-busy\fR
+cannot be combined, nor used with a source.
+.PP
+\fB\-\-review\fR
+serves web pages to look at the pending frames of each core and accept or
+reject them, one game or a whole core at a time, and to look at the references
+of each core and reject them.
+.SH FLAGS
+.TP
+.BI "\-\-commit " hash
+Test the compile-all zip of this commit.
+.TP
+.B \-\-poll
+Test the newest successful compile-all build.
+.TP
+.BI "\-\-core " cores
+Test these cores from the working tree.
+.TP
+.BI "\-\-boards " hosts
+MiSTer host names, instead of
+\fBboards\fR
+in the lab file.
+.TP
+.BI "\-\-load\-limit " duration
+Time limit to load a game (default 30s).
+.TP
+.BI "\-\-publish\-to " destination
+Report destination for full runs:
+\fBgithub\fR
+(default),
+\fBgitea\fR
+(uses
+\fBGITEA_SERVER_URL\fR,
+\fBGITEA_REPOSITORY\fR
+and
+\fBGITEA_TOKEN\fR)
+or
+\fBnone\fR.
+.TP
+.BI "\-\-accept " names
+Make the new or fail frames of these setnames or cores the reference.
+.TP
+.BI "\-\-unaccept " names
+Turn the reference of these setnames or cores back into new frames.
+.TP
+.BI "\-\-reject " names
+Move the new or fail frames of these setnames or cores to rejected.
+.TP
+.BR \-\-review [=\fIaddress\fR]
+Serve the review web pages at this address, localhost:8090 by default. Use
+\fB\-\-review=:8090\fR
+to reach them from other computers.
+.TP
+.B \-b, \-\-busy
+Print "regression in progress" and exit with 0, or print "no regression in
+progress" and exit with 1. It needs no board and does not wait for the lock.
+.TP
+.B \-h, \-\-help
+Show the short command help.
+.TP
+.B \-v, \-\-verbose
+Enable verbose output.
+.SH ENVIRONMENT
+.TP
+.B JOTEGO
+private support folder with the regression results, builds and lab file.
+.TP
+.B MISTERPASSWD
+password of the boards, used by jtbin2mr.
+.SH SEE ALSO
+.BR jtutil-mame-frames (1),
+.BR jtutil (1),
+.BR jtsim (1)

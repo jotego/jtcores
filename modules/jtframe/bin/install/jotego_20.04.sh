@@ -183,7 +183,7 @@ git config --global core.autocrlf input
 git config --global pull.rebase true
 
 # Go
-GOVER=1.23.4
+GOVER=1.27.4
 if [[ "$arch" == "arch64" ]]; then
     GONAME=go${GOVER}.linux-arm64.tar.gz
 elif [[ "$arch" == "amd64" ]]; then
@@ -234,14 +234,13 @@ sudo apt install --yes gcc-m68k-linux-gnu binutils-m68k-linux-gnu
 
 }
 
-# Use the Verilator release shared over NFS so all hosts run the same version.
-# Without /nobackup, build the same release locally.
+# VERILATOR_SHARED may point to a Verilator install shared by several hosts,
+# so all of them run the same version. Without it, build the release locally.
 VERILATOR_VERSION=v5.050
-VERILATOR_SHARED=/nobackup/jtmisc/verilator/current
 
 install_verilator() {
-    local bindir="$VERILATOR_SHARED/bin"
-    if [ ! -x "$bindir/verilator" ]; then
+    local bindir="${VERILATOR_SHARED:-}/bin"
+    if [ -z "${VERILATOR_SHARED:-}" ] || [ ! -x "$bindir/verilator" ]; then
         build_verilator
         bindir="$HOME/.local/verilator/$VERILATOR_VERSION/bin"
     fi

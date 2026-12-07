@@ -9,6 +9,7 @@ import (
 	"io"
 	"math"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -16,47 +17,67 @@ import (
 )
 
 func Test_sallen_key_fir(t *testing.T) {
-	const fs=192000.0
-	for _,tc:=range []struct{
-		name,r3,pre string
-		at_fc float64
+	const fs = 192000.0
+	for _, tc := range []struct {
+		name, r3, pre string
+		at_fc         float64
 	}{
-		{"basic","","",2091.5384},
-		{"with R3","5.6k","0.5",2957.8820},
+		{"basic", "", "", 2091.5384},
+		{"with R3", "5.6k", "0.5", 2957.8820},
 	} {
-		t.Run(tc.name,func(t *testing.T) {
-			ch:=AudioCh{Name:"pcm",SallenKey:&AudioSallenKey{
-				R1:"5.6k",R2:"10k",R3:tc.r3,C1:"22n",C2:"4.7n",
+		t.Run(tc.name, func(t *testing.T) {
+			ch := AudioCh{Name: "pcm", SallenKey: &AudioSallenKey{
+				R1: "5.6k", R2: "10k", R3: tc.r3, C1: "22n", C2: "4.7n",
 			}}
-			dir:=t.TempDir()
-			if e:=make_sallen_key(dir,&ch,fs); e!=nil { t.Fatal(e) }
-			if ch.Pre!=tc.pre { t.Errorf("pre = %s, want %s",ch.Pre,tc.pre) }
-			if ch.Fir!="fir_pcm.csv" { t.Errorf("FIR name = %s",ch.Fir) }
-			buf,e:=os.ReadFile(filepath.Join(dir,ch.Fir)); if e!=nil { t.Fatal(e) }
-			lines:=strings.Fields(string(buf))
-			if len(lines)!=68 { t.Fatalf("got %d coefficients, want 68",len(lines)) }
-			coeff:=make([]float64,len(lines))
-			for k,line:=range lines {
-				coeff[k],e=strconv.ParseFloat(line,64); if e!=nil { t.Fatal(e) }
+			dir := t.TempDir()
+			if e := make_sallen_key(dir, &ch, fs); e != nil {
+				t.Fatal(e)
+			}
+			if ch.Pre != tc.pre {
+				t.Errorf("pre = %s, want %s", ch.Pre, tc.pre)
+			}
+			if ch.Fir != "fir_pcm.csv" {
+				t.Errorf("FIR name = %s", ch.Fir)
+			}
+			buf, e := os.ReadFile(filepath.Join(dir, ch.Fir))
+			if e != nil {
+				t.Fatal(e)
+			}
+			lines := strings.Fields(string(buf))
+			if len(lines) != 68 {
+				t.Fatalf("got %d coefficients, want 68", len(lines))
+			}
+			coeff := make([]float64, len(lines))
+			for k, line := range lines {
+				coeff[k], e = strconv.ParseFloat(line, 64)
+				if e != nil {
+					t.Fatal(e)
+				}
 			}
 			var dc float64
-			for _,c:=range coeff { dc+=c }
-			if math.Abs(dc-1)>1e-10 { t.Errorf("DC gain = %f",dc) }
-			r1:=eng2float(ch.SallenKey.R1)
-			if tc.r3!="" { r1=r1*eng2float(tc.r3)/(r1+eng2float(tc.r3)) }
-			r2,c1,c2:=eng2float(ch.SallenKey.R2),eng2float(ch.SallenKey.C1),eng2float(ch.SallenKey.C2)
-			for _,freq:=range []float64{1000,tc.at_fc,2*tc.at_fc} {
-				var real,imag float64
-				for k,c:=range coeff {
-					angle:=2*math.Pi*freq*float64(k)/fs
-					real+=c*math.Cos(angle)
-					imag-=c*math.Sin(angle)
+			for _, c := range coeff {
+				dc += c
+			}
+			if math.Abs(dc-1) > 1e-10 {
+				t.Errorf("DC gain = %f", dc)
+			}
+			r1 := must_eng(t, ch.SallenKey.R1)
+			if tc.r3 != "" {
+				r1 = r1 * must_eng(t, tc.r3) / (r1 + must_eng(t, tc.r3))
+			}
+			r2, c1, c2 := must_eng(t, ch.SallenKey.R2), must_eng(t, ch.SallenKey.C1), must_eng(t, ch.SallenKey.C2)
+			for _, freq := range []float64{1000, tc.at_fc, 2 * tc.at_fc} {
+				var real, imag float64
+				for k, c := range coeff {
+					angle := 2 * math.Pi * freq * float64(k) / fs
+					real += c * math.Cos(angle)
+					imag -= c * math.Sin(angle)
 				}
-				w:=2*math.Pi*freq
-				want:=1/math.Hypot(1-r1*r2*c1*c2*w*w,c2*(r1+r2)*w)
-				response:=math.Hypot(real,imag)
-				if math.Abs(response-want)>want*0.1 {
-					t.Errorf("response at %.0f Hz = %f, analog stage = %f",freq,response,want)
+				w := 2 * math.Pi * freq
+				want := 1 / math.Hypot(1-r1*r2*c1*c2*w*w, c2*(r1+r2)*w)
+				response := math.Hypot(real, imag)
+				if math.Abs(response-want) > want*0.1 {
+					t.Errorf("response at %.0f Hz = %f, analog stage = %f", freq, response, want)
 				}
 			}
 		})
@@ -64,103 +85,149 @@ func Test_sallen_key_fir(t *testing.T) {
 }
 
 func Test_sallen_key_validation(t *testing.T) {
-	base:=AudioSallenKey{R1:"5.6k",R2:"10k",R3:"5.6k",C1:"22n",C2:"4.7n"}
-	for _,tc:=range []struct{
+	base := AudioSallenKey{R1: "5.6k", R2: "10k", R3: "5.6k", C1: "22n", C2: "4.7n"}
+	for _, tc := range []struct {
 		name string
-		ch AudioCh
+		ch   AudioCh
 		want string
 	}{
-		{"pre and R3",AudioCh{Name:"pcm",Pre:"0.8",SallenKey:&base},"both pre and sallen-key R3"},
-		{"missing capacitor",AudioCh{Name:"pcm",SallenKey:&AudioSallenKey{R1:"5.6k",R2:"10k",C1:"22n"}},"must be positive"},
-		{"two filters",AudioCh{Name:"pcm",Fir:"other.csv",SallenKey:&base},"cannot be combined"},
+		{"pre and R3", AudioCh{Name: "pcm", Pre: "0.8", SallenKey: &base}, "both pre and sallen-key R3"},
+		{"missing capacitor", AudioCh{Name: "pcm", SallenKey: &AudioSallenKey{R1: "5.6k", R2: "10k", C1: "22n"}}, "must be positive"},
+		{"two filters", AudioCh{Name: "pcm", Fir: "other.csv", SallenKey: &base}, "cannot be combined"},
 	} {
-		t.Run(tc.name,func(t *testing.T) {
-			e:=make_sallen_key(t.TempDir(),&tc.ch,192000)
-			if e==nil || !strings.Contains(e.Error(),tc.want) { t.Errorf("got error %v, want %s",e,tc.want) }
+		t.Run(tc.name, func(t *testing.T) {
+			e := make_sallen_key(t.TempDir(), &tc.ch, 192000)
+			if e == nil || !strings.Contains(e.Error(), tc.want) {
+				t.Errorf("got error %v, want %s", e, tc.want)
+			}
 		})
 	}
 }
 
 func Test_sallen_key_cutoff_warning(t *testing.T) {
-	for _,tc:=range []struct{ name,c1 string }{
-		{"low","220n"},
-		{"high","100p"},
+	for _, tc := range []struct{ name, c1 string }{
+		{"low", "220n"},
+		{"high", "100p"},
 	} {
-		t.Run(tc.name,func(t *testing.T) {
-			ch:=AudioCh{Name:"pcm",SallenKey:&AudioSallenKey{R1:"5.6k",R2:"10k",C1:tc.c1,C2:"4.7n"}}
-			reader,writer,e:=os.Pipe(); if e!=nil { t.Fatal(e) }
-			old:=os.Stderr
-			os.Stderr=writer
-			e=make_sallen_key(t.TempDir(),&ch,192000)
+		t.Run(tc.name, func(t *testing.T) {
+			ch := AudioCh{Name: "pcm", SallenKey: &AudioSallenKey{R1: "5.6k", R2: "10k", C1: tc.c1, C2: "4.7n"}}
+			reader, writer, e := os.Pipe()
+			if e != nil {
+				t.Fatal(e)
+			}
+			old := os.Stderr
+			os.Stderr = writer
+			e = make_sallen_key(t.TempDir(), &ch, 192000)
 			writer.Close()
-			os.Stderr=old
-			if e!=nil { t.Fatal(e) }
-			buf,e:=io.ReadAll(reader); if e!=nil { t.Fatal(e) }
+			os.Stderr = old
+			if e != nil {
+				t.Fatal(e)
+			}
+			buf, e := io.ReadAll(reader)
+			if e != nil {
+				t.Fatal(e)
+			}
 			reader.Close()
-			if !strings.Contains(string(buf),"outside 1-24 kHz") {
-				t.Errorf("missing cutoff warning: %s",buf)
+			if !strings.Contains(string(buf), "outside 1-24 kHz") {
+				t.Errorf("missing cutoff warning: %s", buf)
 			}
 		})
 	}
 }
 
 func TestCalcA(t *testing.T) {
-	rc := AudioRC{ R: "1k", C: "159.15n" };
-	const fs=float64(192000)
-	const bits=15
+	rc := AudioRC{R: "1k", C: "159.15n"}
+	const fs = float64(192000)
+	const bits = 15
 	var a string
 	var fc int
-	a,fc=calc_a(rc,fs,bits)
-	if fc!=1000 { t.Errorf("Got %d expected 1000",fc) }
-	if a!="7BE0" { t.Errorf("Got %s expected 7BE0",a) }
+	a, fc, _ = calc_a(rc, fs, bits, 0)
+	if fc != 1000 {
+		t.Errorf("Got %d expected 1000", fc)
+	}
+	if a != "7BE0" {
+		t.Errorf("Got %s expected 7BE0", a)
+	}
 	rc.R = "1k"
-	rc.C = "15.915n";
-	a,fc=calc_a(rc,fs,bits)
-	if fc!=10000 { t.Errorf("Got %d expected 10000",fc) }
-	if a!="5BB9" { t.Errorf("Got %s expected 5BB9",a) }
+	rc.C = "15.915n"
+	a, fc, _ = calc_a(rc, fs, bits, 0)
+	if fc != 10000 {
+		t.Errorf("Got %d expected 10000", fc)
+	}
+	if a != "5BB9" {
+		t.Errorf("Got %s expected 5BB9", a)
+	}
 	// higher than fs/2
 	rc.R = "1k"
 	rc.C = "1n"
-	a,fc=calc_a(rc,fs,bits)
-	if fc!=159155 { t.Errorf("Got %d expected 159155",fc) }
-	if a!="0000" { t.Errorf("Got %s expected 0000",a) }
+	a, fc, _ = calc_a(rc, fs, bits, 0)
+	if fc != 159155 {
+		t.Errorf("Got %d expected 159155", fc)
+	}
+	if a != "0000" {
+		t.Errorf("Got %s expected 0000", a)
+	}
 }
 
 func TestMake_rc(t *testing.T) {
 	ch := AudioCh{
 		RC: []AudioRC{
-			{ R: "1k", C: "10n" }, // 15.915 kHz
-			{ R: "5k", C: "10n" }, //  3.183 kHz
+			{R: "1k", C: "10n"}, // 15.915 kHz
+			{R: "5k", C: "10n"}, //  3.183 kHz
 		},
 	}
-	const fs=float64(192000)
-	make_rc(&ch,fs)
-	if( ch.Filters!=1 ) { t.Errorf("Expecting 1 filter, got %d",ch.Filters) }
-	if( ch.Fcut[0]!=15915 ) { t.Errorf("Expecting 15915Hz, got %d",ch.Fcut[0])}
-	if( ch.Fcut[1]!= 3183 ) { t.Errorf("Expecting  3183Hz, got %d",ch.Fcut[1])}
-	if( ch.Pole   !="{15'h7350,15'h4A23}" ) { t.Errorf("Wrong pole coefficients. Got %x",ch.Pole)}
+	const fs = float64(192000)
+	make_rc(&ch, fs)
+	if ch.Filters != 1 {
+		t.Errorf("Expecting 1 filter, got %d", ch.Filters)
+	}
+	if ch.Fcut[0] != 15915 {
+		t.Errorf("Expecting 15915Hz, got %d", ch.Fcut[0])
+	}
+	if ch.Fcut[1] != 3183 {
+		t.Errorf("Expecting  3183Hz, got %d", ch.Fcut[1])
+	}
+	if ch.Pole != "{15'h7350,15'h4A23}" {
+		t.Errorf("Wrong pole coefficients. Got %x", ch.Pole)
+	}
 	// different values
-	ch.RC=[]AudioRC{
-		{ R: "10k", C:  "47n" },
-		{ R: " 1k", C: "220n" },
+	ch.RC = []AudioRC{
+		{R: "10k", C: "47n"},
+		{R: " 1k", C: "220n"},
 	}
-	make_rc(&ch,fs)
-	if( ch.Filters!=1 ) { t.Errorf("Expecting 1 filter, got %d",ch.Filters) }
-	if( ch.Fcut[0]!=339 ) { t.Errorf("Expecting 339Hz, got %d",ch.Fcut[0])}
-	if( ch.Fcut[1]!=723 ) { t.Errorf("Expecting 723Hz, got %d",ch.Fcut[1])}
-	if( strings.Index(ch.Pole,"-")!=-1 ) { t.Errorf("Invalid pole encoding %s",ch.Pole)}
-	t.Logf("ch.Pole=%s",ch.Pole)
+	make_rc(&ch, fs)
+	if ch.Filters != 1 {
+		t.Errorf("Expecting 1 filter, got %d", ch.Filters)
+	}
+	if ch.Fcut[0] != 339 {
+		t.Errorf("Expecting 339Hz, got %d", ch.Fcut[0])
+	}
+	if ch.Fcut[1] != 723 {
+		t.Errorf("Expecting 723Hz, got %d", ch.Fcut[1])
+	}
+	if strings.Index(ch.Pole, "-") != -1 {
+		t.Errorf("Invalid pole encoding %s", ch.Pole)
+	}
+	t.Logf("ch.Pole=%s", ch.Pole)
 	// final one
-	ch.RC=[]AudioRC{
-		{ R: "2.5k", C: "1n" },
-		{ R: "10k",  C: "47p" },
+	ch.RC = []AudioRC{
+		{R: "2.5k", C: "1n"},
+		{R: "10k", C: "47p"},
 	}
-	make_rc(&ch,fs)
-	if( ch.Filters!=1 ) { t.Errorf("Expecting 1 filter, got %d",ch.Filters) }
-	if( ch.Fcut[0]!=63662  ) { t.Errorf("Expecting 63662Hz, got %d",ch.Fcut[0])}
-	if( ch.Fcut[1]!=338628 ) { t.Errorf("Expecting 338628Hz, got %d",ch.Fcut[1])}
-	if( strings.Index(ch.Pole,"-")!=-1 ) { t.Errorf("Invalid pole encoding %s",ch.Pole)}
-	t.Logf("ch.Pole=%s",ch.Pole)
+	make_rc(&ch, fs)
+	if ch.Filters != 1 {
+		t.Errorf("Expecting 1 filter, got %d", ch.Filters)
+	}
+	if ch.Fcut[0] != 63662 {
+		t.Errorf("Expecting 63662Hz, got %d", ch.Fcut[0])
+	}
+	if ch.Fcut[1] != 338628 {
+		t.Errorf("Expecting 338628Hz, got %d", ch.Fcut[1])
+	}
+	if strings.Index(ch.Pole, "-") != -1 {
+		t.Errorf("Invalid pole encoding %s", ch.Pole)
+	}
+	t.Logf("ch.Pole=%s", ch.Pole)
 }
 
 func Test_normalize_gains(t *testing.T) {
@@ -170,112 +237,179 @@ func Test_normalize_gains(t *testing.T) {
 		3.0,
 		4.0,
 	}
-	const global_gain=1.5
-	normalize_gains(channels,global_gain)
+	const global_gain = 1.5
+	normalize_gains(channels, global_gain)
 	expected := []float64{
-		1.0/4.0*global_gain,
-		2.0/4.0*global_gain,
-		3.0/4.0*global_gain,
-		4.0/4.0*global_gain,
+		1.0 / 4.0 * global_gain,
+		2.0 / 4.0 * global_gain,
+		3.0 / 4.0 * global_gain,
+		4.0 / 4.0 * global_gain,
 	}
-	for k,_ := range expected {
-		if channels[k]!=expected[k] {
+	for k, _ := range expected {
+		if channels[k] != expected[k] {
 			t.Errorf("Expected gain %.2f for channel %d. Got %.2f",
 				expected[k], k, channels[k])
 		}
 	}
 }
 
-func Test_gain2dec(t* testing.T) {
-	if Gain2dec("8'h80")!="1.00" { t.Error("Bad conversion") }
-	if Gain2dec("8'h40")!="0.50" { t.Error("Bad conversion") }
-	if Gain2dec("8'h20")!="0.25" { t.Error("Bad conversion") }
-	if Gain2dec("8'hC0")!="1.50" { t.Error("Bad conversion") }
-	if Gain2dec("8'hE0")!="1.75" { t.Error("Bad conversion") }
+func must_eng(t *testing.T, s string) float64 {
+	t.Helper()
+	f, e := eng2float(s)
+	if e != nil {
+		t.Fatal(e)
+	}
+	return f
 }
 
-func Test_parallel_res(t* testing.T) {
-	if p,_:=parallel_res(1.0,1.0);fmt.Sprintf("%.2f",p)!="0.50" {t.Errorf("Bad value %.2f",p)}
-	if p,_:=parallel_res(2.0,1.0);fmt.Sprintf("%.2f",p)!="0.67" {t.Errorf("Bad value %.2f",p)}
-	if p,_:=parallel_res(2.0,6.0);fmt.Sprintf("%.2f",p)!="1.50" {t.Errorf("Bad value %.2f",p)}
+// broken audio settings are returned as errors
+func Test_audio_errors(t *testing.T) {
+	if _, e := eng2float("10x"); e == nil || !strings.Contains(e.Error(), "unknown suffix") {
+		t.Errorf("Expected an unknown suffix error, got %v", e)
+	}
+	if _, e := Gain2dec("8'hZZ"); e == nil {
+		t.Error("Expected a Gain2dec error")
+	}
+	ch := AudioCh{Name: "ch", RC: []AudioRC{{R: "1q", C: "1n"}}}
+	if e := make_rc(&ch, 192000); e == nil {
+		t.Error("Expected make_rc to reject a bad resistor")
+	}
+	fir := filepath.Join(t.TempDir(), "bad.csv")
+	os.WriteFile(fir, []byte("0.5\nabc\n"), 0644)
+	ch = AudioCh{Name: "ch", Fir: "bad.csv"}
+	if e := make_fir("nosuchcore", filepath.Dir(fir), &ch, 192000); e == nil {
+		t.Error("Expected make_fir to reject a bad coefficient")
+	}
+	cfg := MemConfig{Clocks: map[string][]ClockCfg{"clk48": {{Freq: "1MHz"}}}}
+	if e := make_clocks(&cfg); e == nil || !strings.Contains(e.Error(), "no outputs") {
+		t.Errorf("Expected a clock error, got %v", e)
+	}
 }
 
-func Test_resistor_div(t* testing.T) {
-	if fmt.Sprintf("%.2f",resistor_div(1.0,1.0))!="0.50" {t.Error("Bad value")}
-	if fmt.Sprintf("%.2f",resistor_div(2.0,1.0))!="0.67" {t.Error("Bad value")}
-	if fmt.Sprintf("%.2f",resistor_div(2.0,6.0))!="0.25" {t.Error("Bad value")}
+func Test_gain2dec(t *testing.T) {
+	if g, _ := Gain2dec("8'h80"); g != "1.00" {
+		t.Error("Bad conversion")
+	}
+	if g, _ := Gain2dec("8'h40"); g != "0.50" {
+		t.Error("Bad conversion")
+	}
+	if g, _ := Gain2dec("8'h20"); g != "0.25" {
+		t.Error("Bad conversion")
+	}
+	if g, _ := Gain2dec("8'hC0"); g != "1.50" {
+		t.Error("Bad conversion")
+	}
+	if g, _ := Gain2dec("8'hE0"); g != "1.75" {
+		t.Error("Bad conversion")
+	}
+}
+
+func Test_parallel_res(t *testing.T) {
+	if p, _ := parallel_res(1.0, 1.0); fmt.Sprintf("%.2f", p) != "0.50" {
+		t.Errorf("Bad value %.2f", p)
+	}
+	if p, _ := parallel_res(2.0, 1.0); fmt.Sprintf("%.2f", p) != "0.67" {
+		t.Errorf("Bad value %.2f", p)
+	}
+	if p, _ := parallel_res(2.0, 6.0); fmt.Sprintf("%.2f", p) != "1.50" {
+		t.Errorf("Bad value %.2f", p)
+	}
+}
+
+func Test_resistor_div(t *testing.T) {
+	if fmt.Sprintf("%.2f", resistor_div(1.0, 1.0)) != "0.50" {
+		t.Error("Bad value")
+	}
+	if fmt.Sprintf("%.2f", resistor_div(2.0, 1.0)) != "0.67" {
+		t.Error("Bad value")
+	}
+	if fmt.Sprintf("%.2f", resistor_div(2.0, 6.0)) != "0.25" {
+		t.Error("Bad value")
+	}
 }
 
 func Test_fill_PCB_configurations(t *testing.T) {
 	pcbs := []AudioPCB{
-		{ Rfb: "10k", Rsums: []string{"5k",   "3k"} },
-		{ Rfb: "24k", Rsums: []string{"15k", "30k", "25k"} },
-		{ Rfb: "34k", Rsums: []string{"25k", "10k", "35k", "40k"} },
+		{Rfb: "10k", Rsums: []string{"5k", "3k"}},
+		{Rfb: "24k", Rsums: []string{"15k", "30k", "25k"}},
+		{Rfb: "34k", Rsums: []string{"25k", "10k", "35k", "40k"}},
 	}
-	e := fill_PCB_configurations(pcbs,0)
-	if e!=nil { t.Error(e) }
+	e := fill_PCB_configurations(pcbs, 0)
+	if e != nil {
+		t.Error(e)
+	}
 	expected := []string{
 		"48'h80_4C",
 		"48'h4C_40_80",
 		"48'h20_24_80_33",
 	}
-	for k, pcb:= range pcbs {
-		if pcb.Gaincfg!=expected[k] {
+	for k, pcb := range pcbs {
+		if pcb.Gaincfg != expected[k] {
 			t.Errorf("Mismatched gain string")
-			t.Log("Got",pcb.Gaincfg)
-			t.Log("Expected",expected[k])
+			t.Log("Got", pcb.Gaincfg)
+			t.Log("Expected", expected[k])
 		}
 	}
 }
 
 func Test_fill_PCB_configurations_preamp(t *testing.T) {
 	pcbs := []AudioPCB{
-		{ Rfb: "10k", Rsums: []string{"5k",   "3k"}, Pres: []float64{0.5,0.5} },
-		{ Rfb: "24k", Rsums: []string{"15k", "30k", "25k"}, Pres: []float64{0.25,1.5,1.0} },
-		{ Rfb: "34k", Rsums: []string{"25k", "10k", "35k", "40k"}, Pres: []float64{3.0} },
+		{Rfb: "10k", Rsums: []string{"5k", "3k"}, Pres: []float64{0.5, 0.5}},
+		{Rfb: "24k", Rsums: []string{"15k", "30k", "25k"}, Pres: []float64{0.25, 1.5, 1.0}},
+		{Rfb: "34k", Rsums: []string{"25k", "10k", "35k", "40k"}, Pres: []float64{3.0}},
 	}
-	e := fill_PCB_configurations(pcbs,0)
-	if e!=nil { t.Error(e) }
+	e := fill_PCB_configurations(pcbs, 0)
+	if e != nil {
+		t.Error(e)
+	}
 	expected := []string{
 		"48'h80_4C",
 		"48'h66_80_2A",
 		"48'h1A_1E_6A_80",
 	}
-	for k, pcb:= range pcbs {
-		if pcb.Gaincfg!=expected[k] {
+	for k, pcb := range pcbs {
+		if pcb.Gaincfg != expected[k] {
 			t.Errorf("Mismatched gain string")
-			t.Log("Got",pcb.Gaincfg)
-			t.Log("Expected",expected[k])
+			t.Log("Got", pcb.Gaincfg)
+			t.Log("Expected", expected[k])
 		}
 	}
 }
 
 func Test_fill_PCB_configurations_gain(t *testing.T) {
 	pcbs := []AudioPCB{
-		{ Rfb: "10k", Rsums: []string{"5k",   "3k"} },
-		{ Rfb: "10k", Rsums: []string{"5k",   "3k"}, Gain: 1.5 },
+		{Rfb: "10k", Rsums: []string{"5k", "3k"}},
+		{Rfb: "10k", Rsums: []string{"5k", "3k"}, Gain: 1.5},
 	}
-	if e := fill_PCB_configurations(pcbs,1.2); e!=nil { t.Fatal(e) }
-	expected := []string{ "48'h99_5C", "48'hE6_8A" }
-	for k, pcb:= range pcbs {
-		if pcb.Gaincfg!=expected[k] { t.Errorf("PCB %d: got %s, expected %s",k,pcb.Gaincfg,expected[k]) }
+	if e := fill_PCB_configurations(pcbs, 1.2); e != nil {
+		t.Fatal(e)
 	}
-	loud := []AudioPCB{ { Rfb: "10k", Rsums: []string{"5k", "3k"}, Gain: 2.0 } }
-	if e := fill_PCB_configurations(loud,1.2); e==nil { t.Errorf("a gain over 0xFF was accepted: %s",loud[0].Gaincfg) }
+	expected := []string{"48'h99_5C", "48'hE6_8A"}
+	for k, pcb := range pcbs {
+		if pcb.Gaincfg != expected[k] {
+			t.Errorf("PCB %d: got %s, expected %s", k, pcb.Gaincfg, expected[k])
+		}
+	}
+	loud := []AudioPCB{{Rfb: "10k", Rsums: []string{"5k", "3k"}, Gain: 2.0}}
+	if e := fill_PCB_configurations(loud, 1.2); e == nil {
+		t.Errorf("a gain over 0xFF was accepted: %s", loud[0].Gaincfg)
+	}
 }
 
 func Test_extract_gains(t *testing.T) {
 	pcbcfg := AudioPCB{
-		Rfb: "1k",
-		Rsums: []string{"1k","2k","3k","4k","5k"},
-		Pres: []float64{ 1.0, 1.5, 1.8, 0.7, 0.3},
+		Rfb:   "1k",
+		Rsums: []string{"1k", "2k", "3k", "4k", "5k"},
+		Pres:  []float64{1.0, 1.5, 1.8, 0.7, 0.3},
 	}
 	gains, e := pcbcfg.extract_gains()
-	if e!=nil { t.Error(e) }
-	expected := []float64{1.0,1.5/2,1.8/3,0.7/4,0.3/5}
-	for k,_ := range gains {
-		if gains[k]!=expected[k] {
-			t.Errorf("Value mismatch for index %d, got %.2f, wanted %.2f",k,gains[k],expected[k])
+	if e != nil {
+		t.Error(e)
+	}
+	expected := []float64{1.0, 1.5 / 2, 1.8 / 3, 0.7 / 4, 0.3 / 5}
+	for k, _ := range gains {
+		if gains[k] != expected[k] {
+			t.Errorf("Value mismatch for index %d, got %.2f, wanted %.2f", k, gains[k], expected[k])
 		}
 	}
 }
@@ -296,5 +430,25 @@ func Test_pad_PCB_configurations(t *testing.T) {
 		if pcb.Gaincfg != expected {
 			t.Errorf("PCB %d: got %s, expected %s", k, pcb.Gaincfg, expected)
 		}
+	}
+}
+
+// Loading the package must not need $JTFRAME: audio_mod.yaml is read when
+// audio is generated. The test binary is run again without JTFRAME
+func TestPackageLoadsWithoutJTFRAME(t *testing.T) {
+	cmd := exec.Command(os.Args[0], "-test.run=^$")
+	cmd.Env = []string{"PATH=" + os.Getenv("PATH")}
+	if out, e := cmd.CombinedOutput(); e != nil {
+		t.Errorf("%v\n%s", e, out)
+	}
+}
+
+func TestMissingAudioModulesIsAnError(t *testing.T) {
+	old := audio_modules
+	defer func() { audio_modules = old }()
+	audio_modules = nil
+	t.Setenv("JTFRAME", t.TempDir())
+	if e := load_audio_modules(); e == nil {
+		t.Error("expected an error for a missing audio_mod.yaml")
 	}
 }

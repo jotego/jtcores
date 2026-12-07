@@ -20,7 +20,7 @@ type XMLNode struct {
 	comment    bool
 	attr       []XMLAttr
 	children   []*XMLNode
-	parent	   *XMLNode
+	parent     *XMLNode
 	depth      int
 	indent_txt bool
 }
@@ -30,12 +30,13 @@ func MakeNode(name string) (node XMLNode) {
 	return node
 }
 
-func (n *XMLNode) Rename(name string) (*XMLNode) {
+func (n *XMLNode) Rename(name string) *XMLNode {
 	n.name = name
 	return n
 }
 
-func (n *XMLNode) GetNode(name string) *XMLNode {
+// Child returns the first direct child called name
+func (n *XMLNode) Child(name string) *XMLNode {
 	for _, c := range n.children {
 		if c.name == name {
 			return c
@@ -44,7 +45,7 @@ func (n *XMLNode) GetNode(name string) *XMLNode {
 	return nil
 }
 
-func (n *XMLNode) GetChildren() ([]*XMLNode) {
+func (n *XMLNode) GetChildren() []*XMLNode {
 	return n.children
 }
 
@@ -78,18 +79,18 @@ func (n *XMLNode) AddNode(names ...string) *XMLNode {
 	return &child
 }
 
-func (n *XMLNode) RmNode( rm *XMLNode ) {
-	rest := make( []*XMLNode, 0, len(n.children)-1 )
+func (n *XMLNode) RmNode(rm *XMLNode) {
+	rest := make([]*XMLNode, 0, len(n.children)-1)
 	for _, each := range n.children {
 		if each != rm {
-			rest = append( rest, each )
+			rest = append(rest, each)
 		}
 	}
 	n.children = rest
 }
 
 // Inserts a copy of a node
-func (n *XMLNode) InsertNode( child XMLNode ) *XMLNode {
+func (n *XMLNode) InsertNode(child XMLNode) *XMLNode {
 	child.parent = n
 	n.children = append(n.children, &child)
 	child.depth = n.depth + 1
@@ -102,13 +103,13 @@ func (n *XMLNode) AddAttr(name, value string) *XMLNode {
 }
 
 func (n *XMLNode) ChangeAttr(name, value string) *XMLNode {
-    for k,_ := range n.attr {
-        if n.attr[k].Name == name {
-            n.attr[k].Value = value
-            return n
-        }
-    }
-    return n.AddAttr(name,value) // Adds it if it doesn't exist
+	for k, _ := range n.attr {
+		if n.attr[k].Name == name {
+			n.attr[k].Value = value
+			return n
+		}
+	}
+	return n.AddAttr(name, value) // Adds it if it doesn't exist
 }
 
 func (n *XMLNode) AddIntAttr(name string, value int) *XMLNode {
@@ -128,7 +129,7 @@ func (n *XMLNode) SetIndent() *XMLNode {
 
 func (n *XMLNode) AddComment(txt string) *XMLNode {
 	child := n.AddNode(txt)
-	child.comment=true
+	child.comment = true
 	return child
 }
 
@@ -153,12 +154,13 @@ func (n *XMLNode) GetText() string {
 	return n.text
 }
 
-func (n *XMLNode) FindNode(name string) (found *XMLNode) {
+// FindRecursive returns n or the first node called name below it, depth first
+func (n *XMLNode) FindRecursive(name string) (found *XMLNode) {
 	if n.name == name {
 		return n
 	} else {
 		for _, each := range n.children {
-			found = each.FindNode(name)
+			found = each.FindRecursive(name)
 			if found != nil {
 				return found
 			}
@@ -168,7 +170,8 @@ func (n *XMLNode) FindNode(name string) (found *XMLNode) {
 	return found
 }
 
-func (n *XMLNode) FindMatch(f func(n *XMLNode) bool) *XMLNode {
+// MatchChild returns n or the first direct child for which f is true
+func (n *XMLNode) MatchChild(f func(n *XMLNode) bool) *XMLNode {
 	if f(n) {
 		return n
 	} else {
@@ -199,8 +202,8 @@ func (n *XMLNode) Dump() string {
 		// dump text
 		s = s + ">"
 		if n.indent_txt {
-			lines := strings.Split(xml_str(n.text), "\n")
-			for _, l := range lines {
+			lines := strings.SplitSeq(xml_str(n.text), "\n")
+			for l := range lines {
 				s += "\n" + indent
 				if len(l) > 0 {
 					s += "    " + l
@@ -225,15 +228,15 @@ func (n *XMLNode) Dump() string {
 }
 
 func (n *XMLNode) CopyChildren(from *XMLNode) {
-	for _,child := range from.children {
-		n.children = append(n.children,child)
-		child.set_depth(n.depth+1)
+	for _, child := range from.children {
+		n.children = append(n.children, child)
+		child.set_depth(n.depth + 1)
 	}
 }
 
-func (n *XMLNode)set_depth(depth int) {
+func (n *XMLNode) set_depth(depth int) {
 	n.depth = depth
-	child_depth := depth+1
+	child_depth := depth + 1
 	for _, child := range n.children {
 		child.set_depth(child_depth)
 	}
@@ -244,26 +247,26 @@ func xml_str(in string) string {
 	out = strings.ReplaceAll(out, "'", "&apos;")
 	out = strings.ReplaceAll(out, "<", "&lt;")
 	out = strings.ReplaceAll(out, ">", "&gt;")
-	out = strings.ReplaceAll(out, `\`, "&quot;")
+	out = strings.ReplaceAll(out, `"`, "&quot;")
 	return out
 }
 
-func (n *XMLNode)FindAll(name string) (all []*XMLNode) {
-	all	= make([]*XMLNode,0,32)
-	return n.find_rec(name,all)
+func (n *XMLNode) FindAll(name string) (all []*XMLNode) {
+	all = make([]*XMLNode, 0, 32)
+	return n.find_rec(name, all)
 }
 
-func (n *XMLNode)find_rec(name string, prev []*XMLNode) (all []*XMLNode) {
+func (n *XMLNode) find_rec(name string, prev []*XMLNode) (all []*XMLNode) {
 	all = prev
-	if n.name==name {
-		all = append(all,n)
+	if n.name == name {
+		all = append(all, n)
 	}
 	for _, child := range n.children {
-		all = child.find_rec(name,all)
+		all = child.find_rec(name, all)
 	}
 	return all
 }
 
-func (n *XMLNode)Parent() *XMLNode {
+func (n *XMLNode) Parent() *XMLNode {
 	return n.parent
 }

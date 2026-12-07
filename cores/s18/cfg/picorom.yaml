@@ -42,7 +42,7 @@ bustest:
     checklist:
       - "Jumpers: none on A6/A5: KiCad cpurom sheet ties pins 1 (VPP) and 31 (PGM) to VCC, pin 30 = CPU A18, /CE = 315-5360 pin 70 MAIN_~CE, /OE = MAIN_~OE"
       - "FD1094 WARNING: every Sega Alien Storm set (astorm 317-0154, astorm3 317-0148, astormu 317-0147, astormj 317-0146) uses an FD1094 encrypted CPU."
-      - "If box 48 still has the FD1094 module in the 68000 socket, this plain firmware will be decrypted into garbage and nothing runs (fatal/start markers never appear)."
+      - "If the board still has the FD1094 module in the 68000 socket, this plain firmware will be decrypted into garbage and nothing runs (fatal/start markers never appear)."
       - "Either fit a plain 68000 in that socket for the test (the FD1094 key battery sits on the module; handle with ESD care) or check first whether the board was already converted to a plain 68000 with decrypted ROMs (MAME astorm3d/astormud/astormjd labels)."
       - "ROM labels to check on A6/A5: epr-13182/13181 (astorm), 13165/13164 (astorm3), 13095/13094 (astormu), 13085/13084 (astormj); the firmware is the same for all."
       - "The jtsim run disables the core's FD1094 (header byte 0x11 cleared) through scripts/sim_s18_plain.py."

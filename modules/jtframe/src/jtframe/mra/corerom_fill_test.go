@@ -35,12 +35,12 @@ regions = [
 		{Name: "sprites.bin", Region: "sprites", Offset: 0x10, Size: 0x20},
 	}}
 	root := xmlnode.MakeNode("misterromdescription")
-	if err := make_ROM(&root, machine, cfg, Args{}); err != nil {
+	if err := make_ROM(&root, machine, cfg, &Args{}); err != nil {
 		t.Fatal(err)
 	}
 
 	var fills []string
-	for _, part := range root.GetNode("rom").GetChildren() {
+	for _, part := range root.Child("rom").GetChildren() {
 		if repeat := part.GetAttr("repeat"); repeat != "" {
 			fills = append(fills, strings.TrimSpace(part.GetText())+" x "+repeat)
 		}

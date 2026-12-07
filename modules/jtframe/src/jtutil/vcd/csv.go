@@ -34,7 +34,10 @@ func (csv *CSVConverter) Convert(filename string) (e error) {
 			return fmt.Fprintf(f, format, a...)
 		}
 	}
-	csv.ln_file, csv.signals = LoadVCD(filename)
+	csv.ln_file, csv.signals, e = LoadVCD(filename)
+	if e != nil {
+		return e
+	}
 	if csv.OutputFileName == "" {
 		csv.make_output_filename(filename)
 	}
@@ -63,7 +66,7 @@ func (csv *CSVConverter) make_output_filename(filename string) {
 func (csv *CSVConverter) make_header() {
 	csv.header = make([]string, 0, len(csv.signals))
 	for alias, this_signal := range csv.signals {
-		is_constant_signal := slices.Contains(csv.must_be_set_aliases, this_signal.alias)
+		is_constant_signal := slices.Contains(csv.must_be_set_aliases, this_signal.Alias)
 		if is_constant_signal {
 			continue
 		}
@@ -87,7 +90,7 @@ func (csv *CSVConverter) fill_aliases() error {
 		if len(matches) > 1 {
 			return fmt.Errorf("Too many signals match %s", name)
 		}
-		csv.must_be_set_aliases[k] = matches[0].alias
+		csv.must_be_set_aliases[k] = matches[0].Alias
 	}
 	return nil
 }
@@ -102,7 +105,7 @@ func (csv *CSVConverter) dump_header() {
 			csv.Writer(",")
 		}
 		first = false
-		csv.Writer(csv.signals[alias].Name)
+		csv.Writer("%s", csv.signals[alias].Name)
 	}
 	csv.Writer("\n")
 }
@@ -114,7 +117,7 @@ func (csv *CSVConverter) convert() error {
 		}
 		csv.dump_line()
 	}
-	return nil
+	return csv.ln_file.Err()
 }
 
 func (csv *CSVConverter) skip() bool {
