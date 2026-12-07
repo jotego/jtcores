@@ -228,3 +228,19 @@ func TestMameFramesReplaysTheCapturedCab(t *testing.T) {
 		t.Errorf("output:\n%s", out)
 	}
 }
+
+func TestIsolatedMameEnvKeepsVideoOffDesktop(t *testing.T) {
+	t.Setenv("SDL_VIDEODRIVER", "x11")
+	t.Setenv("XDG_CONFIG_HOME", "/home/user/.config")
+	env := isolated_mame_env("/tmp/work")
+	found := map[string]int{}
+	for _, value := range env {
+		key, val, _ := strings.Cut(value, "=")
+		if key == "SDL_VIDEODRIVER" || key == "XDG_CONFIG_HOME" {
+			found[key+"="+val]++
+		}
+	}
+	if len(found) != 2 || found["SDL_VIDEODRIVER=dummy"] != 1 || found["XDG_CONFIG_HOME=/tmp/work/xdg"] != 1 {
+		t.Fatalf("unexpected MAME environment: %v", found)
+	}
+}

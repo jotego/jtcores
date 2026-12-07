@@ -119,7 +119,7 @@ jtcps1_main dut(
     .rst(rst), .clk(clk), .cen10(cen10), .cen10b(cen10b), .turbo(1'b0),
     .cpu_cen(cpu_cen), .V(v), .LVBL(lvbl), .LHBL(lhbl),
     .ppu1_cs(ppu1_cs), .ppu2_cs(ppu2_cs), .ppu_rstn(ppu_rstn),
-    .mmr_dout(mmr_dout), .joymode(joymode),
+    .mmr_dout(mmr_dout), .joymode(joymode), .pang3(1'b0),
     .snd_latch0(snd_latch0), .snd_latch1(snd_latch1), .UDSWn(udsw), .LDSWn(ldsw),
     .charger(charger), .joystick1(joystick1), .joystick2(joystick2),
     .joyana_r1(16'd0), .joyana_r2(16'd0),

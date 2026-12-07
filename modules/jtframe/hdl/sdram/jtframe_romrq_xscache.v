@@ -32,7 +32,10 @@ wire [DW-1:0] din_mux;
 wire   [15:0] din_upper;
 wire          din_ok;
 
-assign sdram_addr = offset + { {SDRAMW-AW{1'b0}}, addr>>(DW==8)};
+// byte buses address half as many SDRAM words, so they can span the whole bank
+localparam AWW = DW==8 ? AW-1 : AW;
+
+assign sdram_addr = offset + { {SDRAMW-AWW{1'b0}}, addr[AW-1-:AWW] };
 assign din_upper  = {8'd0,din[15:8]};
 
 generate

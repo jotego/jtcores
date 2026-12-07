@@ -612,9 +612,8 @@ func pocket_nvram(machine *MachineXML, cfg Mame2MRA, corename string) {
 	}
 	// Are there explicit default data in the TOML?
 	if cfg.ROM.Nvram.Match(machine)==0 { return }
-	for _, each := range cfg.ROM.Nvram.Defaults {
-		if each.Match(machine)==0 || each.Data=="" { continue }
-		save(rawdata2bytes(each.Data))
+	if rawbytes := nvram_bytes(machine, cfg); rawbytes != nil {
+		save(rawbytes)
 	}
 }
 

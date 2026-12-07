@@ -22,6 +22,7 @@ jtcps1_main uut(
     .LVBL        ( lvbl         ),
     .LHBL        ( 1'b1         ),
     .mmr_dout    ( 16'd0        ),
+    .pang3       ( 1'b0         ),
     .joymode     ( 2'd0         ),
     .charger     ( 1'b0         ),
     .joystick1   ( 10'h3ff      ),

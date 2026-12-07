@@ -33,6 +33,25 @@ simulation for these cores by setting the SIM_LOAD_PROM macro.
 The result will only be correct for cores that do not transform download data
 on the fly.
 .PP
+When the core uses
+\fBsdram.banks[].buses[].region\fR
+or
+\fBdownload.prom\fR
+in
+\fBmem.yaml\fR,
+\fBjtutil sdram\fR
+places each region of the header table where
+\fBjtframe_dwnld\fR
+does with
+\fBBALUT_MAP\fR:
+the bytes before the first region go to bank 0 offset 0, each region goes to the bank
+and offset of the bus that claims it, interleaved regions are dealt to two
+adjacent banks in pieces of the interleave size, and
+\fBdownload.prom\fR
+regions are written to a file named after the region instead of a bank.
+\fBgfx_sort\fR
+is not supported in these cores and a bank overflow is an error.
+.PP
 When a core defines
 \fBsdram.banks[].buses[].gfx_sort\fR
 in

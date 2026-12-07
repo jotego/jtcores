@@ -46,13 +46,22 @@ split_into_parts() {
 
 delete_parts() {
 	{{ range .Ioctl.Buses }}{{ if .Name -}}
-	rm -f {{.Name}}.bin
+	delete_part {{.Name}}.bin
 	{{ if eq .DW 16 -}}
-	rm -f {{.Name}}_hi.bin {{.Name}}_lo.bin
+	delete_part {{.Name}}_hi.bin
+	delete_part {{.Name}}_lo.bin
 	{{end }}
 	{{ end }}{{ end  }}
-	rm -f rest.bin
+	delete_part rest.bin
 	run_core_specific_script --delete
+}
+
+# The scene split writes regular files. Symbolic links come from jtutil sdram,
+# which links nvram.bin and restored BRAM files to the MRA NVRAM data.
+delete_part() {
+	if [ ! -L "$1" ]; then
+		rm -f "$1"
+	fi
 }
 
 make_rest() {

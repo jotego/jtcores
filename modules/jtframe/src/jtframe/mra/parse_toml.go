@@ -5,6 +5,7 @@
 package mra
 
 import (
+	"slices"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -41,6 +42,9 @@ func ParseToml(corename string, toml_file io.Reader) (mra_cfg Mame2MRA, e error)
 		return Mame2MRA{},fmt.Errorf("%w in core %s",e,corename)
 	}
 	if e = mra_cfg.validate_header_offset_order(); e!=nil {
+		return Mame2MRA{},fmt.Errorf("%w in core %s",e,corename)
+	}
+	if e = mra_cfg.validate_header_embed(); e!=nil {
 		return Mame2MRA{},fmt.Errorf("%w in core %s",e,corename)
 	}
 	return mra_cfg, nil
@@ -103,6 +107,22 @@ func (mra_cfg *Mame2MRA) prepare_regions() error {
 	}
 	return nil
 }
+func (mra_cfg *Mame2MRA) validate_header_embed() error {
+	if len(mra_cfg.Header.Embed)==0 { return nil }
+	if mra_cfg.Header.len==0 {
+		return fmt.Errorf("header.embed needs JTFRAME_HEADER to be defined")
+	}
+	for _, region := range mra_cfg.Header.Embed {
+		if slices.Contains(mra_cfg.ROM.Order,region) {
+			return fmt.Errorf("header.embed region %s must not be in rom.order",region)
+		}
+		if slices.Contains(mra_cfg.Header.Offset.Regions,region) {
+			return fmt.Errorf("header.embed region %s cannot be in header.offset",region)
+		}
+	}
+	return nil
+}
+
 func (mra_cfg *Mame2MRA) validate_header_offset_order() error {
 	if len(mra_cfg.Header.Offset.Regions) == 0 || len(mra_cfg.ROM.Order) == 0 {
 		return nil

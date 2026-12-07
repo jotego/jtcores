@@ -6,7 +6,6 @@ module jtcps1_sound(
     input                rst,
     input                clk,
 
-    input                filter_old,
     input         [ 1:0] dip_fxlevel,
     // Interface with main CPU
     input         [ 7:0] snd_latch0,
@@ -24,97 +23,55 @@ module jtcps1_sound(
     input         [ 7:0] adpcm_data,
     input                adpcm_ok,
 
-    // Sound output
-    output signed [15:0] left,
-    output signed [15:0] right,
-    output               sample,
-    output reg           peak,
+    // Sound output, mixed by jtframe_rcmix (cfg/audio.yaml)
+    output signed [15:0] fm_l,
+    output signed [15:0] fm_r,
+    output reg signed [13:0] pcm,
     input         [ 7:0] debug_bus
 );
 
 `ifndef NOSOUND
 
-wire signed [13:0] oki_pre, pcm_rc, pcm_butter;
-reg  signed [13:0] pcm_snd;
-wire signed [15:0] fm_left, fm_right;
-reg         [ 7:0] fmgain, pcmgain, din, cmd_latch, dev_latch, mem_latch;
-wire        [ 7:0] ram_dout, dout, oki_dout, fm_dout, pcmbase;
+wire signed [13:0] oki_pre;
+reg         [ 8:0] fxgain;
+reg  signed [23:0] pcm_mul;
+reg         [ 7:0] din, cmd_latch, dev_latch, mem_latch;
+wire        [ 7:0] ram_dout, dout, oki_dout, fm_dout;
 wire        [15:0] A;
 reg                fm_cs, latch0_cs, latch1_cs, ram_cs, oki_cs, oki7_cs, bank_cs,
                    oki7, bank, latch_cs, dev_cs, mem_cs, rom_ok2;
 wire               cen_fm, cen_fm2, cen_oki, nc, cpu_cen, io_cs,
-                   peak_l, peak_r, pcm_en, fm_en, iorq_n, m1_n, rfsh_n,
+                   iorq_n, m1_n, rfsh_n,
                    mreq_n, int_n, WRn, oki_wrn, rd_n, wr_n, RAM_we;
 
 assign RAM_we   = ram_cs && !WRn;
 assign WRn      = wr_n | mreq_n;
 assign adpcm_cs = 1'b1;
 assign oki_wrn  = ~(oki_cs & ~WRn);
-assign pcm_en   = 1; //~debug_bus[0];
-assign fm_en    = 1; //~debug_bus[1];
 assign io_cs    = !mreq_n && rfsh_n && A[15:12] == 4'b1111;
-assign pcmbase  = pcm_en ? 8'h18 : 8'h0;
 
+// OSD FX level: the PCM channel is scaled by 1/3, 1/3, 2/3 and 1 (x256)
+// Levels 0 and 1 are equal, as in the former mixer. cfg/audio.yaml sets the
+// PCM/FM balance for level 2
 always @(posedge clk) begin
-    peak    <= peak_r | peak_l;
-    fmgain  <= fm_en  ? 8'h08 : 8'h0;
-    pcm_snd <= filter_old ? pcm_rc : pcm_butter;
     case(dip_fxlevel)
-        0: pcmgain <= pcmbase>>1;
-        1: pcmgain <= pcmbase-(pcmbase>>1);
-        2: pcmgain <= pcmbase;
-        3: pcmgain <= pcmbase+(pcmbase>>1);
+        0,1: fxgain <= 9'd85;
+        2:   fxgain <= 9'd171;
+        3:   fxgain <= 9'd256;
     endcase
-    // case(debug_bus[1:0])
-    //     2: pcm_snd <= pcm_rc;
-    //     3: pcm_snd <= pcm_butter;
-    //     default: pcm_snd <= oki_pre;
-    // endcase
+    pcm_mul <= oki_pre * $signed({1'b0,fxgain});
+    pcm     <= pcm_mul[21:8];
 end
 
-jtframe_mixer #(.W1(14)) u_left(
-    .rst    ( rst       ),
-    .clk    ( clk       ),
-    .cen    ( sample    ),
-    // input signals
-    .ch0    ( fm_left   ),
-    .ch1    ( pcm_snd   ),
-    .ch2    ( 16'd0     ),
-    .ch3    ( 16'd0     ),
-    // gain for each channel in 4.4 fixed point format
-    .gain0  ( fmgain    ),
-    .gain1  ( pcmgain   ),
-    .gain2  ( 8'h00     ),
-    .gain3  ( 8'h00     ),
-    .mixed  ( left      ),
-    .peak   ( peak_l    )
-);
-
-jtframe_mixer #(.W1(14)) u_right(
-    .rst    ( rst       ),
-    .clk    ( clk       ),
-    .cen    ( sample    ),
-    // input signals
-    .ch0    ( fm_right  ),
-    .ch1    ( pcm_snd   ),
-    .ch2    ( 16'd0     ),
-    .ch3    ( 16'd0     ),
-    // gain for each channel in 4.4 fixed point format
-    .gain0  ( fmgain    ),
-    .gain1  ( pcmgain   ),
-    .gain2  ( 8'h00     ),
-    .gain3  ( 8'h00     ),
-    .mixed  ( right     ),
-    .peak   ( peak_r    )
-);
-
 jtframe_cen3p57 u_fmcen(
+    .rst        (  rst       ),
     .clk        (  clk       ),       // 48 MHz
     .cen_3p57   (  cen_fm    ),
     .cen_1p78   (  cen_fm2   )
 );
 
 jtframe_frac_cen u_okicen(
+    .rst        (  rst              ),
     .clk        (  clk              ),
     .n          ( 10'd1             ),
     .m          ( 10'd48            ),
@@ -232,8 +189,8 @@ jt51 u_jt51(
     .left       (           ),
     .right      (           ),
     // Full resolution output
-    .xleft      ( fm_left   ),
-    .xright     ( fm_right  )
+    .xleft      ( fm_l      ),
+    .xright     ( fm_r      )
 );
 /* verilator tracing_on */
 jt6295 #(.INTERPOL(0)) u_adpcm(
@@ -251,45 +208,20 @@ jt6295 #(.INTERPOL(0)) u_adpcm(
     .rom_ok     ( adpcm_ok  ),
     // Sound output
     .sound      ( oki_pre   ),
-    // .sound      ( pcm_snd ),
-    .sample     ( sample    )   // 48 kHz
-);
-
-jtframe_pole #(.WA(8), .WS(14)) u_pole(
-    .rst        ( rst       ),
-    .clk        ( clk       ),
-    .sample     ( sample    ),
-    .a          ( 8'h94     ),  // first-order 4 kHz low-pass at 48 kHz
-    .sin        ( oki_pre   ),
-    .sout       ( pcm_rc    )
-);
-
-// 4 kHz Butterworth at 48 kHz, coefficients in units of 1/8192.
-jtframe_iir2 #(.G(1), .WS(14), .WC(15)) u_butter(
-    .rst        ( rst       ),
-    .clk        ( clk       ),
-    .sample     ( sample    ),
-    .a1         (-15'sd10483),
-    .a2         ( 15'sd3912 ),
-    .b0         ( 15'sd405  ),
-    .b1         ( 15'sd811  ),
-    .b2         ( 15'sd405  ),
-    .sin        ( oki_pre   ),
-    .sout       ( pcm_butter)
+    .sample     (           )
 );
 
 `else
 
 assign adpcm_addr = 18'd0;
 assign adpcm_cs   = 1'b0;
-assign left       = 16'sd0;
-assign right      = 16'sd0;
-assign sample     = 1'b0;
+assign fm_l       = 16'sd0;
+assign fm_r       = 16'sd0;
 
 initial begin
     rom_addr = 16'd0;
     rom_cs   = 1'b0;
-    peak     = 1'b0;
+    pcm      = 14'sd0;
 end
 
 `endif

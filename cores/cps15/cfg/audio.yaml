@@ -1,0 +1,4 @@
+# QSound (CPS 1.5 and CPS 2): DSP16 stereo output, 16 bit, no analog filter modelled
+audio:
+  channels:
+    - { name: qsnd, data_width: 16, stereo: true, rsum: 1k }

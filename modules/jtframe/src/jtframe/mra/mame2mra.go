@@ -471,7 +471,8 @@ func is_main(machine *MachineXML, mra_cfg Mame2MRA) bool {
 }
 
 func dump_mra(args Args, machine *MachineXML, mra_cfg Mame2MRA, mra_xml *XMLNode, parent_names map[string]string) {
-	game_name := strings.ReplaceAll(mra_xml.GetNode("name").GetText(), ":", "")
+	name := mra_xml.GetNode("name")
+	game_name := strings.ReplaceAll(name.GetText(), ":", "")
 	game_name = strings.ReplaceAll(game_name, "/", "-")
 	// Create the output directory
 	if args.outdir != "." && args.outdir != "" {
@@ -484,6 +485,11 @@ func dump_mra(args Args, machine *MachineXML, mra_cfg Mame2MRA, mra_xml *XMLNode
 		}
 	}
 	fname := make_mra_filename(args, machine, mra_cfg, game_name, parent_names)
+	if args.cur_alt_version != "" {
+		title := name.GetText()
+		name.SetText(title + " (" + args.cur_alt_version + ")")
+		defer name.SetText(title)
+	}
 	// fmt.Println("Output to ", fname)
 	var b strings.Builder
 	b.WriteString(mra_disclaimer(machine, args.Year))
@@ -703,8 +709,12 @@ func make_root_node(machine *MachineXML, cfg Mame2MRA, args Args) *XMLNode {
 	root := MakeNode("misterromdescription")
 	make_about_node(&root, cfg.Global)
 	make_rotation_node(&root, machine.Display)
-	root.AddNode("name", mra_name(machine, cfg)) // machine.Description)
-	root.AddNode("setname", machine.Name)
+	setname := machine.Name
+	if version := args.cur_alt_version; version != "" {
+		setname += "-" + strings.Join(strings.Fields(strings.ToLower(version)), "-")
+	}
+	root.AddNode("name", mra_name(machine, cfg))
+	root.AddNode("setname", setname)
 	root.AddNode("mameversion", Mame_version())
 	root.AddNode("year", machine.Year)
 	root.AddNode("manufacturer", machine.Manufacturer)

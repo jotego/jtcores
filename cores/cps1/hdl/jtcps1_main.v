@@ -20,6 +20,7 @@ module jtcps1_main(
     output reg         ppu_rstn,
     input   [15:0]     mmr_dout,
     input   [ 1:0]     joymode,
+    input              pang3,      // decrypts the ROM low byte at A[19]=1
     // Sound
     output  reg  [7:0] snd_latch0,
     output  reg  [7:0] snd_latch1,
@@ -171,7 +172,11 @@ always @(posedge clk, posedge rst) begin
             if( io_cs ) begin // PAL IOA1 (16P8B @ 12F)
                 ppu1_cs  <= A[8:6] == 3'b100; // 'h10x
                 ppu2_cs  <= A[8:6] == 3'b101 /* 'h14x */ || A[8:6] == 3'b111; /* 'h1Cx */
-                dial_cs  <= A[8:5] == 4'b0_010 || A[8:3] == 6'b001100;
+                dial_cs  <= A[8:5] == 4'b0_010    // 0x800040/50
+                `ifndef CPS15
+                         || (RnW && A[8:3] == 6'b001100) // right-stick reads
+                `endif
+                         ;
                 if( RnW ) begin
                     joy_cs  <= A[8:3] == 6'b0_0000_0; // 0x800000
                     sys_cs  <= A[8:3] == 6'b0_0001_1; // 0x800018
@@ -385,7 +390,21 @@ always @(posedge clk) begin
 end
 
 // Data bus input
-reg  [15:0] cpu_din;
+reg  [15:0] cpu_din, rom_din;
+reg  [ 7:0] pang3_dec;
+
+always @(*) begin
+    pang3_dec =
+        (((((((rom_data[0] ? 8'h04 : 8'h00)  ^
+              (rom_data[1] ? 8'h21 : 8'h00)) ^
+              (rom_data[2] ? 8'h01 : 8'h00)) ^
+              (rom_data[3] ? 8'h00 : 8'h50)) ^
+              (rom_data[4] ? 8'h40 : 8'h00)) ^
+              (rom_data[5] ? 8'h06 : 8'h00)) ^
+              (rom_data[6] ? 8'h08 : 8'h00)) ^
+              (rom_data[7] ? 8'h00 : 8'h88);
+    rom_din = { rom_data[15:8], pang3 && rom_addr[19] ? pang3_dec : rom_data[7:0] };
+end
 
 always @(posedge clk) begin
     if(rst) begin
@@ -394,7 +413,7 @@ always @(posedge clk) begin
         sys_sel <= dial_cs | joy_cs | joy3_cs | joy4_cs | sys_cs;
         cpu_din <= sys_sel              ? sys_data : (
                    (ram_cs | vram_cs )  ? ram_data : (
-                    rom_cs              ? rom_data : (
+                    rom_cs              ? rom_din  : (
                     ppu2_cs             ? mmr_dout : (
                     `ifdef CPS15
                     eeprom_cs           ? {~15'd0, eeprom_sdo}  : (

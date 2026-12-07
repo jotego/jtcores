@@ -32,12 +32,13 @@ The RC resistance is the parallel equivalent of 1k and 1+1.2.
 ### Top-level keys
 
 - `include`: list of YAML fragments to merge before the current file.
-  - `game`: include another core’s `cfg/mem.yaml`.
-  - `file`: include any other file path (resolved with the same search base as `mem.yaml`).
+  - `core`: read the file from another core's `cfg` folder.
+  - `file`: file name in the `cfg` folder (default `mem.yaml`). `{ core: cps1, file: sdram.yaml }` reads `cores/cps1/cfg/sdram.yaml`.
 - `params`: macro `name/value` pairs available in `sdram.cache-lanes.at.offset`/`sdram.cache-lanes.at.length` and other expressions.
 - `download`: controls optional download path transforms.
   - `pre_addr`, `post_addr`, `post_data`: booleans.
   - `noswab`: disable byte swapping in the download path.
+  - `prom`: MAME regions of `[header] offset.regions` sent to `prom_we`. See [header table destinations](#header-table-destinations).
 - `ports`: additional explicit ports for the game module.
 - `game`: override the default game module name.
 - `clocks`: map of source clocks (`clk24`, `clk48`, `clk96`, `clk`) to lists of generated CEN definitions.
@@ -50,7 +51,7 @@ The RC resistance is the parallel equivalent of 1k and 1+1.2.
 ```YAML
 # Optional: include support files
 include:
-  - { game: cop }
+  - { core: cop }
   - { file: ../../cop/cfg/mem.yaml }
 
 params:
@@ -62,6 +63,7 @@ download:
   post_addr: false  # pass transformed address into SDRAM slot arbiter
   post_data: false  # pass transformed data into SDRAM slot arbiter
   noswab: false
+  prom: [ firmware ]  # header table regions sent to prom_we
 
 ports:
   - { name: foo_data, msb: 15, lsb: 0 }
@@ -130,6 +132,10 @@ sdram:
         when: [MISTER]
         cs: obj_cs
         addr: obj_addr
+      - name: snd
+        addr_width: 19
+        offset: SND_OFFSET
+        region: audiocpu  # or { name: gfx, interleave: 8MB }
   cache-lanes:
     - name: pcm
       data_width: 32
@@ -219,6 +225,10 @@ bram:
     `cache_size` and an explicit `JTFRAME_BAn_LEN=64` for its bank.
   - bus `addr_width` is counted in 16-bit words (LSB is bank address bit 0 for 8-bit, bit 1 for 16/32-bit).
   - `latch` passes a per-slot `SLOTn_LATCH` parameter into the generated SDRAM helper for read-only buses.
+  - in a bank with `JTFRAME_BAn_LEN=64`, the `offset` of every read-only bus must be a multiple of
+    4 words, because the burst wraps inside a 4-word block of the SDRAM address. Simulations of the
+    two-entry ROM buffer (no string `cache_size`) stop with an
+    error otherwise.
   - A positive integer `cache_size` counts cached client words, not bytes;
     `0` or an omitted setting selects the legacy two-block ROM burst buffer.
     A string `cache_size`, such as
@@ -228,7 +238,8 @@ bram:
     to 128 kB). Its cache line is the bank burst (16, 32, or 64 bits); read/write
     buses are rejected. See [SDRAM ROM caches and burst sizes](rom-caches.md)
     for the three cache paths, supported widths, tags and sizing examples.
-  - `transform: true` (requires a string `cache_size`) exposes the large cache's
+  - `transform` is **not implemented** yet: the key is rejected. The intended design:
+    `transform: true` (requires a string `cache_size`) exposes the large cache's
     line-fill address to the game module as `<name>_pre_addr` and takes the
     SDRAM-side address back on `<name>_post_addr` — the same concept as the
     download's `post_addr`. The core can thus place an address transform between
@@ -259,6 +270,7 @@ bram:
     ```
   - `do_not_erase` is only meaningful for writable SDRAM banks.
   - `gfx_sort` is limited to supported patterns (`hvvv`, `hvvvv`, `hhvvv`, `hhvvvv`, `vhhvvv` and `x` variants).
+  - `region` loads a MAME region at the bus' bank and `offset`. See [header table destinations](#header-table-destinations).
 - Cache-lane settings:
   - supported lane widths are **8/16/32/64/128**.
   - `blocks.size` must be power-of-two, >=16, and parseable with exact suffixes `B`, `k`, `kB`, `M`, `MB`.
@@ -275,3 +287,45 @@ bram:
   - `rom.offset` is in `prog_addr<<1` space, with bank bits in `[24:23]` for MiST-family ROM layouts.
 - BRAM `ioctl` and `dual_port` entries support `when`/`unless` as conditionals.
 - `sdram.big_endian` affects cache-lane data ordering; for 32-bit cache lanes, it controls which SDRAM word becomes `dout[31:16]`.
+
+### Resets
+
+The game module gets `rst`, `rst24` and `rst48` through `jtframe_rsthold`, which keeps them
+high while the wrapper erases the read/write SDRAM buses after the download. `rst96` is passed
+through: the wrapper never holds it.
+
+### Header table destinations
+
+Cores that list `[header] offset.regions` in `mame2mra.toml` get the start of each listed region in the
+ROM header. By default entry *k* goes to bank *k* and entries from 4 on go to `prom_we`. The bus key
+`region` and `download.prom` give each entry its own destination instead:
+
+```yaml
+download:
+  prom: [ firmware ]                  # entries sent to prom_we
+sdram:
+  banks:
+    - buses:
+        - { name: snd, addr_width: 19, offset: SND_OFFSET, region: audiocpu }
+    - buses:
+        - { name: pcm, addr_width: 18, region: oki }
+    - buses:
+        - { name: obj0, addr_width: 24, data_width: 32, region: { name: gfx, interleave: 8MB } }
+    - buses:
+        - { name: obj1, addr_width: 24, data_width: 32, region: { name: gfx, interleave: 8MB } }
+```
+
+- The region is loaded at the bus' bank and `offset`. The offset must be a parameter name.
+- Once either key is used, every region in `offset.regions` must be claimed by a bus or listed in
+  `download.prom`. Names in `download.prom` that the TOML does not list are ignored, so one fragment
+  can serve cores with and without that region. A region cannot be claimed and listed in `prom` at once.
+- Several buses may claim one region if they agree on bank and offset. Read/write claims,
+  `cache-lanes`, `JTFRAME_SDRAM_XL` and more than eight listed regions are rejected, and so is
+  `gfx_sort` on any bus of the core, whether it claims a region or not.
+- `interleave`: a region claimed in two adjacent banks with the same size is dealt to them in turns,
+  starting with the lower bank, in pieces of that size. Each bank stores its pieces contiguously.
+  The size is a power of two from 2 bytes to the bank size. Interleaved claims cannot have `offset`.
+- Bytes before the first listed region go to bank 0, offset 0.
+- The TOML used is always that of the core being generated, also for regions claimed in included fragments.
+- Cores that use neither key get the same files as before. See [sdram.md](sdram.md#header-table-destinations)
+  for the generated `jtframe_dwnld` parameters.

@@ -25,7 +25,6 @@ module jtcps1_video(
     input              obank,
     output     [12:0]  oram_addr,
     input              oram_ok,
-    output             oram_clr,
     output             oram_cs,
     input      [15:0]  oram_data,
     `endif
@@ -42,7 +41,6 @@ module jtcps1_video(
     output             charger,
     output             kabuki_en,
     output             raster,
-    output             star_bank,
 
     // BUS sharing
     output             busreq,
@@ -65,8 +63,6 @@ module jtcps1_video(
     input      [15:0]  vram_dma_data,
     input              vram_dma_ok,
     output             vram_dma_cs,
-    output             vram_dma_clr,
-    output             vram_rfsh_en,
 
     // Video signal
     output             HS,
@@ -78,26 +74,25 @@ module jtcps1_video(
     output     [ 7:0]  blue,
     output             flip,
 
-    // GFX ROM interface
-    output     [19:0]  rom1_addr,
-    output             rom1_half,    // selects which half to read
+    // GFX ROM interface, addresses are {row, half}
+    output     [20:0]  rom1_addr,
     input      [31:0]  rom1_data,
     output             rom1_cs,
     input              rom1_ok,
 
-    output     [19:0]  rom0_addr,
+    output     [20:0]  rom0_addr,
     output     [ 1:0]  rom0_bank,
-    output             rom0_half,    // selects which half to read
     input      [31:0]  rom0_data,
     output             rom0_cs,
     input              rom0_ok,
 
-    output     [12:0]  star0_addr,
+    // stars: {star_bank, 5'd0, addr, half}
+    output     [19:0]  star0_addr,
     input      [31:0]  star0_data,
     output             star0_cs,
     input              star0_ok,
 
-    output     [12:0]  star1_addr,
+    output     [19:0]  star1_addr,
     input      [31:0]  star1_data,
     output             star1_cs,
     input              star1_ok,
@@ -131,7 +126,10 @@ localparam OBJW=9, BLNK_DLY=4;
 
 wire [    11:0] pal_addr, merge_pxl, final_pxl;
 wire [    10:0] scr1_pxl, scr2_pxl, scr3_pxl;
+wire [    19:0] rom1_row, rom0_row;
+wire [    12:0] star1_row, star0_row;
 wire [     6:0] star1_pxl, star0_pxl;
+wire            rom1_half, rom0_half, star_bank;
 wire [     8:0] vrender1;
 wire [    15:0] ppu_ctrl, pal_raw;
 wire [    17:1] vram_pal_addr;
@@ -167,6 +165,11 @@ wire               objdma_en, row_en;
 wire       [ 3:1]  scrdma_en;
 wire               star1_precs, star0_precs;
 wire               line_inc, VB, HB;
+
+assign rom1_addr  = { rom1_row, rom1_half };
+assign rom0_addr  = { rom0_row, rom0_half };
+assign star0_addr = { star_bank, 5'd0, star0_row, 1'b0 };
+assign star1_addr = { star_bank, 5'd0, star1_row, 1'b1 };
 
 `ifdef CPS2
     assign obj_dma_ok = 0;
@@ -272,9 +275,9 @@ jtcps1_dma u_dma(
     .vram_addr      ( vram_dma_addr     ),
     .vram_data      ( vram_dma_data     ),
     .vram_ok        ( vram_dma_ok       ),
-    .vram_clr       ( vram_dma_clr      ),
+    .vram_clr       (                   ),
     .vram_cs        ( vram_dma_cs       ),
-    .rfsh_en        ( vram_rfsh_en      ),
+    .rfsh_en        (                   ),
 
     // watched signals
     .watch_scr1     ( watch_scr1        ),
@@ -438,18 +441,18 @@ jtcps1_scroll u_scroll(
     .tile_addr  ( tile_addr     ),
     .tile_data  ( tile_data     ),
 
-    .rom_addr   ( rom1_addr     ),
+    .rom_addr   ( rom1_row      ),
     .rom_data   ( rom1_data     ),
     .rom_cs     ( rom1_cs       ),
     .rom_ok     ( rom1_ok       ),
     .rom_half   ( rom1_half     ),
 
-    .star0_addr ( star0_addr    ),
+    .star0_addr ( star0_row     ),
     .star0_data ( star0_data    ),
     .star0_ok   ( star0_ok      ),
     .star0_cs   ( star0_precs   ),
 
-    .star1_addr ( star1_addr    ),
+    .star1_addr ( star1_row     ),
     .star1_data ( star1_data    ),
     .star1_ok   ( star1_ok      ),
     .star1_cs   ( star1_precs   ),
@@ -464,7 +467,10 @@ jtcps1_scroll u_scroll(
 );
 `else
 assign rom1_cs    = 1'b0;
-assign rom1_addr  = 20'd0;
+assign rom1_row   = 20'd0;
+assign rom1_half  = 1'b0;
+assign star0_row  = 13'd0;
+assign star1_row  = 13'd0;
 assign scr1_pxl   = 11'h1ff;
 assign scr2_pxl   = 11'h1ff;
 assign scr3_pxl   = 11'h1ff;
@@ -493,7 +499,7 @@ assign scr3_pxl   = 11'h1ff;
         .bank_mask  ( bank_mask     ),
 
         // ROM data
-        .rom_addr   ( rom0_addr     ),
+        .rom_addr   ( rom0_row      ),
         .rom_data   ( rom0_data     ),
         .rom_cs     ( rom0_cs       ),
         .rom_ok     ( rom0_ok       ),
@@ -522,7 +528,6 @@ assign scr3_pxl   = 11'h1ff;
         .oram_addr  ( oram_addr     ),
         .oram_ok    ( oram_ok       ),
         .oram_data  ( oram_data     ),
-        .oram_clr   ( oram_clr      ),
         .oram_cs    ( oram_cs       ),
 
         .start      ( line_start    ),
@@ -531,7 +536,7 @@ assign scr3_pxl   = 11'h1ff;
         .hdump      ( hdump         ),
 
         // ROM data
-        .rom_addr   ( rom0_addr     ),
+        .rom_addr   ( rom0_row      ),
         .rom_bank   ( rom0_bank     ),
         .rom_data   ( rom0_data     ),
         .rom_cs     ( rom0_cs       ),
