@@ -108,7 +108,7 @@ requests in the jotego/jtcores Gitea repository.
 
 | Tool       | Version  | Location                                    |
 |------------|----------|---------------------------------------------|
-| Verilator  | 5.050    | `$VERILATOR_BIN` (shared install)           |
+| Verilator  | 5.050    | `$VERILATOR_DIR` (shared install)           |
 | Go         | 1.27.4   | `/usr/local/go/bin`                         |
 | Icarus     | 13       | `/usr/local/bin`                            |
 | yq         | 4.47.2   | `/usr/local/bin` (mikefarah)                |
@@ -124,7 +124,7 @@ installer on each host. A host with an older Go still works: with
 module cache on first use.
 
 All hosts use the same Verilator install from a shared folder: pass
-`<shared>/current/bin` to `gitea-runner.sh` in `VERILATOR_BIN` and
+`<shared>/current/bin` to `gitea-runner.sh` in `VERILATOR_DIR` and
 `<shared>/current` to `jotego_20.04.sh` in `VERILATOR_SHARED`. Releases go in
 `<shared>/<version>`, built with
 `./configure --prefix=<shared>/<version>` and `make install`.
@@ -145,11 +145,11 @@ simulations keep a complete tree.
    Create new runner. Then register and start the service as the runner user:
 
    ```bash
-   VERILATOR_BIN=<shared>/current/bin modules/jtframe/bin/install/gitea-runner.sh register
+   VERILATOR_DIR=<shared>/current/bin modules/jtframe/bin/install/gitea-runner.sh register
    ```
 
    The command prompts for the token. `--token-file FILE` reads it from a file.
-   Without `VERILATOR_BIN`, jobs use the folder of the verilator on `PATH`.
+   Without `VERILATOR_DIR`, jobs use the folder of the verilator on `PATH`.
 
 `gitea-runner.sh config` rewrites the configuration and service files and
 restarts the runner. `gitea-runner.sh status` shows the service state. Logs are
