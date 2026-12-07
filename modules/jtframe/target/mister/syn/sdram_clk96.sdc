@@ -25,3 +25,12 @@ set_output_delay -clock SDRAM_CLK -max 1.5 \
 set_output_delay -clock SDRAM_CLK -min -0.8 \
     [get_ports {SDRAM_A[*] SDRAM_BA[*] SDRAM_DQMH SDRAM_DQML \
                 SDRAM_DQ[*] SDRAM_nCAS SDRAM_nCS SDRAM_nRAS SDRAM_nWE}]
+
+# DB15 joystick splitter. JOY_CLK is bit 4 of the JCLOCKS counter, clk_sys/32
+# (96 MHz clk_sys), and it clocks the splitter registers too
+set jtframe_db15_clk [get_registers -nowarn {*|joy_db15:u_db15|JCLOCKS[4]}]
+if { [get_collection_size $jtframe_db15_clk] > 0 } {
+    create_generated_clock -name joy_db15_clk -divide_by 32 \
+        -source [get_pins -compatibility_mode {*|joy_db15:u_db15|JCLOCKS[4]|clk}] \
+        $jtframe_db15_clk
+}
