@@ -2,7 +2,7 @@
 
 The selected target is the original Rockwell R65C02 from the shared R65C00
 family. The primary source is
-`/gdrive/jotego/arcade/components/datasheets.chipdb.org/Rockwell/R65C02-R65C102-R65C112.pdf`
+`datasheets.chipdb.org/Rockwell/R65C02-R65C102-R65C112.pdf`
 (SHA-256 `0c526b991bff7133e53d753cf6ec1a7a7b31520daf938961676b3bd43e2b37f5`).
 `canonical_rockwell.csv` is transcribed from the Rockwell instruction matrix,
 printed page 1-11 (PDF page 9), with conditional and decimal footnotes kept as

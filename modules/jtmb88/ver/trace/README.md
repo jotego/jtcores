@@ -48,7 +48,7 @@ argument). Inputs are applied when the previous instruction ends.
   cycles, so its timer interrupt period is 67 machine cycles against 64 in
   jtmb88 and current MAME. The variant, which only changes the prescaler to
   0.264's behaviour (no count during the entry, the two EN cycles counted),
-  matches. Logs and the variant are in `/nobackup/tasks/jtmb88/artifacts/traces-20261128/`.
+  matches. Logs and the variant are in the jtmb88 task notes.
 - The table comes from inputs rebuilt with `mktrace.sh` on 2026-11-28. The
   number of instructions changes slightly from one MAME run to another.
 - Earlier runs with the previous record format: 54XX 11.2 M instructions and

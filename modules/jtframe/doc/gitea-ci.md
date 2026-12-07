@@ -97,7 +97,7 @@ the MMR files of every core for each core.
 
 Hosts run act_runner 0.2.13 in host mode, as a systemd user service called
 `jtcores-pr-runner` with the label `jtcores-host:host`. It is separate from the
-`regression-host` runner on once.local described in `hardware-regression.md`.
+`regression-host` runner described in `hardware-regression.md`.
 Each runner takes one job at a time.
 
 Pull-request code runs with the runner user's permissions, which includes its
@@ -108,7 +108,7 @@ requests in the jotego/jtcores Gitea repository.
 
 | Tool       | Version  | Location                                    |
 |------------|----------|---------------------------------------------|
-| Verilator  | 5.050    | `/nobackup/jtmisc/verilator/current/bin` (NFS) |
+| Verilator  | 5.050    | `$VERILATOR_BIN` (shared install)           |
 | Go         | 1.27.4   | `/usr/local/go/bin`                         |
 | Icarus     | 13       | `/usr/local/bin`                            |
 | yq         | 4.47.2   | `/usr/local/bin` (mikefarah)                |
@@ -123,9 +123,11 @@ installer on each host. A host with an older Go still works: with
 `GOTOOLCHAIN=auto`, the default, Go downloads the `toolchain` version to the
 module cache on first use.
 
-All hosts use the same Verilator install from NFS. Releases go in
-`/nobackup/jtmisc/verilator/<version>`, built with
-`./configure --prefix=/nobackup/jtmisc/verilator/<version>` and `make install`.
+All hosts use the same Verilator install from a shared folder: pass
+`<shared>/current/bin` to `gitea-runner.sh` in `VERILATOR_BIN` and
+`<shared>/current` to `jotego_20.04.sh` in `VERILATOR_SHARED`. Releases go in
+`<shared>/<version>`, built with
+`./configure --prefix=<shared>/<version>` and `make install`.
 `current` is a symbolic link to the release in use. Do not set
 `VERILATOR_ROOT` with these installed trees. To upgrade, install the new
 release in its own folder and then move the `current` link, so running
@@ -143,10 +145,11 @@ simulations keep a complete tree.
    Create new runner. Then register and start the service as the runner user:
 
    ```bash
-   modules/jtframe/bin/install/gitea-runner.sh register
+   VERILATOR_BIN=<shared>/current/bin modules/jtframe/bin/install/gitea-runner.sh register
    ```
 
    The command prompts for the token. `--token-file FILE` reads it from a file.
+   Without `VERILATOR_BIN`, jobs use the folder of the verilator on `PATH`.
 
 `gitea-runner.sh config` rewrites the configuration and service files and
 restarts the runner. `gitea-runner.sh status` shows the service state. Logs are

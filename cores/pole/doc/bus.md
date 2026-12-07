@@ -5,7 +5,7 @@ system bus in each T-state, the WAIT answers to the three CPUs, the CPU port
 of the three video RAMs and the VHP/RVP/CHACL registers. The video circuits read
 the RAMs through the second BRAM port, so the picture never depends on the
 model. This file lists what the model takes from the schematics and what it
-assumes. Plan: `/nobackup/tasks/polepos/plans/core-plan.md`, section 2.6.
+assumes. Plan: section 2.6 of the core plan in the Pole Position task notes.
 
 We own no board, so nothing here is measured. The 08XX and 10XX customs and
 the PAL-1/PAL-3 equations are not documented.
@@ -183,8 +183,7 @@ Results (2026-11-28, ROM latency 16 clk, zero wrapper stalls in every test):
 - Mutations that must fail (2026-11-28 review): CPU_2H = 1, sub1 > sub2,
   no exclusion between the Z8002, one NVI enable for both CPUs, IC25
   unsigned x unsigned, and the Z80 handshake without latches: each one is
-  caught (`/nobackup/tasks/polepos/artifacts/trackC/mutate.sh`,
-  `mutations.txt`).
+  caught (`mutate.sh` and `mutations.txt` in the Pole Position task notes).
 - boot (polepos) with `-t`: the PC traces equal a MAME trace (polepos, MAME
   e5a5a102889) for 584421 (sub1) and 584426 (sub2) instructions, up to the
   first poll of 8090/8094, which depends on the Z80 (the bench Z80 answers

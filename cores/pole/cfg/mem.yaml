@@ -1,5 +1,5 @@
-# Pole Position memory map. See doc/schematic-index.md and the plan at
-# /nobackup/tasks/polepos/plans/core-plan.md, section 7.
+# Pole Position memory map. See doc/schematic-index.md and section 7 of the
+# core plan in the Pole Position task notes.
 #
 # No clocks: section. Every clock enable comes from pxl2_cen (12.288 MHz),
 # pxl_cen (6.144 MHz) and the H counter bits, so the CPUs, the MCUs and the

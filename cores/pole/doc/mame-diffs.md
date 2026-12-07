@@ -1,6 +1,6 @@
 # Where MAME differs from the schematic
 
-MAME driver files copied in this folder come from `~/mame/main` at e5a5a102889.
+MAME driver files copied in this folder come from MAME at commit e5a5a102889.
 Citations: `pp.cpp:N` = `polepos.cpp`, `pp_v:N` = `polepos_v.cpp`, `pp_a:N` = `polepos_a.cpp`.
 Sheet names are listed in `schematic-index.md`.
 
@@ -166,7 +166,7 @@ when the patch is cheap; otherwise keep the tolerated differences listed here.
     that clipping before the stereo fold (attract run without F54: 0.17 % of the samples, 104 frames, mostly in the race with engine,
     music and tyre sounds together; output peak -0.7 dBFS, RMS -14.5 dBFS at audio gain 1.0).
 
-Sound artifacts (before = MAME, after = core): `/nobackup/tasks/polepos/artifacts/trackD/`.
+The sound artifacts (before = MAME, after = core) are in the Pole Position task notes.
 
 ## Customs and inputs
 

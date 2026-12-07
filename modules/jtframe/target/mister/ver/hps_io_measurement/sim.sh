@@ -27,7 +27,7 @@ check_environment() {
 		echo "Source setprj.sh and pin JTROOT/JTFRAME/CORES/MODULES/JTBIN/RLS/MRA/ROM to this worktree before running." >&2
 		exit 2
 	fi
-	artifact_dir=/nobackup/tasks/jtcores-201/artifacts/hps
+	artifact_dir=${HPS_IO_ARTIFACTS:-${TMPDIR:-/tmp}/jtcores-$(id -u)/hps_io}
 	mkdir -p "$artifact_dir"
 	build_dir="$artifact_dir/obj_measurement_$mode"
 	build_log="$artifact_dir/hps_io_measurement_$mode.build.log"

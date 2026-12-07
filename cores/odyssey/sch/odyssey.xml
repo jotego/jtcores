@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <export version="E">
   <design>
-    <source>/home/espe/jtcores/cores/odyssey/sch/odyssey.kicad_sch</source>
+    <source>odyssey.kicad_sch</source>
     <date>mié 13 dic 2023 08:54:40</date>
     <tool>Eeschema 7.0.7-7.0.7~ubuntu20.04.1</tool>
     <sheet number="1" name="/" tstamps="/">
@@ -607,10 +607,10 @@
       <uri>/usr/share/kicad/symbols//Device.kicad_sym</uri>
     </library>
     <library logical="arcade">
-      <uri>/home/espe/jtcores/modules/jtkicad/lib/arcade.kicad_sym</uri>
+      <uri>../../../modules/jtkicad/lib/arcade.kicad_sym</uri>
     </library>
     <library logical="jt74">
-      <uri>/home/espe/jtcores/modules/jtkicad/lib/jt74.kicad_sym</uri>
+      <uri>../../../modules/jtkicad/lib/jt74.kicad_sym</uri>
     </library>
   </libraries>
   <nets>

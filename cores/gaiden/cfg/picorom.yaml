@@ -26,7 +26,7 @@ bustest:
     checklist:
       - "Jumpers: none known (no schematic available)"
       - "Program pair gaiden_1.3s (3S, D15-D8, even) / gaiden_2.4s (4S, D7-D0, odd) on the top board 0210-A, next to the two 6264 work RAMs."
-      - "Other versions use the same sockets: shadoww (World), ryukendn (Japan); check the labels on the board in box 72 (gaiden_1/gaiden_2 = US)."
+      - "Other versions use the same sockets: shadoww (World), ryukendn (Japan); check the labels on the board (gaiden_1/gaiden_2 = US)."
       - "No schematic is available: confirm that 3S/4S are 32-pin JEDEC 27C010/27C1001 and not 27C1000/27C301 (non-JEDEC pin 2 = /OE, pin 24 = A16) before inserting the PicoROMs."
       - "Do not write 0x07A100-0x07A30D scroll registers (harmless but unneeded), 0x07A802 (sound latch/NMI), 0x07A806 (IRQ ack), 0x07A808 (flip)."
       - "The .rom maincpu starts at byte 8 (byte-swapped SSP=0x00064000, PC=0x000004C6)."

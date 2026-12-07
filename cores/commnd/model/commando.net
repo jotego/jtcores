@@ -1,6 +1,6 @@
 (export (version D)
   (design
-    (source /home/jtejada/github/jt_gng/model/commando/commando.sch)
+    (source commando.sch)
     (date "mié 07 ago 2019 21:26:03 CEST")
     (tool "Eeschema 5.0.2+dfsg1-1")
     (sheet (number 1) (name /) (tstamps /)
@@ -620,9 +620,9 @@
         (pin (num 14) (name VCC) (type power_in)))))
   (libraries
     (library (logical arcade)
-      (uri /home/jtejada/github/jt_gng/modules/jtframe/kicad/arcade.lib))
+      (uri ../../../modules/jtkicad/lib/arcade.kicad_sym))
     (library (logical jt74xx)
-      (uri /home/jtejada/github/jt_gng/modules/jtframe/kicad/jt74xx.lib)))
+      (uri ../../../modules/jtkicad/lib/jt74.kicad_sym)))
   (nets
     (net (code 1) (name /XH2)
       (node (ref 4L1) (pin 10))

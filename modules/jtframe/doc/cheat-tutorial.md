@@ -186,7 +186,7 @@ individual Linux commands:
 > opbasm -6 -x -m 1024 ecofghtr.s
 > pico2hex ecofghtr.hex
 > zip cheat.zip ecofghtr.bin
-> sshpass -p 1 scp cheat.zip root@MiSTer.home:/media/fat/games/mame
+> scp cheat.zip root@<MiSTer host>:/media/fat/games/mame
 ```
 
 First, the file is assembled using [opbasm](https://github.com/kevinpt/opbasm).

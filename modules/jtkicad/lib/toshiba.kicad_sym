@@ -391,7 +391,7 @@
 				(hide yes)
 			)
 		)
-		(property "Datasheet" "ile:///home/espe/Descargas/TA8201AK.PDF"
+		(property "Datasheet" "TA8201AK.PDF"
 			(at 2.54 -7.62 0)
 			(effects
 				(font
