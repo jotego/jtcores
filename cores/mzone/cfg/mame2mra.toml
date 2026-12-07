@@ -6,7 +6,7 @@ overrule=[ {rotate=90} ]
 
 [parse]
 sourcefile=[ "megazone.cpp" ]
-# main="megazone" # never applied, see http://gitea.jotego.es/jotego/jtcores/issues/355
+main_setnames=[ "megazone" ]
 
 [buttons]
 names=[

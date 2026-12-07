@@ -2,7 +2,6 @@
 author=["jotego"]
 
 [cheat]
-# enable=true # never applied, see http://gitea.jotego.es/jotego/jtcores/issues/355
 files=[
     { skip=true },
     { machine="hbarrel",asmfile="hbarrel.s"}

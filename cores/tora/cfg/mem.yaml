@@ -20,9 +20,8 @@ clocks:
 audio:
   # missing information
   channels:
-    # fm0 and fm1 rc: r: 1rout in the first stage, never applied, see http://gitea.jotego.es/jotego/jtcores/issues/355
-    - { name: fm0,  module: jt03_fm,  rsum: 39k, rc: [{ c: 1n }, { r: 4.7k, c: 1.5n }]}
-    - { name: fm1,  module: jt03_fm,  rsum: 39k, rc: [{ c: 1n }, { r: 4.7k, c: 1.5n }]}
+    - { name: fm0,  module: jt03_fm,  rsum: 39k, rc: [{ r: 1rout, c: 1n }, { r: 4.7k, c: 1.5n }]}
+    - { name: fm1,  module: jt03_fm,  rsum: 39k, rc: [{ r: 1rout, c: 1n }, { r: 4.7k, c: 1.5n }]}
     - { name: psg0, module: jt03_psg, rsum: 68k }
     - { name: psg1, module: jt03_psg, rsum: 68k }
     # rsum value is not visible on the schematics (marked as R13)
