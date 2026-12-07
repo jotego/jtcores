@@ -26,8 +26,6 @@ You can read the whole license file at http://www.gnu.org/licenses/
 //  Nemesis Main Module (68000 CPU board minus audio)
 //================================================================================
 
-`default_nettype none
-
 module jtnemsis_main
 (
     input         rst,
@@ -58,6 +56,11 @@ module jtnemsis_main
     output        main_cs,      // Active high SDRAM request.
     input  [15:0] main_data,
     input         main_ok,
+
+    output [14:1] ram_addr,
+    output [15:0] ram_din,
+    output [ 1:0] ram_we,
+    input  [15:0] ram_dout,
 
     output        sound_on_n,
     output        data_n,
@@ -105,7 +108,7 @@ reg         cpu_cen, cpu_cenb;
 wire        as_n, rnw, vpa_n, int16_n, int32_n, u16f_d1, u16f_d2;
 wire        cpu_halt_n, irq16_set, irq32_set;
 wire        gt_controls_n, gt_irq1, gt_irq2, gt_frame_odd, gt_gear;
-wire        ram_lo_we, ram_hi_we, video_cs_n;
+wire        video_cs_n;
 wire [ 7:0] u11k_latch_din, u13j_latch_din;
 reg         dtack_n;
 reg  [ 2:0] ipl_n;
@@ -121,7 +124,6 @@ wire [ 7:0] u11k_ioctl_din, u13j_ioctl_din;
 wire [23:1] cpu_addr;
 wire [15:0] cpu_dout;
 reg  [15:0] cpu_din;
-wire [ 7:0] ram_hi_dout, ram_lo_dout;
 wire [ 7:0] u11k_out, u13j_out;
 reg  [ 7:0] input_mux_out;
 
@@ -138,6 +140,8 @@ reg         dsn_dly;
 
 assign u11k_latch_din = { 7'd0, cpu_dout[0] };
 assign u13j_latch_din = { 7'd0, cpu_dout[8] };
+assign ram_addr = cpu_addr[14:1];
+assign ram_din  = cpu_dout;
 
 `ifndef NOMAIN
 
@@ -145,8 +149,8 @@ assign u13j_latch_din = { 7'd0, cpu_dout[8] };
 assign video_cs_n = &{ objram, vzure, vramcs1, vramcs2, chara };
 assign irq16_set = ~int16_n;
 assign irq32_set = ~int32_n;
-assign ram_lo_we = &{ ~ram_cs_n, ~rnw, ~lds_n };
-assign ram_hi_we = &{ ~ram_cs_n, ~rnw, ~uds_n };
+assign ram_we = { &{ ~ram_cs_n, ~rnw, ~uds_n },
+                  &{ ~ram_cs_n, ~rnw, ~lds_n } };
 assign cpu_halt_n = ~rst;
 assign idt = 1'b1;
 assign vzure_objram_cs_n = &{ vzure, objram };
@@ -286,7 +290,7 @@ end
 always @(*) begin
 	case( 1'b0 )
 		prom_cs_n:      cpu_din = main_data;
-		ram_cs_n:       cpu_din = { ram_hi_dout, ram_lo_dout };
+		ram_cs_n:       cpu_din = ram_dout;
 		color_ram:      cpu_din = pal_cpu_dout;
 		dip1_g_n:       cpu_din = { 8'h00, dipsw[7:0] };
 		dip2_g_n:       cpu_din = { 8'h00, dipsw[15:8] };
@@ -528,29 +532,12 @@ jtframe_ff u_17f_bottom(
 	.qn      (          )
 );
 
-jtframe_ram #( .AW(14) ) u_ram_lo(
-	.clk    ( clk                        ),
-	.cen    ( 1'b1                         ),
-	.addr   ( cpu_addr[14:1]               ),
-	.data   ( cpu_dout[ 7:0]               ),
-	.we     ( ram_lo_we ),
-	.q      ( ram_lo_dout                  )
-);
-
-jtframe_ram #( .AW(14) ) u_ram_hi(
-	.clk    ( clk                        ),
-	.cen    ( 1'b1                         ),
-	.addr   ( cpu_addr[14:1]               ),
-	.data   ( cpu_dout[15:8]               ),
-	.we     ( ram_hi_we ),
-	.q      ( ram_hi_dout                  )
-);
-
 `else
 
 // Keep live generated MMR blocks at known addresses/data during scene playback.
 assign cpu_addr = 23'd0;
 assign cpu_dout = 16'd0;
+assign ram_we   = 2'b00;
 assign chacs_n      = 1'b1;
 assign objram_n     = 1'b1;
 assign vcs1         = 1'b1;
