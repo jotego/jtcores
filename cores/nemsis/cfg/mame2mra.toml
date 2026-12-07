@@ -7,7 +7,14 @@ twitter="-"
 sourcefile=[ "nemesis.cpp" ]
 mustbe.machines=[ "nemesis", "konamigt" ]
 skip.setnames=[ "gradius", "rf2" ]
- 
+
+[Audio]
+# jtutil regression loudness, -23 LUFS target
+volume = [
+    { machine="konamigt", value=0x53 },
+    { machine="nemesis",  value=0x3E },
+]
+
 [buttons]
 names=[
     { setname="konamigt", names="Accelerator,Brake,-,Gear Shift", map="AB-Y" },
