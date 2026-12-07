@@ -7,7 +7,6 @@ package cmd
 import (
 	"fmt"
 	"math"
-	"os"
 	"strconv"
 	"strings"
 
@@ -23,25 +22,37 @@ var compareCmd = &cobra.Command{
 	Use:   "compare file1[.vcd] file2[.vcd] [signal-name]",
 	Short: "Compare two VCD databases",
 	Long:  man_blurb("jtutil-vcd-compare", "Compare two VCD databases."),
-	Run: func(cmd *cobra.Command, args []string) {
-		cmpArgs.Time0a = convert2ps(t0)
-		cmpArgs.Time0b = convert2ps(t0b)
-		if cmpArgs.Time0a > 0 && cmpArgs.Time0b == 0 {
-			cmpArgs.Time0b = cmpArgs.Time0a
-		}
-		if len(args) == 3 {
-			vcd.Compare(args[0:2], args[2], cmpArgs)
-		} else {
-			e := vcd.CompareAll(args[0:2], cmpArgs)
-			if e != nil {
-				fmt.Println(e)
-			}
-		}
-	},
-	Args: cobra.MinimumNArgs(2),
+	RunE:  run_compare,
+	Args:  cobra.MinimumNArgs(2),
 }
 
-func convert2ps(s string) uint64 {
+func run_compare(cmd *cobra.Command, args []string) error {
+	var e error
+	if cmpArgs.Time0a, e = convert2ps(t0); e != nil {
+		return e
+	}
+	if cmpArgs.Time0b, e = convert2ps(t0b); e != nil {
+		return e
+	}
+	if cmpArgs.Time0a > 0 && cmpArgs.Time0b == 0 {
+		cmpArgs.Time0b = cmpArgs.Time0a
+	}
+	cmpArgs.Verbose = verbose
+	cmd.SilenceUsage = true
+	if len(args) == 3 {
+		n, e := vcd.Compare(args[0:2], args[2], cmpArgs)
+		if e != nil {
+			return e
+		}
+		if n > 0 {
+			return fmt.Errorf("%d mismatches in %s", n, args[2])
+		}
+		return nil
+	}
+	return vcd.CompareAll(args[0:2], cmpArgs)
+}
+
+func convert2ps(s string) (uint64, error) {
 	i := 0
 	f := 1.0
 	sb := s
@@ -55,25 +66,14 @@ func convert2ps(s string) uint64 {
 	}
 	c, e := strconv.ParseFloat(sb, 64)
 	if e != nil {
-		fmt.Printf("Cannot convert %s to picoseconds\n", sb)
-		os.Exit(1)
+		return 0, fmt.Errorf("Cannot convert %s to picoseconds", sb)
 	}
-	return uint64(c * f * 1e12)
+	return uint64(c * f * 1e12), nil
 }
 
 func init() {
 	vcdCmd.AddCommand(compareCmd)
-
-	// Here you will define your flags and configuration settings.
-
-	// Cobra supports Persistent Flags which will work for this command
-	// and all subcommands, e.g.:
-	// compareCmd.PersistentFlags().String("foo", "", "A help for foo")
-
-	// Cobra supports local flags which will only run when this command
-	// is called directly, e.g.:
 	compareCmd.Flags().BoolVarP(&cmpArgs.Ignore_rst, "rst", "r", false, "ignore while any signal called rst is high")
-	compareCmd.Flags().BoolVarP(&vcd.Verbose, "verbose", "v", false, "verbose")
 	compareCmd.Flags().IntVarP(&cmpArgs.Mismatch_n, "mismatch", "m", 1, "stop at the given mismatch occurence")
 	compareCmd.Flags().StringVarP(&t0, "time", "t", "0", "time at which comparison starts (scientific suffixes accepted)")
 	compareCmd.Flags().StringVarP(&t0b, "time_b", "b", "0", "time at which comparison starts for the B (right) VCD. Same as --time if --time_b is ommitted")

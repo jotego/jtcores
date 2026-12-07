@@ -2,7 +2,6 @@
 author=["jotego"]
 
 [cheat]
-enable=true
 files=[
     { skip=true },
     { machine="hbarrel",asmfile="hbarrel.s"}
@@ -20,7 +19,8 @@ mustbe.machines=[
 [Audio]
 volume = [
     { machine="baddudesl", value=0xFF },
-    { machine="hbarrel", value=0xFF },
+    { machine="hbarrel", value=0xF1 },
+    { machine="baddudes", value=0xAD },
 ]
 
 [buttons]
@@ -33,7 +33,6 @@ Names = [
 
 [dipsw]
 bitcnt = 16
-base = 17
 delete=[{names=["Unused","Unknown"]}]
 rename = [
     { name="Enemy Power Decrease on Continue", to="Player strenght"},

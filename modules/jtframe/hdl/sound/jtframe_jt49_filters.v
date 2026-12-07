@@ -33,7 +33,7 @@ jtframe_dcrm #(.SW(W)) u_dcrm(
     .dout   ( dcrm_snd  )
 );
 
-jtframe_fir #(.KMAX(126),.COEFFS("firjt49.hex")) u_fir(
+jtframe_fir #(.COEFFS("firjt49.hex")) u_fir(
     .rst    ( rst       ),
     .clk    ( clk       ),
     .sample ( sample    ),

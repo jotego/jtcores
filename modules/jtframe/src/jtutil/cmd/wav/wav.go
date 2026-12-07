@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 Jose Tejada Gomez
+ * SPDX-License-Identifier: GPL-3.0-or-later */
+
 package wav
 
 import (
@@ -44,7 +47,7 @@ func (w *WavFile) append(value int16) {
 }
 
 func (w *WavFile) Dump(fname string) error {
-	w.write32(4, uint32(len(w.buf)))
+	w.write32(4, uint32(len(w.buf)-8))
 	w.write32(40, uint32(len(w.buf)-44))
 	return os.WriteFile(fname, w.buf, 0664)
 }

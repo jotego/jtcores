@@ -163,7 +163,7 @@ jtframe_sdram64 #(
     .AW(23), .HF(1), .SHIFTED(0), .BA0_LEN(64), .BA1_LEN(16), .BA2_LEN(16), .BA3_LEN(16),
     .BA0_AUTOPRECH(1), .MISTER(0)
 ) dut_sdram(
-    .rst(mem_rst), .clk(clk), .init(sdram_init),
+    .rst(mem_rst), .clk(clk), .clk_dq(clk), .init(sdram_init),
     .ba0_addr({1'b0,ba0_addr}), .ba1_addr(23'd0), .ba2_addr(23'd0), .ba3_addr(23'd0),
     .rd(ba_rd), .wr(ba_wr), .ba0_din(ba0_din), .ba0_dsn(ba0_dsn),
     .ba1_din(16'd0), .ba1_dsn(2'b11), .ba2_din(16'd0), .ba2_dsn(2'b11),

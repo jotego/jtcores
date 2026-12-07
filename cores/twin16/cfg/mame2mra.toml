@@ -51,3 +51,9 @@ patches = [
     # this patch works on simulation but fails on FPGA :-(
     # { setname="cuebrickj", offset=0x100, data="71 4E 71 4E 71 4E" }
 ]
+
+[Audio]
+volume = [
+    { machine="devilw", value=0x2B },
+    { machine="vulcan", value=0x37 },
+]

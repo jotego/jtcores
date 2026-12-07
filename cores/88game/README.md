@@ -1,7 +1,7 @@
 # '88 Games (GX861)
 
-This core reproduces the GX861 board from the three-sheet Konami schematic at
-`/gdrive/jotego/arcade/schematics/KONAMI/88 games.pdf`.
+This core reproduces the GX861 board from the three-sheet Konami schematic
+(`KONAMI/88 games.pdf`).
 
 The board uses a Konami CPU, Z80 sound CPU, 051961 tile generator, 051960/051962
 sprite generator, 051316 zoom layer, YM2151 and sampled speech. The 052606 and

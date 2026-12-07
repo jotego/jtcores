@@ -110,7 +110,7 @@ nvram = { defaults=[
         00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
         00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
         00 00 00 00 00 00 F2 31 90 64 55 41 42 00 0D CE""" },
-    { setnames=["tmht22pe","tmht24pe","tmnt2","tmnt22pu","tmnt24pu","tmnt2a"], data="""\
+    { setnames=["tmht22pe","tmht24pe","tmnt2","tmnt22pu","tmnt24pu","tmnt2a","tmnt2o"], data="""\
         03 CC FC 33 90 63 55 41 41 00 00 00 00 01 01 01
         00 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00
         00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
@@ -150,3 +150,11 @@ nvram = { defaults=[
     { setname="tmnt24pu",                                                                                           offset=0x07, data="45" },
     { setname="tmnt2a",                                                                                             offset=0x01, data="BC FC 43 90 63 41 44" },
 ] }
+
+[Audio]
+volume = [
+    { machine="blswhstl", value=0x31 },
+    { machine="glfgreat", value=0xB3 },
+    { machine="lgtnfght", value=0xA7 },
+    { machine="ssriders", value=0x56 },
+]

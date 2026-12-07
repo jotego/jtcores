@@ -108,9 +108,6 @@ always @(posedge clk) if(pxl_cen) begin
     //lyren2[0] <= lyren[ layer_ctrl[7:6] ];
 end
 
-wire [3:0] prio_color;
-wire [1:0] prio_group;
-
 // Make sure that sprite for prio is not on two layers
 wire [3:0] prio_lyr_obj = {
         (  |layer0_sel &  |layer1_sel &  |layer2_sel & ~|layer3_sel ),
@@ -119,32 +116,26 @@ wire [3:0] prio_lyr_obj = {
         ( ~|layer0_sel &  |layer1_sel &  |layer2_sel &  |layer3_sel )
 };
 
-// The prio group and color of the lower layer
-assign { prio_group, prio_color } =
-        prio_lyr_obj[0] ? { lyr1_d[13:12], lyr1_d[3:0] } :
-        prio_lyr_obj[1] ? { lyr2_d[13:12], lyr2_d[3:0] } :
-        prio_lyr_obj[2] ? { lyr3_d[13:12], lyr3_d[3:0] } :
-                          {         2'b11,     4'b1111 };
+// Look up each possible lower layer in parallel. The sprite slot selects
+// which result applies without putting layer_ctrl in the priority lookup.
+wire [63:0] priority_mask;
+wire [ 3:0] obj_hidden;
 
-reg has_priority;
-
-// If lower layer has priority
-always @(*) begin
-    case( prio_group )
-        2'd0: has_priority = prio0[ prio_color ];
-        2'd1: has_priority = prio1[ prio_color ];
-        2'd2: has_priority = prio2[ prio_color ];
-        2'd3: has_priority = prio3[ prio_color ];
-    endcase
-end
+assign priority_mask = { prio3, prio2, prio1, prio0 };
+assign obj_hidden = prio_lyr_obj & {
+    prio3[15],
+    priority_mask[{ lyr3_d[13:12], lyr3_d[3:0] }],
+    priority_mask[{ lyr2_d[13:12], lyr2_d[3:0] }],
+    priority_mask[{ lyr1_d[13:12], lyr1_d[3:0] }]
+};
 
 wire [5:0] lyr_has_color = {
         (lyr5_d[3:0] != 4'hF),
         (lyr4_d[3:0] != 4'hF),
-        (lyr3_d[3:0] != 4'hF && ~(prio_lyr_obj[3] & has_priority)),
-        (lyr2_d[3:0] != 4'hF && ~(prio_lyr_obj[2] & has_priority)),
-        (lyr1_d[3:0] != 4'hF && ~(prio_lyr_obj[1] & has_priority)),
-        (lyr0_d[3:0] != 4'hF && ~(prio_lyr_obj[0] & has_priority))
+        (lyr3_d[3:0] != 4'hF && ~obj_hidden[3]),
+        (lyr2_d[3:0] != 4'hF && ~obj_hidden[2]),
+        (lyr1_d[3:0] != 4'hF && ~obj_hidden[1]),
+        (lyr0_d[3:0] != 4'hF && ~obj_hidden[0])
 };
 
 `ifndef CPS2

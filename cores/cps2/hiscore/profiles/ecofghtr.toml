@@ -1,0 +1,11 @@
+fingerprint = "657672789f6d0d751cf50a0ed394c58db2fde9a69d2a48bd585497735b64752b"
+
+eeprom = [0x00662a, 0x0066dc, 0x0066fe, 0x00671e, 0x00679c, 0x0067a0]
+
+hooks = [
+    { address = 0x00016c, symbol = "_ecofghtr_restore_exit", sha256 = "e18b2061737ac61caf9ace7f0c5ccec1f979146c8544ebdded06982c53eac0c3" },
+    { address = 0x008e32, symbol = "_ecofghtr_completion_exit", sha256 = "1903083171b3bfc1ee8ff08147ed58e83762e0002bb9404536f09a9090f3ee81" },
+    { address = 0x001064, symbol = "_ecofghtr_irq_output", sha256 = "d322bfa97801e552e5af27697de0f2f5594c4bbf97f5b71f50662e9f93d66f13" },
+    { address = 0x00111e, symbol = "_ecofghtr_irq_first_input", sha256 = "84460f36103539b79b93d476652315e72082b96fa66301f687c1a97ee234ec40" },
+    { address = 0x001138, symbol = "_ecofghtr_irq_second_input", sha256 = "819a21b0dacd02ebd5c8b82542f2b80ed0eab51e20a053db785a0d099ca79d30" },
+]

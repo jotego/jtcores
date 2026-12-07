@@ -5,8 +5,8 @@
 package cmd
 
 import (
-	"encoding/xml"
 	"fmt"
+	"jotego/jtframe/mra"
 	"os"
 	"path/filepath"
 	"slices"
@@ -24,7 +24,7 @@ var mraCmd = &cobra.Command{
 	Use:   "mra",
 	Short: "MRA inspection utilities",
 	Long:  man_blurb("jtutil-mra", "Inspect MRA data and related ZIP usage."),
-	Run:   runMRA,
+	RunE:  runMRA,
 }
 
 func init() {
@@ -35,28 +35,25 @@ func init() {
 	mra_args.main_only = mraCmd.Flags().BoolP("main-only", "m", false, "Parse only the main games")
 }
 
-func runMRA(cmd *cobra.Command, args []string) {
+func runMRA(cmd *cobra.Command, args []string) error {
+	cmd.SilenceUsage = true
 	if *mra_args.core && *mra_args.zip {
-		list_cores(true)
-		return
+		return list_cores(true)
 	}
 	if *mra_args.zip {
-		list_zip()
-		return
+		return list_zip()
 	}
 	if *mra_args.core {
-		list_cores(false)
-		return
+		return list_cores(false)
 	}
-	cmd.Help()
+	return cmd.Help()
 }
 
-func list_zip() {
+func list_zip() error {
 	zipuse := make(map[string]bool)
 
 	get_mradata := func(fname string, fi os.DirEntry, err error) error {
-		var game MRA
-		readin_mra(fname, fi, &game, err)
+		game := readin_mra(fname, fi, err)
 		if len(game.Rom) == 0 {
 			return nil
 		}
@@ -78,8 +75,7 @@ func list_zip() {
 	}
 	e := filepath.WalkDir(filepath.Join(os.Getenv("JTBIN"), "mra"), get_mradata)
 	if e != nil {
-		fmt.Println(e)
-		os.Exit(1)
+		return e
 	}
 	first := true
 	for each, _ := range zipuse {
@@ -89,30 +85,26 @@ func list_zip() {
 		fmt.Print(each)
 		first = false
 	}
+	return nil
 }
 
-func readin_mra(fname string, fi os.DirEntry, game *MRA, err error) error {
+// readin_mra returns the MRA data, or a blank MRA for other files
+func readin_mra(fname string, fi os.DirEntry, err error) *MRA {
 	if !strings.HasSuffix(fname, ".mra") {
-		return nil
+		return &MRA{}
 	}
 	if err != nil {
 		fmt.Println(err)
-		return nil
+		return &MRA{}
 	}
 	if fi.IsDir() {
-		return nil
+		return &MRA{}
 	}
-	// get the information
-	buf, e := os.ReadFile(fname)
-	if e != nil {
-		return e
-	}
-	xml.Unmarshal(buf, game)
+	game, _ := mra.ReadMRA(fname) // keeps what could be read
 	if game.Name == "" {
 		fmt.Printf("Warning: no game Name for file %s\n", fname)
-		return nil
 	}
-	return err
+	return game
 }
 
 type game_info struct {
@@ -125,26 +117,25 @@ func cmp_games(a, b game_info) int {
 	return strings.Compare(a.name, b.name)
 }
 
-func list_cores(include_zip bool) {
+func list_cores(include_zip bool) error {
 	const delim = "|"
 	games, e := get_coregames(delim)
 	if e != nil {
-		fmt.Println(e)
-		os.Exit(1)
+		return e
 	}
 	sorted_cores := sort_cores(games)
 	sort_games(games)
 	report_games(sorted_cores, games, include_zip)
+	return nil
 }
 
 func get_coregames(delim string) (jtcores, error) {
 	games := make(jtcores)
 	get_mradata := func(fname string, fi os.DirEntry, err error) error {
-		var game MRA
 		if is_alternative(fname) && *mra_args.main_only {
 			return nil
 		}
-		readin_mra(fname, fi, &game, err)
+		game := readin_mra(fname, fi, err)
 		if game.Setname == "" {
 			return nil
 		}
@@ -155,7 +146,9 @@ func get_coregames(delim string) (jtcores, error) {
 		info := game_info{
 			name:     game.Name,
 			mame_set: game.Setname,
-			zip:      strings.ReplaceAll(game.Rom[0].Zip, "|", " "),
+		}
+		if len(game.Rom) > 0 {
+			info.zip = strings.ReplaceAll(game.Rom[0].Zip, "|", " ")
 		}
 		games[game.Rbf] = append(list, info)
 		return nil
@@ -197,9 +190,9 @@ func report_games(cores []string, games jtcores, include_zip bool) {
 		core_games := games[corename]
 		for _, info := range core_games {
 			if include_zip {
-				fmt.Printf(format, corename[2:], info.name, info.mame_set, info.zip)
+				fmt.Printf(format, core_label(corename), info.name, info.mame_set, info.zip)
 			} else {
-				fmt.Printf(format, corename[2:], info.name, info.mame_set)
+				fmt.Printf(format, core_label(corename), info.name, info.mame_set)
 			}
 			game_count++
 		}
@@ -207,17 +200,20 @@ func report_games(cores []string, games jtcores, include_zip bool) {
 	fmt.Printf("\n%d cores, supporting %d games\n", len(cores), game_count)
 }
 
+// core_label drops the jt prefix of the RBF name
+func core_label(rbf string) string {
+	return strings.TrimPrefix(rbf, "jt")
+}
+
 func find_longest_names(all_games jtcores) (core_len, game_len, set_len, zip_len int) {
 	for corename, coregames := range all_games {
-		core_len = max_length(corename, core_len)
+		core_len = max_length(core_label(corename), core_len)
 		for _, info := range coregames {
 			game_len = max_length(info.name, game_len)
 			set_len = max_length(info.mame_set, set_len)
 			zip_len = max_length(info.zip, zip_len)
 		}
 	}
-	const JTPREFIX_LEN = 2
-	core_len -= JTPREFIX_LEN
 	return core_len, game_len, set_len, zip_len
 }
 
@@ -253,6 +249,6 @@ func print_header(format string, include_zip bool) {
 			dashline[k] = '-'
 		}
 	}
-	fmt.Printf(header)
-	fmt.Printf(string(dashline))
+	fmt.Print(header)
+	fmt.Print(string(dashline))
 }

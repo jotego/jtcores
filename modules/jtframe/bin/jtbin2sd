@@ -78,6 +78,7 @@ function cp_mist {
         CORE=`basename $CORE .rbf`
         IFS=$'\n'
         for MRA in `find -name "*mra" -print0 | xargs -0 grep --files-with-matches --ignore-case $CORE`; do
+            if grep -Eq '<misteronly[[:space:]]*/>' "$MRA"; then continue; fi
             ARC="$DST/`basename "$MRA" .mra`.arc"
             if [ -z "$CPUPD" ] || [ ! -e "$ARC" ] || [ "$MRA" -nt "$ARC" ]; then
                 mra -z $HOME/.mame/roms -O $DST -A -s "$MRA"

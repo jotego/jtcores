@@ -81,7 +81,7 @@ reg  [5:0] cencnt;
 assign     irq_st = irq0; // | irq1;
 
 jt5205 #(.INTERPOL(0)) u_adpcm0(
-    .rst        ( pcm0_rst      ),
+    .rst        ( rst|pcm0_rst  ),
     .clk        ( clk           ),
     .cen        ( cenp384       ),
     .sel        ( fsel          ),
@@ -93,7 +93,7 @@ jt5205 #(.INTERPOL(0)) u_adpcm0(
 );
 
 jt5205 #(.INTERPOL(0)) u_adpcm1(
-    .rst        ( pcm1_rst      ),
+    .rst        ( rst|pcm1_rst  ),
     .clk        ( clk           ),
     .cen        ( cenp384       ),
     .sel        ( fsel          ),

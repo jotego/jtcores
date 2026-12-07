@@ -1,4 +1,9 @@
 # QSound (CPS 1.5 and CPS 2): DSP16 stereo output, 16 bit, no analog filter modelled
 audio:
+  # PCB index 1: quiet games in the PCBs list of each core's mame2mra.toml
+  pcb_offset: 41
+  pcb:
+    - { rfb: 1k, rsums: [ 1k ] }
+    - { rfb: 1k, rsums: [ 1k ], gain: 1.99 }
   channels:
     - { name: qsnd, data_width: 16, stereo: true, rsum: 1k }

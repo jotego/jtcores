@@ -43,7 +43,7 @@ bash ./sim.sh --timeout 200
 Source the project environment first so `JTFRAME` is set:
 
 ```sh
-source /home/jtejada/jtcores/setprj.sh
+source setprj.sh   # from the repository root
 ```
 
 The script also requires GNU SuperH binutils. Override the defaults if needed:

@@ -45,7 +45,7 @@ end
 
 always @(posedge clk) begin
     if( rst ) begin
-        integ <= {SW+DW+1{1'b0}};
+        integ <= { SIGNED_INPUT ? din[SW-1] : 1'b0, din, {DW{1'b0}} };
         error <= {SW+DW+1{1'b0}};
     end else if( sample & ~samplel ) begin
         /* verilator lint_off WIDTH */

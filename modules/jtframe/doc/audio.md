@@ -4,7 +4,9 @@ There are facilities to help with the upsampling needed for DACs. Some modules n
 
 ## jtframe_fir
 
-The module **jtframe_fir** is designed to operate on a stereo signal input to apply a FIR filter of up to 127 coefficients. It takes one BRAM block. As it needs about 256 clocks per sample, the input sampling frequency must be lower than clk/256.
+The module **jtframe_fir** applies a FIR filter of up to 127 coefficients to a stereo signal: `out[n] = sum c[k]*in[n-k]`. The coefficients are Q15 (0x7FFF is 1.0), so a filter whose coefficients add up to 1 has 0 dB gain at DC, and the output saturates to 16 bits. Shorter filters are zero padded. It processes one coefficient per clock and needs KMAX+4 clock cycles per sample: 131 for the default KMAX of 127, which fits a 192 kHz sample from a 48 MHz clock. It takes two memory blocks: the coefficients and the sample history.
+
+`jtframe mem` converts the `fir` CSV file of an audio channel to the hex file, scaling each coefficient by 0x7FFF. It refuses files with more than 127 coefficients or with coefficients outside [-1,1).
 
 ### Sallen-Key low-pass stages
 
@@ -22,8 +24,7 @@ and the channel's `pre` gain becomes `R3/(R1+R3)`. Do not set `pre` separately
 with `R3`. The natural frequency is
 `1/(2*pi*sqrt((R1||R3)*R2*C1*C2))`, using `R1` when `R3` is absent. Values
 outside 1–24 kHz produce a warning. The generated 68-tap FIR is the sampled
-second-order circuit response at the 192 kHz audio rate. The tap count matches
-the current `jtframe_fir` instance's fixed `KMAX=68`.
+second-order circuit response at the 192 kHz audio rate.
 
 ## jtframe_dcrm
 

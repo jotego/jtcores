@@ -42,3 +42,8 @@ regions = [
 ]
 
 order=["maincpu","sub","x1snd","tiles","sprites"]
+
+[Audio]
+volume = [
+    { machine="metafox", value=0x25 },
+]

@@ -1,0 +1,62 @@
+.\" Hand-maintained. src/jtutil/cmd/man_test.go checks it against the command.
+.TH JTUTIL-MAME-FRAMES 1 "December 2026" "JTFRAME" "User Commands"
+.SH NAME
+jtutil-mame-frames \- accept new regression frames that match MAME
+.SH SYNOPSIS
+.B jtutil mame\-frames
+.RI [flags]
+.SH DESCRIPTION
+Compares the new/ frames of each game in
+\fB$JOTEGO/regression\fR
+that has no ref/ with the frames that MAME renders for
+\fBcores/<core>/ver/<setname>/reg.cab\fR.
+.PP
+MAME runs off-screen, isolated under
+\fB/tmp\fR,
+with the NVRAM defaults of the game and the CAB inputs applied one line per
+frame. It runs 500 frames past the last captured frame, at most 299 emulated
+seconds. Each
+\fBframe_<N>.png\fR
+must equal a MAME frame later than the one that matched the previous frame,
+with the colour channels cut to the bits that the MiSTer video keeps: the
+\fBJTFRAME_COLORW\fR
+of the core for 5 and 8 bits, at most 4 bits otherwise. Frames that are all
+black or all identical never match. MAME replays the
+\fBreg.cab\fR
+of the commit that captured new/, taken from the game's log, or that of the
+working tree when git does not have that commit. Only the frames are
+compared: audio.crc and audio.flac are not checked.
+.PP
+A match makes new/ the ref/, as
+\fBjtutil regression \-\-accept\fR
+does, and logs ACCEPT by mame in the game's log. It needs the regression lock:
+while a regression run holds it, the match is reported as BUSY and the game is
+left as it is. A mismatch is reported as FAIL and changes nothing.
+.SH FLAGS
+.TP
+.BI "\-\-core " core
+Only check the games of this core.
+.TP
+.BI "\-\-setname " names
+Only check these setnames, a comma-separated list.
+.TP
+.B \-\-dryrun
+Compare without changing anything.
+.TP
+.BI "\-\-jobs " n
+Games compared at the same time (default 4).
+.TP
+.BI "\-\-mame " path
+MAME executable (default mame).
+.TP
+.BI "\-\-rompath " folder
+MAME ROM folder (default ~/.mame/roms).
+.TP
+.B \-h, \-\-help
+Show the short command help.
+.TP
+.B \-v, \-\-verbose
+Enable verbose output.
+.SH SEE ALSO
+.BR jtutil-regression (1),
+.BR jtutil (1)

@@ -1,6 +1,10 @@
+/* SPDX-FileCopyrightText: 2026 Jose Tejada Gomez
+ * SPDX-License-Identifier: GPL-3.0-or-later */
+
 package cmd
 
 import (
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -8,10 +12,9 @@ import (
 )
 
 func Test_build_patches(t *testing.T) {
-	macros.MakeFromMap(map[string]string{"JTFRAME_HEADER": "0"})
 	base := []byte{0, 1, 2, 3, 4, 5, 6}
 	hacked := []byte{0, 9, 8, 3, 4, 7, 6}
-	patches, e := build_patches(base, hacked)
+	patches, e := build_patches(base, hacked, 0)
 	if e != nil {
 		t.Fatal(e)
 	}
@@ -26,21 +29,33 @@ func Test_build_patches(t *testing.T) {
 	}
 }
 
+func Test_core_header_len(t *testing.T) {
+	root := mp4_test_jtroot(t)
+	t.Setenv("JTROOT", root)
+	t.Setenv("JTFRAME", filepath.Join(root, "modules", "jtframe"))
+	t.Setenv("CORES", filepath.Join(root, "cores"))
+	macros.MakeFromMap(map[string]string{})
+	if n, _ := core_header_len("1942"); n != 4 {
+		t.Fatalf("1942 header: got %d, want 4", n)
+	}
+	if n, _ := core_header_len("gng"); n != 0 {
+		t.Fatalf("gng header: got %d, want 0", n)
+	}
+}
+
 func Test_build_patches_rejects_size_mismatch(t *testing.T) {
-	macros.MakeFromMap(map[string]string{"JTFRAME_HEADER": "0"})
-	_, e := build_patches([]byte{0}, []byte{0, 1})
+	_, e := build_patches([]byte{0}, []byte{0, 1}, 0)
 	if e == nil {
 		t.Fatalf("expected a size mismatch error")
 	}
 }
 
 func Test_build_patches_subtracts_header_length(t *testing.T) {
-	macros.MakeFromMap(map[string]string{"JTFRAME_HEADER": "0x20"})
 	base := make([]byte, 0x50)
 	hacked := make([]byte, 0x50)
 	copy(hacked, base)
 	hacked[0x24] = 0x9a
-	patches, e := build_patches(base, hacked)
+	patches, e := build_patches(base, hacked, 0x20)
 	if e != nil {
 		t.Fatal(e)
 	}
@@ -50,12 +65,11 @@ func Test_build_patches_subtracts_header_length(t *testing.T) {
 }
 
 func Test_build_patches_rejects_header_changes(t *testing.T) {
-	macros.MakeFromMap(map[string]string{"JTFRAME_HEADER": "0x20"})
 	base := make([]byte, 0x40)
 	hacked := make([]byte, 0x40)
 	copy(hacked, base)
 	hacked[0x10] = 0x55
-	_, e := build_patches(base, hacked)
+	_, e := build_patches(base, hacked, 0x20)
 	if e == nil {
 		t.Fatalf("expected header-region rejection")
 	}
@@ -103,5 +117,42 @@ main_setnames=["gng"]
 	}
 	if !strings.Contains(updated, "patches = [") || !strings.Contains(updated, `altversion="hack"`) {
 		t.Fatalf("patch block not inserted:\n%s", updated)
+	}
+}
+
+// comment lines inside the patches array survive the edit, as in gng
+func Test_replace_altversion_patches_keeps_comments(t *testing.T) {
+	toml_data := `[ROM]
+patches = [
+    # Skip the RAM/ROM test.
+    { setname="gng", offset=0x10, data="AA" },
+    # Stage 4 bridge tiles
+    # from the Kai MRA
+    { offset=0x20, data="""
+        01 02"""},
+    { altversion="old", setname="gng", offset=0x30, data="BB" },
+    # trailing note
+]
+`
+	updated, e := replace_altversion_patches(toml_data, "gng", "old", []rom_patch{
+		{offset: 0x40, data: []byte{0x12}},
+	})
+	if e != nil {
+		t.Fatal(e)
+	}
+	want := `[ROM]
+patches = [
+    # Skip the RAM/ROM test.
+    { setname="gng", offset=0x10, data="AA" },
+    # Stage 4 bridge tiles
+    # from the Kai MRA
+    { offset=0x20, data="""
+        01 02"""},
+    # trailing note
+    { altversion="old", setname="gng", offset=0x40, data="12" },
+]
+`
+	if updated != want {
+		t.Fatalf("got:\n%s\nwant:\n%s", updated, want)
 	}
 }

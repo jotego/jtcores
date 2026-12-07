@@ -1,15 +1,20 @@
+/* SPDX-FileCopyrightText: 2026 Jose Tejada Gomez
+ * SPDX-License-Identifier: GPL-3.0-or-later */
+
 package files
 
-import(
-	"path/filepath"
+import (
 	"fmt"
 	"os"
+	"path/filepath"
 	"strings"
 )
 
-func dump_qip(all []string) error {
+func (fl *file_list) dump_qip(all []string) error {
 	fout, err := os.Create("files.qip")
-	if err != nil { return err }
+	if err != nil {
+		return err
+	}
 	defer fout.Close()
 	for _, each := range all {
 		filetype := ""
@@ -28,8 +33,8 @@ func dump_qip(all []string) error {
 			return fmt.Errorf("JTFILES: unsupported file extension %s in file %s", filepath.Ext(each), each)
 		}
 		aux := "set_global_assignment -name " + filetype
-		if args.Rel {
-			aux = aux + "[file join $::quartus(qip_path) " + each + "]"
+		if fl.args.Rel {
+			aux = aux + " [file join $::quartus(qip_path) " + each + "]"
 		} else {
 			aux = aux + " " + each
 		}
@@ -38,11 +43,15 @@ func dump_qip(all []string) error {
 	return nil
 }
 
-func dump_sim(all []string ) error {
-	fout, err := os.Create( "game.f" )
-	if err != nil { return err }
+func dump_sim(all []string) error {
+	fout, err := os.Create("game.f")
+	if err != nil {
+		return err
+	}
 	fout_vhdl, err := os.Create("jtsim_vhdl.f")
-	if err != nil { return err }
+	if err != nil {
+		return err
+	}
 	defer fout.Close()
 	defer fout_vhdl.Close()
 	for _, each := range all {
@@ -50,7 +59,7 @@ func dump_sim(all []string ) error {
 		switch filepath.Ext(each) {
 		case ".sv", ".v":
 			dump = true
-		case ".qip",".sdc":
+		case ".qip", ".sdc":
 			dump = false
 		case ".vhd":
 			fmt.Fprintln(fout_vhdl, each)
@@ -65,13 +74,15 @@ func dump_sim(all []string ) error {
 	return nil
 }
 
-func dump_plain(all []string ) error {
-	fout, err := os.Create( "files" )
-	if err != nil { return err }
+func dump_plain(all []string) error {
+	fout, err := os.Create("files")
+	if err != nil {
+		return err
+	}
 	defer fout.Close()
-	jtroot := os.Getenv("JTROOT")+"/"
+	jtroot := os.Getenv("JTROOT") + "/"
 	for _, each := range all {
-		each=strings.TrimPrefix(each,jtroot)
+		each = strings.TrimPrefix(each, jtroot)
 		fmt.Fprintln(fout, each)
 	}
 	return nil

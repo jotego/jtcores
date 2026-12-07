@@ -121,7 +121,7 @@ func Test_region_map_rejects_cache_lanes(t *testing.T) {
 // Rule 4: interleave
 func interleave_sample(bank0, bank1 int, ilv0, ilv1, extra string) string {
 	sample := "sdram:\n  banks:\n"
-	for k := 0; k < 4; k++ {
+	for k := range 4 {
 		sample += "    - buses:\n        - { name: dummy" + string(rune('0'+k)) + ", addr_width: 10 }\n"
 		if k == bank0 {
 			sample += "        - { name: obj0, addr_width: 24, data_width: 32, region: { name: gfx, interleave: " + ilv0 + " }" + extra + " }\n"

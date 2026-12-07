@@ -1,0 +1,11 @@
+audio:
+  pcb:
+    # must match the PCBs order in mame2mra.toml
+    #                    fm   pcma  pcmb
+    - { rfb: 10k, rsums: [ 10k, 10k, 10k ], pres: [ 1.0, 0,      1.1 ] } # rastan: mono, FM left + FM right + 1.1 filtered PCM
+    - { rfb: 10k, rsums: [ 10k, 10k, 10k ], pres: [ 1.0, 0.5625, 0.55 ] } # opwolf: PCM A -5 dB, PCM B 0.55
+    - { rfb: 10k, rsums: [ 10k, 10k, 10k ], pres: [ 1.0, 0,      0 ] } # rbisland: FM only
+  channels:
+    - { name: fm,   module: jt51, rsum: 10k }
+    - { name: pcma, data_width: 16, stereo: true, rsum: 10k }
+    - { name: pcmb, data_width: 16, stereo: true, rsum: 10k, fir: fir_192k_4k.csv }

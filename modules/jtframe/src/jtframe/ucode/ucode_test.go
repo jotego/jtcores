@@ -7,11 +7,10 @@ import (
 	"fmt"
 	"io"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"regexp"
-	"strconv"
 	"sort"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -30,7 +29,7 @@ func Test_fix_cycles_adds_leading_idle_cycles(t *testing.T) {
 	if code[0] != "" || code[7] != "DO NI" {
 		t.Fatalf("expected the instruction to be delayed by seven microcycles: %#v", code[:8])
 	}
-	if actual := calc_cycles(0, code, true, &desc, nil); actual != 8 {
+	if actual, _ := calc_cycles(0, code, true, &desc, nil); actual != 8 {
 		t.Fatalf("expected 8 microcycles after padding, got %d", actual)
 	}
 }
@@ -47,11 +46,15 @@ type ext_run struct {
 func run_demo(t *testing.T, edit func(string) string) ext_run {
 	t.Helper()
 	src, e := os.ReadFile(filepath.Join("testdata", "demo", "ucode", "demo.yaml"))
-	if e != nil { t.Fatal(e) }
+	if e != nil {
+		t.Fatal(e)
+	}
 	text := string(src)
 	if edit != nil {
 		text = edit(text)
-		if text == string(src) { t.Fatal("the edit did not change the YAML") }
+		if text == string(src) {
+			t.Fatal("the edit did not change the YAML")
+		}
 	}
 	return run_yaml(t, text)
 }
@@ -65,23 +68,32 @@ var test_list, test_report bool // flags for run_yaml_in
 
 func run_yaml_in(t *testing.T, dir, text string) ext_run {
 	t.Helper()
-	e := os.MkdirAll(filepath.Join(dir, "demo", "ucode"), 0755); if e != nil { t.Fatal(e) }
-	e = os.WriteFile(filepath.Join(dir, "demo", "ucode", "demo.yaml"), []byte(text), 0644); if e != nil { t.Fatal(e) }
+	e := os.MkdirAll(filepath.Join(dir, "demo", "ucode"), 0755)
+	if e != nil {
+		t.Fatal(e)
+	}
+	e = os.WriteFile(filepath.Join(dir, "demo", "ucode", "demo.yaml"), []byte(text), 0644)
+	if e != nil {
+		t.Fatal(e)
+	}
 	fw, e := filepath.Abs(filepath.Join("..", "..", ".."))
-	if e != nil { t.Fatal(e) }
+	if e != nil {
+		t.Fatal(e)
+	}
 	t.Setenv("MODULES", dir)
 	t.Setenv("JTFRAME", fw)
-	Args.Report, Args.Verbose, Args.List, Args.GTKWave = test_report, false, test_list, false
-	Args.Output = filepath.Join(dir, "out")
-	r := ext_run{prefix: Args.Output}
-	r.out = capture(t, func() { r.err = Make("demo", "demo.yaml") })
+	opts := Options{Report: test_report, List: test_list, Output: filepath.Join(dir, "out")}
+	r := ext_run{prefix: opts.Output}
+	r.out = capture(t, func() { r.err = Make("demo", "demo.yaml", opts) })
 	return r
 }
 
 func capture(t *testing.T, f func()) string {
 	t.Helper()
 	rd, wr, e := os.Pipe()
-	if e != nil { t.Fatal(e) }
+	if e != nil {
+		t.Fatal(e)
+	}
 	old := os.Stdout
 	os.Stdout = wr
 	done := make(chan string)
@@ -97,28 +109,40 @@ func capture(t *testing.T, f func()) string {
 
 func replace_once(t *testing.T, old, new string) func(string) string {
 	return func(s string) string {
-		if strings.Count(s, old) != 1 { t.Fatalf("expected one occurrence of %q", old) }
+		if strings.Count(s, old) != 1 {
+			t.Fatalf("expected one occurrence of %q", old)
+		}
 		return strings.Replace(s, old, new, 1)
 	}
 }
 
 func expect_fail(t *testing.T, r ext_run, msgs ...string) {
 	t.Helper()
-	if r.err == nil { t.Fatalf("expected an error. Output:\n%s", r.out) }
+	if r.err == nil {
+		t.Fatalf("expected an error. Output:\n%s", r.out)
+	}
 	all := r.out + r.err.Error()
 	for _, m := range msgs {
-		if !strings.Contains(all, m) { t.Errorf("missing %q in:\n%s", m, all) }
+		if !strings.Contains(all, m) {
+			t.Errorf("missing %q in:\n%s", m, all)
+		}
 	}
 }
 
 func Test_parse_pattern(t *testing.T) {
 	p, e := parse_pattern("10-- 0000_1111 x?X-")
-	if e != nil { t.Fatal(e) }
+	if e != nil {
+		t.Fatal(e)
+	}
 	if p.width != 16 || p.care != 0xCFF0 || p.val != 0x80F0 || p.text != "10--00001111----" {
 		t.Fatalf("bad pattern %+v", p)
 	}
-	if !p.matches(0xB0F5) || p.matches(0xC0F0) { t.Error("bad match") }
-	if _, e = parse_pattern("10z1"); e == nil { t.Error("expected an error for a bad character") }
+	if !p.matches(0xB0F5) || p.matches(0xC0F0) {
+		t.Error("bad match")
+	}
+	if _, e = parse_pattern("10z1"); e == nil {
+		t.Error("expected an error for a bad character")
+	}
 	a, _ := parse_pattern("1---")
 	b, _ := parse_pattern("10-1")
 	c, _ := parse_pattern("0---")
@@ -130,9 +154,13 @@ func Test_parse_pattern(t *testing.T) {
 
 func Test_demo_passes(t *testing.T) {
 	r := run_demo(t, nil)
-	if r.err != nil { t.Fatalf("%v\n%s", r.err, r.out) }
+	if r.err != nil {
+		t.Fatalf("%v\n%s", r.err, r.out)
+	}
 	dec, e := os.ReadFile(r.prefix + "_dec.vh")
-	if e != nil { t.Fatal(e) }
+	if e != nil {
+		t.Fatal(e)
+	}
 	s := string(dec)
 	for _, want := range []string{
 		"function [5:0] demo_entry(input [15:0] ir_word);",
@@ -144,10 +172,14 @@ func Test_demo_passes(t *testing.T) {
 		"BMODE_BX: bsrc_ua = 11'h28*11'd32; // src_bx",
 		"K4_CNT: cnt_const = 3'd4;",
 	} {
-		if !strings.Contains(s, want) { t.Errorf("missing %q in the decoder:\n%s", want, s) }
+		if !strings.Contains(s, want) {
+			t.Errorf("missing %q in the decoder:\n%s", want, s)
+		}
 	}
 	// the more specific pattern must come first in the casez
-	if strings.Index(s, "// XOP") > strings.Index(s, "// ADD") { t.Error("XOP must precede ADD") }
+	if strings.Index(s, "// XOP") > strings.Index(s, "// ADD") {
+		t.Error("XOP must precede ADD")
+	}
 	vh, _ := os.ReadFile(r.prefix + ".vh")
 	if !strings.Contains(string(vh), "SRC_JSR:     begin jsr_en=cond_ok; jsr_ua = src_ua(ir); end") {
 		t.Errorf("missing the dynamic jump in the ucode ROM file:\n%s", vh)
@@ -166,11 +198,17 @@ ucode:
   - mnemo: [ INC ]
     seq: [ inc, ni ]
 `)
-	if r.err != nil { t.Fatal(r.err) }
-	if _, e := os.Stat(r.prefix + "_dec.vh"); e == nil { t.Error("a legacy YAML must not make a decoder") }
+	if r.err != nil {
+		t.Fatal(r.err)
+	}
+	if _, e := os.Stat(r.prefix + "_dec.vh"); e == nil {
+		t.Error("a legacy YAML must not make a decoder")
+	}
 	uc, _ := os.ReadFile(r.prefix + ".uc")
 	// NOP was padded with two idle steps
-	if !strings.HasPrefix(string(uc), "00\n00\n01\n") { t.Errorf("legacy padding changed:\n%s", uc) }
+	if !strings.HasPrefix(string(uc), "00\n00\n01\n") {
+		t.Errorf("legacy padding changed:\n%s", uc)
+	}
 }
 
 func Test_decode_ambiguous_overlap(t *testing.T) {
@@ -204,8 +242,12 @@ func Test_nonstrict_mismatch_is_a_warning(t *testing.T) {
 		return replace_once(t, "  strict: true\n", "")(s)
 	}
 	r := run_demo(t, edit)
-	if r.err != nil { t.Fatalf("non-strict mode must not fail: %v", r.err) }
-	if !strings.Contains(r.out, "Warning: 1 paths are not cycle-accurate") { t.Errorf("missing warning:\n%s", r.out) }
+	if r.err != nil {
+		t.Fatalf("non-strict mode must not fail: %v", r.err)
+	}
+	if !strings.Contains(r.out, "Warning: 1 paths are not cycle-accurate") {
+		t.Errorf("missing warning:\n%s", r.out)
+	}
 }
 
 func Test_mode_not_declared(t *testing.T) {
@@ -311,11 +353,17 @@ func Test_jsr_depth(t *testing.T) {
 	}
 	r := run_demo(t, nest)
 	expect_fail(t, r, "ret cannot return to its caller: the return storage (jsr_depth 1) dropped it")
-	r = run_demo(t, func(s string) string { return replace_once(t, "  strict: true\n", "  strict: true\n  jsr_depth: 2\n")(nest(s)) })
-	if strings.Contains(r.out, "cannot return") { t.Errorf("jsr_depth 2 must allow two levels:\n%s", r.out) }
+	r = run_demo(t, func(s string) string {
+		return replace_once(t, "  strict: true\n", "  strict: true\n  jsr_depth: 2\n")(nest(s))
+	})
+	if strings.Contains(r.out, "cannot return") {
+		t.Errorf("jsr_depth 2 must allow two levels:\n%s", r.out)
+	}
 	r = run_demo(t, nil)
 	dec, _ := os.ReadFile(r.prefix + "_dec.vh")
-	if !strings.Contains(string(dec), "JSR_DEPTH = 1;") { t.Errorf("missing JSR_DEPTH:\n%s", dec) }
+	if !strings.Contains(string(dec), "JSR_DEPTH = 1;") {
+		t.Errorf("missing JSR_DEPTH:\n%s", dec)
+	}
 }
 
 func Test_jump_named_like_procedure(t *testing.T) {
@@ -337,11 +385,15 @@ func Test_strict_failure_writes_nothing(t *testing.T) {
 	dir := t.TempDir()
 	src, _ := os.ReadFile(filepath.Join("testdata", "demo", "ucode", "demo.yaml"))
 	r := run_yaml_in(t, dir, string(src))
-	if r.err != nil { t.Fatal(r.err) }
+	if r.err != nil {
+		t.Fatal(r.err)
+	}
 	r = run_yaml_in(t, dir, strings.Replace(string(src), "da: 10,", "da: 9,", 1))
 	expect_fail(t, r, "No files written")
 	for _, ext := range []string{".uc", ".vh", "_param.vh", "_dec.vh"} {
-		if _, e := os.Stat(r.prefix + ext); e == nil { t.Errorf("%s must not exist after a strict failure", ext) }
+		if _, e := os.Stat(r.prefix + ext); e == nil {
+			t.Errorf("%s must not exist after a strict failure", ext)
+		}
 	}
 }
 
@@ -388,20 +440,28 @@ ucode:
     seq: [ inc, ni ]
   - { name: berr, start: -1, cycles: 1, seq: [ halt ] }
 `)
-	if r.err != nil { t.Fatalf("%v\n%s", r.err, r.out) }
+	if r.err != nil {
+		t.Fatalf("%v\n%s", r.err, r.out)
+	}
 }
 
 func Test_conditions(t *testing.T) {
 	r := run_demo(t, nil)
-	if r.err != nil { t.Fatal(r.err) }
+	if r.err != nil {
+		t.Fatal(r.err)
+	}
 	vh, _ := os.ReadFile(r.prefix + ".vh")
 	dec, _ := os.ReadFile(r.prefix + "_dec.vh")
 	for _, want := range []string{"wire cond_ok = ucode_cond(if_sel, ucode_conds);", "JPT_JSR:     begin jsr_en=cond_ok;",
 		"RET_JSR:     begin jsr_en=cond_ok;"} {
-		if !strings.Contains(string(vh), want) { t.Errorf("missing %q in:\n%s", want, vh) }
+		if !strings.Contains(string(vh), want) {
+			t.Errorf("missing %q in:\n%s", want, vh)
+		}
 	}
 	for _, want := range []string{"COND_CC = 0", "CC_IF: ucode_cond = conds[COND_CC];", "default: ucode_cond = 1'b1;"} {
-		if !strings.Contains(string(dec), want) { t.Errorf("missing %q in:\n%s", want, dec) }
+		if !strings.Contains(string(dec), want) {
+			t.Errorf("missing %q in:\n%s", want, dec)
+		}
 	}
 	// a plain integer per mode means that every path costs the same
 	r = run_demo(t, replace_once(t, "bx: { not_taken: 6, taken: 7 }", "bx: 6"))
@@ -461,12 +521,20 @@ func Test_rom_external(t *testing.T) {
 	r := run_demo(t, nil)
 	vh, _ := os.ReadFile(r.prefix + ".vh")
 	dec, _ := os.ReadFile(r.prefix + "_dec.vh")
-	if strings.Contains(string(vh), "ucode_rom") || strings.Contains(string(vh), "$readmemb") { t.Errorf("external ROM leaked:\n%s", vh) }
-	if !strings.Contains(string(vh), "wire [19:0] ucode_data;") { t.Errorf("missing ucode_data:\n%s", vh) }
-	if !strings.Contains(string(dec), "UCODE_AW = 11") || !strings.Contains(string(dec), "UCODE_DW = 20") { t.Errorf("missing ROM size:\n%s", dec) }
+	if strings.Contains(string(vh), "ucode_rom") || strings.Contains(string(vh), "$readmemb") {
+		t.Errorf("external ROM leaked:\n%s", vh)
+	}
+	if !strings.Contains(string(vh), "wire [19:0] ucode_data;") {
+		t.Errorf("missing ucode_data:\n%s", vh)
+	}
+	if !strings.Contains(string(dec), "UCODE_AW = 11") || !strings.Contains(string(dec), "UCODE_DW = 20") {
+		t.Errorf("missing ROM size:\n%s", dec)
+	}
 	r = run_demo(t, replace_once(t, "  rom: external", "  # rom: external"))
 	vh, _ = os.ReadFile(r.prefix + ".vh")
-	if !strings.Contains(string(vh), "$readmemb") { t.Errorf("internal ROM missing:\n%s", vh) }
+	if !strings.Contains(string(vh), "$readmemb") {
+		t.Errorf("internal ROM missing:\n%s", vh)
+	}
 }
 
 func Test_bus_alignment(t *testing.T) {
@@ -482,7 +550,9 @@ func Test_mode_none(t *testing.T) {
 	r := run_demo(t, nil)
 	dec, _ := os.ReadFile(r.prefix + "_dec.vh")
 	for _, want := range []string{"AMODE_NONE = 3'd5", "default: amode_sel = AMODE_NONE;", "default: src_ua = 11'hB*11'd32; // error entry"} {
-		if !strings.Contains(string(dec), want) { t.Errorf("missing %q in:\n%s", want, dec) }
+		if !strings.Contains(string(dec), want) {
+			t.Errorf("missing %q in:\n%s", want, dec)
+		}
 	}
 }
 
@@ -491,14 +561,20 @@ func Test_warnings(t *testing.T) {
 		s = replace_once(t, "    start: [ fetch_bus, rd_bus, wr_bus ]", "    start: [ fetch_bus, rd_bus, wr_bus, ack_bus ]")(s)
 		return replace_once(t, "values: [ fetch, rd, wr ]", "values: [ fetch, rd, wr, ack ]")(s)
 	})
-	if r.err != nil { t.Fatal(r.err) }
-	if !strings.Contains(r.out, "ucode warning: bus start token ack_bus never appears") { t.Errorf("missing warning:\n%s", r.out) }
+	if r.err != nil {
+		t.Fatal(r.err)
+	}
+	if !strings.Contains(r.out, "ucode warning: bus start token ack_bus never appears") {
+		t.Errorf("missing warning:\n%s", r.out)
+	}
 	r = run_demo(t, replace_once(t, "      - rpt, add_alu\n", "      - add_alu\n"))
 	if !strings.Contains(r.out, "ucode warning: entry 6 has loop without rpt") && !strings.Contains(r.out, "rep end without a rep begin") {
 		t.Errorf("missing rep diagnostics:\n%s", r.out)
 	}
 	r = run_demo(t, replace_once(t, `15: loop, `, ``))
-	if !strings.Contains(r.out, "has rpt without loop") { t.Errorf("missing rpt warning:\n%s", r.out) }
+	if !strings.Contains(r.out, "has rpt without loop") {
+		t.Errorf("missing rpt warning:\n%s", r.out)
+	}
 }
 
 func Test_sorted_errors(t *testing.T) {
@@ -508,10 +584,14 @@ func Test_sorted_errors(t *testing.T) {
 		return replace_once(t, "    steps: 3\n    seq:\n      -\n      -\n      - ret_jsr\n  - name: src_bx", "    seq:\n      -\n      -\n      - ret_jsr\n  - name: src_bx")(s)
 	})
 	var errs []string
-	for _, line := range strings.Split(r.out, "\n") {
-		if strings.HasPrefix(line, "ucode check:") { errs = append(errs, line) }
+	for line := range strings.SplitSeq(r.out, "\n") {
+		if strings.HasPrefix(line, "ucode check:") {
+			errs = append(errs, line)
+		}
 	}
-	if len(errs) < 2 || !sort.StringsAreSorted(errs) { t.Errorf("errors must be sorted:\n%s", strings.Join(errs, "\n")) }
+	if len(errs) < 2 || !sort.StringsAreSorted(errs) {
+		t.Errorf("errors must be sorted:\n%s", strings.Join(errs, "\n"))
+	}
 }
 
 // Second review
@@ -546,7 +626,9 @@ func Test_goto_chain_at_depth_1(t *testing.T) {
   - mnemo: [ LONG ]
     seq: [ "", "", "", parta_jsr ]
   - { name: parta, cycles: 4, seq: [ "", "", "", tail_jsr ] }`)
-	if r.err != nil { t.Fatalf("a goto chain must pass at jsr_depth 1: %v\n%s", r.err, r.out) }
+	if r.err != nil {
+		t.Fatalf("a goto chain must pass at jsr_depth 1: %v\n%s", r.err, r.out)
+	}
 	// a real nested call loses its return address at depth 1
 	r = run_small(t, `  - { name: NEST, match: "0001 ----", cycles: 5 }`, `
   - mnemo: [ NEST ]
@@ -569,7 +651,9 @@ func Test_bus_kinds(t *testing.T) {
 	r = run_demo(t, kinds("ack_bus: { length: 40, capture: 30 }"))
 	expect_fail(t, r, "kind ack_bus is not a start token")
 	r = run_demo(t, kinds("rd_bus: { length: 12, capture: 5 }"))
-	if r.err != nil { t.Fatalf("an earlier capture must pass: %v\n%s", r.err, r.out) }
+	if r.err != nil {
+		t.Fatalf("an earlier capture must pass: %v\n%s", r.err, r.out)
+	}
 }
 
 func Test_entry_cost_alignment(t *testing.T) {
@@ -598,12 +682,16 @@ func Test_outputs_removed_on_any_error(t *testing.T) {
 	dir := t.TempDir()
 	src, _ := os.ReadFile(filepath.Join("testdata", "demo", "ucode", "demo.yaml"))
 	r := run_yaml_in(t, dir, string(src))
-	if r.err != nil { t.Fatal(r.err) }
+	if r.err != nil {
+		t.Fatal(r.err)
+	}
 	bad := strings.Replace(string(src), "ops:\n", "ops:\n  - { name: NOP, match: \"1011 0011 ---- ----\", cycles: 3 }\n", 1)
 	r = run_yaml_in(t, dir, bad)
 	expect_fail(t, r, "Ambiguous decode")
 	for _, ext := range []string{".uc", ".vh", "_param.vh", "_dec.vh"} {
-		if _, e := os.Stat(r.prefix + ext); e == nil { t.Errorf("%s must be removed after an error", ext) }
+		if _, e := os.Stat(r.prefix + ext); e == nil {
+			t.Errorf("%s must be removed after an error", ext)
+		}
 	}
 }
 
@@ -632,7 +720,9 @@ ucode:
   - { name: berr, start: -1, cycles: 1, seq: [ halt ] }
 `)
 	expect_fail(t, r, "more than 256 conditional paths")
-	if n := strings.Count(r.out, "more than 256 conditional paths"); n != 1 { t.Errorf("reported %d times", n) }
+	if n := strings.Count(r.out, "more than 256 conditional paths"); n != 1 {
+		t.Errorf("reported %d times", n)
+	}
 }
 
 // Declared fields
@@ -640,33 +730,51 @@ ucode:
 func read_out(t *testing.T, r ext_run, ext string) string {
 	t.Helper()
 	buf, e := os.ReadFile(r.prefix + ext)
-	if e != nil { t.Fatalf("%v\n%s", e, r.out) }
+	if e != nil {
+		t.Fatalf("%v\n%s", e, r.out)
+	}
 	return string(buf)
 }
 
 func Test_fields_demo(t *testing.T) {
 	r := run_demo(t, nil)
-	if r.err != nil { t.Fatalf("%v\n%s", r.err, r.out) }
+	if r.err != nil {
+		t.Fatalf("%v\n%s", r.err, r.out)
+	}
 	par, vh, fields, dec := read_out(t, r, "_param.vh"), read_out(t, r, ".vh"), read_out(t, r, "_fields.vh"), read_out(t, r, "_dec.vh")
 	for _, want := range []string{"SUB_ALU = 4'd3", "WR_BUS = 3'd3", "RET_JSR = 4'd1", "CC_IF = 2'd1", "OPNS_CNT = 2'd3",
 		"ALU_W                = 4;", "JSR_W                = 4;", "IF_W                 = 2;", "CNT_W                = 2;", "BUS_W                = 3;"} {
-		if !strings.Contains(par, want) { t.Errorf("missing %q in _param.vh:\n%s", want, par) }
+		if !strings.Contains(par, want) {
+			t.Errorf("missing %q in _param.vh:\n%s", want, par)
+		}
 	}
-	if !strings.HasSuffix(par, "\n") { t.Error("_param.vh must end with a newline in extension mode") }
+	if !strings.HasSuffix(par, "\n") {
+		t.Error("_param.vh must end with a newline in extension mode")
+	}
 	for _, want := range []string{"wire [ 3:0] alu_sel         = ucode_data[", "wire rpt ", "wire loop ", "wire [ 1:0] cnt_sel", "wire [ 1:0] if_sel"} {
-		if !strings.Contains(vh, want) { t.Errorf("missing %q in .vh:\n%s", want, vh) }
-		if !strings.Contains(fields, want) { t.Errorf("missing %q in _fields.vh:\n%s", want, fields) }
+		if !strings.Contains(vh, want) {
+			t.Errorf("missing %q in .vh:\n%s", want, vh)
+		}
+		if !strings.Contains(fields, want) {
+			t.Errorf("missing %q in _fields.vh:\n%s", want, fields)
+		}
 	}
-	if strings.Contains(vh, "assign alu_sel") || strings.Contains(fields, "ucode_rom") { t.Error("fields must be declared, not assigned") }
+	if strings.Contains(vh, "assign alu_sel") || strings.Contains(fields, "ucode_rom") {
+		t.Error("fields must be declared, not assigned")
+	}
 	for _, want := range []string{"BUS_ALIGN = 4", "BUS_FETCH_LEN = 12, BUS_FETCH_CAP = 9, BUS_FETCH_WAIT = 5", "UCODE_DW = 20"} {
-		if !strings.Contains(dec, want) { t.Errorf("missing %q in _dec.vh:\n%s", want, dec) }
+		if !strings.Contains(dec, want) {
+			t.Errorf("missing %q in _dec.vh:\n%s", want, dec)
+		}
 	}
 }
 
 func Test_fields_unused_value_kept(t *testing.T) {
 	// MULT holds the only add_alu: the field keeps its width and every value
 	r := run_demo(t, replace_once(t, "      - rpt, add_alu\n", "      - rpt\n"))
-	if r.err != nil { t.Fatalf("%v\n%s", r.err, r.out) }
+	if r.err != nil {
+		t.Fatalf("%v\n%s", r.err, r.out)
+	}
 	par, vh := read_out(t, r, "_param.vh"), read_out(t, r, ".vh")
 	if !strings.Contains(par, "ADD_ALU = 4'd1") || !strings.Contains(vh, "wire [ 3:0] alu_sel") {
 		t.Errorf("the alu field changed:\n%s\n%s", par, vh)
@@ -683,7 +791,9 @@ func Test_fields_undeclared_token(t *testing.T) {
 	r = run_demo(t, replace_once(t, "    start: [ fetch_bus, rd_bus, wr_bus ]", "    start: [ fetch_bus, rd_bus, wr_bus, ack_bus ]"))
 	expect_fail(t, r, "config.bus: ack is not a value of field bus")
 	for _, ext := range []string{".uc", ".vh", "_param.vh", "_dec.vh"} {
-		if _, e := os.Stat(r.prefix + ext); e == nil { t.Errorf("%s written after a field error", ext) }
+		if _, e := os.Stat(r.prefix + ext); e == nil {
+			t.Errorf("%s written after a field error", ext)
+		}
 	}
 }
 
@@ -714,13 +824,19 @@ ucode:
     seq: [ add_alu, ni ]
   - { name: berr, start: -1, cycles: 1, seq: [ halt ] }
 `)
-	if r.err != nil { t.Fatalf("%v\n%s", r.err, r.out) }
+	if r.err != nil {
+		t.Fatalf("%v\n%s", r.err, r.out)
+	}
 	vh, par, dec := read_out(t, r, ".vh"), read_out(t, r, "_param.vh"), read_out(t, r, "_dec.vh")
 	for _, want := range []string{"wire rpt ", "wire loop ", "wire [ 1:0] cnt_sel", "wire [ 1:0] if_sel", "wire [ 0:0] jsr_sel"} {
-		if !strings.Contains(vh, want) { t.Errorf("missing %q in .vh:\n%s", want, vh) }
+		if !strings.Contains(vh, want) {
+			t.Errorf("missing %q in .vh:\n%s", want, vh)
+		}
 	}
 	for _, want := range []string{"K8_CNT = 2'd1", "OPND_CNT = 2'd2", "ZERO_IF = 2'd2", "RET_JSR = 1'd1", "CNT_W", "IF_W", "JSR_W"} {
-		if !strings.Contains(par, want) { t.Errorf("missing %q in _param.vh:\n%s", want, par) }
+		if !strings.Contains(par, want) {
+			t.Errorf("missing %q in _param.vh:\n%s", want, par)
+		}
 	}
 	if !strings.Contains(dec, "K8_CNT: cnt_const = 4'd8;") || !strings.Contains(dec, "ZERO_IF: ucode_cond") {
 		t.Errorf("rep/cond helpers missing:\n%s", dec)
@@ -731,9 +847,13 @@ func Test_bus_kind_steps(t *testing.T) {
 	kinds := replace_once(t, "    steps: { wait: 5 }    # exported as BUS_<KIND>_WAIT\n",
 		"    steps: { wait: 5 }\n    kinds: { rd_bus: { length: 12, capture: 9, steps: { wait: 6, ds: 4 } } }\n")
 	r := run_demo(t, kinds)
-	if r.err != nil { t.Fatalf("%v\n%s", r.err, r.out) }
+	if r.err != nil {
+		t.Fatalf("%v\n%s", r.err, r.out)
+	}
 	dec := read_out(t, r, "_dec.vh")
-	if !strings.Contains(dec, "BUS_RD_LEN = 12, BUS_RD_CAP = 9, BUS_RD_DS = 4, BUS_RD_WAIT = 6") { t.Errorf("bad kind steps:\n%s", dec) }
+	if !strings.Contains(dec, "BUS_RD_LEN = 12, BUS_RD_CAP = 9, BUS_RD_DS = 4, BUS_RD_WAIT = 6") {
+		t.Errorf("bad kind steps:\n%s", dec)
+	}
 	r = run_demo(t, replace_once(t, "    steps: { wait: 5 }", "    steps: { wait: 12 }"))
 	expect_fail(t, r, "step WAIT of fetch_bus is outside the transaction")
 }
@@ -752,10 +872,16 @@ ucode:
 `
 	r := run_yaml(t, legacy)
 	par := read_out(t, r, "_param.vh")
-	if strings.HasSuffix(par, "\n") || strings.Contains(par, "_W ") { t.Errorf("legacy _param.vh changed:\n%q", par) }
+	if strings.HasSuffix(par, "\n") || strings.Contains(par, "_W ") {
+		t.Errorf("legacy _param.vh changed:\n%q", par)
+	}
 	r = run_yaml(t, strings.Replace(legacy, "cycle_factor: 1 }", "cycle_factor: 1, jsr_depth: 1 }", 1))
-	if r.err != nil { t.Fatalf("%v\n%s", r.err, r.out) }
-	if par = read_out(t, r, "_param.vh"); !strings.HasSuffix(par, "\n") { t.Errorf("extension _param.vh needs a final newline:\n%q", par) }
+	if r.err != nil {
+		t.Fatalf("%v\n%s", r.err, r.out)
+	}
+	if par = read_out(t, r, "_param.vh"); !strings.HasSuffix(par, "\n") {
+		t.Errorf("extension _param.vh needs a final newline:\n%q", par)
+	}
 }
 
 // Declared fields, second review
@@ -802,7 +928,9 @@ func Test_field_names(t *testing.T) {
 		s = replace_once(t, "{ name: jsr, width: 4 }", "{ name: jsr, values: [ ret, src, jpt ], width: 4 }")(s)
 		return replace_once(t, "{ name: if,  width: 2 }", "{ name: if, values: [ zero ], width: 2 }")(s)
 	})
-	if r.err != nil { t.Fatalf("%v\n%s", r.err, r.out) }
+	if r.err != nil {
+		t.Fatalf("%v\n%s", r.err, r.out)
+	}
 	par := read_out(t, r, "_param.vh")
 	if !strings.Contains(par, "ZERO_IF = 2'd1") || !strings.Contains(par, "CC_IF = 2'd2") || !strings.Contains(par, "JPT_JSR = 4'd3") {
 		t.Errorf("declared values must come first:\n%s", par)
@@ -817,48 +945,73 @@ func Test_selector_width(t *testing.T) {
 	}
 }
 
-// Test_exit_cleanup runs Make in a child process, because the older code
-// paths exit instead of returning an error
-func Test_exit_cleanup(t *testing.T) {
-	if prefix := os.Getenv("UCODE_EXIT_TEST"); prefix != "" {
-		Args.Output = prefix
-		Make("demo", "demo.yaml")
-		return
-	}
+// Errors from the expansion code return through Make, which removes the
+// outputs of extension mode
+func Test_error_cleanup(t *testing.T) {
 	dir := t.TempDir()
 	src, _ := os.ReadFile(filepath.Join("testdata", "demo", "ucode", "demo.yaml"))
 	r := run_yaml_in(t, dir, string(src))
-	if r.err != nil { t.Fatal(r.err) }
-	// an undefined ${var} in a procedure makes the older code exit
+	if r.err != nil {
+		t.Fatal(r.err)
+	}
+	// an undefined ${var} in a procedure
 	bad := string(src) + "  - name: oops\n    steps: 1\n    seq: [ \"${nothere}\" ]\n"
-	os.WriteFile(filepath.Join(dir, "demo", "ucode", "demo.yaml"), []byte(bad), 0644)
-	cmd := exec.Command(os.Args[0], "-test.run=^Test_exit_cleanup$")
-	fw, _ := filepath.Abs(filepath.Join("..", "..", ".."))
-	cmd.Env = append(os.Environ(), "UCODE_EXIT_TEST="+r.prefix, "MODULES="+dir, "JTFRAME="+fw)
-	out, e := cmd.CombinedOutput()
-	if e == nil { t.Fatalf("the child must fail:\n%s", out) }
-	if !strings.Contains(string(out), "Cannot find ucode parameter nothere") { t.Errorf("unexpected failure:\n%s", out) }
+	r = run_yaml_in(t, dir, bad)
+	if r.err == nil || !strings.Contains(r.err.Error(), "Cannot find ucode parameter nothere") {
+		t.Errorf("unexpected result: %v", r.err)
+	}
 	for _, ext := range []string{".uc", ".vh", "_param.vh", "_dec.vh"} {
-		if _, e := os.Stat(r.prefix + ext); e == nil { t.Errorf("%s left behind after an exit", ext) }
+		if _, e := os.Stat(r.prefix + ext); e == nil {
+			t.Errorf("%s left behind after an error", ext)
+		}
+	}
+}
+
+// broken YAML files are returned as errors, not process exits
+func Test_broken_yaml_errors(t *testing.T) {
+	dir := t.TempDir()
+	for text, msg := range map[string]string{
+		"config: [": "yaml",
+		"config: { entries: 4, entry_len: 4 }\nops: [ { name: A, op: 0, cycles: 1 } ]\nucode: [ { mnemo: [ B ], seq: [ x ] } ]\n":     "Missing OP definition for mnemonic B",
+		"config: { entries: 4, entry_len: 4 }\nops: [ { name: A, op: 0, cycles: 1 } ]\nucode: [ { mnemo: [ A ], seq: [ x_y_z ] } ]\n": "Only one _ is allowed",
+	} {
+		r := run_yaml_in(t, dir, text)
+		if r.err == nil || !strings.Contains(r.err.Error(), msg) {
+			t.Errorf("%q: expected an error with %q, got %v", text, msg, r.err)
+		}
+	}
+	if e := Make("nosuchmodule", "none.yaml", Options{}); e == nil {
+		t.Error("expected an error for a missing file")
 	}
 }
 
 // Sparse steps and packed layout
 
 func Test_sparse_seq_parse(t *testing.T) {
-	var c struct{ Seq UcSeq `yaml:"seq"` }
-	ok := []struct{ src string; want []string }{
+	var c struct {
+		Seq UcSeq `yaml:"seq"`
+	}
+	ok := []struct {
+		src  string
+		want []string
+	}{
 		{`seq: [ a, "", b ]`, []string{"a", "", "b"}},
 		{`seq: { 2: a, 0: "b, c" }`, []string{"b, c", "", "a"}},
 		{`seq: { len: 4, 1: [ x, z ] }`, []string{"", "x, z", "", ""}},
 	}
 	for _, each := range ok {
 		c.Seq = nil
-		if e := yaml.Unmarshal([]byte(each.src), &c); e != nil { t.Fatalf("%s: %v", each.src, e) }
-		if strings.Join(c.Seq, "|") != strings.Join(each.want, "|") { t.Errorf("%s gives %q", each.src, c.Seq) }
+		if e := yaml.Unmarshal([]byte(each.src), &c); e != nil {
+			t.Fatalf("%s: %v", each.src, e)
+		}
+		if strings.Join(c.Seq, "|") != strings.Join(each.want, "|") {
+			t.Errorf("%s gives %q", each.src, c.Seq)
+		}
 	}
 	for _, src := range []string{`seq: { 0: [ "a", yes ] }`, `seq: { len: 2, 3: a }`, `seq: { -1: a }`, `seq: { x: a }`, `seq: { len: 0 }`} {
-		if e := yaml.Unmarshal([]byte(src), &c); e == nil { t.Errorf("%s must fail", src) }
+		if e := yaml.Unmarshal([]byte(src), &c); e == nil {
+			t.Errorf("%s must fail", src)
+		}
 	}
 }
 
@@ -888,17 +1041,25 @@ ucode:
 		`seq: [ fetch_bus, "", "", "", "", "", "", "", "", "", "", ni ]`, `seq: { 0: fetch_bus, 11: ni }`, 1),
 		`seq: [ rd_bus, "", "", "", "", "", "", "", "", "", "", "", fetch_bus, "", "", "", "", "", "", "", "", "", "", ni ]`,
 		`seq: { len: 24, 0: rd_bus, 12: fetch_bus, 23: ni }`, 1)
-	if sparse == dense { t.Fatal("no change") }
+	if sparse == dense {
+		t.Fatal("no change")
+	}
 	dir := t.TempDir()
 	rd := run_yaml_in(t, filepath.Join(dir, "d"), dense)
 	rs := run_yaml_in(t, filepath.Join(dir, "s"), sparse)
-	if rd.err != nil || rs.err != nil { t.Fatalf("%v %v\n%s", rd.err, rs.err, rd.out+rs.out) }
+	if rd.err != nil || rs.err != nil {
+		t.Fatalf("%v %v\n%s", rd.err, rs.err, rd.out+rs.out)
+	}
 	for _, ext := range []string{".uc", "_param.vh", "_dec.vh", "_fields.vh"} {
-		if read_out(t, rd, ext) != read_out(t, rs, ext) { t.Errorf("%s differs between dense and sparse", ext) }
+		if read_out(t, rd, ext) != read_out(t, rs, ext) {
+			t.Errorf("%s differs between dense and sparse", ext)
+		}
 	}
 }
 
-func packed(s string) string { return strings.Replace(s, "  strict: true\n", "  strict: true\n  layout: packed\n", 1) }
+func packed(s string) string {
+	return strings.Replace(s, "  strict: true\n", "  strict: true\n  layout: packed\n", 1)
+}
 
 // parse_addr collects "NAME -> address" from lines that match re
 func parse_addr(t *testing.T, text, re string) map[string]int {
@@ -906,7 +1067,9 @@ func parse_addr(t *testing.T, text, re string) map[string]int {
 	m := make(map[string]int)
 	for _, each := range regexp.MustCompile(re).FindAllStringSubmatch(text, -1) {
 		v, e := strconv.ParseInt(each[2], 16, 32)
-		if e != nil { t.Fatal(e) }
+		if e != nil {
+			t.Fatal(e)
+		}
 		m[strings.ToUpper(each[1])] = int(v)
 	}
 	return m
@@ -918,9 +1081,14 @@ func Test_packed_layout(t *testing.T) {
 	defer func() { test_list, test_report = false, false }()
 	dir := t.TempDir()
 	run := func(sub, text string) ext_run {
-		e := os.MkdirAll(filepath.Join(dir, sub), 0755); if e != nil { t.Fatal(e) }
+		e := os.MkdirAll(filepath.Join(dir, sub), 0755)
+		if e != nil {
+			t.Fatal(e)
+		}
 		r := run_yaml_in(t, filepath.Join(dir, sub), text)
-		if r.err != nil { t.Fatalf("%v\n%s", r.err, r.out) }
+		if r.err != nil {
+			t.Fatalf("%v\n%s", r.err, r.out)
+		}
 		return r
 	}
 	rp := run("p", packed(string(src)))
@@ -930,27 +1098,45 @@ func Test_packed_layout(t *testing.T) {
 	if !strings.Contains(dec, fmt.Sprintf("UCODE_WORDS = %d,", words)) || !strings.Contains(dec, fmt.Sprintf("UCODE_AW = %d,", clog2(words))) {
 		t.Errorf("bad size exports for %d words:\n%s", words, dec)
 	}
-	if words >= 64*32/2 { t.Errorf("the packed ROM is not smaller: %d words", words) }
-	if strings.Contains(dec, "function [5:0] demo_entry(") { t.Error("the entry-index function must not exist in packed mode") }
+	if words >= 64*32/2 {
+		t.Errorf("the packed ROM is not smaller: %d words", words)
+	}
+	if strings.Contains(dec, "function [5:0] demo_entry(") {
+		t.Error("the entry-index function must not exist in packed mode")
+	}
 	seqa := parse_addr(t, par, `localparam (\w+)_SEQA +=\s*\d+'h([0-9A-F]+);`)
 	// decode addresses point at the op starts in the listing
 	lst_packed := read_listing(t, rp)
 	for _, each := range regexp.MustCompile(`: demo_entry_ua = \d+'h([0-9A-F]+); // (\w+)`).FindAllStringSubmatch(dec, -1) {
 		a, _ := strconv.ParseInt(each[1], 16, 32)
-		if lst_packed[int(a)] != each[2] { t.Errorf("decode of %s points at %X, which holds %q", each[2], a, lst_packed[int(a)]) }
+		if lst_packed[int(a)] != each[2] {
+			t.Errorf("decode of %s points at %X, which holds %q", each[2], a, lst_packed[int(a)])
+		}
 	}
-	if !strings.Contains(dec, fmt.Sprintf("default: demo_entry_ua = %d'h%X;", clog2(words), seqa["BERR"])) { t.Errorf("unmatched words must go to berr:\n%s", dec) }
+	if !strings.Contains(dec, fmt.Sprintf("default: demo_entry_ua = %d'h%X;", clog2(words), seqa["BERR"])) {
+		t.Errorf("unmatched words must go to berr:\n%s", dec)
+	}
 	// mode jumps and jsr targets use the procedure addresses
 	for _, each := range regexp.MustCompile(`MODE_\w+: (?:src|bsrc)_ua = \d+'h([0-9A-F]+); // (\w+)`).FindAllStringSubmatch(dec, -1) {
 		a, _ := strconv.ParseInt(each[1], 16, 32)
-		if int(a) != seqa[strings.ToUpper(each[2])] { t.Errorf("jump to %s at %X, SEQA %X", each[2], a, seqa[strings.ToUpper(each[2])]) }
+		if int(a) != seqa[strings.ToUpper(each[2])] {
+			t.Errorf("jump to %s at %X, SEQA %X", each[2], a, seqa[strings.ToUpper(each[2])])
+		}
 	}
-	if !strings.Contains(dec, fmt.Sprintf("default: src_ua = %d'h%X; // error entry", clog2(words), seqa["BERR"])) { t.Errorf("NONE must go to berr:\n%s", dec) }
+	if !strings.Contains(dec, fmt.Sprintf("default: src_ua = %d'h%X; // error entry", clog2(words), seqa["BERR"])) {
+		t.Errorf("NONE must go to berr:\n%s", dec)
+	}
 	for _, name := range []string{"JPT", "SRLZ"} {
 		want := fmt.Sprintf("%s_JSR:", name)
 		line := ""
-		for _, l := range strings.Split(vh, "\n") { if strings.Contains(l, want) { line = l } }
-		if !strings.Contains(line, fmt.Sprintf("jsr_ua = %d'h%X;", clog2(words), seqa[name])) { t.Errorf("bad jsr target for %s: %q", name, line) }
+		for l := range strings.SplitSeq(vh, "\n") {
+			if strings.Contains(l, want) {
+				line = l
+			}
+		}
+		if !strings.Contains(line, fmt.Sprintf("jsr_ua = %d'h%X;", clog2(words), seqa[name])) {
+			t.Errorf("bad jsr target for %s: %q", name, line)
+		}
 	}
 	// every packed block holds the same words as its entry in the default layout
 	ucl := strings.Split(read_out(t, rl, ".uc"), "\n")
@@ -959,42 +1145,60 @@ func Test_packed_layout(t *testing.T) {
 	starts := sorted_int_keys(lst_packed)
 	for k, a := range starts {
 		end := words
-		if k+1 < len(starts) { end = starts[k+1] }
+		if k+1 < len(starts) {
+			end = starts[k+1]
+		}
 		name := lst_packed[a]
 		e := -1
-		for ea, n := range lst_entries { if n == name { e = ea } }
+		for ea, n := range lst_entries {
+			if n == name {
+				e = ea
+			}
+		}
 		if name == "berr" { // the first bus_error copy, where unmatched words go
 			m := regexp.MustCompile(`default: demo_entry = 6'h([0-9A-F]+);`).FindStringSubmatch(read_out(t, rl, "_dec.vh"))
 			v, _ := strconv.ParseInt(m[1], 16, 32)
 			e = int(v) * 32
 		}
-		if e < 0 { t.Fatalf("%s not found in the default listing", name) }
+		if e < 0 {
+			t.Fatalf("%s not found in the default listing", name)
+		}
 		for i := 0; i < end-a; i++ {
-			if ucp[a+i] != ucl[e+i] { t.Errorf("%s step %d differs", name, i) }
+			if ucp[a+i] != ucl[e+i] {
+				t.Errorf("%s step %d differs", name, i)
+			}
 		}
 	}
 	// the cycle report does not depend on the layout
 	test_report = true
 	p2, l2 := run("p2", packed(string(src))), run("l2", string(src))
-	if p2.out != l2.out { t.Errorf("the reports differ:\n%s\n%s", p2.out, l2.out) }
+	if p2.out != l2.out {
+		t.Errorf("the reports differ:\n%s\n%s", p2.out, l2.out)
+	}
 }
 
 func read_listing(t *testing.T, r ext_run) map[int]string {
 	t.Helper()
 	m := make(map[int]string)
-	for _, l := range strings.Split(read_out(t, r, ".lst"), "\n") {
-		i := strings.Index(l, "; ")
-		if i < 0 { continue }
+	for l := range strings.SplitSeq(read_out(t, r, ".lst"), "\n") {
+		_, after, ok := strings.Cut(l, "; ")
+		if !ok {
+			continue
+		}
 		a, e := strconv.ParseInt(strings.Fields(l)[0], 16, 32)
-		if e != nil { t.Fatal(e) }
-		m[int(a)] = strings.TrimSpace(l[i+2:])
+		if e != nil {
+			t.Fatal(e)
+		}
+		m[int(a)] = strings.TrimSpace(after)
 	}
 	return m
 }
 
 func sorted_int_keys(m map[int]string) []int {
 	keys := make([]int, 0, len(m))
-	for k := range m { keys = append(keys, k) }
+	for k := range m {
+		keys = append(keys, k)
+	}
 	sort.Ints(keys)
 	return keys
 }
@@ -1016,7 +1220,9 @@ func Test_packed_needs_strict(t *testing.T) {
 }
 
 func Test_sparse_duplicate_step(t *testing.T) {
-	var c struct{ Seq UcSeq `yaml:"seq"` }
+	var c struct {
+		Seq UcSeq `yaml:"seq"`
+	}
 	if e := yaml.Unmarshal([]byte(`seq: { 4: fetch_bus, 4: wr_bus }`), &c); e == nil || !strings.Contains(e.Error(), "step 4 appears twice") {
 		t.Errorf("a repeated step must fail: %v", e)
 	}
@@ -1024,15 +1230,25 @@ func Test_sparse_duplicate_step(t *testing.T) {
 }
 
 func Test_rom_aw(t *testing.T) {
-	r := run_demo(t, func(s string) string { return replace_once(t, "  strict: true\n", "  strict: true\n  rom_aw: 10\n")(packed(s)) })
-	if r.err != nil { t.Fatalf("%v\n%s", r.err, r.out) }
+	r := run_demo(t, func(s string) string {
+		return replace_once(t, "  strict: true\n", "  strict: true\n  rom_aw: 10\n")(packed(s))
+	})
+	if r.err != nil {
+		t.Fatalf("%v\n%s", r.err, r.out)
+	}
 	dec, par, vh := read_out(t, r, "_dec.vh"), read_out(t, r, "_param.vh"), read_out(t, r, ".vh")
 	if !strings.Contains(dec, "UCODE_AW = 10,") || !strings.Contains(dec, "demo_entry_ua(input [15:0]") || !strings.Contains(dec, "function [9:0] demo_entry_ua") {
 		t.Errorf("rom_aw not applied to _dec.vh:\n%s", dec)
 	}
-	if !strings.Contains(par, "RESET_SEQA           = 10'h0;") { t.Errorf("rom_aw not applied to SEQA:\n%s", par) }
-	if !strings.Contains(vh, "reg [9:0] jsr_ua, jsr_ret, uaddr;") { t.Errorf("rom_aw not applied to .vh:\n%s", vh) }
-	r = run_demo(t, func(s string) string { return replace_once(t, "  strict: true\n", "  strict: true\n  rom_aw: 8\n")(packed(s)) })
+	if !strings.Contains(par, "RESET_SEQA           = 10'h0;") {
+		t.Errorf("rom_aw not applied to SEQA:\n%s", par)
+	}
+	if !strings.Contains(vh, "reg [9:0] jsr_ua, jsr_ret, uaddr;") {
+		t.Errorf("rom_aw not applied to .vh:\n%s", vh)
+	}
+	r = run_demo(t, func(s string) string {
+		return replace_once(t, "  strict: true\n", "  strict: true\n  rom_aw: 8\n")(packed(s))
+	})
 	expect_fail(t, r, "more than rom_aw (8 bits) holds")
 }
 
@@ -1040,17 +1256,23 @@ func Test_rom_aw(t *testing.T) {
 
 func Test_cfg_vh(t *testing.T) {
 	r := run_demo(t, packed)
-	if r.err != nil { t.Fatalf("%v\n%s", r.err, r.out) }
+	if r.err != nil {
+		t.Fatalf("%v\n%s", r.err, r.out)
+	}
 	cfg, dec := read_out(t, r, "_cfg.vh"), read_out(t, r, "_dec.vh")
 	words := regexp.MustCompile(`UCODE_WORDS = (\d+)`).FindStringSubmatch(dec)[1]
 	aw := regexp.MustCompile(`UCODE_AW = (\d+)`).FindStringSubmatch(dec)[1]
 	for _, want := range []string{"`ifndef OUT_CFG_VH", "`define OUT_CFG_VH", "`define OUT_UCODE_AW " + aw + "\n",
 		"`define OUT_UCODE_DW 20\n", "`define OUT_UCODE_WORDS " + words + "\n", "`define OUT_JSR_DEPTH 1\n",
 		"`define OUT_IR_W 16\n", "`define OUT_NCOND 2\n", "`endif"} {
-		if !strings.Contains(cfg, want) { t.Errorf("missing %q in _cfg.vh:\n%s", want, cfg) }
+		if !strings.Contains(cfg, want) {
+			t.Errorf("missing %q in _cfg.vh:\n%s", want, cfg)
+		}
 	}
 	for in, want := range map[string]string{"/a/z8002": "Z8002", "65c02": "UC65C02", "x/my-cpu.v1": "MY_CPU_V1"} {
-		if got := cfg_prefix(in); got != want { t.Errorf("cfg_prefix(%s)=%s, want %s", in, got, want) }
+		if got := cfg_prefix(in); got != want {
+			t.Errorf("cfg_prefix(%s)=%s, want %s", in, got, want)
+		}
 	}
 	legacy := run_yaml(t, `
 config: { entry_len: 4, entries: 2, cycle_factor: 1 }
@@ -1060,7 +1282,9 @@ ucode:
   - mnemo: [ NOP ]
     seq: [ ni ]
 `)
-	if _, e := os.Stat(legacy.prefix + "_cfg.vh"); e == nil { t.Error("legacy YAMLs must not get _cfg.vh") }
+	if _, e := os.Stat(legacy.prefix + "_cfg.vh"); e == nil {
+		t.Error("legacy YAMLs must not get _cfg.vh")
+	}
 }
 
 func Test_packed_defaults(t *testing.T) {
@@ -1068,7 +1292,9 @@ func Test_packed_defaults(t *testing.T) {
 	full := packed(string(src))
 	bare := full
 	for _, line := range []string{"  entry_len: 32\n", "  entries: 64\n", "  auto: { min: 32, max: 63 }\n"} {
-		if !strings.Contains(bare, line) { t.Fatalf("missing %q", line) }
+		if !strings.Contains(bare, line) {
+			t.Fatalf("missing %q", line)
+		}
 		bare = strings.Replace(bare, line, "", 1)
 	}
 	test_report = true
@@ -1076,10 +1302,18 @@ func Test_packed_defaults(t *testing.T) {
 	dir := t.TempDir()
 	rf := run_yaml_in(t, filepath.Join(dir, "f"), full)
 	rb := run_yaml_in(t, filepath.Join(dir, "b"), bare)
-	if rf.err != nil || rb.err != nil { t.Fatalf("%v %v\n%s", rf.err, rb.err, rb.out) }
-	if rf.out != rb.out { t.Errorf("the reports differ:\n%s\n%s", rf.out, rb.out) }
-	w := func(r ext_run) string { return regexp.MustCompile(`UCODE_WORDS = \d+`).FindString(read_out(t, r, "_dec.vh")) }
-	if w(rf) != w(rb) { t.Errorf("word counts differ: %s %s", w(rf), w(rb)) }
+	if rf.err != nil || rb.err != nil {
+		t.Fatalf("%v %v\n%s", rf.err, rb.err, rb.out)
+	}
+	if rf.out != rb.out {
+		t.Errorf("the reports differ:\n%s\n%s", rf.out, rb.out)
+	}
+	w := func(r ext_run) string {
+		return regexp.MustCompile(`UCODE_WORDS = \d+`).FindString(read_out(t, r, "_dec.vh"))
+	}
+	if w(rf) != w(rb) {
+		t.Errorf("word counts differ: %s %s", w(rf), w(rb))
+	}
 	// outside packed mode they are still required
 	r := run_yaml(t, strings.Replace(bare, "  layout: packed\n", "", 1))
 	expect_fail(t, r, "Set non-zero values for entry_len and entries")
@@ -1092,13 +1326,17 @@ func Test_dict_rom(t *testing.T) {
 	for _, layout := range []string{"entries", "packed"} {
 		plain := strings.Replace(string(src), "  strict: true\n", "  strict: true\n  layout: "+layout+"\n", 1)
 		dict := strings.Replace(plain, "  rom: external", "  rom: dict", 1)
-		if dict == plain { t.Fatal("no change") }
+		if dict == plain {
+			t.Fatal("no change")
+		}
 		dir := t.TempDir()
 		test_list = true
 		rp := run_yaml_in(t, filepath.Join(dir, "p"), plain)
 		rd := run_yaml_in(t, filepath.Join(dir, "d"), dict)
 		test_list = false
-		if rp.err != nil || rd.err != nil { t.Fatalf("%v %v\n%s", rp.err, rd.err, rd.out) }
+		if rp.err != nil || rd.err != nil {
+			t.Fatalf("%v %v\n%s", rp.err, rd.err, rd.out)
+		}
 		words := strings.Fields(read_out(t, rp, ".uc"))
 		index := strings.Fields(read_out(t, rd, ".uc"))
 		dv, dec, cfg := read_out(t, rd, "_dict.vh"), read_out(t, rd, "_dec.vh"), read_out(t, rd, "_cfg.vh")
@@ -1110,24 +1348,40 @@ func Test_dict_rom(t *testing.T) {
 		}
 		ndict := len(entries)
 		iw := clog2(ndict)
-		if len(index) != len(words) { t.Fatalf("%s: %d indices for %d words", layout, len(index), len(words)) }
-		for k := range words {
-			if len(index[k]) != iw { t.Fatalf("%s: index width %d, want %d", layout, len(index[k]), iw) }
-			v, _ := strconv.ParseInt(index[k], 2, 32)
-			if entries[int(v)] != words[k] { t.Fatalf("%s: word %d decodes to %s, want %s", layout, k, entries[int(v)], words[k]) }
+		if len(index) != len(words) {
+			t.Fatalf("%s: %d indices for %d words", layout, len(index), len(words))
 		}
-		if entries[0] != strings.Repeat("0", dw) { t.Errorf("%s: index 0 must be idle: %s", layout, entries[0]) }
+		for k := range words {
+			if len(index[k]) != iw {
+				t.Fatalf("%s: index width %d, want %d", layout, len(index[k]), iw)
+			}
+			v, _ := strconv.ParseInt(index[k], 2, 32)
+			if entries[int(v)] != words[k] {
+				t.Fatalf("%s: word %d decodes to %s, want %s", layout, k, entries[int(v)], words[k])
+			}
+		}
+		if entries[0] != strings.Repeat("0", dw) {
+			t.Errorf("%s: index 0 must be idle: %s", layout, entries[0])
+		}
 		for _, want := range []string{fmt.Sprintf("UCODE_NDICT = %d,", ndict), fmt.Sprintf("UCODE_IW = %d;", iw)} {
-			if !strings.Contains(dec, want) { t.Errorf("%s: missing %q in _dec.vh", layout, want) }
+			if !strings.Contains(dec, want) {
+				t.Errorf("%s: missing %q in _dec.vh", layout, want)
+			}
 		}
 		for _, want := range []string{fmt.Sprintf("`define OUT_UCODE_NDICT %d\n", ndict), fmt.Sprintf("`define OUT_UCODE_IW %d\n", iw)} {
-			if !strings.Contains(cfg, want) { t.Errorf("%s: missing %q in _cfg.vh", layout, want) }
+			if !strings.Contains(cfg, want) {
+				t.Errorf("%s: missing %q in _cfg.vh", layout, want)
+			}
 		}
-		if !strings.Contains(dv, fmt.Sprintf("function [%d:0] out_dict(input [%d:0] dict_idx);", dw-1, iw-1)) { t.Errorf("%s: bad function header:\n%s", layout, dv) }
+		if !strings.Contains(dv, fmt.Sprintf("function [%d:0] out_dict(input [%d:0] dict_idx);", dw-1, iw-1)) {
+			t.Errorf("%s: bad function header:\n%s", layout, dv)
+		}
 		if read_out(t, rp, ".vh") != strings.Replace(read_out(t, rd, ".vh"), filepath.Join(dir, "d"), filepath.Join(dir, "p"), -1) {
 			t.Errorf("%s: .vh must not change in dictionary mode", layout)
 		}
-		if read_out(t, rp, "_fields.vh") != read_out(t, rd, "_fields.vh") { t.Errorf("%s: _fields.vh changed", layout) }
+		if read_out(t, rp, "_fields.vh") != read_out(t, rd, "_fields.vh") {
+			t.Errorf("%s: _fields.vh changed", layout)
+		}
 		if !strings.Contains(rd.out, fmt.Sprintf("ucode dictionary: %d distinct words, %d-bit indices", ndict, iw)) ||
 			!strings.Contains(read_out(t, rd, ".lst"), "; ucode dictionary:") {
 			t.Errorf("%s: missing dictionary size in the listing output:\n%s", layout, rd.out)

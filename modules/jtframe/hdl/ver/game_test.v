@@ -214,6 +214,45 @@ generate
     end
 endgenerate
 
+// JTFRAME_LEVER: on hardware jtframe_inputs turns the button into the lever
+// level. Simulation feeds the joysticks straight to the game, so do it here
+// (Toggle mode, as status bit 62 is low by default)
+wire [9:0] game_joy1, game_joy2, game_joy3, game_joy4;
+
+`ifdef JTFRAME_LEVER
+    localparam LEVER_BIT = `JTFRAME_LEVER+3;
+    wire [3:0] lever_btn, lever_n;
+
+    assign lever_btn = { joystick4[LEVER_BIT], joystick3[LEVER_BIT],
+                         joystick2[LEVER_BIT], joystick1[LEVER_BIT] };
+
+    function [9:0] lever_joy(input [9:0] joy, input lever);
+    begin
+        lever_joy = joy;
+        lever_joy[LEVER_BIT] = lever;
+    end
+    endfunction
+
+    assign game_joy1 = lever_joy( joystick1, lever_n[0] );
+    assign game_joy2 = lever_joy( joystick2, lever_n[1] );
+    assign game_joy3 = lever_joy( joystick3, lever_n[2] );
+    assign game_joy4 = lever_joy( joystick4, lever_n[3] );
+
+    jtframe_lever u_lever(
+        .rst        ( rst           ),
+        .clk        ( clk           ),
+        .vs         ( VS            ),
+        .hold       ( 1'b0          ),
+        .btn_n      ( lever_btn     ),
+        .lever_n    ( lever_n       )
+    );
+`else
+    assign game_joy1 = joystick1;
+    assign game_joy2 = joystick2;
+    assign game_joy3 = joystick3;
+    assign game_joy4 = joystick4;
+`endif
+
 // support for 48MHz
 // Above 64MHz HF should be 1. SHIFTED depends on whether the SDRAM
 // clock is shifted or not.
@@ -238,6 +277,7 @@ jtframe_board_sdram #(
 ) u_sdram(
     .rst        ( sdram_rst     ),
     .clk        ( clk_rom       ),
+    .clk_dq     ( clk_rom       ),
     .lvbl       ( LVBL          ),
     .init       ( sdram_init    ),
     .prog_en    ( prog_en       ),
@@ -560,10 +600,10 @@ u_game(
     .cab_1p      ( cab_1p         ),
     .coin        ( coin           ),
     // Joysticks
-    .joystick1   ( joystick1[GAME_BUTTONS+3:0]   ),
-    .joystick2   ( joystick2[GAME_BUTTONS+3:0]   ),
-    .joystick3   ( joystick3[GAME_BUTTONS+3:0]   ),
-    .joystick4   ( joystick4[GAME_BUTTONS+3:0]   ),
+    .joystick1   ( game_joy1[GAME_BUTTONS+3:0]   ),
+    .joystick2   ( game_joy2[GAME_BUTTONS+3:0]   ),
+    .joystick3   ( game_joy3[GAME_BUTTONS+3:0]   ),
+    .joystick4   ( game_joy4[GAME_BUTTONS+3:0]   ),
 
     .dial_x (2'd0), .dial_y(2'd0),
 

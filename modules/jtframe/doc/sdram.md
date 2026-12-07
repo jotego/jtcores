@@ -123,7 +123,6 @@ In order to tackle these two problems, it is possible to create a YAML file call
 ```
 sdram:
   preaddr: true
-  noswab: true
   banks:
     -
       buses:
@@ -174,19 +173,12 @@ When a *mem.yaml* file exists, *jtframe* automatically declares the **JTFRAME_ME
 
 ## Ports in the Game Module
 
-The memory ports can be taken into the design by including the file `mem_ports.inc`, which will be created if the include state is found. The ports can be automatically added to the core game module by adding this at the bottom of the port list:
+`jtframe mem` always writes the memory ports to `mem_ports.inc`. The game module takes them by including `jtframe_game_ports.inc` in its port list:
 
 ```
-    /* jtframe mem_ports */
-);
-
-or
-
-    `include "mem_ports.inc"
+    `include "jtframe_game_ports.inc"
 );
 ```
-
-Note that no ports should be added manually after the `jtframe mem_ports` line.
 
 Following the standard [naming convention](style.md) for memories, 8-bit memory ports start at memory address 0, 16-bit ports at 1 and 32-bit ports at 2.
 
@@ -270,28 +262,6 @@ These signals should be used in combination with the rest of prog_ and sdram_ si
 The data bus is held down all the time and only released when the SDRAM is expected to use it. This behaviour can be reverted using **JTFRAME_NOHOLDBUS**. When this macro is defined, the bus will only be held while writing data and released the rest of the time. For 48MHz operation, holding the bus works better. For 96MHz it does not seem to matter.
 
 In simulation data from the SDRAM can be double checked in the jtframe_rom/ram_xslots modules if **JTFRAME_SDRAM_CHECK** is defined. The simulation will stop if the read data does not meet the expected values.
-
-## JTFRAME_SDRAM_BANK
-
-**jtframe_sdram_bank**  is a high-performance SDRAM controller that achieves high data throughput by using bank interleaving.
-
-HF parameter should be set high if the clock frequency is above 64MHz
-
-Performance results (MiST)
-
-Frequency  |  Efficiency  |  Data throughput  | Latency (min)  | Latency (ave) | Latency (max)
------------|--------------|-------------------|----------------|---------------|---------------
-<64MHz     |  100%        | f*2     =128MB/s  |    7 (109ns)   |    9 (140ns)  |    29 (453ns)
-96MHz      |  66.7%       | f*2*.667=128MB/s  |    9 ( 73ns)   |   11 (114ns)  |    30 (312ns)
-
-Performance results (MiSTer - A lines shorted to DQM)
-
-Frequency  |  Efficiency  |  Data throughput  | Latency (min)  | Latency (ave) | Latency (max)
------------|--------------|-------------------|----------------|---------------|---------------
-<64MHz     |   72%        | f*2*.72 = 92MB/s  |    7 (109ns)   |    9 (140ns)  |    32 (500ns)
-96MHz      |   53.3%      | f*2*.533=102MB/s  |    9 ( 73ns)   |   12 (125ns)  |    36 (375ns)
-
-Note that latency results are simulated with refresh and write cycles enabled.
 
 ## JTFRAME_BURST_SDRAM
 
@@ -393,6 +363,24 @@ AV sys | 3.0  | 8.25  | Same results with fan on/off
 The wider the difference is between max and min, the cleaner signals are.
 
 Most cores in the official MiSTer repository seem to use a strategy of a full 180º clock shift. This has the advantage of providing an accurate value of the clock at the pin as it can be generated using an IO primitive. However, it means that the last word of the burst is read with the bus at high impedance, so it has a higher potential for failures. It helps when timing cannot be met as it simplifies internal routing. Enable it with **JTFRAME_180SHIFT**
+
+### Read Data Capture (MiSTer)
+
+At 48 MHz, `jtframe_sdram64` latches `SDRAM_DQ` with `clk48sh`, the clock that drives
+the SDRAM_CLK pin. The data is then read by `clk` on the next edge, with the same
+latency as before. Capturing it with `clk` itself fails setup by about 2.5 ns in the
+slow timing corner, as `clk48sh` lags `clk` by about 90 degrees.
+
+With JTFRAME_180SHIFT, SDRAM_CLK is the inverted `clk_rom`. The output and input pad
+delays put the read data about 1.5 cycles after the internal SDRAM clock edge, so the
+rising edge of `clk_rom` captures it one and a half cycles after that edge, and the SDC
+files declare a two-cycle setup multicycle for it. A falling-edge capture would take the
+data one cycle earlier than the controller expects (ktiger and wardnr boot to black).
+At 96 MHz the data is also captured by `clk` with the same two-cycle multicycle.
+
+`sdram_clk48.sdc` and `sdram_clk96.sdc` constrain the SDRAM pins with the data sheet
+values used for MiST: tAC 6 ns and tOH 3 ns for reads, tDS 1.5 ns and tDH 0.8 ns for
+commands, addresses and write data.
 
 ## CRT-VGA Configuration (Pocket)
 

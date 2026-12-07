@@ -17,13 +17,28 @@ module jtframe_dial(
     input     [9:0] joystick1, joystick2,
     input     [8:0] spinner_1, spinner_2,
     input     [1:0] sensty,
+    // left analogue sticks, X axis (JTFRAME_DIAL_ANA)
+    input     [7:0] ana_x1, ana_x2,
     input           raw,    // emulation via mouse may not work with raw enabled
     input           reverse,
     output    [1:0] dial_x,    dial_y
 );
 
-localparam B0 = `JTFRAME_DIALEMU_LEFT,
+localparam B0 = `ifdef JTFRAME_DIALEMU_LEFT `JTFRAME_DIALEMU_LEFT `else 5 `endif,
            B1 = B0+1;
+
+// JTFRAME_DIAL_NOJOY: the joystick buttons do not turn the dial. For cores
+// that use every button for something else and read the joystick directly
+localparam [0:0] JOYEMU = `ifdef JTFRAME_DIAL_NOJOY 1'b0 `else 1'b1 `endif;
+
+// JTFRAME_DIAL_ANA: the X axis of the left analogue sticks turns the dial at
+// a rate proportional to the stick beyond a dead zone, up to the joystick
+// emulation rate that sensty selects. A centred stick leaves the dial alone.
+// JTFRAME_DIAL_ANA_QUAD makes the rate grow with the square of the stick
+// (same full-scale rate, finer near the centre) and implies JTFRAME_DIAL_ANA
+localparam [0:0] ANAEN =
+`ifdef JTFRAME_DIAL_ANA      1'b1 `elsif JTFRAME_DIAL_ANA_QUAD 1'b1 `else 1'b0 `endif;
+localparam [0:0] ANAQUAD = `ifdef JTFRAME_DIAL_ANA_QUAD 1'b1 `else 1'b0 `endif;
 
 localparam EMUSEN0 = `ifdef JTFRAME_DIAL_EMUSENS `JTFRAME_DIAL_EMUSENS
                      `else  8 `endif,
@@ -41,7 +56,8 @@ reg         i_1p, d_1p, inc_1p, inc_2p,
             last1,  last2, cen=0, up_joy;
 wire        mouse_sel_x, mouse_sel_y;
 
-wire        toggle1, toggle2, line, frame;
+wire        toggle1, toggle2, line, frame, aline,
+            astep1, astep2, aright1, aright2, ainc1, ainc2;
 reg   [1:0] mouse_sens;
 wire        mouse_up_x, mouse_up_y;
 wire        mouse_inc_x, mouse_dec_x;
@@ -50,6 +66,10 @@ wire        mouse_inc_y, mouse_dec_y;
 assign toggle1  = last1 != spinner_1[8],
        toggle2  = last2 != spinner_2[8];
 assign line     = lhbl & ~lhbl_l;
+assign aline    = ~lhbl & lhbl_l;   // the stick steps at the other edge
+// right is the decrement sequence, as a positive mouse dx
+assign ainc1    = aright1 ^ ~reverse;
+assign ainc2    = aright2 ^ ~reverse;
 assign frame    = lvbl & ~lvbl_l;
 
 always @* begin
@@ -60,10 +80,10 @@ always @* begin
         2: { mouse_sens, act_line } = { 2'd0, EMUSEN3[SENSZ:0] }; // min pulses per frame
     endcase
     up_joy = |line_cnt & line;
-    i_1p = sel ? !joystick1[B0] : mouse_sel_x ? mouse_inc_x :  cnt1[7];
-    d_1p = sel ? !joystick1[B1] : mouse_sel_x ? mouse_dec_x : !cnt1[7];
-    i_2p = sel ? !joystick2[B0] : mouse_sel_y ? mouse_inc_y :  cnt2[7];
-    d_2p = sel ? !joystick2[B1] : mouse_sel_y ? mouse_dec_y : !cnt2[7];
+    i_1p = sel ? JOYEMU & !joystick1[B0] : mouse_sel_x ? mouse_inc_x :  cnt1[7];
+    d_1p = sel ? JOYEMU & !joystick1[B1] : mouse_sel_x ? mouse_dec_x : !cnt1[7];
+    i_2p = sel ? JOYEMU & !joystick2[B0] : mouse_sel_y ? mouse_inc_y :  cnt2[7];
+    d_2p = sel ? JOYEMU & !joystick2[B1] : mouse_sel_y ? mouse_dec_y : !cnt2[7];
 	 inc_1p = reverse ? d_1p : i_1p;
 	 dec_1p = reverse ? i_1p : d_1p;
 	 inc_2p = reverse ? d_2p : i_2p;
@@ -123,21 +143,45 @@ always @(posedge clk) begin
     last2 <= spinner_2[8];
 end
 
+jtframe_dial_ana #(.SENSZ(SENSZ),.QUAD(ANAQUAD)) u_ana1(
+    .rst        ( rst           ),
+    .clk        ( clk           ),
+    .en         ( ANAEN         ),
+    .frame      ( frame         ),
+    .line       ( aline         ),
+    .ana        ( ana_x1        ),
+    .act        ( act_line      ),
+    .step       ( astep1        ),
+    .right      ( aright1       )
+);
+
+jtframe_dial_ana #(.SENSZ(SENSZ),.QUAD(ANAQUAD)) u_ana2(
+    .rst        ( rst           ),
+    .clk        ( clk           ),
+    .en         ( ANAEN         ),
+    .frame      ( frame         ),
+    .line       ( aline         ),
+    .ana        ( ana_x2        ),
+    .act        ( act_line      ),
+    .step       ( astep2        ),
+    .right      ( aright2       )
+);
+
 jt4701_dialemu u_dial1p(
     .rst        ( rst           ),
     .clk        ( clk           ),
-    .pulse      ( raw ?  toggle1 : mouse_up_x | up_1p    ),
-    .inc        ( raw ?  spinner_1[7] ^ reverse : inc_1p ),
-    .dec        ( raw ? ~spinner_1[7] ^ reverse : dec_1p ),
+    .pulse      ( astep1 | (raw ? toggle1 : mouse_up_x | up_1p) ),
+    .inc        ( astep1 ?  ainc1 : raw ?  spinner_1[7] ^ reverse : inc_1p ),
+    .dec        ( astep1 ? ~ainc1 : raw ? ~spinner_1[7] ^ reverse : dec_1p ),
     .dial       ( dial_x        )
 );
 
 jt4701_dialemu u_dial2p(
     .rst        ( rst           ),
     .clk        ( clk           ),
-    .pulse      ( raw ?  toggle2 : mouse_up_y | up_2p    ),
-    .inc        ( raw ?  spinner_2[7] ^ reverse : inc_2p ),
-    .dec        ( raw ? ~spinner_2[7] ^ reverse : dec_2p ),
+    .pulse      ( astep2 | (raw ? toggle2 : mouse_up_y | up_2p) ),
+    .inc        ( astep2 ?  ainc2 : raw ?  spinner_2[7] ^ reverse : inc_2p ),
+    .dec        ( astep2 ? ~ainc2 : raw ? ~spinner_2[7] ^ reverse : dec_2p ),
     .dial       ( dial_y        )
 );
 
@@ -180,5 +224,61 @@ always @(posedge clk) begin
 end
 
 assign mouse_up = mouse_sel & mouse_cnt!=0 && line;
+
+endmodule
+
+// Analogue stick to dial steps. Each frame adds the stick beyond the dead
+// zone (m, 0-112) to an accumulator, weighted as m*112 (linear) or m*m
+// (QUAD) and times act, the steps per frame at full scale. Each line gives
+// one step while the accumulator holds a whole step (112*112), so fractions
+// carry over to the next frame. A centred stick or a change of side drops the
+// fraction
+module jtframe_dial_ana #(parameter SENSZ=3, QUAD=0)(
+    input              rst,
+    input              clk,
+    input              en,
+    input              frame,
+    input              line,
+    input        [7:0] ana,     // 2's complement, right positive
+    input    [SENSZ:0] act,
+    output reg         step,
+    output reg         right
+);
+
+localparam [ 7:0] DZ   = 8'd16;
+localparam [ 7:0] FULL = 8'd128-DZ;
+localparam [13:0] STEP = FULL*FULL;     // one dial step
+localparam        AW   = SENSZ+16;
+
+reg  [AW-1:0] acc;
+reg           neg_l;
+wire [   7:0] absv, mag, mul;
+wire [  13:0] wgt;
+wire [AW-1:0] add;
+
+assign absv = ana[7] ? -ana : ana;      // -128 gives 128 (unsigned)
+assign mag  = absv > DZ ? absv-DZ : 8'd0;
+assign mul  = QUAD!=0 ? mag : FULL;
+assign wgt  = { 6'd0, mag } * { 6'd0, mul };
+assign add  = wgt * act;
+
+always @(posedge clk) begin
+    if( rst || !en ) begin
+        acc   <= 0;
+        neg_l <= 0;
+        step  <= 0;
+        right <= 0;
+    end else begin
+        step <= 0;
+        if( frame ) begin
+            neg_l <= ana[7];
+            acc   <= mag==0 ? {AW{1'b0}} : neg_l!=ana[7] ? add : acc + add;
+        end else if( line && acc >= { {AW-14{1'b0}}, STEP } ) begin
+            acc   <= acc - { {AW-14{1'b0}}, STEP };
+            step  <= 1;
+            right <= !neg_l;
+        end
+    end
+end
 
 endmodule

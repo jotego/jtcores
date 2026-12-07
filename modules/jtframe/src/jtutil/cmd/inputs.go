@@ -6,10 +6,8 @@ package cmd
 
 import (
 	"fmt"
-	"io/ioutil"
-	"os"
-	// "path/filepath"
 	"github.com/spf13/cobra"
+	"os"
 )
 
 // inputsCmd represents the inputs command
@@ -17,43 +15,33 @@ var inputsCmd = &cobra.Command{
 	Use:   "inputs path-to-file",
 	Short: "Convert files obtained with JTFRAME_INPUT_RECORD to sim_inputs.hex",
 	Long:  man_blurb("jtutil-inputs", "Convert files obtained with JTFRAME_INPUT_RECORD to sim_inputs.hex."),
-	Run:   inputs_run,
+	RunE:  inputs_run,
 	Args:  cobra.MinimumNArgs(1),
 }
 
 var inputArgs struct {
-	Verbose      *bool
 	Offset, Skip *int
 }
 
 func init() {
 	rootCmd.AddCommand(inputsCmd)
-
-	// Here you will define your flags and configuration settings.
-
-	// Cobra supports Persistent Flags which will work for this command
-	// and all subcommands, e.g.:
-	// inputsCmd.PersistentFlags().String("foo", "", "A help for foo")
-
-	// Cobra supports local flags which will only run when this command
-	// is called directly, e.g.:
-	inputArgs.Verbose = inputsCmd.Flags().BoolP("verbose", "v", false, "verbose")
 	inputArgs.Offset = inputsCmd.Flags().IntP("offset", "o", 0, "Add a frame offset to the output (may be negative).")
 	inputArgs.Skip = inputsCmd.Flags().IntP("skip", "s", 0, "Completely skip the given number of data points")
 }
 
-func inputs_run(cmd *cobra.Command, args []string) {
-	// fname := filepath.Join("/media",os.Getenv("USER"),"mist")
-	data, e := ioutil.ReadFile(args[0])
+func inputs_run(cmd *cobra.Command, args []string) error {
+	data, e := os.ReadFile(args[0])
 	if e != nil {
-		fmt.Printf("Error %s\n", e)
-		os.Exit(1)
+		return e
+	}
+	if len(data) < 2 {
+		return fmt.Errorf("%s has no input data", args[0])
 	}
 	fout, e := os.Create("sim_inputs.hex")
 	if e != nil {
-		fmt.Printf("Error %s\n", e)
-		os.Exit(1)
+		return e
 	}
+	defer fout.Close()
 	// optional dummy lines at the beginning
 	for k := 0; k < *inputArgs.Offset; k++ {
 		fmt.Fprintln(fout, "0")
@@ -63,10 +51,7 @@ func inputs_run(cmd *cobra.Command, args []string) {
 	d_full := 0
 	fcnt := 0
 	ftotal := 0
-	negoff := -1 * (*inputArgs.Offset)
-	if negoff < 0 {
-		negoff = 0
-	}
+	negoff := max(-1*(*inputArgs.Offset), 0)
 	k0 := 0
 	if *inputArgs.Skip < (len(data) >> 1) {
 		k0 = *inputArgs.Skip << 1
@@ -76,7 +61,7 @@ func inputs_run(cmd *cobra.Command, args []string) {
 		// inputs are not zero for a delta-frame of zero
 		k0 = 2
 	}
-	for k := k0; k < len(data); k += 2 {
+	for k := k0; k+1 < len(data); k += 2 {
 		fdiff := int(data[k]) & 0xff
 		dxor := int(data[k+1]) & 0xff
 		// skip frame if the supplied offset is negative
@@ -107,8 +92,9 @@ func inputs_run(cmd *cobra.Command, args []string) {
 		}
 	}
 	fmt.Printf("Input data for %d frames\n", ftotal+*inputArgs.Offset)
-	if *inputArgs.Verbose {
+	if verbose {
 		fmt.Println(`Remember to match the DIP switches in simulation.
 Look in $ROM/*.dip for the default values. Run jtsim -dipsw hex-value`)
 	}
+	return fout.Close()
 }

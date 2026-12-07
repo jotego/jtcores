@@ -1029,6 +1029,7 @@ int main(int argc, char *argv[]) {
 #endif
             }
         }
+        game.final();
         while(wait(NULL) != -1);
 #ifdef _COVERAGE
         mkdir("logs",0755)==0;

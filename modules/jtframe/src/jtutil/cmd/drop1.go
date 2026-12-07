@@ -22,10 +22,8 @@ var drop1Cmd = &cobra.Command{
 	Use:   "drop1",
 	Short: "Drop one byte out of two from stdin and write to stdout",
 	Long:  man_blurb("jtutil-drop1", "Drop one byte out of two from stdin and write to stdout."),
-	Run: func(cmd *cobra.Command, args []string) {
-		if err := drop1(drop1_args.low); err != nil {
-			panic(err)
-		}
+	RunE: func(cmd *cobra.Command, args []string) error {
+		return drop1(os.Stdin, os.Stdout, drop1_args.low, drop1_args.pad)
 	},
 }
 
@@ -35,42 +33,38 @@ func init() {
 	drop1Cmd.Flags().IntVarP(&drop1_args.pad, "pad", "p", 0, "pad the output file upto the given size")
 }
 
-func drop1(sel_low bool) error {
-	reader := bufio.NewReader(os.Stdin)
-	writer := bufio.NewWriter(os.Stdout)
-	defer writer.Flush()
-	var sel0 int
+// drop1 keeps a running byte index, so short reads from a pipe do not
+// change which byte of each pair is kept
+func drop1(in io.Reader, out io.Writer, sel_low bool, pad int) error {
+	reader := bufio.NewReader(in)
+	writer := bufio.NewWriter(out)
+	keep := 1
 	if sel_low {
-		sel0 = 0
-	} else {
-		sel0 = 1
+		keep = 0
 	}
-
-	buf := make([]byte, 1024)
 	count := 0
-	for {
-		n, err := reader.Read(buf)
-		if err != nil && err != io.EOF {
-			return err
-		}
-		if n == 0 {
+	for index := 0; ; index++ {
+		b, e := reader.ReadByte()
+		if e == io.EOF {
 			break
 		}
-
-		// write only odd or even bytes
-		for i := sel0; i < n; i += 2 {
-			if err := writer.WriteByte(buf[i]); err != nil {
-				return err
-			}
-			count++
+		if e != nil {
+			return e
 		}
-		if err == io.EOF {
-			break
+		if index&1 != keep {
+			continue
+		}
+		e = writer.WriteByte(b)
+		if e != nil {
+			return e
+		}
+		count++
+	}
+	if diff := pad - count; diff > 0 {
+		_, e := writer.Write(make([]byte, diff))
+		if e != nil {
+			return e
 		}
 	}
-	if diff := drop1_args.pad - count; diff > 0 {
-		blank := make([]byte, diff)
-		writer.Write(blank)
-	}
-	return nil
+	return writer.Flush()
 }

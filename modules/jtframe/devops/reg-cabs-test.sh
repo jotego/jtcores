@@ -10,6 +10,7 @@ main() {
     test_stale_cab
     test_duplicate
     test_empty
+    test_main_sets
     echo PASS
 }
 
@@ -83,6 +84,31 @@ test_empty() {
     "$regcabs" -o "$work/empty" ccc > /dev/null || fail "core without reg.cab"
     [ -d "$work/empty" ] || fail "no output folder"
     [ -z "$(ls -A "$work/empty")" ] || fail "expected an empty folder"
+}
+
+# Only main sets get a top-level MRA, which the regression needs
+test_main_sets() {
+    local msg
+    mkdir -p "$work/doc" "$work/cores/ddd/cfg"
+    cat > "$work/doc/mame.xml" <<'XML'
+	<machine name="par" sourcefile="x.cpp">
+	<machine name="alt" sourcefile="x.cpp" cloneof="par" romof="par">
+	<machine name="chosen" sourcefile="x.cpp" cloneof="par" romof="par">
+XML
+    printf '[Parse]\nmain_setnames=["chosen"]\n' > "$work/cores/ddd/cfg/mame2mra.toml"
+    add_cab ddd par
+    add_cab ddd chosen
+    "$regcabs" --check > /dev/null || fail "rejected main sets"
+    add_cab ddd alt
+    if msg=$("$regcabs" --check -o "$work/main" 2>&1); then fail "accepted a clone"; fi
+    [[ "$msg" == *"ddd/alt: clone of par"* ]] || fail "clone not named: $msg"
+    [ ! -e "$work/main" ] || fail "--check wrote files"
+    "$regcabs" -o "$work/main" ddd > /dev/null || fail "copy mode checked main sets"
+    rm -r "$work/cores/ddd/ver/alt"
+    add_cab ddd nomame
+    if msg=$("$regcabs" --check 2>&1); then fail "accepted a set missing from mame.xml"; fi
+    [[ "$msg" == *"ddd/nomame: not in doc/mame.xml"* ]] || fail "unknown set not named: $msg"
+    rm -r "$work/cores/ddd"
 }
 
 main "$@"

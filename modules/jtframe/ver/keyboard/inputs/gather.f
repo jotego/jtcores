@@ -1,4 +1,5 @@
 $JTFRAME/hdl/keyboard/jtframe_inputs.v
+$JTFRAME/hdl/keyboard/jtframe_lever.v
 $JTFRAME/hdl/keyboard/jtframe_joysticks.v
 $JTFRAME/hdl/keyboard/jtframe_multiway.v
 $JTFRAME/hdl/keyboard/jtframe_pause.v

@@ -1,2 +1,7 @@
+# coin, wait for the credit, then 1P start so the game plays music
 capture 100
+400
+3 coin
+300
+10 1P
 =4000

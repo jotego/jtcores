@@ -27,8 +27,9 @@ MAME set | Game         | Status
 ---------|--------------|-------
 nemesis  | Nemesis      | Beta
 nemesisuk| Nemesis (UK) | Beta
+konamigt | Konami GT    | Beta
 
-These are the two supported ROM sets. MiSTer and Analogue Pocket are listed as beta targets in `.beta.yaml`. MiST and SiDi are skipped by `cfg/macros.def`. Neptuno is also skipped: the current design maps to 268 M9K blocks, while the target device provides 260. SiDi128 target validation is tracked in [JTCORES issue #211][issue211].
+These are the supported ROM sets. MiSTer and Analogue Pocket are listed as beta targets in `.beta.yaml`. MiST and SiDi are skipped by `cfg/macros.def`. Neptuno is also skipped: the current design maps to 268 M9K blocks, while the target device provides 260. SiDi128 target validation is tracked in [JTCORES issue #211][issue211].
 
 Target status:
 
@@ -43,13 +44,25 @@ SiDi | Skipped
 
 Final target build and timing results are tracked in [JTCORES issue #211][issue211].
 
+## Controls
+
+Konami GT uses button 4 as its gear shifter (`JTFRAME_LEVER=4`). The OSD
+option **Gear button** (MiSTer and Pocket) selects **Toggle**, where each press
+changes gear as in MAME, or **Hold**, where the shifter follows the button: low
+gear while released, high gear while held. The game starts in low gear. Other
+targets use Toggle. Nemesis does not read button 4.
+
+During races, including the attract race, the core shows the gear as HIGH or
+LOW below the speed display. It is not on the PCB; the DIP switch **Gear
+Indicator** turns it off.
+
 ## Custom ICs
 
 There are 8 custom Konami ICs on the Nemesis system. Most of them are used in several games.
 
 In particular, the overall features of the GFX board were built based on a [Salamander bootleg][PCB]. We drew full schematics to figure out what the function of each IC is, and we made the clone models with the same functionalities by analyzing actual waveform captures from the original chips. In the case of the sprite engine especially, it took a lot of effort because there is a state machine that manages sprite scaling. Since it was pointed out that there was a problem with the sprite scaler of the bootleg, we made [a program][diagnostics] written in 68k assembly that can display a modifiable sprite for inspection. We measured the width and height of the sprite displayed on a Bubble System PCB and compared data with the hardware implementation of the bootleg. In addition, we found that there was a problem with the priority handler section of the MAME driver, `nemesis.cpp`. A problem with the tilemap being messed up occurred in some games originally released on Bubble System that were not currently supported by MAME. To solve the problem, we tried all priority bits, sorted cases, and implemented the original behavior exactly.
 
-The MAME reference files in `doc/` are copied from upstream MAME commit `beb1fd5da85044961caf7541d22b6f06f6f7cc97`, authored and committed by Vas Crabb at 2026-11-09 04:30:20 +11:00 (2026-11-08 17:30:20 UTC): `src/mame/konami/nemesis.cpp`, `nemesis.h` and `nemesis_v.cpp`. `doc/mame.xml` remains the repository's MAME 0.282 reduced database, generated from `/nobackup/mame/mame0282.xml`.
+The MAME reference files in `doc/` are copied from upstream MAME commit `beb1fd5da85044961caf7541d22b6f06f6f7cc97`, authored and committed by Vas Crabb at 2026-11-09 04:30:20 +11:00 (2026-11-08 17:30:20 UTC): `src/mame/konami/nemesis.cpp`, `nemesis.h` and `nemesis_v.cpp`. `doc/mame.xml` remains the repository's MAME 0.282 reduced database, generated from the full MAME 0.282 XML (`mame0282.xml`).
 
 [PCB]: https://twitter.com/RCAVictorCo/status/1364872798594686980
 [diagnostics]: https://github.com/ika-musume/BubbleDrive8/blob/master/BubbleDrive8_diagnostics/diagnostics_main.X68
@@ -86,8 +99,9 @@ Both AY-3-8910 chips use the shared JT49 implementation with `COMP=3'd6`, select
 
 ## Known Issues
 
-- Only the `nemesis` and `nemesisuk` sets are supported.
+- Only the `nemesis`, `nemesisuk` and `konamigt` sets are supported.
 - MiST, SiDi and Neptuno are skipped by `cfg/macros.def`. MiSTer and Pocket remain beta; remaining supported-target build and timing results are tracked in [JTCORES issue #211][issue211].
+- The Konami GT gear indicator is not on the PCB. The core writes HIGH or LOW in the game font (character RAM codes 17, 18, 19, 1C, 1F, 27) at tilemap 0, row 28, columns 1-4, only over the blank E010 and only while tilemap 1 holds the dashboard tile F1B1 there. DIP switch **Gear Indicator** (bit 24, Konami GT only) turns it off. Scene simulations leave it off.
 - The common C23 audio pole approximates the board's shared analog output node and does not model the variable volume-control load.
 
 Please report integration issues in the [JTCORES Gitea issue tracker][issues], and mention [@oscherler][oscherler-gh].

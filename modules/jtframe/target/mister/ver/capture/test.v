@@ -103,6 +103,7 @@ jtframe_mister_uio transport(
     .cab_caps           ( 128'd0          ),
     .cap_caps           ( cap_caps        ),
     .cap_result         ( cap_result      ),
+    .aud_status         ( 128'd0          ),
     .cab_snapshot       ( 256'd0          ),
     .cab_snapshot_valid ( 1'b0            ),
     .response_enable    ( response_enable ),

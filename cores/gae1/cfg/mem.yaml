@@ -14,6 +14,7 @@ clocks:
         - cen_opl
 
 audio:
+  gain: 1.48
   rsum: 20k
   channels:
     - { name: opl, module: jtopl2, rsum: 56k }

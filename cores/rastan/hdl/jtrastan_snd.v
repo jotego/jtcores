@@ -7,7 +7,6 @@ module jtrastan_snd(
     input                clk,
     input                fm_cen,
     input                pcm_cen,
-    input                fir_cen,
     input                opwolf, rbisland,
 
     // From main CPU
@@ -33,8 +32,9 @@ module jtrastan_snd(
     input                pcm1_ok,
     input         [ 7:0] pcm1_data,
 
-    output reg signed [15:0] left, right,
-    output reg           peak,
+    output reg signed [15:0] fm_l, fm_r,
+    output reg signed [15:0] pcma_l, pcma_r,
+    output reg signed [15:0] pcmb_l, pcmb_r,
     input         [ 7:0] debug_bus
 );
 `ifndef NOSOUND
@@ -50,13 +50,19 @@ wire               ct1, ct2, vclk0, vclk1, pc6_rst;
 wire               va_vol_we, vb_vol_we;
 reg                nibble0, nibble1, vclk0_l, vclk1_l, snd_rstn;
 wire        [ 3:0] pcm0_nibble, pcm1_nibble;
-wire signed [15:0] fm_l, fm_r;
-wire signed [15:0] rastan_snd, opwolf_l, opwolf_r;
+wire signed [15:0] opm_l, opm_r, pcm0_16, pcm1_16;
+wire signed [15:0] opwolf_fml, opwolf_fmr, va_l, va_r, vb_l, vb_r;
+wire signed [16:0] opm_sum;
+wire        [ 1:0] opm_ovf;
 wire signed [11:0] pcm0, pcm1;
 reg         [15:0] pcm0_start, pcm0_end, pcm1_start, pcm1_end;
 reg         [ 7:0] din;
-wire               main_cs, rastan_peak, opwolf_peak;
+wire               main_cs;
 assign main_cs     = sn_rd | sn_we;
+assign pcm0_16     = {pcm0[11],pcm0,pcm0[11-:3]};
+assign pcm1_16     = {pcm1[11],pcm1,pcm1[11-:3]};
+assign opm_sum     = opm_l + opm_r;
+assign opm_ovf     = opm_sum[16:15];
 assign rom_addr    = A[14] ? { ct2, ct1, A[13:0]  } : A;
 assign pcm0_nibble = !nibble0 ? pcm0_data[7:4] : pcm0_data[3:0];
 assign pcm1_nibble = !nibble1 ? pcm1_data[7:4] : pcm1_data[3:0];
@@ -65,12 +71,24 @@ assign vb_vol_we    = pcm1_reg_cs && !wr_n && A[2:0]==5;
 
 always @(posedge clk) begin
     snd_rstn <= ~(rst | pc6_rst);
-    peak <= rastan_peak | opwolf_peak;
 end
 
 always @(posedge clk) begin
-    left  <= rbisland ? fm_l : opwolf ? opwolf_l : rastan_snd;
-    right <= rbisland ? fm_r : opwolf ? opwolf_r : rastan_snd;
+    if( opwolf ) begin
+        {fm_l,   fm_r  } <= {opwolf_fml, opwolf_fmr};
+        {pcma_l, pcma_r} <= {va_l, va_r};
+        {pcmb_l, pcmb_r} <= {vb_l, vb_r};
+    end else if( rbisland ) begin
+        {fm_l,   fm_r  } <= {opm_l, opm_r};
+        {pcma_l, pcma_r} <= 0;
+        {pcmb_l, pcmb_r} <= 0;
+    end else begin
+        fm_l   <= opm_ovf==2'b01 ? 16'h7fff : opm_ovf==2'b10 ? 16'h8000 : opm_sum[15:0];
+        fm_r   <= opm_ovf==2'b01 ? 16'h7fff : opm_ovf==2'b10 ? 16'h8000 : opm_sum[15:0];
+        {pcma_l, pcma_r} <= 0;
+        pcmb_l <= pcm0_16;
+        pcmb_r <= pcm0_16;
+    end
 end
 
 // Rastan has one simple ADPCM address latch. Operation Wolf has two
@@ -248,8 +266,8 @@ jtikaopm u_opm( // IKAOPM version used for sword sound
     .ct1    ( ct1       ),
     .ct2    ( ct2       ),
     .irq_n  ( int_n     ),
-    .left   ( fm_l      ),
-    .right  ( fm_r      )
+    .left   ( opm_l     ),
+    .right  ( opm_r     )
 );
 
 wire pcm_cen_g = pcm_cen & ~rst;
@@ -278,35 +296,24 @@ jt5205 u_pcm1( // 8kHz, 4 bits/sample
     .vclk_o ( vclk1       )
 );
 
-jtrastan_mix u_rastan_mix(
-    .rst    ( rst         ),
-    .clk    ( clk         ),
-    .sample ( fir_cen     ),
-    .fm_l   ( fm_l        ),
-    .fm_r   ( fm_r        ),
-    .pcm    ( pcm0        ),
-    .snd    ( rastan_snd  ),
-    .peak   ( rastan_peak )
-);
-
 jtopwolf_mix u_opwolf_mix(
     .rst         ( rst           ),
     .clk         ( clk           ),
-    .sample      ( fir_cen       ),
     .va_vol_we   ( va_vol_we     ),
     .vb_vol_we   ( vb_vol_we     ),
     .spk1_vol_we ( total_vol1_cs ),
     .spk2_vol_we ( total_vol2_cs ),
     .din         ( dout          ),
-    .fm_l        ( debug_bus[0] ? 16'd0 : fm_l          ),
-    .fm_r        ( debug_bus[0] ? 16'd0 : fm_r          ),
-    // .fm_l        ( 16'd0         ),
-    // .fm_r        ( 16'd0         ),
-    .va          ( pcm0          ),
-    .vb          ( pcm1          ),
-    .snd_l       ( opwolf_l      ),
-    .snd_r       ( opwolf_r      ),
-    .peak        ( opwolf_peak   )
+    .fm_l        ( opm_l         ),
+    .fm_r        ( opm_r         ),
+    .va          ( pcm0_16       ),
+    .vb          ( pcm1_16       ),
+    .fm_lo       ( opwolf_fml    ),
+    .fm_ro       ( opwolf_fmr    ),
+    .va_l        ( va_l          ),
+    .va_r        ( va_r          ),
+    .vb_l        ( vb_l          ),
+    .vb_r        ( vb_r          )
 );
 `else
 assign main_din=0, rom_addr=0;
@@ -316,8 +323,9 @@ initial begin
     pcm1_addr=0;
     pcm0_cs=0;
     pcm1_cs=0;
-    peak=0;
-    left=0; right=0;
+    fm_l=0;   fm_r=0;
+    pcma_l=0; pcma_r=0;
+    pcmb_l=0; pcmb_r=0;
 end
 `endif
 endmodule

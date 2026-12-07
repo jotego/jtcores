@@ -1,0 +1,8 @@
+fingerprint = "d8150821be4be6453f91dfcb89c0cee4f217314f52892a6886456cebe85f6d7f"
+
+eeprom = [0x003066, 0x003118, 0x003142, 0x003162, 0x0031fc, 0x003200]
+
+hooks = [
+    { address = 0x028c6e, symbol = "mpang_restore_exit", sha256 = "fe62c461116a03e090b0706cb18d87ad26e1a48e307fbc14785fb476cca0cb1d" },
+    { address = 0x02299a, symbol = "mpang_completion_exit", sha256 = "88e88c3b13731b676866ea36982b7c5c24c751a614a987b2b7528d419a3fdcf7" },
+]

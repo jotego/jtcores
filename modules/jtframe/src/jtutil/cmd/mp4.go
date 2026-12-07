@@ -1,23 +1,10 @@
-/*  This file is part of JTCORES.
-    JTFRAME program is free software: you can redistribute it and/or modify
-    it under the terms of the GNU General Public License as published by
-    the Free Software Foundation, either version 3 of the License, or
-    (at your option) any later version.
-
-    JTFRAME program is distributed in the hope that it will be useful,
-    but WITHOUT ANY WARRANTY; without even the implied warranty of
-    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-    GNU General Public License for more details.
-
-    You should have received a copy of the GNU General Public License
-    along with JTFRAME.  If not, see <http://www.gnu.org/licenses/>.
-*/
+/* SPDX-FileCopyrightText: 2026 Jose Tejada Gomez
+ * SPDX-License-Identifier: GPL-3.0-or-later */
 
 package cmd
 
 import (
 	"fmt"
-	"io"
 	"os"
 	"os/exec"
 	"os/signal"
@@ -25,8 +12,10 @@ import (
 	"regexp"
 	"strconv"
 
-	"github.com/spf13/cobra"
+	"jotego/jtframe/common"
 	"jotego/jtframe/macros"
+
+	"github.com/spf13/cobra"
 )
 
 type MP4 struct {
@@ -54,15 +43,9 @@ var mp4Cmd = &cobra.Command{
 
 func init() {
 	rootCmd.AddCommand(mp4Cmd)
-	default_rate := 60.0
-	mp4 := MP4{path: "."}
-	rate, e := mp4.default_rate()
-	if e == nil {
-		default_rate = rate
-	}
 	mp4Cmd.Flags().StringVarP(&mp4_args.path, "path", "p", ".", "Simulation folder containing frames and test.wav")
 	mp4Cmd.Flags().StringVarP(&mp4_args.output, "output", "o", "test.mp4", "Output MP4 file name")
-	mp4Cmd.Flags().Float64VarP(&mp4_args.rate, "rate", "r", default_rate, "Video frame rate in Hz")
+	mp4Cmd.Flags().Float64VarP(&mp4_args.rate, "rate", "r", 0, "Video frame rate in Hz (default JTFRAME_RATE, or 60)")
 }
 
 func run_mp4(cmd *cobra.Command, args []string) error {
@@ -84,6 +67,12 @@ func (mp4 *MP4) run() error {
 		return e
 	}
 	mp4.path = path
+	if mp4.rate == 0 {
+		mp4.rate, e = mp4.default_rate()
+		if e != nil {
+			return e
+		}
+	}
 	mp4.frames_dir = filepath.Join(mp4.path, "frames")
 	mp4.audio_file = filepath.Join(mp4.path, "test.wav")
 	_, e = os.Stat(mp4.audio_file)
@@ -94,7 +83,7 @@ func (mp4 *MP4) run() error {
 	if e != nil {
 		return e
 	}
-	mp4.tmp_dir, e = os.MkdirTemp("/tmp", "jtutil-mp4-")
+	mp4.tmp_dir, e = common.MkdirTemp("jtutil-mp4-")
 	if e != nil {
 		return e
 	}
@@ -203,7 +192,7 @@ func (mp4 *MP4) copy_folder(source, dest string) error {
 		}
 		source_file := filepath.Join(source, entry.Name())
 		dest_file := filepath.Join(dest, entry.Name())
-		e = mp4.copy_file(source_file, dest_file)
+		e = common.CopyFile(source_file, dest_file, 0666)
 		if e != nil {
 			return e
 		}
@@ -221,31 +210,13 @@ func (mp4 *MP4) fill_frames() error {
 		if previous == "" {
 			return fmt.Errorf("missing first frame %d", mp4.first)
 		}
-		e := mp4.copy_file(previous, dest)
+		e := common.CopyFile(previous, dest, 0666)
 		if e != nil {
 			return e
 		}
 		previous = dest
 	}
 	return nil
-}
-
-func (mp4 *MP4) copy_file(source, dest string) error {
-	in, e := os.Open(source)
-	if e != nil {
-		return e
-	}
-	defer in.Close()
-	out, e := os.Create(dest)
-	if e != nil {
-		return e
-	}
-	_, e = io.Copy(out, in)
-	close_e := out.Close()
-	if e != nil {
-		return e
-	}
-	return close_e
 }
 
 func (mp4 *MP4) default_rate() (float64, error) {
@@ -257,7 +228,9 @@ func (mp4 *MP4) default_rate() (float64, error) {
 	if target == "" {
 		target = "sidi128"
 	}
-	macros.MakeMacros(core, target)
+	if e := macros.MakeMacros(core, target); e != nil {
+		return 0, e
+	}
 	rate_str := macros.Get("JTFRAME_RATE")
 	if rate_str == "" {
 		return 60, nil
@@ -270,7 +243,7 @@ func (mp4 *MP4) default_rate() (float64, error) {
 }
 
 func (mp4 *MP4) get_corename() string {
-	cores := filepath.Join(os.Getenv("JTROOT"), "cores")
+	cores := filepath.Clean(common.CoresDir())
 	path := mp4.path
 	for {
 		if filepath.Dir(path) == cores {

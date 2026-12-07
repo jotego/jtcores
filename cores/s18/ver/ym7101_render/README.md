@@ -7,8 +7,8 @@ profiles. It has no `.simunit`; the short current-source CI smoke is in
 `../ym7101_passive/`.
 
 Historical HDL is an external input and is not checked into the repository.
-The default source is `/nobackup/tasks/jtcores-180/baseline/source` at
-`3dc6b88e0204fd3abbb462b34f428757f8596e94`. The runner verifies that identity,
+Give a checkout of `3dc6b88e0204fd3abbb462b34f428757f8596e94` with
+`--baseline-dir` or `YM7101_BASELINE_DIR`. The runner verifies that identity,
 renames baseline modules in a private build snapshot, and records source hashes
 in `manifest.txt`. Candidate dependencies include `ym7101_raster.v` and
 `jtframe_vtimer.v`, compiled with `SIMULATION` enabled.
@@ -17,14 +17,15 @@ Run from the repository root after sourcing the project environment:
 
 ```sh
 source modules/jtframe/bin/setprj.sh
+export YM7101_BASELINE_DIR=<checkout of 3dc6b88e>
 cores/s18/ver/ym7101_render/sim.sh --mode legacy
 cores/s18/ver/ym7101_render/sim.sh --mode legacy --scenario legacy_formats \
-  --build-dir /nobackup/tasks/jtcores-180/render/legacy-formats
+  --build-dir <output>/legacy-formats
 cores/s18/ver/ym7101_render/sim.sh --mode passive \
-  --geometry 400x262 --build-dir /nobackup/tasks/jtcores-180/render/passive
+  --geometry 400x262 --build-dir <output>/passive
 cores/s18/ver/ym7101_render/sim.sh --mode passive --mode4 disabled \
   --geometry 400x262 --scenario pattern_a --transitions \
-  --build-dir /nobackup/tasks/jtcores-190/render/mode4-off-pattern
+  --build-dir <output>/mode4-off-pattern
 ```
 
 `--mode legacy` compares the pristine and candidate models. `--mode passive`
@@ -126,8 +127,8 @@ main probe VIE stays masked through the first H acknowledge and the next
 independently observed H request; enabling VIE then tests V priority and H
 survival. Preparation comparator samples are excluded from the main H/V
 coverage counters. The optional `+irq_calibrate` path is diagnostic only and
-does not satisfy the strict profile. Calibration evidence is archived at
-`/nobackup/tasks/jtcores-180/irq-hv/calibration-400-v2.log`; the diagnostic
+does not satisfy the strict profile. Calibration evidence
+(`calibration-400-v2.log`) is in the task notes of issue 180; the diagnostic
 recorded 15 clk48 edges, but strict metadata is normalized after NBA on both
 S0 and S6. The accepted three-cycle delta is derived from the independent
 clk96 edge residue: canonical residues 6/16 yield 15 clk48 edges; 25/35/45
@@ -160,9 +161,7 @@ IRQ/HV fixture has since passed three reviewed private dynamic profiles:
 - `LEGACY_TEST`, 400x262/K0: current/pristine IRQ-pin and CPU HV comparison
   (`legacy400-prep-review1-20261102T024006Z`).
 
-The reviewed receipts and scope are in
-`/nobackup/tasks/jtcores-180/review-irq-priority-result.md` and
-`/nobackup/tasks/jtcores-180/review-irq-final-delivery.md`. The promoted shared
+The reviewed receipts and scope are in the task notes of issue 180. The promoted shared
 composition keeps the tested `test.v` hash
 `a2b82559d4f8c97c6af640c1530806677f9548b05b74fbccaf6ee44169998a98`, IRQ
 include hash `5cfe1fa9442c9982b2ba9674df08e2b0c57f9c5d7bd0069d4274bd2d1e9e2bdd`,
@@ -172,8 +171,8 @@ The maintained CLI staged and revalidated the three profiles with 15/15 source
 hashes and K values 0/2/0. Default passive384 PatternA, passive384 features,
 and legacy default scenarios retain K0; invalid mode/geometry/scenario
 combinations reject. Static Verilator lint passed for all three IRQ profiles.
-Exact promotion-time commands, manifests, results and index checks are in
-`/nobackup/tasks/jtcores-180/irq-hv/permanent-merge-delivery/DELIVERY-MANIFEST.md`.
+Exact promotion-time commands, manifests, results and index checks are in the
+task notes of issue 180.
 Those staging manifests are historical records of the pre-correction README
 hash; this documentation refresh does not change testbench, runner or HDL
 inputs. These are scoped fixture results, not whole-game IRQ or hardware
@@ -229,7 +228,7 @@ The `production_switch` profile runs the bounded YM checks from the production
 source modules/jtframe/bin/setprj.sh
 cores/s18/ver/ym7101_render/sim.sh \
   --mode passive --geometry 400x262 --scenario production_switch \
-  --run-staged /nobackup/tasks/jtcores-180/production-switch-ym-run01
+  --run-staged <staged run folder>
 ```
 
 The reviewed run passed fast 384x260 → original 400x262 → fast 384x260. Each
@@ -240,9 +239,7 @@ event prime, and resumes with quota 72 in fast mode or 40 in original mode.
 The run checked settled and transition line/frame intervals, 224 active lines,
 CPU status reads, and complete 320-pixel RGB/YS tuples on rows 0, 1, and 100
 over two frames after each change. Rows 0/1 were patterned and row 100 was
-transparent. The receipt, immutable source manifest, and terminal log are at
-`/nobackup/tasks/jtcores-180/production-switch-ym-run01/terminal-receipt.txt`
-and `run.log`.
+transparent. The receipt, immutable source manifest, and terminal log are in the task notes of issue 180.
 
 The real-S16 `cores/s18/ver/video16_timing` simunit independently passes the
 actual S16 char, both scroll planes, object scanner/drawer, priority and DAC
@@ -254,9 +251,7 @@ scroll MMRs, exercises two visible objects and a dense 62-object list, and
 checks each profile's H128 `done` and terminal line-buffer write to address 511,
 sprite completion before H129, `scr_bad`, row/column latches, active endpoints,
 and nonzero selected data from every layer. See
-`../video16_timing/README.md` and
-`/nobackup/tasks/jtcores-180/video16_timing/simunit-final.log` for its bounded
-scope and result. Together these focused runs establish the production timer
+`../video16_timing/README.md` for its bounded scope and result. Together these focused runs establish the production timer
 switch and tested S16 graphics-fetch budget; they do not establish whole-game
 compatibility or hardware behavior.
 

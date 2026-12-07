@@ -5,60 +5,99 @@
 package mra
 
 import (
-	"slices"
-	"encoding/json"
 	"fmt"
 	"io"
 	"os"
-	"path/filepath"
+	"regexp"
+	"slices"
+	"strings"
 
-	"github.com/komkom/toml"
+	"jotego/jtframe/common"
 	"jotego/jtframe/macros"
+
+	"github.com/BurntSushi/toml"
 )
 
-func ParseTomlFile(corename string) (mra_cfg Mame2MRA,e error) {
+func ParseTomlFile(corename string) (mra_cfg Mame2MRA, e error) {
 	toml_path := TomlPath(corename)
 	toml_file, e := os.Open(toml_path)
 	if e != nil {
-		return Mame2MRA{},e
+		return Mame2MRA{}, e
 	}
 	defer toml_file.Close()
-	return ParseToml(corename,toml_file)
+	return ParseToml(corename, toml_file)
 }
 
 func TomlPath(corename string) string {
-	return filepath.Join(os.Getenv("CORES"), corename, "cfg", "mame2mra.toml")
+	return common.CorePath(corename, "cfg", "mame2mra.toml")
 }
 
 func ParseToml(corename string, toml_file io.Reader) (mra_cfg Mame2MRA, e error) {
-	if mra_cfg, e = NewMRAcfgFromTOML(toml_file); e!=nil {
-		return Mame2MRA{},e
+	if mra_cfg, e = NewMRAcfgFromTOML(toml_file); e != nil {
+		return Mame2MRA{}, e
 	}
-	if len(mra_cfg.Global.Author)==0 {
-		mra_cfg.Global.Author=[]string{"jotego"}
+	if len(mra_cfg.Global.Author) == 0 {
+		mra_cfg.Global.Author = []string{"jotego"}
 	}
 	mra_cfg.apply_macros()
-	if e = mra_cfg.prepare_regions(); e!=nil {
-		return Mame2MRA{},fmt.Errorf("%w in core %s",e,corename)
+	if e = mra_cfg.prepare_regions(); e != nil {
+		return Mame2MRA{}, fmt.Errorf("%w in core %s", e, corename)
 	}
-	if e = mra_cfg.validate_header_offset_order(); e!=nil {
-		return Mame2MRA{},fmt.Errorf("%w in core %s",e,corename)
+	if e = mra_cfg.validate_header_offset_order(); e != nil {
+		return Mame2MRA{}, fmt.Errorf("%w in core %s", e, corename)
 	}
-	if e = mra_cfg.validate_header_embed(); e!=nil {
-		return Mame2MRA{},fmt.Errorf("%w in core %s",e,corename)
+	if e = mra_cfg.validate_optional_regions(); e != nil {
+		return Mame2MRA{}, fmt.Errorf("%w in core %s", e, corename)
+	}
+	if e = mra_cfg.validate_header_embed(); e != nil {
+		return Mame2MRA{}, fmt.Errorf("%w in core %s", e, corename)
 	}
 	return mra_cfg, nil
 }
 
 func NewMRAcfgFromTOML(toml_file io.Reader) (mra_cfg Mame2MRA, e error) {
-	json_enc := toml.New(toml_file)
-	dec := json.NewDecoder(json_enc)
-
-	e = dec.Decode(&mra_cfg)
+	e = decode_toml(toml_file, &mra_cfg)
 	if e != nil {
-	    return mra_cfg, fmt.Errorf("problem while parsing TOML file after JSON transformation: %w", e)
+		return mra_cfg, fmt.Errorf("problem while parsing TOML file: %w", e)
 	}
-	return mra_cfg,mra_cfg.validate_button_maps()
+	if e = mra_cfg.expand_sparse_patches(); e != nil {
+		return mra_cfg, e
+	}
+	return mra_cfg, mra_cfg.validate_button_maps()
+}
+
+// decode_toml rejects keys that do not match a field of target.
+// Keys match field names regardless of case
+func decode_toml(source io.Reader, target any) error {
+	text, e := io.ReadAll(source)
+	if e != nil {
+		return e
+	}
+	meta, e := toml.Decode(string(text), target)
+	if e != nil {
+		return e
+	}
+	undecoded := meta.Undecoded()
+	if len(undecoded) == 0 {
+		return nil
+	}
+	key := undecoded[0]
+	name := key[len(key)-1]
+	return fmt.Errorf("line %d: unknown field \"%s\" (%s)", find_toml_key_line(string(text), name), name, key)
+}
+
+// find_toml_key_line returns the first line outside comments that defines
+// name, or 0. The key path in the error identifies the field when the same
+// name appears earlier in another table
+func find_toml_key_line(text, name string) int {
+	quoted := regexp.QuoteMeta(name)
+	definition := regexp.MustCompile(`(^|[\s{,.\[])("` + quoted + `"|'` + quoted + `'|` + quoted + `)\s*(=|\.|\])`)
+	for k, line := range strings.Split(text, "\n") {
+		if code, _, _ := strings.Cut(line, "#"); definition.MatchString(code) {
+			return k + 1
+		}
+	}
+	return 0
 }
 
 func (mra_cfg *Mame2MRA) apply_macros() {
@@ -71,7 +110,7 @@ func (mra_cfg *Mame2MRA) apply_macros() {
 	mra_cfg.Header.len = macros.GetInt("JTFRAME_HEADER")
 	if len(mra_cfg.Dipsw.Delete) == 0 {
 		mra_cfg.Dipsw.Delete = []DIPswDelete{
-			{ Names: []string{"Unused", "Unknown"} },
+			{Names: []string{"Unused", "Unknown"}},
 		}
 	}
 	// Add the NVRAM section if it was in the .def file
@@ -84,6 +123,19 @@ func (mra_cfg *Mame2MRA) apply_macros() {
 // For each ROM region, set the no_offset flag if a
 // sorting option was selected
 // And translate the Start macro to the private start integer value
+func (mra_cfg *Mame2MRA) report_regions() {
+	for _, this := range mra_cfg.ROM.Regions {
+		if this.Start == "" {
+			continue
+		}
+		fmt.Printf("Start in .ROM set to %X for region %s", this.start, this.Name)
+		if this.Rename != "" {
+			fmt.Printf(" (%s)", this.Rename)
+		}
+		fmt.Println()
+	}
+}
+
 func (mra_cfg *Mame2MRA) prepare_regions() error {
 	for k := 0; k < len(mra_cfg.ROM.Regions); k++ {
 		this := &mra_cfg.ROM.Regions[k]
@@ -93,13 +145,8 @@ func (mra_cfg *Mame2MRA) prepare_regions() error {
 					this.Name, this.Start)
 			}
 			this.start = macros.GetInt(this.Start)
-			if Verbose {
-				fmt.Printf("Start in .ROM set to %X for region %s",this.start, this.Name)
-				if this.Rename!="" { fmt.Printf(" (%s)",this.Rename)}
-				fmt.Println()
-			}
 		}
-		if  this.Sort_even ||
+		if this.Sort_even ||
 			this.Singleton ||
 			len(this.Sequence) > 0 {
 			this.No_offset = true
@@ -108,16 +155,18 @@ func (mra_cfg *Mame2MRA) prepare_regions() error {
 	return nil
 }
 func (mra_cfg *Mame2MRA) validate_header_embed() error {
-	if len(mra_cfg.Header.Embed)==0 { return nil }
-	if mra_cfg.Header.len==0 {
+	if len(mra_cfg.Header.Embed) == 0 {
+		return nil
+	}
+	if mra_cfg.Header.len == 0 {
 		return fmt.Errorf("header.embed needs JTFRAME_HEADER to be defined")
 	}
 	for _, region := range mra_cfg.Header.Embed {
-		if slices.Contains(mra_cfg.ROM.Order,region) {
-			return fmt.Errorf("header.embed region %s must not be in rom.order",region)
+		if slices.Contains(mra_cfg.ROM.Order, region) {
+			return fmt.Errorf("header.embed region %s must not be in rom.order", region)
 		}
-		if slices.Contains(mra_cfg.Header.Offset.Regions,region) {
-			return fmt.Errorf("header.embed region %s cannot be in header.offset",region)
+		if slices.Contains(mra_cfg.Header.Offset.Regions, region) {
+			return fmt.Errorf("header.embed region %s cannot be in header.offset", region)
 		}
 	}
 	return nil
@@ -143,6 +192,33 @@ func (mra_cfg *Mame2MRA) validate_header_offset_order() error {
 			return fmt.Errorf("header.offset region %s appears before a previous offset region in rom.order", region)
 		}
 		last = pos
+	}
+	return nil
+}
+
+func (cfg *Mame2MRA) validate_optional_regions() error {
+	offset := cfg.Header.Offset
+	if len(offset.Optional) == 0 {
+		return nil
+	}
+	if cfg.Header.len == 0 {
+		return fmt.Errorf("header.offset.optional needs JTFRAME_HEADER to be defined")
+	}
+	first_offset := len(offset.Regions) - len(offset.Optional)
+	if first_offset < 0 || !slices.Equal(offset.Regions[first_offset:], offset.Optional) {
+		return fmt.Errorf("header.offset.optional must list the final offset regions in order")
+	}
+	first_order := len(cfg.ROM.Order) - len(offset.Optional)
+	if first_order < 0 || !slices.Equal(cfg.ROM.Order[first_order:], offset.Optional) {
+		return fmt.Errorf("header.offset.optional must list the final rom.order regions in order")
+	}
+	if offset.Bits < 0 || offset.Bits >= 27 {
+		return fmt.Errorf("header.offset.optional needs offset.bits in 0..26 for a 27-bit download")
+	}
+	for k, name := range offset.Optional {
+		if name == "" || strings.ContainsAny(name, "?*") || slices.Index(offset.Regions, name) != first_offset+k {
+			return fmt.Errorf("invalid optional ROM region %q", name)
+		}
 	}
 	return nil
 }

@@ -44,9 +44,15 @@ names=[
 
 [header]
 fill=0xff
-offset={ bits=10, regions=["audiocpu","qsound","gfx","firmware"], reverse=true }
+offset={ bits=10, regions=["audiocpu","qsound","gfx","firmware","scorecode"], optional=["scorecode"], reverse=true }
 embed=["key"]
+# audio gain in cps15/cfg/audio.yaml
+PCBs=[
+    {},
+    { machines=["choko","csclub","megaman2","msh","qndream","vsav"] },
+]
 data=[
+    { pcb_id=true, offset=41 },
     { offset=16, data="""
         32 ff 00 02 04 06 26 28 2a 2c 2e 00 00 30 02 04 08 30 """ },
 # byte 40 configures joystick mode in bits 1:0
@@ -108,6 +114,7 @@ regions=[
 
     { name="gfx",      width=64 },
     { name="firmware", files=[ { name="dl-1425.bin", crc="d6cf5ef5", size=0x2000 } ], rom_len=0x2000 },
+    { name="scorecode", len=0x1000 },
     { name="aboardplds", skip=true },
     { name="bboardplds", skip=true },
     { name="cboardplds", skip=true },
@@ -118,7 +125,8 @@ order=[
     "maincpu",
     "audiocpu", "qsound",
     "gfx",
-    "firmware"
+    "firmware",
+    "scorecode"
 ]
 
 nvram = { defaults=[
@@ -163,3 +171,38 @@ nvram = { defaults=[
     { machine="xmcota",   data="00 00 01 00 00 00 00 02 00 00 00 00 00 00 00 00 03 03 01 03 00 00 00 00 00 00 00 00 00 00 00 00 09 94 04 17 10 93 ff 01 4d 58 4e 45 20 20 20 20 00 00 01 00 00 00 00 02 00 00 00 00 00 00 00 00 03 03 01 03 00 00 00 00 00 00 00 00 00 00 00 00 09 94 04 17 10 93 ff 01 4d 58 4e 45 20 20 20 20 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00" },
     { machine="xmvsf",    data="00 00 01 00 00 00 00 02 00 00 00 00 00 00 00 00 01 01 00 01 00 00 00 04 00 00 00 00 00 00 00 00 10 96 08 04 04 96 ff 01 56 58 20 53 20 20 20 20 00 00 01 00 00 00 00 02 00 00 00 00 00 00 00 00 01 01 00 01 00 00 00 04 00 00 00 00 00 00 00 00 10 96 08 04 04 96 ff 01 56 58 20 53 20 20 20 20 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00" },
 ] }
+
+[Audio]
+volume = [
+    { machine="avsp", value=0xAF },
+    { machine="choko", value=0xFF },
+    { machine="csclub", value=0xFF },
+    { machine="ddsom", value=0xFF },
+    { machine="dimahoo", value=0x5F },
+    { machine="jyangoku", value=0xE9 },
+    { machine="megaman2", value=0xB6 },
+    { machine="mpang", value=0x4E },
+    { machine="msh", value=0xA6 },
+    { machine="nwarr", value=0xB1 },
+    { machine="progear", value=0xFF },
+    { machine="qndream", value=0xC2 },
+    { machine="ringdest", value=0x5C },
+    { machine="sfa3", value=0xA5 },
+    { machine="sgemf", value=0xD7 },
+    { machine="spf2t", value=0x35 },
+    { machine="vhunt2", value=0xFF },
+    { machine="vsav", value=0xAB },
+    { machine="vsav2", value=0xFF },
+    { machine="xmvsf", value=0x58 },
+]
+
+[[ROM.patch_sources]]
+format = "cps2"
+profiles = "../hiscore/profiles"
+assembly = "../hiscore/asm"
+patches = "../hiscore/patches"
+binaries = "../hiscore/scorecode"
+region = "scorecode"
+altversion = "High Scores"
+mister_only = true
+nvramsize = 2048

@@ -8,8 +8,6 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
-
-	"gopkg.in/yaml.v2"
 )
 
 func bus_with_region(region string) string {
@@ -18,7 +16,7 @@ func bus_with_region(region string) string {
 
 func Test_SDRAMBus_Region_Scalar(t *testing.T) {
 	var cfg MemConfig
-	if e := yaml.Unmarshal([]byte(bus_with_region("audiocpu")), &cfg); e != nil {
+	if e := unmarshal([]byte(bus_with_region("audiocpu")), &cfg); e != nil {
 		t.Fatal(e)
 	}
 	r := cfg.SDRAM.Banks[0].Buses[0].Region
@@ -29,14 +27,14 @@ func Test_SDRAMBus_Region_Scalar(t *testing.T) {
 
 func Test_SDRAMBus_Region_Map(t *testing.T) {
 	var cfg MemConfig
-	if e := yaml.Unmarshal([]byte(bus_with_region("{ name: gfx, interleave: 8MB }")), &cfg); e != nil {
+	if e := unmarshal([]byte(bus_with_region("{ name: gfx, interleave: 8MB }")), &cfg); e != nil {
 		t.Fatal(e)
 	}
 	r := cfg.SDRAM.Banks[0].Buses[0].Region
 	if r.Name != "gfx" || r.Interleave_bytes != 8<<20 || r.Interleave != "8MB" {
 		t.Fatalf("Wrong map region: %+v", r)
 	}
-	if e := yaml.Unmarshal([]byte(bus_with_region("{ name: gfx }")), &cfg); e != nil {
+	if e := unmarshal([]byte(bus_with_region("{ name: gfx }")), &cfg); e != nil {
 		t.Fatal(e)
 	}
 	if r = cfg.SDRAM.Banks[0].Buses[0].Region; r.Name != "gfx" || r.Interleave_bytes != 0 {
@@ -47,7 +45,7 @@ func Test_SDRAMBus_Region_Map(t *testing.T) {
 func Test_SDRAMBus_Without_Region(t *testing.T) {
 	var cfg MemConfig
 	sample := "sdram:\n  banks:\n    - buses:\n        - { name: snd, addr_width: 19 }\n"
-	if e := yaml.Unmarshal([]byte(sample), &cfg); e != nil {
+	if e := unmarshal([]byte(sample), &cfg); e != nil {
 		t.Fatal(e)
 	}
 	if cfg.SDRAM.Banks[0].Buses[0].Region.Defined() {
@@ -57,17 +55,17 @@ func Test_SDRAMBus_Without_Region(t *testing.T) {
 
 func Test_SDRAMBus_Region_Rejections(t *testing.T) {
 	cases := map[string]string{
-		"{ name: gfx, interleave: 0 }":        "greater than zero",
-		"{ name: gfx, interleave: 8GB }":      "interleave",
-		"{ name: gfx, interleave: lots }":     "interleave",
-		"{ name: gfx, stripe: 8MB }":          "Unexpected field stripe in bus region",
-		"{ interleave: 8MB }":                 "region name cannot be empty",
-		"\"\"":                                "region name cannot be empty",
-		"[ gfx, oki ]":                        "region must be",
+		"{ name: gfx, interleave: 0 }":    "greater than zero",
+		"{ name: gfx, interleave: 8GB }":  "interleave",
+		"{ name: gfx, interleave: lots }": "interleave",
+		"{ name: gfx, stripe: 8MB }":      "field stripe not found in type mem.bus_region",
+		"{ interleave: 8MB }":             "region name cannot be empty",
+		"\"\"":                            "region name cannot be empty",
+		"[ gfx, oki ]":                    "region must be",
 	}
 	for region, want := range cases {
 		var cfg MemConfig
-		e := yaml.Unmarshal([]byte(bus_with_region(region)), &cfg)
+		e := unmarshal([]byte(bus_with_region(region)), &cfg)
 		if e == nil {
 			t.Errorf("region %s should be rejected", region)
 		} else if !strings.Contains(e.Error(), want) {
@@ -78,23 +76,23 @@ func Test_SDRAMBus_Region_Rejections(t *testing.T) {
 
 func Test_Download_Prom(t *testing.T) {
 	var cfg MemConfig
-	if e := yaml.Unmarshal([]byte("download:\n  noswab: true\n  prom: [ firmware, key ]\n"), &cfg); e != nil {
+	if e := unmarshal([]byte("download:\n  prom: [ firmware, key ]\n"), &cfg); e != nil {
 		t.Fatal(e)
 	}
-	if len(cfg.Download.Prom) != 2 || cfg.Download.Prom[0] != "firmware" || cfg.Download.Prom[1] != "key" || !cfg.Download.Noswab {
+	if len(cfg.Download.Prom) != 2 || cfg.Download.Prom[0] != "firmware" || cfg.Download.Prom[1] != "key" {
 		t.Fatalf("Wrong download: %+v", cfg.Download)
 	}
 }
 
 func Test_Download_Rejections(t *testing.T) {
 	cases := map[string]string{
-		"download:\n  prom: firmware\n":       "",
-		"download:\n  prom: [ \"\" ]\n":        "cannot be empty",
-		"download:\n  proms: [ firmware ]\n":  "Unexpected field proms in download",
+		"download:\n  prom: firmware\n":      "",
+		"download:\n  prom: [ \"\" ]\n":      "cannot be empty",
+		"download:\n  proms: [ firmware ]\n": "field proms not found in type mem.download",
 	}
 	for sample, want := range cases {
 		var cfg MemConfig
-		e := yaml.Unmarshal([]byte(sample), &cfg)
+		e := unmarshal([]byte(sample), &cfg)
 		if e == nil {
 			t.Errorf("%q should be rejected", sample)
 		} else if !strings.Contains(e.Error(), want) {

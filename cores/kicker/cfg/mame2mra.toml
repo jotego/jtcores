@@ -1,10 +1,6 @@
 [global]
 author=["jotego"]
 
-[features]
-# qsound=true
-# debug=true
-
 [parse]
 sourcefile=[ "shaolins.cpp" ]
 skip.setname="shaolinb"     # corrupted sprites
@@ -15,7 +11,7 @@ names=[
 
 [Audio]
 volume = [
-    { machine="kicker", value=0xE3 },
+    { machine="kicker", value=0x5D },
 ]
 
 [dipsw]

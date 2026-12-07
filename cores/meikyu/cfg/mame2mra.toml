@@ -12,7 +12,7 @@ skip = { bootlegs=true, setnames=[ "kikcubicb" ] }
 
 [Audio]
 volume = [
-    { machine="kikcubic", value=0x59 },
+    { machine="kikcubic", value=0xB5 },
 ]
 
 [buttons]
@@ -20,8 +20,6 @@ volume = [
 # Names are used verbatim (no trimming), so no spaces around the comma.
 names = [ { names="Freeze,Pillar" } ]
 
-[rbf]
-name="jtmeikyu"
 
 [dipsw]
 bitcnt = 16

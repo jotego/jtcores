@@ -46,8 +46,8 @@ reg [QUEUE_W-1:0] queue[0:(1<<AW)-1];
 reg [AW-1:0] wr_ptr, rd_ptr;
 reg [AW:0] queued;
 reg [31:0] epoch, raster, dump_seq, dump_frame, dump_raster;
-reg [FRAME_W-1:0] frames, accepted_frames, total_frames, remaining, frame_index_native;
-reg [EVENT_W-1:0] accepted, applied, total_events;
+reg [FRAME_W-1:0] frames, frames_to_queue, total_frames, remaining, frame_index_native;
+reg [EVENT_W-1:0] accepted, applied, events_to_queue, total_events;
 reg [ 7:0] error;
 reg [ 2:0] state;
 reg [ 1:0] lvbl_sync;
@@ -60,7 +60,6 @@ wire [95:0] packet_v2;
 wire [95:0] head;
 wire [QUEUE_W-1:0] queue_entry;
 wire [95:0] v2_bypass_head;
-wire [FRAME_W:0] frame_sum;
 wire [31:0] start_epoch;
 wire [ 7:0] push_error;
 wire [PAYLOAD_INDEX_W-1:0] payload_index;
@@ -96,7 +95,8 @@ assign push_packet= rx_strobe && ((rx_cmd==8'h83 && rx_index==(REGRESSION_V2 ? 8
 assign stop_packet= rx_strobe && rx_cmd==8'h85 && rx_index==0;
 assign ack_packet = !REGRESSION_V2 && rx_strobe && rx_cmd==8'h88 && rx_index==8;
 assign credits    = DEPTH-queued;
-assign frame_sum  = {1'b0,accepted_frames}+{1'b0,frame_duration};
+// Count down from the ARM totals so PUSH compares against the remaining
+// budget before updating it. Match the frame budget exactly on the last event.
 assign push_error = !active                         ? BAD_STATE :
                     (!REGRESSION_V2 && packet[31:0]!=epoch) ? STALE :
                     (REGRESSION_V2 ? {16'd0,packet[15:0]} : packet[63:32])!={{(32-EVENT_W){1'b0}},accepted} ? SEQUENCE :
@@ -105,8 +105,8 @@ assign push_error = !active                         ? BAD_STATE :
                     (!REGRESSION_V2 && (|packet[127:119] || (rx_cmd==8'h83 && |packet[118:117]))) ? BAD_EVENT :
                     (REGRESSION_V2 && (|packet[15:15] || |packet[31:31] || |packet[63:54] ||
                      (rx_cmd==8'h83 && packet[53]))) ||
-                    accepted>=total_events || frame_sum>{1'b0,total_frames} ||
-                    (accepted==total_events-1 && frame_sum!={1'b0,total_frames})
+                    events_to_queue==0 || frame_duration>frames_to_queue ||
+                    (events_to_queue==1 && frame_duration!=frames_to_queue)
                                                     ? BAD_LENGTH : 8'd0;
 assign enqueue    = push_packet && push_error==0;
 assign start_ok   = start_packet && state==ARMED &&
@@ -164,7 +164,7 @@ always @(posedge clk) if(enqueue) queue[wr_ptr] <= queue_entry;
 always @(posedge clk) begin
     if(rst) begin
         state<=IDLE; error<=0; epoch<=0; frames<=0; raster<=0;
-        accepted<=0; applied<=0; accepted_frames<=0;
+        accepted<=0; applied<=0; frames_to_queue<=0; events_to_queue<=0;
         total_frames<=0; total_events<=0; remaining<=0;
         wr_ptr<=0; rd_ptr<=0; queued<=0; inputs<=0; reset_on_arm<=0;
         dipsw<=0; dipsw_set<=0; start_pending<=0;
@@ -176,7 +176,8 @@ always @(posedge clk) begin
         if(enqueue) begin
             wr_ptr <= wr_ptr+1'd1;
             accepted <= accepted+1'd1;
-            accepted_frames <= frame_sum[FRAME_W-1:0];
+            frames_to_queue <= frames_to_queue-frame_duration;
+            events_to_queue <= events_to_queue-1'd1;
         end
         if(pop) begin
             rd_ptr <= rd_ptr+1'd1;
@@ -250,7 +251,9 @@ always @(posedge clk) begin
             frame_start<=0;
             if(REGRESSION_V2) epoch<=0; else epoch<=epoch+1'd1;
             state<=ARMED; error<=0;
-            frames<=0; accepted<=0; applied<=0; accepted_frames<=0;
+            frames<=0; accepted<=0; applied<=0;
+            frames_to_queue<=arm_total_frames;
+            events_to_queue<=arm_total_events;
             total_frames<=arm_total_frames;
             total_events<=arm_total_events;
             remaining<=0; queued<=0; wr_ptr<=0; rd_ptr<=0; inputs<=0;

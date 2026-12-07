@@ -4,12 +4,9 @@
 author=["Ulf Skutnabba"]
 overrule=[ {rotate=90} ]
 
-[features]
-beta=true
-
 [parse]
 sourcefile=[ "megazone.cpp" ]
-main="megazone"
+main_setnames=[ "megazone" ]
 
 [buttons]
 names=[
@@ -34,4 +31,9 @@ regions = [
 
 order = [
     "maincpu", "audiocpu", "daccpu", "gfx1", "gfx2", "proms"
+]
+
+[Audio]
+volume = [
+    { machine="megazone", value=0x1E },
 ]
