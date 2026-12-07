@@ -140,8 +140,8 @@ generate
             .rst    ( rst           ),
             .clk    ( clk           ),
             .sample ( cen           ),
-            .l_in   ( dc[0+:WO]     ),
-            .r_in   (dc[(WOS-1)-:WO]),
+            .l_in   (dc[(WOS-1)-:WO]),
+            .r_in   ( dc[0+:WO]     ),
             .l_out  ( fir_l         ),
             .r_out  ( fir_r         )
         );
