@@ -35,7 +35,7 @@ func slot_level(dir string) (audio_level, bool) {
 	if lufs, audible, peak, ok := audio_header(filepath.Join(dir, audio_crc_name)); ok && (math.IsNaN(lufs) || !math.IsNaN(peak)) {
 		return audio_level{lufs, peak, audible}, true
 	}
-	flac := filepath.Join(dir, "audio.flac")
+	flac := filepath.Join(dir, audio_flac_name)
 	st, e := os.Stat(flac)
 	if e != nil {
 		return audio_level{}, false
