@@ -20,26 +20,17 @@ You can read the whole license file at http://www.gnu.org/licenses/
 //  Nemesis Top-Level Module
 //================================================================================
 
-`default_nettype none
-
 module jtnemsis_game(
 	`include "jtframe_game_ports.inc" // see $JTFRAME/hdl/inc/jtframe_game_ports.inc
 );
-
-localparam [21:0] WAV1_OFFSET = 22'h04_4000,
-                  WAV2_OFFSET = 22'h04_4100,
-                  PROM_END    = 22'h04_4200;
 
 // ---------------------------------------------------------------------------
 // Interconnection Signals
 // ---------------------------------------------------------------------------
 
 wire        cen_9, pxl_cenb, clk6, cen_3p5, cen_1p7, audio_div_cen;
-wire [  3:0] wav1_data, wav2_data;
 wire [  7:0] wav1_vol_data, wav2_vol_data;
-wire [ 7:0] wav1_addr, wav1_vol_addr, wav2_addr, wav2_vol_addr;
-wire [ 7:0] prog_addr_wave1, prog_addr_wave2;
-wire        prom_a01_we, prom_a02_we;
+wire [  7:0] wav1_vol_addr, wav2_vol_addr;
 wire [17:1] req_main_addr;
 wire        req_main_cs;
 
@@ -70,10 +61,6 @@ reg         gear_cell, gear_lyr1, gear_dash;
 assign dip_flip = 0;
 assign main_cs    = req_main_cs & (~uds_n | ~lds_n);
 assign main_addr  = req_main_addr;
-assign prog_addr_wave1 = prog_addr[7:0] - WAV1_OFFSET[7:0];
-assign prog_addr_wave2 = prog_addr[7:0] - WAV2_OFFSET[7:0];
-assign prom_a01_we = prom_we && ( prog_addr >= WAV1_OFFSET ) && ( prog_addr < WAV2_OFFSET );
-assign prom_a02_we = prom_we && ( prog_addr >= WAV2_OFFSET ) && ( prog_addr < PROM_END    );
 assign status_data = debug_bus[7:6] == 2'd0 ? st_main  :
                      debug_bus[7:6] == 2'd1 ? st_sound : 8'd0;
 assign debug_view  = status_data;
@@ -149,54 +136,36 @@ jtnemsis_gx400_cen u_cen(
 	.audio_div_cen       ( audio_div_cen     )
 );
 
-// ** 1K (256 x 4) NiCR PROM **
-// ** [6301] @ 7A            **
-jtframe_prom #( .AW(8), .DW(4) ) u_wav1_rom(
-	.clk     ( clk             ),
-	.cen     ( 1'b1            ),
-	.rd_addr ( wav1_addr       ),
-	.wr_addr ( prog_addr_wave1 ),
-	.data    ( prog_data[3:0]  ),
-	.we      ( prom_a01_we     ),
-	.q       ( wav1_data       )
-);
-
-// ** 1K (256 x 4) NiCR PROM **
-// ** [6301] @ 7B            **
-jtframe_prom #( .AW(8), .DW(4) ) u_wav2_rom(
-	.clk     ( clk             ),
-	.cen     ( 1'b1            ),
-	.rd_addr ( wav2_addr       ),
-	.wr_addr ( prog_addr_wave2 ),
-	.data    ( prog_data[3:0]  ),
-	.we      ( prom_a02_we     ),
-	.q       ( wav2_data       )
-);
-
 // Volume table: models the switched resistor ladders at the output of the 6301
 // PROMs @ 7A, 7B. Not a PCB ROM -- a computed constant, so it is built in
 // rather than carried by the MRA. Two readers -> two copies.
 
-jtframe_prom #( .AW(8),
-	.SIMHEX("prom_vol.hex"), .SYNHEX("prom_vol.hex")) u_wav1_vol_rom(
-	.clk     ( clk                ),
-	.cen     ( 1'b1               ),
-	.rd_addr ( wav1_vol_addr      ),
-	.wr_addr ( 8'd0               ),
-	.data    ( 8'd0               ),
-	.we      ( 1'b0               ),
-	.q       ( wav1_vol_data      )
+jtframe_prom #(
+	.AW     ( 8              ),
+	.SIMHEX ( "prom_vol.hex" ),
+	.SYNHEX ( "prom_vol.hex" )
+) u_wav1_vol_rom(
+	.clk     ( clk           ),
+	.cen     ( 1'b1          ),
+	.rd_addr ( wav1_vol_addr ),
+	.wr_addr ( 8'd0          ),
+	.data    ( 8'd0          ),
+	.we      ( 1'b0          ),
+	.q       ( wav1_vol_data )
 );
 
-jtframe_prom #( .AW(8),
-	.SIMHEX("prom_vol.hex"), .SYNHEX("prom_vol.hex")) u_wav2_vol_rom(
-	.clk     ( clk                ),
-	.cen     ( 1'b1               ),
-	.rd_addr ( wav2_vol_addr      ),
-	.wr_addr ( 8'd0               ),
-	.data    ( 8'd0               ),
-	.we      ( 1'b0               ),
-	.q       ( wav2_vol_data      )
+jtframe_prom #(
+	.AW     ( 8              ),
+	.SIMHEX ( "prom_vol.hex" ),
+	.SYNHEX ( "prom_vol.hex" )
+) u_wav2_vol_rom(
+	.clk     ( clk           ),
+	.cen     ( 1'b1          ),
+	.rd_addr ( wav2_vol_addr ),
+	.wr_addr ( 8'd0          ),
+	.data    ( 8'd0          ),
+	.we      ( 1'b0          ),
+	.q       ( wav2_vol_data )
 );
 
 // ---------------------------------------------------------------------------
@@ -252,6 +221,10 @@ jtnemsis_main u_main(
 	.main_cs             ( req_main_cs      ),
 	.main_data           ( main_data        ),
 	.main_ok             ( main_ok          ),
+	.ram_addr            ( ram_addr         ),
+	.ram_din             ( ram_din          ),
+	.ram_we              ( ram_we           ),
+	.ram_dout            ( ram_dout         ),
 	.ioctl_addr          ( ioctl_addr[3:0]  ),
 	`ifdef JTFRAME_IOCTL_RD
 	.ioctl_din           ( ioctl_din        ),
@@ -375,7 +348,6 @@ jtnemsis_gx400a_video u_video(
 	.vram2_cpu_din   ( vram2_cpu_din   ),
 	.vram2_cpu_we    ( vram2_cpu_we    ),
 	.vram2_cpu_dout  ( vram2_dout      ),
-	.vram2_gfx_addr  ( vram2_gfx_addr  ),
 	.vram2_gfx_dout  ( gear_vram2      ),
 
 	.char_cpu_addr   ( char_cpu_addr   ),
@@ -402,9 +374,14 @@ jtnemsis_sound u_sound(
 	.data_n           ( data_n            ),
 	.sound_on_n       ( sound_on_n        ),
 
-	.z80_cs           ( audio_cs          ),
-	.z80_addr         ( audio_addr        ),
-	.z80_data         ( audio_data        ),
+	.z80_cs           ( snd_cs            ),
+	.z80_addr         ( snd_addr          ),
+	.z80_data         ( snd_data          ),
+
+	.sndram_addr      ( sndram_addr       ),
+	.sndram_din       ( sndram_din        ),
+	.sndram_we        ( sndram_we         ),
+	.sndram_dout      ( sndram_dout       ),
 
 	.wav1_addr        ( wav1_addr         ),
 	.wav1_vol_addr    ( wav1_vol_addr     ),

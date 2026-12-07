@@ -25,7 +25,6 @@ You can read the whole license file at http://www.gnu.org/licenses/
 //  jtnemsis_gx400a_video: Nemesis video module
 //================================================================================
 
-`default_nettype none
 `timescale 1ns/1ps
 
 module jtnemsis_gx400a_video
@@ -90,7 +89,6 @@ module jtnemsis_gx400a_video
 	output              vram2_cpu_we,
 	input      [ 7:0]   vram2_cpu_dout,
 	input      [ 7:0]   vram2_gfx_dout,
-	output     [11:0]   vram2_gfx_addr,
 
 	output     [15:2]   char_cpu_addr,
 	output     [31:0]   char_cpu_din,
@@ -131,7 +129,7 @@ wire [ 7:0]   obj_cntr, obj_buff_a_din, obj_buff_a_dout, obj_buff_b_din, obj_buf
 wire [15:0]   obj_buff_a_addr, obj_buff_b_addr;
 wire [ 2:0]   ora;
 wire          rst_n, blank_16h_din, champx_n, wrtime2_n, obj_table_we;
-wire          pxl_cen_n, obj_buffer_we_n;
+wire          pxl_cen_n, obj_buffer_we;
 wire [ 8:0]   h256_h1;
 wire [ 7:0]   h128_h1_x, v128_v1, v128_v1_x;
 wire [ 6:0]   tile_hcntr_bus;
@@ -195,7 +193,7 @@ wire [15:0] obj_px_data;
 
 wire [ 7:0] obj_pri, obj_table_din, obj_table_dout;
 wire [10:0] obj_table_addr;
-wire        obj_buf_wr, obj_buf_ras;
+wire        obj_buf_wr_n, obj_buf_ras;
 
 /*
 	Timing Diagram 1 (Raki)
@@ -331,7 +329,7 @@ assign h2_n = ~h2;
 assign champx_n = ~champx;
 assign wrtime2_n = ~wrtime2;
 assign pxl_cen_n = ~pxl_cen;
-assign obj_buffer_we_n = ~obj_buf_wr;
+assign obj_buffer_we = ~obj_buf_wr_n;
 assign obj_table_we = ~|{ dma_n, h1_n };
 assign tile_hcntr_bus = { h64, h32, h16, h8, h4, h2, h1 };
 assign tile_vcntr_bus = { v128, v64, v32, v16, v8, v4, v2, v1 };
@@ -393,7 +391,6 @@ assign h128a  = ( h256 && h128 ) || (h256_n && h32 );
 assign tile_pr    = vram1_gfx_dout[15:12];
 assign vhff       = vram2_gfx_dout[7];
 assign tile_color = vram2_gfx_dout[6:0];
-assign vram2_gfx_addr = vram_gfx_addr;
 assign pal_addr = ( (color_source == 2'd1 && !gfx_en[1]) ||
                       (color_source == 2'd2 && !gfx_en[2]) ||
                       (color_source == 2'd0 && !gfx_en[3]) ) ?
@@ -469,7 +466,7 @@ assign wrtime2_buf_we_n = ~wrtime2_d2 | wrtime2_buf_we_or;
 //
 // ** Quad 2-Input Multiplexer **
 // ** [LS157] @ 13H            **
-assign obj_buf_wr = obj_wr ? wrtime2_buf_we_n | ~pxl_cen_dly2 : obj_clr_we;
+assign obj_buf_wr_n = obj_wr ? wrtime2_buf_we_n | ~pxl_cen_dly2 : obj_clr_we;
 
 // ** Hex Inverter           **
 // ** [LS04] @ 17C           **
@@ -989,14 +986,13 @@ jtframe_ff #( .W( 32 ), .EDGE_RESET( 1'b1 ) ) u_obj_buffer_ras_cas_ff(
 // ** [4164] @ 2A, 2B, 6A, 6B, 4A, 4B, 7A, 7B **
 // evenbuff
 jtframe_ram #(
-	.AW( 16 )
-)
-obj_buffer_a(
-	.clk  ( clk                 ),
+	.AW ( 16 )
+) u_obj_buffer_a(
+	.clk  ( clk                    ),
 	.cen  ( 1'b1                   ),
 	.data ( obj_buff_a_din         ),
 	.addr ( obj_buff_a_addr_cas_ed ),
-	.we   ( obj_buffer_we_n       ),
+	.we   ( obj_buffer_we          ),
 	.q    ( obj_buff_a_dout        )
 );
 
@@ -1004,14 +1000,13 @@ obj_buffer_a(
 // ** [4164] @ 1H–8H             **
 // oddbuff
 jtframe_ram #(
-	.AW( 16 )
-)
-obj_buffer_b(
-	.clk  ( clk                 ),
+	.AW ( 16 )
+) u_obj_buffer_b(
+	.clk  ( clk                    ),
 	.cen  ( 1'b1                   ),
 	.data ( obj_buff_b_din         ),
 	.addr ( obj_buff_b_addr_cas_ed ),
-	.we   ( obj_buffer_we_n       ),
+	.we   ( obj_buffer_we          ),
 	.q    ( obj_buff_b_dout        )
 );
 
