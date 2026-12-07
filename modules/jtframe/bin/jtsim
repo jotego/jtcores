@@ -613,7 +613,7 @@ verilator)
     VERILATOR_CMD=`make_verilator_command`
     $SHOWCMD $VERILATOR_CMD --top-module game_test || exit $?
     if is_lint_on; then
-        $VERILATOR_CMD --top-module jtframe_board
+        $VERILATOR_CMD --top-module jtframe_board || exit $?
     fi
     # Only use parallel compilation if we are not in a regression. Otherwise
     # all simulations will compete against each other for CPU resources
