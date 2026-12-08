@@ -4,6 +4,33 @@ MiST derived FPGA platforms, including MiSTer, send core configuration from the 
 
 `jtframe cfgstr` is also the generic tool for macro parsing and converts core macro definitions to *bash*, *Quartus TCL*, *cfgstr* text, and simulator-specific formats used by `jtsim`.
 
+# Command
+
+```
+jtframe cfgstr [core-name] [flags]
+```
+
+Without a core name, the core is taken from the current folder.
+
+Flag             | Use
+-----------------|--------------------------------------------------------------------------------------------
+`-t`, `--target` | Target folder in `$JTFRAME/target`, `mist` by default
+`-o`, `--output` | Output format, see below. `cfgstr` by default
+`--tpl`          | Template file for the `cfgstr` output, instead of the target's `cfgstr`
+`-d`, `--def`    | Comma-separated macros to define, see [command-line definitions](#command-line-definitions)
+`-u`, `--undef`  | Comma-separated macros to remove after all others are set
+`--nodbg`        | Release mode: defines `JTFRAME_RELEASE`
+
+Output                                             | Result
+---------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------
+`cfgstr`                                           | Writes `cfgstr.hex` in the current folder: the config string as hexadecimal bytes, padded with zeros to 1024 bytes. Pocket has no config string
+`bash`                                             | `export NAME="value"` lines on standard output
+`cpp`                                              | `#define _NAME value` lines on standard output, for Verilator C++ files
+`quartus`                                          | `set_global_assignment -name VERILOG_MACRO` lines on standard output
+`iverilog`, `verilator`                            | `+define+NAME=value` arguments
+`ncverilog`, `synapticad`, `modelsim`, `questasim` | `+define+NAME=value` arguments, with escaped quotes
+`xcelium`                                          | `-define NAME=value` arguments, with escaped quotes
+
 # Macro Definition
 
 Macros are expected in the file *cores/corename/cfg/macros.def*. From there, other files can be included. The *macros.def* file accepts target-specific macros. Check for examples in JT cores, such as [kicker](https://github.com/jotego/jtkicker).
@@ -15,6 +42,29 @@ MiST and SiDi do not. Credits are enabled only by explicit macro definitions,
 not by the presence of `cfg/msg`.
 
 Macros can also be defined when invoking *jtcore* or *jtframe* command-line tools. Macros are available for verilog files and also verilator C++ files. For C++, the macro name is added an initial underscore, so `ABC` becomes `_ABC`
+
+## Command-line definitions
+
+`jtframe cfgstr --def`, `jtframe parse --def` and `jtframe files --macro`
+take a comma-separated list, such as `--def FOO,BAR=2`. A name without a
+value gets `1`. The command line wins over the .def files:
+
+1. the definitions are applied first, so `release` and `debug` lines see
+   them, for example `--def JTFRAME_RELEASE`. Target sections depend only on
+   the target name, not on macros
+2. `target.def` and `macros.def` are parsed
+3. the definitions are applied again, so a file can neither change nor
+   remove (`-FOO`) a macro given on the command line
+4. jtframe derives its own macros from the result. These still override the
+   command line: `JTFRAME_MCLK`, `JTFRAME_CREDITS_PAGES` when `cfg/msg`
+   exists, `JTFRAME_IOCTL_RD` with `JTFRAME_INPUT_RECORD`, `SEPARATOR` and
+   `JTFRAME_COMMIT`. Macros with a default, such as `GAMETOP`, keep the
+   command-line value
+5. `cfgstr --undef` removes macros last
+
+`jtcore -d` and `jtsim -d` pass their macros this way. For `parse` and
+`files` this reverses the old order, in which the command-line definitions
+were added after the derived macros and overrode them.
 
 Macros in *macros.def* can have different values for a given target platform, using the following syntax:
 

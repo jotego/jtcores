@@ -171,7 +171,7 @@ range.
 
 **Original Rockwell R65C02 target.** Rockwell, *R65C02, R65C102, and R65C112
 R65C00 Microprocessors*, source scan
-`/gdrive/jotego/arcade/components/datasheets.chipdb.org/Rockwell/R65C02-R65C102-R65C112.pdf`,
+`datasheets.chipdb.org/Rockwell/R65C02-R65C102-R65C112.pdf`,
 SHA-256 `0c526b991bff7133e53d753cf6ec1a7a7b31520daf938961676b3bd43e2b37f5`.
 The printed p. 1-11 opcode matrix (PDF p. 9) supplies the 210 named
 instructions, encoding lengths, and base cycles. Its footnotes distinguish

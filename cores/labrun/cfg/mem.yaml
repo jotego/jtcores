@@ -1,8 +1,9 @@
 params:
   - { name: GFX_OFFSET, value: "22'h2_0000>>1"}
 audio:
+  gain: 1.64
   rsum: 2.7k
-  missing_info: true # no schematic for this, following Combat School's ones
+  # missing information: no schematic for this, following Combat School's ones
   channels:
     - { name: psg0, module: jt03_psg, rsum: 4.4k, rc: [{ r: 762,  c: 22n }] }
     - { name: psg1, module: jt03_psg, rsum: 4.4k, rc: [{ r: 762,  c: 22n }] }

@@ -39,7 +39,7 @@ reg         [ 7:0] din, cmd_latch, dev_latch, mem_latch;
 wire        [ 7:0] ram_dout, dout, oki_dout, fm_dout;
 wire        [15:0] A;
 reg                fm_cs, latch0_cs, latch1_cs, ram_cs, oki_cs, oki7_cs, bank_cs,
-                   oki7, bank, latch_cs, dev_cs, mem_cs, rom_ok2;
+                   oki7, bank, latch_cs, dev_cs, mem_cs, rom_ok_l;
 wire               cen_fm, cen_fm2, cen_oki, nc, cpu_cen, io_cs,
                    iorq_n, m1_n, rfsh_n,
                    mreq_n, int_n, WRn, oki_wrn, rd_n, wr_n, RAM_we;
@@ -128,7 +128,7 @@ jtframe_ram #(.AW(11)) u_ram(
 always @(posedge clk, posedge rst) begin
     if( rst ) begin
         din     <= 8'hff;
-        rom_ok2 <= 1'b0;
+        rom_ok_l <= 1'b0;
     end
     else begin
         cmd_latch <= latch0_cs ? snd_latch0 : snd_latch1;
@@ -137,7 +137,9 @@ always @(posedge clk, posedge rst) begin
         dev_cs    <= fm_cs | oki_cs;
         mem_latch <= ram_cs ? ram_dout : rom_data;
         mem_cs    <= ram_cs | rom_cs;
-        rom_ok2   <= rom_ok;
+        // The Z80 wait logic releases its lock one clock after this
+        // sample, when the corresponding byte has reached din.
+        rom_ok_l  <= rom_cs && rom_ok;
         case( 1'b1 )
             dev_cs:    din <= dev_latch;
             latch_cs:  din <= cmd_latch;
@@ -168,7 +170,7 @@ jtframe_z80_romwait u_cpu(
     .dout       ( dout        ),
     // manage access to ROM data from SDRAM
     .rom_cs     ( rom_cs      ),
-    .rom_ok     ( rom_ok & rom_ok2     )
+    .rom_ok     ( rom_ok_l   )
 );
 /* verilator tracing_off */
 jt51 u_jt51(

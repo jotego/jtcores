@@ -2,8 +2,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Date: 2026-11-08
 // Palette RAM CPU byte-lane adapter.
-`default_nettype none
-
 module jtnemsis_palram_if(
     input      [11:1] cpu_addr,
     input      [15:0] cpu_din,
@@ -22,5 +20,3 @@ assign pal_we   = { &{ ~cs_n, ~rnw, ~uds_n },
                     &{ ~cs_n, ~rnw, ~lds_n } };
 
 endmodule
-
-`default_nettype wire

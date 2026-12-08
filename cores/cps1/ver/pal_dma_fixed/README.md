@@ -3,12 +3,12 @@
 This simunit locks the CPS1 palette-copy timing and visible palette data
 against issue #226's same-image SF2EB diagnostic V14. The diagnostic CPU image
 is SHA-256 `cd0b136ef4221badbac1eeac59aa769b01ab2645bc8889e5e431ce20d029ec84`,
-build `0c28`, suite CRC-32 `9b2bf924`. The validated PCB result report is
-`/nobackup/tasks/jtcores-226/artifacts/hot-reload/v14-pcb-results-first.json` (SHA-256
-`92f622247c0ebd152dff5397cfb96749290d7baf484d70019f3a39016c96668d`);
-the exact-glyph physical MiSTer audit is
-`/nobackup/tasks/jtcores-226/v14/artifacts/mister-capture/jt226-v14-mister-20261115T1556Z/analysis/counts.json`
-(SHA-256 `40a4063db5756829b6de4ae95498eacd68ec5301a170f9cfbbaddc740b205c76`).
+build `0c28`, suite CRC-32 `9b2bf924`. The validated PCB result report
+`v14-pcb-results-first.json` (SHA-256
+`92f622247c0ebd152dff5397cfb96749290d7baf484d70019f3a39016c96668d`) and
+the exact-glyph physical MiSTer audit `counts.json`
+(SHA-256 `40a4063db5756829b6de4ae95498eacd68ec5301a170f9cfbbaddc740b205c76`)
+are in the task notes of issue 226.
 
 On the PCB, all six palette-control masks `00/01/02/03/0A/3F` produce 7,393
 steady loops after a palette-base write, versus 7,757 in their matched no-trigger

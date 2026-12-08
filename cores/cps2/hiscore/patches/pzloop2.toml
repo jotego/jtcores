@@ -1,0 +1,47 @@
+# Generated with jtframe mra --patch. Edit the assembly or profile instead.
+
+[ROM]
+fingerprint = "678c35b5c4edbbe0337ec70ee9368fc925faa0c9ad4cc83fbdd8b5d5fac10fd3"
+binary_sha256 = "cc3287622584e78a9fcaacfcd97391909c250f40d7012930a26ea141f96d206a"
+
+[[ROM.patches]]
+setname = "pzloop2"
+altversion = "High Scores"
+offset = 0x9F64
+data = "DA 59"
+
+[[ROM.patches]]
+setname = "pzloop2"
+altversion = "High Scores"
+offset = 0xA016
+data = "9F C6"
+
+[[ROM.patches]]
+setname = "pzloop2"
+altversion = "High Scores"
+offset = 0xA040
+data = "87 70"
+
+[[ROM.patches]]
+setname = "pzloop2"
+altversion = "High Scores"
+offset = 0xA060
+data = "A4 E3"
+
+[[ROM.patches]]
+setname = "pzloop2"
+altversion = "High Scores"
+offset = 0xA0FA
+data = "F1 04 ?? ?? 4D 10"
+
+[[ROM.patches]]
+setname = "pzloop2"
+altversion = "High Scores"
+offset = 0x1923E0
+data = "FE 96 25 60 24 98"
+
+[[ROM.patches]]
+setname = "pzloop2"
+altversion = "High Scores"
+offset = 0x196A28
+data = "79 53 5A DC B6 A0"

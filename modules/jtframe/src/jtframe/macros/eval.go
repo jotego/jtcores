@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 Jose Tejada Gomez
+ * SPDX-License-Identifier: GPL-3.0-or-later */
+
 package macros
 
 import (
@@ -6,16 +9,34 @@ import (
 	"strings"
 )
 
+// Eval evaluates an integer expression whose names are macros
 func Eval(expr string) (int64, error) {
-	return eval_expr(expr, macros)
+	return EvalWith(expr, nil)
 }
 
-func eval_expr(expr string, values map[string]string) (int64, error) {
+// EvalWith evaluates an integer expression, such as a mem.yaml offset.
+// A bare name resolves in symbols first. A name missing from symbols, one
+// with an empty value there, and any `NAME resolve in the macro table.
+// Numbers may be decimal, 0x hexadecimal or Verilog-sized, with underscores
+func EvalWith(expr string, symbols map[string]string) (int64, error) {
 	parser := expr_parser{
-		text:   expr,
-		values: values,
-		stack:  make(map[string]bool),
+		symbols: symbols,
+		stack:   make(map[string]bool),
 	}
+	return parser.eval(expr)
+}
+
+type expr_parser struct {
+	text    string
+	pos     int
+	symbols map[string]string
+	stack   map[string]bool
+}
+
+func (parser *expr_parser) eval(expr string) (int64, error) {
+	text, pos := parser.text, parser.pos
+	defer func() { parser.text, parser.pos = text, pos }()
+	parser.text, parser.pos = expr, 0
 	value, err := parser.parse_or()
 	if err != nil {
 		return 0, err
@@ -25,13 +46,6 @@ func eval_expr(expr string, values map[string]string) (int64, error) {
 		return 0, fmt.Errorf("unexpected token near %q", parser.text[parser.pos:])
 	}
 	return value, nil
-}
-
-type expr_parser struct {
-	text   string
-	pos    int
-	values map[string]string
-	stack  map[string]bool
 }
 
 func (parser *expr_parser) parse_or() (int64, error) {
@@ -143,36 +157,27 @@ func (parser *expr_parser) parse_primary() (int64, error) {
 }
 
 func (parser *expr_parser) resolve_symbol(symbol string) (int64, error) {
-	name := strings.TrimPrefix(symbol, "`")
-	expr, ok := parser.values[name]
+	name, key := strings.TrimPrefix(symbol, "`"), ""
+	expr, ok := "", false
+	if name == symbol {
+		expr, ok = parser.symbols[name]
+		key = "symbol " + name
+	}
+	if !ok || expr == "" {
+		expr, ok = macros[strings.ToUpper(name)]
+		key = "macro " + strings.ToUpper(name)
+	}
 	if !ok {
 		return 0, fmt.Errorf("unknown symbol %s", symbol)
 	}
-	if parser.stack[name] {
+	if parser.stack[key] {
 		return 0, fmt.Errorf("cyclic reference involving %s", name)
 	}
-	parser.stack[name] = true
-	value, err := eval_expr_with_stack(expr, parser.values, parser.stack)
-	delete(parser.stack, name)
+	parser.stack[key] = true
+	value, err := parser.eval(expr)
+	delete(parser.stack, key)
 	if err != nil {
 		return 0, err
-	}
-	return value, nil
-}
-
-func eval_expr_with_stack(expr string, values map[string]string, stack map[string]bool) (int64, error) {
-	parser := expr_parser{
-		text:   expr,
-		values: values,
-		stack:  stack,
-	}
-	value, err := parser.parse_or()
-	if err != nil {
-		return 0, err
-	}
-	parser.skip_space()
-	if parser.pos != len(parser.text) {
-		return 0, fmt.Errorf("unexpected token near %q", parser.text[parser.pos:])
 	}
 	return value, nil
 }
@@ -215,18 +220,19 @@ func parse_int(token string) (int64, bool, error) {
 	if token == "" {
 		return 0, false, nil
 	}
+	if strings.IndexByte(token, '\'') >= 0 {
+		return parse_verilog_int(token)
+	}
+	if token[0] < '0' || token[0] > '9' {
+		return 0, false, nil
+	}
+	token = strings.ReplaceAll(token, "_", "")
 	if strings.HasPrefix(token, "0x") || strings.HasPrefix(token, "0X") {
 		value, err := strconv.ParseInt(token[2:], 16, 64)
 		if err != nil {
 			return 0, true, err
 		}
 		return value, true, nil
-	}
-	if strings.IndexByte(token, '\'') >= 0 {
-		return parse_verilog_int(token)
-	}
-	if token[0] < '0' || token[0] > '9' {
-		return 0, false, nil
 	}
 	value, err := strconv.ParseInt(token, 10, 64)
 	if err != nil {

@@ -4,8 +4,9 @@ if [ -z "$1" ]; then
     echo "Call it with the name of the new scene folder"
 fi
 
-if [ -e /m/MIST/HYPERSPT.RAM ]; then
-    cp -v /m/MIST/HYPERSPT.RAM .
+# MIST_SD: optional mount point of the MiST SD card
+if [ -n "$MIST_SD" ] && [ -e "$MIST_SD/HYPERSPT.RAM" ]; then
+    cp -v "$MIST_SD/HYPERSPT.RAM" .
 fi
 
 dd if=HYPERSPT.RAM of=vram_lo.bin count=4

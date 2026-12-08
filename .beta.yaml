@@ -1,14 +1,10 @@
 # Remember to update JTFRAME_SKIP when adding
 # or removing betas
-88game:   [ mister, pocket ]
-ktiger:   [ mister, pocket ]
 cps3:     [ mister, pocket ]
-grad3:    [ mister, pocket ]
 harier:   [ mister, pocket ]
-roller:  [ mister, pocket ]
 taitox:   [ mister, pocket ]
-wardnr:   [ mister, pocket ]
-seicro:  [ mister, pocket ]
-mzone:    [ mister, pocket ]
+seicro:   [ mister, pocket ]
 meikyu:   [ mister, pocket ]
 nemsis:   [ mister, pocket ]
+pole:     [ mister, pocket ]
+bombjack: [ mister, pocket ]

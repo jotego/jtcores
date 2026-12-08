@@ -1,0 +1,357 @@
+# shellcheck shell=bash disable=SC2034
+# Functions for gen-compare.sh. Source this file.
+# The normalize, compare and report functions only read their arguments
+# and the variables listed next to them, so gen-compare-test.sh can call
+# them on fixture folders.
+#
+# Captured output layout, inside <out>:
+#   <core>/<column>/<mode>/<step>/<files>
+# column is a target name or "mra"; mode is dbg, nodbg or all.
+# Each step folder holds <step>.rc, <step>.stdout, <step>.stderr, the files
+# written to its working folder, and tree/<path> for files written to the
+# checkout.
+
+GC_TARGETS_ALL="mist sidi sidi128 mister pocket neptuno"
+GC_CFGSTR_FORMATS="cfgstr bash quartus cpp iverilog verilator ncverilog synapticad modelsim questasim xcelium"
+# Cores that take long in jtframe mra --md5. They start first.
+GC_SLOW_MRA="cps2 cps3 cps1 s16b cps15 s18 shouse simson riders kiwi"
+# Steps known to fail on both sides at the current tree, as <core>/<column>/
+# <mode>/<step folder>/<step> glob patterns. Any other step that fails on
+# both sides makes gen-compare.sh exit with status 2.
+#   sidi and neptuno have no cfg/sim.yaml
+#   moo lists modules/jt05415x/hdl/jt054156_mmr.v, which no step writes
+GC_EXPECTED_FAILS=(
+    '*/sidi/dbg/sim/sim-files'
+    '*/neptuno/dbg/sim/sim-files'
+    'moo/*/*/files-syn/files-syn'
+    'moo/*/dbg/sim/sim-files'
+)
+# Without jtframe mra, the *_header.v files are missing and the file lists
+# of the cores that include them fail. Only failures whose stderr matches
+# GC_NO_MRA_STDERR are expected.
+GC_EXPECTED_FAILS_NO_MRA=(
+    '*/*/*/files-syn/files-syn'
+    '*/*/dbg/sim/sim-files'
+)
+GC_NO_MRA_STDERR='_header\.v did not match any file'
+
+########################################################################
+# Normalization
+
+# normalize_tree <raw out> <normalized out> <tree path> <side work path>
+# Uses GC_LEGACY (1 to apply the legacy masks) and GC_JOBS.
+# Returns non-zero if any step fails.
+normalize_tree() {
+    local raw=$1 norm=$2 tree=$3 sidework=$4
+    rm -rf -- "$norm" || return 1
+    mkdir -p "$(dirname "$norm")" || return 1
+    cp -a "$raw" "$norm" || return 1
+    mask_paths "$norm" "$tree" "$sidework" || return 1
+    mask_log_prefix "$norm" || return 1
+    mask_tmp_names "$norm" || return 1
+    if [ "${GC_LEGACY:-0}" = 1 ]; then mask_legacy "$norm" || return 1; fi
+    sort_unordered "$norm"
+}
+
+# Absolute paths differ between the two checkouts. The paths may only hold
+# characters that need no quoting in sed, plus dots (gen-compare.sh checks).
+mask_paths() {
+    local norm=$1 tree=$2 sidework=$3
+    local re_tree=${2//./\\.} re_work=${3//./\\.}
+    { grep -rlZF -e "$sidework" "$norm" || true; } | xargs -0 -r -n 200 -P "${GC_JOBS:-4}" \
+        sed -i -e "s|$re_tree|@JTROOT@|g" -e "s|$re_work|@WORK@|g" || return 1
+    local link target
+    find "$norm" -type l -print0 | while IFS= read -r -d '' link; do
+        target=$(readlink "$link")
+        case "$target" in
+            *"$sidework"*)
+                target=${target//"$tree"/@JTROOT@}
+                ln -sfn "${target//"$sidework"/@WORK@}" "$link" || return 1;;
+        esac
+    done
+}
+
+# Go log adds the date and time to each message
+mask_log_prefix() {
+    find "$1" -type f -name '*.stderr' -size +0 -print0 | xargs -0 -r -n 500 \
+        sed -i -E 's#^[0-9]{4}/[0-9]{2}/[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2} ##'
+}
+
+# jtframe mra leaves as31 output files with random names in its folder.
+# Their content is in the MRA file, so the files are dropped.
+mask_tmp_names() {
+    find "$1" -type f -regextype posix-extended -regex '.*/mra[0-9A-F]{8,}\.bin' -delete || return 1
+    { grep -rlZE 'mra[0-9A-F]{8,}\.bin' "$1" || true; } | xargs -0 -r -n 200 \
+        sed -i -E 's/mra[0-9A-F]{8,}\.bin/mra@TMP@.bin/g'
+}
+
+# For commits without SOURCE_DATE_EPOCH/JTFRAME_SOURCE_COMMIT support, or
+# with --no-overrides: time and commit values are replaced by tokens.
+# Uses GC_COMMITS, the short commits and their decimal values of both sides
+mask_legacy() {
+    local each exprs=()
+    for each in ${GC_COMMITS:-}; do
+        exprs+=(-e "s/\\b$each\\b/@COMMIT@/g")
+    done
+    exprs+=(
+        -e 's/(JTFRAME_TIMESTAMP[^0-9A-Za-z_]{0,3})[0-9]+/\1@TIMESTAMP@/g'
+        -e 's/(DATE[^0-9A-Za-z_]{0,3})[0-9]{6}\b/\1@DATE@/g'
+        -e 's/(\(c\) Jose Tejada, )[0-9]{4}/\1@YEAR@/g'
+        -e 's/("date_release": ")[0-9]{4}-[0-9]{2}-[0-9]{2}/\1@DATE@/g'
+        -e 's/("year": )[0-9]{4}/\1@YEAR@/g'
+    )
+    find "$1" -type f ! -name '*.bin' ! -name '*.zip' ! -name '*.rom' -print0 |
+        xargs -0 -r -n 200 -P "${GC_JOBS:-4}" sed -i -E "${exprs[@]}"
+}
+
+# Line order of these files comes from Go map order and is not used by
+# their consumers: stderr and the macro lists of cfgstr (sim-cfgstr is the
+# verilator list). The cfgstr format itself is kept as is.
+sort_unordered() {
+    local fmt names=(-name '*.stderr' -o -name sim-cfgstr.stdout)
+    for fmt in $GC_CFGSTR_FORMATS; do
+        [ "$fmt" = cfgstr ] && continue
+        names+=(-o -name "cfgstr-$fmt.stdout")
+    done
+    find "$1" -type f \( "${names[@]}" \) -size +0 -print0 |
+        xargs -0 -r -n 500 -P "${GC_JOBS:-4}" env LC_ALL=C gawk '
+            BEGINFILE { n=0 }
+            { line[++n]=$0 }
+            ENDFILE {
+                asort(line,sorted)
+                printf "" > FILENAME
+                for(k=1;k<=n;k++) print sorted[k] > FILENAME
+                close(FILENAME)
+                delete line; delete sorted
+            }'
+}
+
+########################################################################
+# Comparison
+
+# failed_on_both <norm base> <norm head> <list file>
+# A step that failed on both sides with the same exit code and stderr is
+# reported once. Its partial output is dropped, as it may depend on order.
+failed_on_both() {
+    local base=$1 head=$2 list=$3 rc stem
+    : > "$list" || return 1
+    [ -d "$base" ] && [ -d "$head" ] || return 1
+    (cd "$base" && { grep -rLx --include='*.rc' 0 . || true; } | LC_ALL=C sort) | while read -r rc; do
+        rc=${rc#./}
+        [ -f "$head/$rc" ] || continue
+        cmp -s "$base/$rc" "$head/$rc" || continue
+        stem=${rc%.rc}
+        cmp -s "$base/$stem.stderr" "$head/$stem.stderr" || continue
+        echo "$stem $(cat "$base/$rc")" >> "$list" || return 1
+        drop_partial "$base/$stem" || return 1
+        drop_partial "$head/$stem" || return 1
+    done
+}
+
+# unexpected_failures <failed-on-both list> <output> <norm base>
+# Lists the steps that are not in GC_EXPECTED_FAILS. When GC_NO_MRA is 1,
+# GC_EXPECTED_FAILS_NO_MRA also counts if the step stderr (the same on both
+# sides) matches GC_NO_MRA_STDERR.
+unexpected_failures() {
+    local stem rc pattern expected
+    : > "$2" || return 1
+    while read -r stem rc; do
+        expected=0
+        for pattern in "${GC_EXPECTED_FAILS[@]}"; do
+            # shellcheck disable=SC2053
+            [[ "$stem" == $pattern ]] && { expected=1; break; }
+        done
+        if [ $expected = 0 ] && [ "${GC_NO_MRA:-0}" = 1 ] &&
+            grep -qE -- "$GC_NO_MRA_STDERR" "$3/$stem.stderr" 2> /dev/null; then
+            for pattern in "${GC_EXPECTED_FAILS_NO_MRA[@]}"; do
+                # shellcheck disable=SC2053
+                [[ "$stem" == $pattern ]] && { expected=1; break; }
+            done
+        fi
+        [ $expected = 1 ] || echo "$stem $rc" >> "$2"
+    done < "$1"
+}
+
+# drop_partial <folder>/<step>
+# In a folder shared by several steps, <step>.files lists the step output
+drop_partial() {
+    local stem=$1 dir name
+    dir=$(dirname "$stem")
+    if [ -f "$stem.files" ]; then
+        rm -f -- "$stem.stdout"
+        while IFS= read -r name; do rm -rf -- "${dir:?}/$name"; done < "$stem.files"
+    else
+        find "$dir" -mindepth 1 -maxdepth 1 ! -name '*.rc' ! -name '*.stderr' -exec rm -rf -- {} +
+    fi
+}
+
+# compare_trees <norm base> <norm head> <files.txt>
+# Writes one tab-separated line per differing file:
+#   status core column mode step path
+# status is changed, added (only in head) or removed (only in base)
+compare_trees() {
+    local base=$1 head=$2 out=$3 tmp
+    tmp=$(mktemp -d) || return 1
+    if ! (cd "$base" && find . \( -type f -o -type l \) | sed 's|^\./||' | LC_ALL=C sort) > "$tmp/base" ||
+       ! (cd "$head" && find . \( -type f -o -type l \) | sed 's|^\./||' | LC_ALL=C sort) > "$tmp/head"; then
+        rm -rf -- "$tmp"
+        return 1
+    fi
+    {
+        LC_ALL=C comm -23 "$tmp/base" "$tmp/head" | sed 's/^/removed\t/'
+        LC_ALL=C comm -13 "$tmp/base" "$tmp/head" | sed 's/^/added\t/'
+        LC_ALL=C comm -12 "$tmp/base" "$tmp/head" > "$tmp/common"
+        changed_files "$base" "$head" < "$tmp/common" | sed 's/^/changed\t/'
+    } | gawk -F'\t' -v OFS='\t' '{
+        n=split($2,p,"/")
+        rest=p[5]; for(k=6;k<=n;k++) rest=rest "/" p[k]
+        print $1, p[1], p[2], p[3], p[4], rest
+    }' | LC_ALL=C sort -t$'\t' -k2,2 -k3,3 -k4,4 -k5,5 -k6,6 > "$out"
+    local rc=$?
+    rm -rf -- "$tmp"
+    return $rc
+}
+
+# reads relative paths from stdin, prints those that differ
+changed_files() {
+    local base=$1 head=$2
+    (cd "$base" && tr '\n' '\0' | xargs -0 -r -n 200 -P "${GC_JOBS:-4}" \
+        bash -c 'for f; do
+            if [ -L "$f" ] || [ -L "$0/$f" ]; then
+                [ "$(readlink "$f")" = "$(readlink "$0/$f")" ] || echo "$f"
+            else
+                cmp -s "$f" "$0/$f" || echo "$f"
+            fi
+        done' "$head")
+}
+
+# write_diffs <norm base> <norm head> <files.txt> <diff folder>
+write_diffs() {
+    local base=$1 head=$2 list=$3 dir=$4 status core col mode step path rel a b
+    rm -rf -- "$dir" || return 1
+    mkdir -p "$dir" || return 1
+    while IFS=$'\t' read -r status core col mode step path; do
+        rel=$core/$col/$mode/$step/$path
+        mkdir -p "$dir/$core" || return 1
+        a=$base/$rel; b=$head/$rel
+        [ "$status" = added ] && a=/dev/null
+        [ "$status" = removed ] && b=/dev/null
+        if [ -L "$a" ] || [ -L "$b" ]; then
+            echo "Link base/$rel -> $(readlink "$a") head/$rel -> $(readlink "$b")"
+        elif is_text "$a" && is_text "$b"; then
+            diff -u --label "base/$rel" --label "head/$rel" "$a" "$b"
+            [ $? -le 1 ] || return 1
+        else
+            echo "Binary files base/$rel and head/$rel differ"
+        fi >> "$dir/$core/$col-$mode.diff" || return 1
+    done < "$list"
+}
+
+# empty files and /dev/null count as text
+is_text() {
+    [ ! -s "$1" ] || grep -qI . "$1"
+}
+
+# rom_md5 <norm base> <norm head> <output>
+# asm_md5 holds the MD5 of the .rom file each MRA describes
+rom_md5() {
+    local base=$1 head=$2 out=$3 tmp rc=0
+    tmp=$(mktemp -d) || return 1
+    md5_list "$base" > "$tmp/base" || rc=1
+    md5_list "$head" > "$tmp/head" || rc=1
+    if [ $rc = 0 ]; then
+        LC_ALL=C join -t$'\t' -a1 -a2 -e missing -o 0,1.2,2.2 "$tmp/base" "$tmp/head" |
+            gawk -F'\t' -v OFS='\t' '$2!=$3 { print $1, $2, $3 }' > "$out" || rc=1
+    fi
+    rm -rf -- "$tmp"
+    return $rc
+}
+
+# file and comma-separated asm_md5 values of each nodbg MRA file
+md5_list() {
+    (cd "$1" && find . -path '*/mra/nodbg/*' -name '*.mra' -print0 |
+        xargs -0 -r gawk -v OFS='\t' '
+            BEGINFILE { f=FILENAME; sub(/^\.\//,"",f) }
+            {
+                line=$0
+                while(match(line,/asm_md5="[0-9a-fA-F]*"/)) {
+                    md5[f]=md5[f] (md5[f]==""?"":",") substr(line,RSTART+9,RLENGTH-10)
+                    line=substr(line,RSTART+RLENGTH)
+                }
+            }
+            END { for(f in md5) print f, md5[f] }' |
+        LC_ALL=C sort)
+}
+
+########################################################################
+# Report
+
+# summary_table <files.txt> <columns> <all cores>
+# One row per core with differences. A cell is = or dbg/nodbg counts.
+summary_table() {
+    local list=$1 cols=$2 cores=$3
+    gawk -F'\t' -v cols="$cols" -v cores="$cores" '
+        BEGIN { nc=split(cols,col," "); ncore=split(cores,all," ") }
+        { n[$2 SUBSEP $3 SUBSEP $4]++; diff[$2]=1 }
+        function cell(core,c,  d,nd,a) {
+            d=n[core SUBSEP c SUBSEP "dbg"]+0
+            nd=n[core SUBSEP c SUBSEP "nodbg"]+0
+            a=n[core SUBSEP c SUBSEP "all"]+0
+            if(a) return a
+            if(d+nd==0) return "="
+            return d "/" nd
+        }
+        END {
+            head="| core"; sep="|------"
+            for(k=1;k<=nc;k++) { head=head " | " col[k]; sep=sep "|" sprintf("%*s",length(col[k])+2,"") }
+            gsub(/ /,"-",sep)
+            print head " |"; print sep "|"
+            same=0
+            for(k=1;k<=ncore;k++) {
+                core=all[k]
+                if(!(core in diff)) { same++; continue }
+                row="| " core
+                for(j=1;j<=nc;j++) row=row " | " cell(core,col[j])
+                print row " |"
+                delete diff[core]
+            }
+            PROCINFO["sorted_in"]="@ind_str_asc"
+            for(core in diff) {
+                row="| " core
+                for(j=1;j<=nc;j++) row=row " | " cell(core,col[j])
+                print row " |"
+            }
+            print ""
+            print same " cores identical."
+        }' "$list"
+}
+
+# output_table <files.txt>
+# Differing files grouped by step and file name, with the core name replaced
+# by <core>, and the number of cores where they differ
+output_table() {
+    gawk -F'\t' '
+        {
+            name=$6; sub(/^tree\//,"",name)
+            name=gensub("(^|/)" $2 "(/|$)","\\1<core>\\2","g",name)
+            name=gensub("jt" $2 "([_.])","jt<core>\\1","g",name)
+            name=gensub("_" $2 "\\.","_<core>.","g",name)
+            name=gensub("^" $2 "\\.","<core>.","g",name)
+            if(name ~ /\.mra$/) name=gensub(/\/[^\/]+\.mra$/,"/*.mra",1,gensub(/_alternatives\/.*/,"_alternatives/*/*.mra",1,name))
+            key=$1 " | " $5 " | " name
+            files[key]++
+            if(!((key,$2) in seen)) { seen[key,$2]=1; cores[key]++ }
+        }
+        END {
+            print "| status | step | file | files | cores |"
+            print "|--------|------|------|-------|-------|"
+            PROCINFO["sorted_in"]="@ind_str_asc"
+            for(k in files) print "| " k " | " files[k] " | " cores[k] " |"
+        }' "$1"
+}
+
+# exit status: 0 identical, 1 differences
+compare_status() {
+    if [ -s "$1" ]; then return 1; fi
+    return 0
+}

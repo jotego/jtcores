@@ -1,0 +1,47 @@
+# Generated with jtframe mra --patch. Edit the assembly or profile instead.
+
+[ROM]
+fingerprint = "b81fe306fc0ee1666f7036b6ed5328a1d2ea53bc2848f12c6d9aad2eacc89820"
+binary_sha256 = "020ffe7d651382e839568d1cb0b18294e3e1b9aaf30c9cabca774d66ab8e0770"
+
+[[ROM.patches]]
+setname = "batcir"
+altversion = "High Scores"
+offset = 0x13FEE
+data = "79 46"
+
+[[ROM.patches]]
+setname = "batcir"
+altversion = "High Scores"
+offset = 0x14040
+data = "BF 9D"
+
+[[ROM.patches]]
+setname = "batcir"
+altversion = "High Scores"
+offset = 0x14066
+data = "00 89"
+
+[[ROM.patches]]
+setname = "batcir"
+altversion = "High Scores"
+offset = 0x1408A
+data = "69 58"
+
+[[ROM.patches]]
+setname = "batcir"
+altversion = "High Scores"
+offset = 0x14132
+data = "EB 49 ?? ?? AF 9C"
+
+[[ROM.patches]]
+setname = "batcir"
+altversion = "High Scores"
+offset = 0x20272
+data = "0C 45 FC 5F A8 A6"
+
+[[ROM.patches]]
+setname = "batcir"
+altversion = "High Scores"
+offset = 0x206C4
+data = "83 C5 CF 2D 12 C3"

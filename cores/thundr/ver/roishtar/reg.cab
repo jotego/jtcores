@@ -1,2 +1,91 @@
 capture 100
+# coin and 1P start once the title is up, so the game plays sound
+=1000
+5 coin
+=1100
+10 1p
+=1300
+10 1p
+# buttons 1 and 2 by turns finish the name entry
+=1500
+5 b1
+15
+5 b2
+15
+5 b1
+15
+5 b2
+15
+5 b1
+15
+5 b2
+15
+5 b1
+15
+5 b2
+15
+5 b1
+15
+5 b2
+15
+5 b1
+15
+5 b2
+15
+5 b1
+15
+5 b2
+15
+5 b1
+15
+5 b2
+15
+5 b1
+15
+5 b2
+15
+5 b1
+15
+5 b2
+15
+5 b1
+15
+5 b2
+15
+5 b1
+15
+5 b2
+15
+5 b1
+15
+5 b2
+15
+5 b1
+15
+5 b2
+15
+5 b1
+15
+5 b2
+15
+5 b1
+15
+5 b2
+15
+5 b1
+15
+5 b2
+15
+5 b1
+15
+5 b2
+15
+5 b1
+15
+5 b2
+15
+5 b1
+15
+5 b2
+15
 =4000

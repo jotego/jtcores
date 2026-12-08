@@ -7,8 +7,8 @@ skip.Machines=[ "avengers", "trojan", "fball" ]
 
 [Audio]
 volume = [
-    { machine="lwings", value=0x40 },
-    { machine="sectionz", value=0x21 },
+    { machine="lwings", value=0x1A },
+    { machine="sectionz", value=0x15 },
 ]
 
 [buttons]

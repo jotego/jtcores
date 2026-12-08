@@ -7,9 +7,9 @@ form that Pole Position runs. It is the timing reference for the jtz8000 tests
 ## Sources
 
 - **refman**: Zilog *Z8000 CPU User's Reference Manual* (1982),
-  `/gdrive/jotego/arcade/components/datasheets.chipdb.org/Zilog/Z8000/Z8000_CPUrefMan_1982.pdf`
+  `datasheets.chipdb.org/Zilog/Z8000/Z8000_CPUrefMan_1982.pdf`
 - **datasheet**: Z8001/Z8002 CPU datasheet,
-  `/gdrive/jotego/arcade/components/datasheets.chipdb.org/Zilog/Z8000/z8001_cpu.pdf`
+  `datasheets.chipdb.org/Zilog/Z8000/z8001_cpu.pdf`
 
 How the values were taken:
 
@@ -17,7 +17,7 @@ How the values were taken:
   and uses the NS (non-segmented, Z8002) column.
 - Wherever a row needed more, the chapter 6.7 instruction page was checked too.
 - Every value was read from a rendered page. None was taken from MAME or from memory.
-- Copies of the cited pages are in `/nobackup/tasks/jtcores-272/artifacts/zilog-pages/`.
+- Copies of the cited pages are in the task notes of issue 272.
 
 Page numbering:
 
@@ -108,8 +108,11 @@ The manual gives no clock count for steps 4-5. A parameterised estimate:
 
 ## Validation
 
-    python3 -I check_csv.py /nobackup/tasks/polepos/artifacts/z8002-usage/forms.tsv
-    python3 -I check_csv.py --self-test /nobackup/tasks/polepos/artifacts/z8002-usage/forms.tsv
+    python3 -I check_csv.py forms.tsv
+    python3 -I check_csv.py --self-test forms.tsv
+
+`forms.tsv` is the list of Z8002 forms that Pole Position uses, kept in the
+Pole Position task notes.
 
 The first command checks:
 

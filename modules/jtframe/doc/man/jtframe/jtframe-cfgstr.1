@@ -32,6 +32,16 @@ Macros can also be added or removed on the command line with
 \fB--def\fR
 and
 \fB--undef\fR.
+Command-line definitions win over the
+\fB.def\fR
+files: they are applied before them, so release and debug lines see them,
+and again after them, so a file can neither change nor remove them.
+Target sections depend only on the target name.
+Macros that jtframe derives afterwards, such as
+\fBJTFRAME_MCLK\fR,
+still override the command line, and
+\fB--undef\fR
+is applied last.
 .PP
 The same macro set is used for Verilog and for generated C or C++ outputs.
 For C-family outputs, macro names are emitted with a leading underscore, so
@@ -214,20 +224,8 @@ The default is
 \fBcfgstr\fR.
 .TP
 .BI "\-t, \-\-target " name
-Select the target platform.
-Examples include
-\fBmist\fR,
-\fBmister\fR,
-\fBsidi\fR,
-\fBsidi128\fR,
-\fBneptuno\fR,
-\fBmc2\fR,
-\fBmcp\fR,
-\fBpocket\fR,
-\fBsockit\fR,
-\fBde1soc\fR,
-and
-\fBde10std\fR.
+Select the target platform, one of the folders in
+\fB$JTFRAME/target\fR.
 The default is
 \fBmist\fR.
 .TP

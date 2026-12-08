@@ -40,6 +40,19 @@ wire [12:0] volume;
 
 // EEPROM
 wire        sclk, sdi, sdo, scs;
+`ifdef MISTER
+wire        short_eeprom, eeprom_dump_we;
+wire [11:0] eeprom_dump_addr;
+
+// Optional score-code PROM, separate from the QSound DSP firmware
+wire        qsound_prog_we;
+wire [11:1] score_cpu_addr;
+wire        score_present;
+
+assign short_eeprom    = !score_present;
+assign eeprom_dump_we  = ioctl_wr && ioctl_ram;
+assign eeprom_dump_addr= {(ioctl_addr >> 11)!=0,ioctl_addr[10:0]};
+`endif
 
 wire [ 1:0] dsn;
 wire        cen12, cen8;
@@ -153,6 +166,11 @@ jtcps2_main u_main(
     .rom_addr    ( main_addr        ),
     .rom_data    ( main_data        ),
     .rom_ok      ( main_ok          ),
+`ifdef MISTER
+    .score_present ( score_present  ),
+    .score_data    ( score_dout     ),
+    .score_cpu_addr( score_cpu_addr ),
+`endif
     // DIP switches
     .dip_pause   ( dip_pause        ),
     .dip_test    ( dip_test         ),
@@ -315,7 +333,11 @@ jtcps15_sound u_sound(
     // ROM programming interface
     .prog_addr  ( prog_addr[12:0]   ),
     .prog_data  ( prog_data[7:0]    ),
+`ifdef MISTER
+    .prog_we    ( qsound_prog_we    ),
+`else
     .prog_we    ( prom_we           ),
+`endif
 
     // Sound output
     .qsnd_l     ( qsnd_l            ),
@@ -343,6 +365,43 @@ jtcps2_header u_header(
     .joymode    ( joymode         )
 );
 
+`ifdef MISTER
+jtcps2_scoreprom u_scoreprom(
+    .clk           ( clk            ),
+    .header        ( header         ),
+    .ioctl_wr      ( ioctl_wr       ),
+    .ioctl_addr    ( ioctl_addr[5:0] ),
+    .ioctl_dout    ( ioctl_dout     ),
+    .prom_we       ( prom_we        ),
+    .prog_addr     ( prog_addr[15:0] ),
+    .prog_data     ( prog_data[7:0]  ),
+    .qsound_prog_we( qsound_prog_we ),
+    .score_cpu_addr( score_cpu_addr ),
+    .score_addr    ( score_addr     ),
+    .score_din     ( score_din      ),
+    .score_we      ( score_we       ),
+    .score_present ( score_present  )
+);
+
+jt9346_16b8b_configurable #(.AW(10),.CW_SHORT(6),.DW(16)) u_eeprom(
+    .rst        ( rst96                  ),
+    .clk        ( clk                    ),
+    // chip interface
+    .sclk       ( sclk                   ),
+    .sdi        ( sdi                    ),
+    .sdo        ( sdo                    ),
+    .scs        ( scs                    ),
+    .short_cmd  ( short_eeprom           ),
+    // The host can load NVRAM before the ROM header selects the serial mode.
+    .dump_clk   ( clk                    ),
+    .dump_addr  ( eeprom_dump_addr       ),
+    .dump_we    ( eeprom_dump_we         ),
+    .dump_din   ( ioctl_dout              ),
+    .dump_dout  ( ioctl_din               ),
+    .dump_flag  (                        ),
+    .dump_clr   ( ioctl_ram               )
+);
+`else
 jtcps1_eeprom u_eeprom(
     .rst        ( rst96           ),
     .clk        ( clk             ),
@@ -356,6 +415,7 @@ jtcps1_eeprom u_eeprom(
     .ioctl_wr   ( ioctl_wr        ),
     .ioctl_ram  ( ioctl_ram       )
 );
+`endif
 
 jtcps1_ram u_ram(
     .rst          ( rst96         ),

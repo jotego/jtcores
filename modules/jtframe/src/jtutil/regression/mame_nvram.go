@@ -3,7 +3,6 @@
 package regression
 
 import (
-	"archive/zip"
 	"bytes"
 	"context"
 	"encoding/hex"
@@ -11,7 +10,7 @@ import (
 	"errors"
 	"fmt"
 	"hash/crc32"
-	"io"
+	"io/fs"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -19,7 +18,6 @@ import (
 	"strings"
 	"time"
 
-	"gopkg.in/yaml.v2"
 	"jotego/jtframe/mra"
 )
 
@@ -32,12 +30,6 @@ type mame_nvram_default struct {
 	data     []byte
 	declared bool
 	region   bool
-}
-
-type mame_nvram_mra struct {
-	Name    string   `xml:"name"`
-	Setname string   `xml:"setname"`
-	ROM     []mraROM `xml:"rom"`
 }
 
 func prepare_mame_nvram(ctx context.Context, mame, setname, rompath, workspace, source, core string) error {
@@ -114,7 +106,7 @@ func prepare_mame_nvram(ctx context.Context, mame, setname, rompath, workspace, 
 		if len(defaults.data) == 0 {
 			return fmt.Errorf("NVRAM defaults are declared for %s but no seed bytes were resolved", setname)
 		}
-		seed, device_path, map_err := mame_nvram_seed_target(source, core, setname, machine, defaults.data, files)
+		seed, device_path, map_err := mame_nvram_seed_target(setname, defaults.data, files)
 		if map_err != nil {
 			return map_err
 		}
@@ -133,76 +125,7 @@ func prepare_mame_nvram(ctx context.Context, mame, setname, rompath, workspace, 
 	return os.MkdirAll(filepath.Join(workspace, "nvram"), 0750)
 }
 
-func mame_nvram_seed_target(source, core, setname string, machine mra.MachineXML, seed []byte, files []mame_nvram_file) ([]byte, string, error) {
-	if core == "shouse" {
-		large_seed, err := shouse_has_large_source_seed(source, setname, machine)
-		if err != nil {
-			return nil, "", err
-		}
-		if large_seed || len(seed) == 63552 {
-			// The .nvm contains the 2 KiB restored EEROM followed by 61,504 bytes
-			// of debug RAM. Only the EEROM is restored into the FPGA on startup.
-			if machine.Name != setname || len(seed) != 63552 {
-				return nil, "", fmt.Errorf("shouse/%s NVRAM mapping requires MAME machine %s and the full 63,552-byte default", setname, setname)
-			}
-			mapped_bytes, err := shouse_eerom_capacity(source)
-			if err != nil {
-				return nil, "", err
-			}
-			if mapped_bytes != 2048 {
-				return nil, "", fmt.Errorf("shouse/%s NVRAM capacity mismatch: FPGA EEROM %d bytes", setname, mapped_bytes)
-			}
-			expected_path := filepath.ToSlash(filepath.Join(setname, "nvram"))
-			var found *mame_nvram_file
-			for i := range files {
-				if files[i].path == expected_path && len(files[i].data) == 2048 {
-					if found != nil {
-						return nil, "", fmt.Errorf("shouse/%s MAME NVRAM mapping is ambiguous", setname)
-					}
-					found = &files[i]
-				}
-			}
-			if found == nil {
-				return nil, "", fmt.Errorf("shouse/%s MAME NVRAM is not a unique 2,048-byte %s device", setname, expected_path)
-			}
-			return append([]byte(nil), seed[:mapped_bytes]...), found.path, nil
-		}
-	}
-	if core == "simson" && (setname == "simpsons" || setname == "vendetta") {
-		// The initial seed is 144 bytes, but this FPGA map exposes only addresses
-		// 0..127. MAME models both devices as 128-byte ER5911 EEPROMs, so these
-		// guarded mappings omit the 16 seed bytes unreachable by the FPGA.
-		if machine.Name != setname || len(seed) != 144 {
-			return nil, "", fmt.Errorf("simson/%s NVRAM mapping requires the 144-byte %s default", setname, setname)
-		}
-		mapped_bytes, err := simpsons_fpga_nvram_capacity(source)
-		if err != nil {
-			return nil, "", err
-		}
-		mame_bytes := 0
-		for _, rom := range machine.Rom {
-			if strings.EqualFold(rom.Region, "eeprom") {
-				mame_bytes += rom.Size
-			}
-		}
-		if mame_bytes != 128 || mapped_bytes != mame_bytes {
-			return nil, "", fmt.Errorf("simson/%s EEPROM capacity mismatch: FPGA map %d bytes, MAME XML %d bytes", setname, mapped_bytes, mame_bytes)
-		}
-		expected_path := filepath.ToSlash(filepath.Join(setname, "eeprom"))
-		var found *mame_nvram_file
-		for i := range files {
-			if files[i].path == expected_path && len(files[i].data) == 128 {
-				if found != nil {
-					return nil, "", fmt.Errorf("simson/%s MAME EEPROM mapping is ambiguous", setname)
-				}
-				found = &files[i]
-			}
-		}
-		if found == nil {
-			return nil, "", fmt.Errorf("simson/%s MAME EEPROM is not a unique 128-byte device", setname)
-		}
-		return append([]byte(nil), seed[:mapped_bytes]...), found.path, nil
-	}
+func mame_nvram_seed_target(setname string, seed []byte, files []mame_nvram_file) ([]byte, string, error) {
 	var found *mame_nvram_file
 	for i := range files {
 		if len(files[i].data) != len(seed) {
@@ -217,120 +140,6 @@ func mame_nvram_seed_target(source, core, setname string, machine mra.MachineXML
 		return nil, "", fmt.Errorf("cannot uniquely map %d-byte NVRAM seed for %s to MAME devices (matching device files: 0)", len(seed), setname)
 	}
 	return append([]byte(nil), seed...), found.path, nil
-}
-
-func shouse_has_large_source_seed(source, setname string, machine mra.MachineXML) (bool, error) {
-	config_dir := filepath.Join(source, "cores", "shouse", "cfg")
-	names := []string{setname}
-	if machine.Cloneof != "" && machine.Cloneof != setname {
-		names = append(names, machine.Cloneof)
-	}
-	for _, name := range names {
-		data, err := os.ReadFile(filepath.Join(config_dir, name+".nvm"))
-		if os.IsNotExist(err) {
-			continue
-		}
-		if err != nil {
-			return false, fmt.Errorf("read shouse NVRAM seed %s: %w", name, err)
-		}
-		if len(data) == 63552 {
-			return true, nil
-		}
-	}
-	return false, nil
-}
-
-func shouse_eerom_capacity(source string) (int, error) {
-	path := filepath.Join(source, "cores", "shouse", "cfg", "mem.yaml")
-	data, err := os.ReadFile(path)
-	if err != nil {
-		return 0, fmt.Errorf("read shouse EEROM address map %s: %w", path, err)
-	}
-	var config struct {
-		BRAM []struct {
-			Name      string `yaml:"name"`
-			AddrWidth int    `yaml:"addr_width"`
-			DataWidth int    `yaml:"data_width"`
-			Ioctl     struct {
-				Save    bool `yaml:"save"`
-				Restore bool `yaml:"restore"`
-				Order   int  `yaml:"order"`
-			} `yaml:"ioctl"`
-		} `yaml:"bram"`
-	}
-	if err = yaml.Unmarshal(data, &config); err != nil {
-		return 0, fmt.Errorf("parse shouse EEROM address map: %w", err)
-	}
-	var eerom *struct {
-		Name      string `yaml:"name"`
-		AddrWidth int    `yaml:"addr_width"`
-		DataWidth int    `yaml:"data_width"`
-		Ioctl     struct {
-			Save    bool `yaml:"save"`
-			Restore bool `yaml:"restore"`
-			Order   int  `yaml:"order"`
-		} `yaml:"ioctl"`
-	}
-	for i := range config.BRAM {
-		bank := &config.BRAM[i]
-		if bank.Name == "eerom" {
-			if eerom != nil {
-				return 0, fmt.Errorf("shouse mem.yaml declares multiple EEROM BRAMs")
-			}
-			eerom = bank
-		} else if bank.Ioctl.Restore {
-			return 0, fmt.Errorf("shouse mem.yaml declares an additional IOCTL restore bank %s", bank.Name)
-		}
-	}
-	if eerom == nil || eerom.AddrWidth != 11 || eerom.DataWidth != 8 || !eerom.Ioctl.Save || !eerom.Ioctl.Restore || eerom.Ioctl.Order != 0 {
-		return 0, fmt.Errorf("shouse EEROM map must remain AW11/DW8 with IOCTL save/restore order 0")
-	}
-	return 1 << eerom.AddrWidth, nil
-}
-
-func simpsons_fpga_nvram_capacity(source string) (int, error) {
-	path := filepath.Join(source, "cores", "simson", "cfg", "mem.yaml")
-	data, err := os.ReadFile(path)
-	if err != nil {
-		return 0, fmt.Errorf("read simson NVRAM address map %s: %w", path, err)
-	}
-	var config struct {
-		BRAM []struct {
-			Name      string `yaml:"name"`
-			AddrWidth int    `yaml:"addr_width"`
-			DataWidth int    `yaml:"data_width"`
-			Ioctl     struct {
-				Save    bool `yaml:"save"`
-				Restore bool `yaml:"restore"`
-				Order   int  `yaml:"order"`
-			} `yaml:"ioctl"`
-		} `yaml:"bram"`
-	}
-	if err = yaml.Unmarshal(data, &config); err != nil {
-		return 0, fmt.Errorf("parse simson NVRAM address map: %w", err)
-	}
-	var nvram *struct {
-		Name      string `yaml:"name"`
-		AddrWidth int    `yaml:"addr_width"`
-		DataWidth int    `yaml:"data_width"`
-		Ioctl     struct {
-			Save    bool `yaml:"save"`
-			Restore bool `yaml:"restore"`
-			Order   int  `yaml:"order"`
-		} `yaml:"ioctl"`
-	}
-	for i := range config.BRAM {
-		if config.BRAM[i].Name == "nvram" {
-			if nvram != nil {
-				return 0, fmt.Errorf("simson mem.yaml declares multiple NVRAM BRAMs")
-			}
-			nvram = &config.BRAM[i]
-		}
-	}
-	if nvram == nil || nvram.AddrWidth != 7 || nvram.DataWidth != 8 || !nvram.Ioctl.Save || !nvram.Ioctl.Restore || nvram.Ioctl.Order != 0 {
-		return 0, fmt.Errorf("simson NVRAM address map must remain AW7/DW8 with IOCTL save/restore order 0")
-	}
-	return 1 << nvram.AddrWidth, nil
 }
 
 func mame_machine_xml(ctx context.Context, mame, setname, rompath, workspace string) (mra.MachineXML, error) {
@@ -456,20 +265,14 @@ func verify_project_nvram_seed(source, setname string, data []byte) error {
 		}
 		return fmt.Errorf("configured NVRAM seed for %s has no generated MRA: %w", setname, err)
 	}
-	var game_mra mame_nvram_mra
-	if err = xml.Unmarshal(mra_data, &game_mra); err != nil {
+	game_mra, err := mra.ParseMRA(mra_data)
+	if err != nil {
 		return fmt.Errorf("parse MRA %s: %w", mra_path, err)
 	}
 	if game_mra.Setname != setname {
 		return fmt.Errorf("MRA %s describes set %s, expected %s", mra_path, game_mra.Setname, setname)
 	}
-	var rom *mraROM
-	for i := range game_mra.ROM {
-		if game_mra.ROM[i].Index == "2" {
-			rom = &game_mra.ROM[i]
-			break
-		}
-	}
+	rom := game_mra.FindROM(2)
 	if rom == nil {
 		return fmt.Errorf("configured NVRAM seed for %s is absent from MRA %s (no index-2 ROM)", setname, mra_path)
 	}
@@ -507,20 +310,14 @@ func mame_region_nvram_default(source, setname, rompath string, machine mra.Mach
 	if err != nil {
 		return mame_nvram_default{}, err
 	}
-	var region_mra mame_nvram_mra
-	if err = xml.Unmarshal(mra_data, &region_mra); err != nil {
+	region_mra, err := mra.ParseMRA(mra_data)
+	if err != nil {
 		return mame_nvram_default{}, fmt.Errorf("parse MRA %s: %w", mra_path, err)
 	}
 	if region_mra.Setname != setname {
 		return mame_nvram_default{}, fmt.Errorf("MRA %s describes set %s, expected %s", mra_path, region_mra.Setname, setname)
 	}
-	var rom *mraROM
-	for i := range region_mra.ROM {
-		if region_mra.ROM[i].Index == "2" {
-			rom = &region_mra.ROM[i]
-			break
-		}
-	}
+	rom := region_mra.FindROM(2)
 	if rom == nil {
 		return mame_nvram_default{}, fmt.Errorf("core config declares NVRAM region for %s but MRA %s has no index-2 ROM", setname, mra_path)
 	}
@@ -556,20 +353,14 @@ func mame_mra_nvram_default(source, setname, rompath string, machine mra.Machine
 		}
 		return mame_nvram_default{}, err
 	}
-	var game_mra mame_nvram_mra
-	if err = xml.Unmarshal(mra_data, &game_mra); err != nil {
+	game_mra, err := mra.ParseMRA(mra_data)
+	if err != nil {
 		return mame_nvram_default{}, fmt.Errorf("parse MRA %s: %w", mra_path, err)
 	}
 	if game_mra.Setname != setname {
 		return mame_nvram_default{}, fmt.Errorf("MRA %s describes set %s, expected %s", mra_path, game_mra.Setname, setname)
 	}
-	var rom *mraROM
-	for i := range game_mra.ROM {
-		if game_mra.ROM[i].Index == "2" {
-			rom = &game_mra.ROM[i]
-			break
-		}
-	}
+	rom := game_mra.FindROM(2)
 	if rom == nil || len(rom.AllParts()) == 0 {
 		return mame_nvram_default{}, nil
 	}
@@ -613,8 +404,7 @@ func find_set_mra(source, setname string) (string, []byte, error) {
 		if e != nil {
 			continue
 		}
-		var m mame_nvram_mra
-		if xml.Unmarshal(b, &m) == nil && m.Setname == setname {
+		if m, e := mra.ParseMRA(b); e == nil && m.Setname == setname {
 			if found != "" {
 				return "", nil, fmt.Errorf("multiple MRAs match set %s: %s and %s", setname, found, candidate)
 			}
@@ -628,38 +418,15 @@ func find_set_mra(source, setname string) (string, []byte, error) {
 }
 
 func read_mame_rom(rompath, setname, parent, name string) ([]byte, error) {
-	for _, dir := range filepath.SplitList(rompath) {
-		sets := []string{setname}
-		if parent != "" && parent != setname {
-			sets = append(sets, parent)
-		}
-		for _, set := range sets {
-			archive := filepath.Join(dir, set+".zip")
-			zr, err := zip.OpenReader(archive)
-			if err != nil {
-				continue
-			}
-			for _, f := range zr.File {
-				if f.Name != name {
-					continue
-				}
-				r, e := f.Open()
-				if e != nil {
-					zr.Close()
-					return nil, e
-				}
-				data, e := io.ReadAll(r)
-				r.Close()
-				zr.Close()
-				if e != nil {
-					return nil, e
-				}
-				return data, nil
-			}
-			zr.Close()
-		}
+	sets := []string{setname + ".zip"}
+	if parent != "" && parent != setname {
+		sets = append(sets, parent+".zip")
 	}
-	return nil, fmt.Errorf("MAME NVRAM ROM %s not found in ROM ZIP path", name)
+	data, e := mra.ReadZipEntry(filepath.SplitList(rompath), sets, name)
+	if errors.Is(e, fs.ErrNotExist) {
+		return nil, fmt.Errorf("MAME NVRAM ROM %s not found in ROM ZIP path", name)
+	}
+	return data, e
 }
 
 func list_mame_nvram_files(root, setname string) ([]mame_nvram_file, error) {
@@ -698,34 +465,4 @@ func list_mame_nvram_files(root, setname string) ([]mame_nvram_file, error) {
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].path < out[j].path })
 	return out, nil
-}
-
-type mraPart struct {
-	Name string `xml:"name,attr"`
-	CRC  string `xml:"crc,attr"`
-	Text string `xml:",chardata"`
-}
-
-type mraInterleave struct {
-	Parts      []mraPart       `xml:"part"`
-	Interleave []mraInterleave `xml:"interleave"`
-}
-
-type mraROM struct {
-	Index      string          `xml:"index,attr"`
-	Parts      []mraPart       `xml:"part"`
-	Interleave []mraInterleave `xml:"interleave"`
-}
-
-func (r mraROM) AllParts() []mraPart {
-	parts := append([]mraPart(nil), r.Parts...)
-	var visit func([]mraInterleave)
-	visit = func(groups []mraInterleave) {
-		for _, group := range groups {
-			parts = append(parts, group.Parts...)
-			visit(group.Interleave)
-		}
-	}
-	visit(r.Interleave)
-	return parts
 }

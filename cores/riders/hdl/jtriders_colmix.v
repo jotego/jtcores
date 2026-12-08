@@ -90,8 +90,6 @@ assign k251_din  = glfgreat ? cpu_dout[13:8]: cpu_dout[5:0];
 assign hit       =&lyro_pxl[1+:8];
 
 always @* begin
-    // LUT generated with
-    // jtutil bright --dark --brw 4 --rout 50 --bpp 5
     case( {dimpol, dimmod} )
         3,2: dim_cmn[1] = ~shad;
         1,0: dim_cmn[1] =  shad;

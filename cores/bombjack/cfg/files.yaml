@@ -1,0 +1,19 @@
+bombjack:
+  - get:
+    - jtbombjack_*.v
+jtframe:
+  - get:
+    - jtframe_edge.v
+  - from: video/tilemap
+    get:
+      - jtframe_tilemap.v
+  - from: video
+    get:
+      - jtframe_obj.yaml
+      - jtframe_vtimer.v
+  - from: cpu
+    get:
+      - jtframe_z80.yaml
+jt12:
+  - get:
+    - jt49.yaml

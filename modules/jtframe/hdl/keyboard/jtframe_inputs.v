@@ -14,6 +14,7 @@ module jtframe_inputs(
     input             dial_raw_en,
     input             dial_reverse,
     input             dip_pause,
+    input             lever_hold,   // JTFRAME_LEVER: 0 Toggle, 1 Hold
 
     output            soft_rst,
     output            game_pause,
@@ -87,6 +88,8 @@ parameter BUTTONS    = 2, WIDTH = 384, HEIGHT = 224;
 wire [ 2:0] mouse_but_1p, mouse_but_2p;
 wire [ 5:0] recjoy1;
 wire [ 9:0] lock_joy1;
+// joysticks before JTFRAME_LEVER, for the dial and mouse emulation
+wire [ 9:0] raw_joy1, raw_joy2, raw_joy3, raw_joy4;
 
 // This one passes unfiltered
 assign  game_paddle_2 = board_paddle_2;
@@ -94,6 +97,15 @@ assign  game_paddle_2 = board_paddle_2;
 localparam START_BIT  = 6+(BUTTONS-2);
 localparam COIN_BIT   = START_BIT+1;
 localparam PAUSE_BIT  = COIN_BIT+1;
+// JTFRAME_LEVER=n turns button n (joystick bit n+3) into a two-position lever
+localparam LEVER_BIT  = `ifdef JTFRAME_LEVER `JTFRAME_LEVER+3 `else 4 `endif;
+
+function [9:0] lever_joy(input [9:0] joy, input lever);
+begin
+    lever_joy = joy;
+    lever_joy[LEVER_BIT] = lever;
+end
+endfunction
 
 reg        joy_pause=0, joy_test=0, joy_service=0;
 wire [3:0] joy_start, joy_coin;
@@ -160,10 +172,10 @@ jtframe_joysticks u_joysticks(
 
     .recjoy1    ( recjoy1       ),
     .lock_joy1  ( lock_joy1     ),
-    .game_joy1  ( game_joy1     ),
-    .game_joy2  ( game_joy2     ),
-    .game_joy3  ( game_joy3     ),
-    .game_joy4  ( game_joy4     ),
+    .game_joy1  ( raw_joy1      ),
+    .game_joy2  ( raw_joy2      ),
+    .game_joy3  ( raw_joy3      ),
+    .game_joy4  ( raw_joy4      ),
 
     .game_coin  ( game_coin     ),
     .game_start ( game_start    ),
@@ -172,6 +184,31 @@ jtframe_joysticks u_joysticks(
     .game_service(game_service  ),
     .soft_rst   ( soft_rst      )
 );
+
+`ifdef JTFRAME_LEVER
+    wire [3:0] lever_btn, lever_n;
+
+    assign lever_btn = { raw_joy4[LEVER_BIT], raw_joy3[LEVER_BIT],
+                         raw_joy2[LEVER_BIT], raw_joy1[LEVER_BIT] };
+    assign game_joy1 = lever_joy( raw_joy1, lever_n[0] );
+    assign game_joy2 = lever_joy( raw_joy2, lever_n[1] );
+    assign game_joy3 = lever_joy( raw_joy3, lever_n[2] );
+    assign game_joy4 = lever_joy( raw_joy4, lever_n[3] );
+
+    jtframe_lever u_lever(
+        .rst        ( rst           ),
+        .clk        ( clk           ),
+        .vs         ( vs            ),
+        .hold       ( lever_hold    ),
+        .btn_n      ( lever_btn     ),
+        .lever_n    ( lever_n       )
+    );
+`else
+    assign game_joy1 = raw_joy1;
+    assign game_joy2 = raw_joy2;
+    assign game_joy3 = raw_joy3;
+    assign game_joy4 = raw_joy4;
+`endif
 
 jtframe_debug_keys u_debugkeys(
     .rst        ( rst           ),
@@ -221,12 +258,14 @@ jtframe_dial u_dial(
     .spinner_1  ( spinner_1     ),
     .spinner_2  ( spinner_2     ),
     .sensty     ( sensty        ),
+    .ana_x1     ( ana1[7:0]     ),
+    .ana_x2     ( ana2[7:0]     ),
     .raw        ( dial_raw_en   ),
     .reverse    ( dial_reverse  ),
 
     // with joystick or mouse
-    .joystick1  ( game_joy1     ),
-    .joystick2  ( game_joy2     ),
+    .joystick1  ( raw_joy1      ),
+    .joystick2  ( raw_joy2      ),
     .mouse_st   ( bd_mouse_st    ),
     .mouse_dx   ( bd_mouse_dx   ),
     .mouse_dy   ( bd_mouse_dy   ),
@@ -251,8 +290,8 @@ jtframe_mouse u_mouse(
     .lock       ( locked       ),
 
     // Mouse emulation
-    .joyn1      (game_joy1[3:0]),
-    .joyn2      (game_joy2[3:0]),
+    .joyn1      ( raw_joy1[3:0]),
+    .joyn2      ( raw_joy2[3:0]),
 
     // Actual mouse input
     .mouse_dx   ( bd_mouse_dx  ),

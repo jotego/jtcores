@@ -5,6 +5,7 @@ jtframe/target/mister:
     - jtframe_mister_cab.v
     - jtframe_mister_uio.v
     - jtframe_mister_capture.v
+    - jtframe_mister_audcap.v
     - jtframe_mister_dwnld.v
     - jtframe_mister_status.v
     - jtframe_target_info.sv
@@ -32,6 +33,9 @@ jtframe/target/mister:
   - when: [ JTFRAME_PLL6000 ]
     get:
       - pll6000.qip
+  - when: [ JTFRAME_PLL6048 ]
+    get:
+      - pll6048.qip
   - when: [ JTFRAME_PLL6144 ]
     get:
       - pll6144.qip

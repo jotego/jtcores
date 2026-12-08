@@ -11,7 +11,7 @@ module jtframe_mister_uio #(
     input              rst, clk,
     input              io_enable, io_strobe,
     input       [15:0] host_word,
-    input      [127:0] cab_caps, cap_caps, cap_result,
+    input      [127:0] cab_caps, cap_caps, cap_result, aud_status,
     input      [255:0] cab_snapshot,
     input              cab_snapshot_valid,
     output             response_enable,
@@ -29,7 +29,7 @@ module jtframe_mister_uio #(
 reg [127:0] caps_latch;
 reg cab_read_valid;
 reg wait_idle;
-wire is_cab_caps, is_cap_caps, is_cab_read, is_cap_read;
+wire is_cab_caps, is_cap_caps, is_cab_read, is_cap_read, is_aud_read;
 wire [4:0] read_index;
 
 assign start  = !rst && !wait_idle && io_enable && io_strobe && !active;
@@ -38,9 +38,10 @@ assign is_cab_caps = command==16'h0080;
 assign is_cap_caps = CAPTURE_SUPPORT && command==16'h0090;
 assign is_cab_read = command==16'h0087;
 assign is_cap_read = CAPTURE_SUPPORT && command==16'h0092;
+assign is_aud_read = CAPTURE_SUPPORT && command==16'h0095;
 assign read_index = words[4:0]-1'b1;
 assign response_enable = !rst && !wait_idle && io_enable && active &&
-                         (is_cab_caps || is_cap_caps || is_cab_read || is_cap_read);
+                         (is_cab_caps || is_cap_caps || is_cab_read || is_cap_read || is_aud_read);
 
 always @(posedge clk) begin
     if(rst) begin
@@ -71,6 +72,7 @@ always @(posedge clk) begin
             if(host_word==16'h0080) caps_latch <= cab_caps;
             if(host_word==16'h0090) caps_latch <= cap_caps;
             if(host_word==16'h0092) caps_latch <= cap_result;
+            if(host_word==16'h0095) caps_latch <= aud_status;
             if(host_word==16'h0087) cab_read_valid <= cab_snapshot_valid;
         end else begin
             if(words!=7'h7f) words <= words+1'd1;
@@ -79,7 +81,7 @@ always @(posedge clk) begin
                 bad_word <= 1;
                 bad_index <= words;
             end
-            if(is_cab_caps || is_cap_caps || is_cap_read)
+            if(is_cab_caps || is_cap_caps || is_cap_read || is_aud_read)
                 response_word <= caps_latch[{read_index[2:0],4'b0000} +: 16];
             else if(is_cab_read)
                 response_word <= cab_read_valid ?

@@ -47062,7 +47062,7 @@
 				(hide yes)
 			)
 		)
-		(property "Datasheet" "file:///gdrive/jotego/arcade/components/MC68705P5.pdf"
+		(property "Datasheet" "MC68705P5.pdf"
 			(at 31.75 -30.48 0)
 			(effects
 				(font

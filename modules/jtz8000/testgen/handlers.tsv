@@ -1,5 +1,5 @@
 # mnemonic, form and MAME handler name of every Pole Position form.
-# Copied from /nobackup/tasks/polepos/artifacts/z8002-usage/forms.tsv (MAME z8000tbl.hxx).
+# Copied from the Z8002 usage forms of the Pole Position task (MAME z8000tbl.hxx).
 # The handler name spells the opcode: hex digits and 4-letter nibble fields.
 adcb	adcb %rb3,%rb2	ZB4_ssss_dddd
 add	add %rw3,%#w1	Z01_0000_dddd_imm16

@@ -38,9 +38,11 @@ and
 is replaced by the current date in year-month-day format.
 .IP \[bu] 2
 \fB\\C\fR
-is replaced by the string passed in the
-\fB--commit\fR
-argument when that flow is used.
+is replaced by the first seven digits of the
+\fB$JTROOT\fR
+git commit, or of
+\fBJTFRAME_SOURCE_COMMIT\fR
+when it is set.
 .SH FLAGS
 .TP
 .B \-h, \-\-help

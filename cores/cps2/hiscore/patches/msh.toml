@@ -1,0 +1,47 @@
+# Generated with jtframe mra --patch. Edit the assembly or profile instead.
+
+[ROM]
+fingerprint = "66c8ccfcd52ade853266c2a37388452861606d0a8c4b5516b5ee0564e2abff12"
+binary_sha256 = "6deefb12095d5dbf5153f85c5c98bb67d89bc5fb4bf73913334906a1ca4ced39"
+
+[[ROM.patches]]
+setname = "msh"
+altversion = "High Scores"
+offset = 0x8BEE6
+data = "71 BC DC 08 37 A7"
+
+[[ROM.patches]]
+setname = "msh"
+altversion = "High Scores"
+offset = 0x8C278
+data = "D1 92 87 BF CD E9"
+
+[[ROM.patches]]
+setname = "msh"
+altversion = "High Scores"
+offset = 0x8F0A8
+data = "FD EF"
+
+[[ROM.patches]]
+setname = "msh"
+altversion = "High Scores"
+offset = 0x8F160
+data = "DC 5A"
+
+[[ROM.patches]]
+setname = "msh"
+altversion = "High Scores"
+offset = 0x8F184
+data = "8D 44"
+
+[[ROM.patches]]
+setname = "msh"
+altversion = "High Scores"
+offset = 0x8F1A4
+data = "70 44"
+
+[[ROM.patches]]
+setname = "msh"
+altversion = "High Scores"
+offset = 0x8F238
+data = "7A AA ?? ?? 14 6C"

@@ -95,7 +95,8 @@ bit     |  meaning                | Enabled with macro
 53-56   | CRT H offset            | MiSTer only, `oLO`, signed 4-bit
 57-60   | CRT V offset            | MiSTer only, `oPS`, signed 4-bit
 61      | DB15 OSD combo         | MiSTer only, JTFRAME_NO_DB15 unset; default Start+Button 3, Off disables OSD shortcut only
-62-63   |    -- free --           |
+62      | Lever Toggle/Hold       | JTFRAME_LEVER, MiSTer/Pocket only, see [inputs.md](inputs.md#two-position-levers)
+63      |    -- free --           |
 
 Note that CORE_OSD cannot be used with JTFRAME_PLL_TUNE
 
@@ -139,7 +140,7 @@ decodes bit 48 as `hsize_enable` and bits 52:49 as `hsize_scale`. These are
 forwarded as `VGA_HSIZE[4:0] = {hsize_enable, hsize_scale}` to the analog
 retimer in `sys_top.v`. Bits 60:53 remain the independent sync offsets;
 Bit 61 is used by the DB15 OSD combo option when DB15 support is enabled;
-bits 62:63 remain free.
+bit 62 by JTFRAME_LEVER and bit 63 remains free.
 
 The factor field stores a four-bit code. The retimer interprets codes 8…15
 as signed −8…−1 and adds one to codes 0…7, yielding +1…+8. Thus **code 0

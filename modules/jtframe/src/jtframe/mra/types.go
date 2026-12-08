@@ -7,34 +7,49 @@ package mra
 import (
 	. "jotego/jtframe/xmlnode"
 	"path/filepath"
+	"slices"
 	"strings"
+	"time"
 )
 
-var Verbose bool
-
+// Args holds the options of jtframe mra and the state of one Convert run
 type Args struct {
-	Core, Target        string
-	Toml_path, Xml_path string
+	Core                string
+	Verbose             bool
+	Xml_path            string
 	outdir, altdir      string
 	cheatdir, pocketdir string
-	Info                []Info
 	Buttons             string
 	Year, Setname       string
 	SkipMRA, SkipPocket bool
+	GeneratePatches     bool
 	SkipROM, Md5        bool // By skipping the ROM generation,
 	// the md5 will be set to None, unless Md5 is true
 	Show_platform        bool
 	MainOnly, PrintNames bool
-	Alt                  bool
 	JTbin                bool // copy to JTbin & disable debug features
 	Nodbg                bool // do not parse games in the debug section
 	URL, Rom_path        string
 	// private
-	firmware_dir    string
-	cur_alt_version string
-	mra_cfg         Mame2MRA
-	main_copied     bool
+	firmware_dir     string
+	cur_alt_version  string
+	mra_cfg          Mame2MRA
+	main_copied      bool
+	stale_patch_mras map[string]bool
+	// restore the macros of each target
+	mra_macros, pocket_macros func()
+	// per-run state, reset by Convert
+	mame_version string
+	now          time.Time
+	roms         *rom_builder
+	pck          *pocket_run
 }
+
+// MRA files are built with the MiSTer macros, Pocket files with the Pocket ones
+const (
+	mra_target    = "mister"
+	pocket_target = "pocket"
+)
 
 type Selectable struct {
 	Machine, Setname   string
@@ -55,10 +70,8 @@ func (this Selectable) Match(x *MachineXML) int {
 	if this.Setname == x.Name || (this.Machine == x.Name && x.Cloneof == "") {
 		return 3
 	}
-	for _, each := range this.Setnames {
-		if each == x.Name {
-			return 3
-		}
+	if slices.Contains(this.Setnames, x.Name) {
+		return 3
 	}
 	if this.Machine == x.Cloneof && x.Cloneof != "" {
 		return 2
@@ -81,7 +94,7 @@ func (this Selectable) Match(x *MachineXML) int {
 func bestMatch(size int, match func(k int) int) int {
 	v := 0  // value
 	i := -1 // index
-	for k := 0; k < size; k++ {
+	for k := range size {
 		cur := match(k)
 		if cur > v {
 			v = cur
@@ -177,9 +190,7 @@ type HeaderCfg struct {
 	Embed  []string
 	Frames []FrameCfg // indicates that the game draws a black frame around the active video
 	// Filled automatically
-	len  int
-	embedded int // bytes of embedded regions in this machine
-	node *XMLNode
+	len int
 }
 
 type HeaderData struct {
@@ -213,14 +224,15 @@ type headerRegPart struct {
 }
 
 type HeaderOffset struct {
-	Bits    int
-	Reverse bool
-	Start   int // Start location for the offset table
-	Regions []string
+	Bits     int
+	Reverse  bool
+	Start    int // Start location for the offset table
+	Regions  []string
+	Optional []string // Trailing generated regions; absent entries are FFFF
 }
 
-type Info struct {
-	Tag, Value string
+type rom_region_key struct {
+	setname, altversion, region string
 }
 
 type Overrule_t struct {
@@ -240,7 +252,6 @@ type FrameCfg struct {
 }
 
 type GlobalCfg struct {
-	Info             []Info
 	Author           []string
 	Webpage, Twitter string
 	Platform         string // Used by the Pocket target
@@ -261,8 +272,7 @@ type Mame2MRA struct {
 	}
 
 	Cheat struct {
-		Disable bool
-		Files   []struct {
+		Files []struct {
 			Selectable
 			AsmFile string
 			Skip    bool
@@ -280,23 +290,15 @@ type Mame2MRA struct {
 		Names []ButtonCfg
 	}
 
-	Dipsw DipswCfg
-	rbf   string
-	// Rbf struct {
-	//  Name string
-	//  Dev  []struct {
-	//      Dev, Rbf string
-	//  }
-	//  Machines []struct {
-	//      Machine, Setname, Rbf string
-	//  }
-	// }
+	Dipsw   DipswCfg
+	rbf     string
+	verbose bool // copy of Args.Verbose
 
 	Header HeaderCfg
-	Video struct {
+	Video  struct {
 		Interleaved_MRAs *Selectable // Games receiving an additional interlaced-video MRA
 	}
-	Audio  struct {
+	Audio struct {
 		Volume []VolumeCfg
 	}
 	ROM struct {
@@ -319,13 +321,10 @@ type Mame2MRA struct {
 			Region      string
 			Offset, Len int
 		}
-		Patches []struct {
-			Selectable
-			Altversion string
-			Offset     int
-			Data       string
-		}
-		Nvram struct {
+		Patches       []ROMPatch
+		Patch_sources []patchSource
+		region_data   map[rom_region_key][]byte
+		Nvram         struct {
 			Selectable
 			length   int        // set internally
 			Defaults []RawData  // Initial value for NVRAM
@@ -350,13 +349,19 @@ type DipswCfg struct {
 	Bitcnt   int // Total bit count (including all switches)
 	Defaults []struct {
 		Selectable
-		Value string // used big-endian order, comma separated
+		Value string // bytes in hex, comma separated, bits 7-0 first
 	}
-	Extra []struct {
-		Selectable
-		Name, Options, Bits, Target string
-	}
+	Extra  []DipswExtra
 	Rename []DipswCfgRename
+}
+
+type DipswExtra struct {
+	Selectable
+	Name, Options, Bits, Target string // a blank target applies to all
+}
+
+func (extra DipswExtra) for_target(target string) bool {
+	return extra.Target == "" || extra.Target == target
 }
 
 type DIPswDelete struct {
@@ -370,27 +375,24 @@ type DipswCfgRename struct {
 }
 
 type ParsedMachine struct {
-	machine   *MachineXML
-	mra_xml   *XMLNode
-	cloneof   bool
-	def_dipsw string
-	coremod   int
-	err       error
+	machine     *MachineXML
+	mra_xml     *XMLNode
+	cloneof     bool
+	def_dipsw   string
+	coremod     int
+	err         error
 	rom_regions []string // Original MAME region names, before TOML renaming.
 }
 
 // Configure whether to parse or not a machine
 type ParseCfg struct {
-	All           bool // parse all games
 	Sourcefile    []string
-	Machine       MachineXML // Explicit Machine
-	Main_setnames []string   // setname to be used as the main ones to copy in mister/releases
+	Main_setnames []string // setname to be used as the main ones to copy in mister/releases
 	Rename        []struct {
 		Setname string
 		Name    string
 	}
-	Older int // minimum year allow to parse
-	Skip  struct {
+	Skip struct {
 		Selectable
 		Descriptions []string
 		Bootlegs     bool

@@ -11,7 +11,6 @@ import (
 	"path/filepath"
 	"text/template"
 
-	"jotego/jtframe/common"
 	"jotego/jtframe/macros"
 
 	"github.com/Masterminds/sprig/v3" // more template functions
@@ -19,9 +18,7 @@ import (
 )
 
 var target, output_filename string
-
-// declared in cfgstr.go:
-// var extra_def, extra_undef string
+var parse_defs []string
 
 // parseCmd represents the parse command
 var parseCmd = &cobra.Command{
@@ -30,10 +27,10 @@ var parseCmd = &cobra.Command{
 	Long:  man_blurb("jtframe-parse", "Parse a text template and replace JTFRAME macro definitions."),
 	Args:  cobra.ExactArgs(2),
 	Run: func(cmd *cobra.Command, args []string) {
-		parsed, e := parse_txt(args[0], args[1], extra_def)
-		common.Must(e)
-		e = os.WriteFile(output_filename, parsed, 0664)
-		common.Must(e)
+		Must(validate_target("parse", target))
+		parsed, e := parse_txt(args[0], args[1], parse_defs)
+		Must(e)
+		Must(write_parsed(parsed))
 	},
 }
 
@@ -41,18 +38,29 @@ func init() {
 	rootCmd.AddCommand(parseCmd)
 	flag := parseCmd.Flags()
 
-	flag.StringVarP(&target, "target", "t", "mist", "Target platform: mist, mister, pocket, etc.")
-	flag.StringVarP(&extra_def, "def", "d", "", "Defines macros, separated by comma")
+	flag.StringVarP(&target, "target", "t", "mist", "Target platform, one of the folders in $JTFRAME/target")
+	flag.StringSliceVarP(&parse_defs, "def", "d", nil, "Defines macros, separated by comma")
 	flag.StringVarP(&output_filename, "output", "o", "/dev/stdout", "Output file")
+}
+
+// the standard output is written directly, as opening /dev/stdout would
+// truncate a redirected file
+func write_parsed(parsed []byte) error {
+	if output_filename == "/dev/stdout" {
+		_, e := os.Stdout.Write(parsed)
+		return e
+	}
+	return os.WriteFile(output_filename, parsed, 0664)
 }
 
 var funcMap = template.FuncMap{
 	"env": os.Getenv,
 }
 
-func parse_txt(corename, tpath, newdef string) ([]byte, error) {
-	macros.MakeMacros(corename, target)
-	macros.AddKeyValPairs(newdef)
+func parse_txt(corename, tpath string, newdef []string) ([]byte, error) {
+	if e := macros.MakeMacros(corename, target, newdef...); e != nil {
+		return nil, e
+	}
 
 	basename := filepath.Base(tpath)
 	t, e := template.New(basename).Funcs(sprig.FuncMap()).Funcs(funcMap).ParseFiles(tpath)

@@ -3,7 +3,7 @@ set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 source modules/jtframe/bin/setprj.sh >/dev/null
 root=$(pwd)
-out=${WRAPPER_PHASE_OUT:-/nobackup/tasks/jtcores-180/wrapper-phase}
+out=${WRAPPER_PHASE_OUT:-${TMPDIR:-/tmp}/jtcores-$(id -u)/wrapper-phase}
 mkdir -p "$out/src" "$out/obj_dir"
 cp cores/s18/ver/wrapper_phase/test.v "$out/src/"
 cp cores/s18/ver/wrapper_phase/test.cpp "$out/src/"

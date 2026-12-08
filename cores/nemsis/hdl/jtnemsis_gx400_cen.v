@@ -56,8 +56,6 @@ With GX400_ADJUSTED_PLL:
 ] }
 */
 
-`default_nettype none
-
 module jtnemsis_gx400_cen(
     input  rst,
     input  clk,     // 48 MHz

@@ -26,7 +26,7 @@ initial begin
 end
 
 jtframe_inputs #(.BUTTONS(2)) uut(
-    .rst(rst), .clk(clk), .vs(1'b0), .cab_active(1'b0), .cab_inputs(21'b0),
+    .rst(rst), .clk(clk), .vs(1'b0), .lever_hold(1'b0), .cab_active(1'b0), .cab_inputs(21'b0),
     .joy_aux_en(joy_aux_en), .board_joy1(board_joy1), .board_coin(board_coin),
     .key_service(1'b0), .key_test(1'b0), .ioctl_lock(1'b0),
     .game_test(game_test), .game_service(game_service)
@@ -38,6 +38,7 @@ endmodule
 module jtframe_dial(input rst, clk, lhbl, lvbl, mouse_st,
     input [8:0] mouse_dx, mouse_dy, input [9:0] joystick1, joystick2,
     input [8:0] spinner_1, spinner_2, input [1:0] sensty,
+    input [7:0] ana_x1, ana_x2,
     input raw, reverse, output [1:0] dial_x, dial_y);
 assign dial_x=0;
 assign dial_y=0;

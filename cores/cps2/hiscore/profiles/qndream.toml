@@ -1,0 +1,8 @@
+fingerprint = "ea557169c045cc43bcc125477b633346052edda12f2f2e84d26288e9e7b5a946"
+
+eeprom = [0x030226, 0x0302de, 0x030302, 0x030322, 0x0303b6, 0x0303ba]
+
+hooks = [
+    { address = 0x00e190, symbol = "qndream_restore_exit", sha256 = "d78cb2c54f5a47233247b175212d63d2bb706fb4c797bbeab01fb25dcc688a6a" },
+    { address = 0x00e42c, symbol = "qndream_completion_exit", sha256 = "868533076f1ba91b521f9e39ef1b5bb82915903246b19a068ddbd7b003b5bf14" },
+]

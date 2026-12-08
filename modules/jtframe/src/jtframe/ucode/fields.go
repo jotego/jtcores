@@ -12,6 +12,7 @@ import (
 	"fmt"
 	"os"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 )
@@ -39,23 +40,44 @@ func (desc *UcDesc) has_fields() bool {
 // every token in the microcode against it
 func (desc *UcDesc) field_params(code []string) ([]UcParam, error) {
 	fs := &field_set{desc: desc, code: code, byname: make(map[string]*UcParam), isflag: make(map[string]bool)}
-	e := fs.declare(); if e != nil { return nil, e }
-	if e = fs.check_code(); e != nil { return nil, e }
-	if e = fs.check_cfg(); e != nil { return nil, e }
+	e := fs.declare()
+	if e != nil {
+		return nil, e
+	}
+	if e = fs.check_code(); e != nil {
+		return nil, e
+	}
+	if e = fs.check_cfg(); e != nil {
+		return nil, e
+	}
 	return fs.layout()
 }
 
 func (fs *field_set) add_flag(name string) error {
 	name = strings.ToUpper(name)
-	if name == "" { return nil }
-	if e := fs.check_name("Flag", name); e != nil { return e }
+	if name == "" {
+		return nil
+	}
+	if e := fs.check_name("Flag", name); e != nil {
+		return e
+	}
 	low := strings.ToLower(name)
-	if verilog_keywords[low] { return fmt.Errorf("Flag %s is a Verilog keyword", low) }
+	if verilog_keywords[low] {
+		return fmt.Errorf("Flag %s is a Verilog keyword", low)
+	}
 	ir := fs.desc.Cfg.Decode.Ir
-	if ir == "" { ir = "ir" }
-	if low == "uaddr" || (fs.desc.dec != nil && low == strings.ToLower(ir)) { return fmt.Errorf("Flag %s is reserved", low) }
-	if fs.byname[name] != nil { return fmt.Errorf("%s is both a flag and a field", name) }
-	if fs.isflag[name] { return nil }
+	if ir == "" {
+		ir = "ir"
+	}
+	if low == "uaddr" || (fs.desc.dec != nil && low == strings.ToLower(ir)) {
+		return fmt.Errorf("Flag %s is reserved", low)
+	}
+	if fs.byname[name] != nil {
+		return fmt.Errorf("%s is both a flag and a field", name)
+	}
+	if fs.isflag[name] {
+		return nil
+	}
 	fs.isflag[name] = true
 	fs.flags = append(fs.flags, name)
 	return nil
@@ -65,16 +87,28 @@ func (fs *field_set) declare() error {
 	cfg := &fs.desc.Cfg
 	for _, f := range cfg.Fields {
 		name := strings.ToUpper(f.Name)
-		if e := fs.check_name("Field", name); e != nil { return e }
-		if e := fs.check_reserved(name); e != nil { return e }
-		if fs.byname[name] != nil { return fmt.Errorf("Field %s is declared twice", f.Name) }
+		if e := fs.check_name("Field", name); e != nil {
+			return e
+		}
+		if e := fs.check_reserved(name); e != nil {
+			return e
+		}
+		if fs.byname[name] != nil {
+			return fmt.Errorf("Field %s is declared twice", f.Name)
+		}
 		p := &UcParam{Name: name, Bw: f.Width}
 		seen := make(map[string]bool)
 		for _, v := range f.Values {
 			v = strings.ToUpper(v)
-			if e := fs.check_name("Field "+f.Name+": value", v); e != nil { return e }
-			if seen[v] { return fmt.Errorf("Field %s: repeated value %s", f.Name, strings.ToLower(v)) }
-			if e := fs.check_auto_value(name, v); e != nil { return e }
+			if e := fs.check_name("Field "+f.Name+": value", v); e != nil {
+				return e
+			}
+			if seen[v] {
+				return fmt.Errorf("Field %s: repeated value %s", f.Name, strings.ToLower(v))
+			}
+			if e := fs.check_auto_value(name, v); e != nil {
+				return e
+			}
 			seen[v] = true
 			p.Values = append(p.Values, v)
 		}
@@ -82,26 +116,44 @@ func (fs *field_set) declare() error {
 		fs.byname[name] = p
 	}
 	for _, f := range cfg.Flags {
-		if e := fs.add_flag(f); e != nil { return e }
+		if e := fs.add_flag(f); e != nil {
+			return e
+		}
 	}
 	end := cfg.End
-	if end == nil { end = []string{"ni", "halt"} }
+	if end == nil {
+		end = []string{"ni", "halt"}
+	}
 	for _, f := range end {
-		if e := fs.add_flag(f); e != nil { return e }
+		if e := fs.add_flag(f); e != nil {
+			return e
+		}
 	}
 	if cfg.Rep.Begin != "" {
-		if e := fs.add_flag(cfg.Rep.Begin); e != nil { return e }
-		if e := fs.add_flag(cfg.Rep.End); e != nil { return e }
+		if e := fs.add_flag(cfg.Rep.Begin); e != nil {
+			return e
+		}
+		if e := fs.add_flag(cfg.Rep.End); e != nil {
+			return e
+		}
 		fs.auto_values(cfg.Rep.Field, sorted_keys(cfg.Rep.Load))
 	}
 	conds := make([]string, 0, len(cfg.Conds))
-	for _, c := range cfg.Conds { conds = append(conds, c.Name) }
-	if len(conds) > 0 { fs.auto_values("if", conds) }
+	for _, c := range cfg.Conds {
+		conds = append(conds, c.Name)
+	}
+	if len(conds) > 0 {
+		fs.auto_values("if", conds)
+	}
 	fs.auto_values("jsr", fs.jsr_values())
 	for _, p := range fs.fields {
-		if len(p.Values) == 0 { return fmt.Errorf("Field %s has no values", p.Name) }
+		if len(p.Values) == 0 {
+			return fmt.Errorf("Field %s has no values", p.Name)
+		}
 		need := clog2(len(p.Values) + 1)
-		if p.Bw == 0 { p.Bw = need }
+		if p.Bw == 0 {
+			p.Bw = need
+		}
 		if (1<<p.Bw)-1 < len(p.Values) {
 			return fmt.Errorf("Field %s has %d values, more than its width (%d bits) holds", p.Name, len(p.Values), p.Bw)
 		}
@@ -121,20 +173,30 @@ func (fs *field_set) auto_values(name string, values []string) {
 	for _, v := range values {
 		v = strings.ToUpper(v)
 		found := false
-		for _, old := range p.Values { found = found || old == v }
-		if !found { p.Values = append(p.Values, v) }
+		for _, old := range p.Values {
+			found = found || old == v
+		}
+		if !found {
+			p.Values = append(p.Values, v)
+		}
 	}
 }
 
 func (fs *field_set) jsr_values() []string {
 	values := []string{"RET"}
-	for _, j := range fs.desc.Cfg.Jumps { values = append(values, strings.ToUpper(j.Name)) }
+	for _, j := range fs.desc.Cfg.Jumps {
+		values = append(values, strings.ToUpper(j.Name))
+	}
 	procs := make(map[string]bool)
 	for _, line := range fs.code {
-		for _, tk := range strings.Fields(line) {
-			if !strings.HasSuffix(tk, "_JSR") { continue }
+		for tk := range strings.FieldsSeq(line) {
+			if !strings.HasSuffix(tk, "_JSR") {
+				continue
+			}
 			name := strings.TrimSuffix(tk, "_JSR")
-			if fs.desc.find_proc(name) >= 0 { procs[name] = true }
+			if fs.desc.find_proc(name) >= 0 {
+				procs[name] = true
+			}
 		}
 	}
 	return append(values, sorted_keys(procs)...)
@@ -145,14 +207,20 @@ func (fs *field_set) check_token(tk, where string) error {
 	parts := strings.Split(tk, "_")
 	switch len(parts) {
 	case 1:
-		if fs.isflag[tk] { return nil }
-		if fs.byname[tk] != nil { return fmt.Errorf("%s: field %s needs a value (<value>_%s)", where, tk, strings.ToLower(tk)) }
+		if fs.isflag[tk] {
+			return nil
+		}
+		if fs.byname[tk] != nil {
+			return fmt.Errorf("%s: field %s needs a value (<value>_%s)", where, tk, strings.ToLower(tk))
+		}
 		return fmt.Errorf("%s: undeclared token %s", where, strings.ToLower(tk))
 	case 2:
 		p := fs.byname[parts[1]]
-		if p == nil { return fmt.Errorf("%s: token %s uses an undeclared field %s", where, strings.ToLower(tk), strings.ToLower(parts[1])) }
-		for _, v := range p.Values {
-			if v == parts[0] { return nil }
+		if p == nil {
+			return fmt.Errorf("%s: token %s uses an undeclared field %s", where, strings.ToLower(tk), strings.ToLower(parts[1]))
+		}
+		if slices.Contains(p.Values, parts[0]) {
+			return nil
 		}
 		return fmt.Errorf("%s: %s is not a value of field %s", where, strings.ToLower(parts[0]), strings.ToLower(parts[1]))
 	}
@@ -162,9 +230,11 @@ func (fs *field_set) check_token(tk, where string) error {
 func (fs *field_set) check_code() error {
 	elen := fs.desc.Cfg.EntryLen
 	for ua, line := range fs.code {
-		for _, tk := range strings.Fields(line) {
+		for tk := range strings.FieldsSeq(line) {
 			where := fmt.Sprintf("microcode %X:%X (%s)", ua/elen, ua%elen, line)
-			if e := fs.check_token(tk, where); e != nil { return e }
+			if e := fs.check_token(tk, where); e != nil {
+				return e
+			}
 		}
 	}
 	return nil
@@ -175,7 +245,9 @@ func (fs *field_set) check_cfg() error {
 	bus := &fs.desc.Cfg.Bus
 	all := append(append(append([]string{}, bus.Start...), bus.Read...), bus.Use...)
 	for _, tk := range all {
-		if e := fs.check_token(tk, "config.bus"); e != nil { return e }
+		if e := fs.check_token(tk, "config.bus"); e != nil {
+			return e
+		}
 	}
 	return nil
 }
@@ -193,7 +265,9 @@ func (fs *field_set) layout() ([]UcParam, error) {
 		pos += p.Bw
 		params = append(params, *p)
 	}
-	if pos > 64 { return nil, fmt.Errorf("The declared fields need %d bits. The limit is 64", pos) }
+	if pos > 64 {
+		return nil, fmt.Errorf("The declared fields need %d bits. The limit is 64", pos)
+	}
 	return params, nil
 }
 
@@ -221,28 +295,42 @@ func dump_fields_vh(fname string, params []UcParam) error {
 // dump_bus_consts exports the timing of each bus transaction kind
 func (desc *UcDesc) dump_bus_consts(s *strings.Builder) error {
 	bus := &desc.Cfg.Bus
-	if bus.Length == 0 { return nil }
+	if bus.Length == 0 {
+		return nil
+	}
 	align := bus.Align
-	if align == 0 { align = max(desc.Cfg.CycleK, 1) }
+	if align == 0 {
+		align = max(desc.Cfg.CycleK, 1)
+	}
 	fmt.Fprintf(s, "\n// bus transactions: steps from the first step of each one\nlocalparam BUS_ALIGN = %d", align)
 	names := make(map[string]string)
 	for _, tk := range bus.Start {
 		kind := bus_kind_name(tk)
-		if _, f := names[kind]; f { return fmt.Errorf("bus: two start tokens give the kind %s", kind) }
+		if _, f := names[kind]; f {
+			return fmt.Errorf("bus: two start tokens give the kind %s", kind)
+		}
 		names[kind] = tk
 		length, capture := bus.Length, bus.Capture
 		steps := make(map[string]int)
-		for k, v := range bus.Steps { steps[strings.ToUpper(k)] = v }
+		for k, v := range bus.Steps {
+			steps[strings.ToUpper(k)] = v
+		}
 		for key, kd := range bus.Kinds {
-			if !strings.EqualFold(key, tk) { continue }
+			if !strings.EqualFold(key, tk) {
+				continue
+			}
 			length, capture = kd.Length, kd.Capture
-			for k, v := range kd.Steps { steps[strings.ToUpper(k)] = v }
+			for k, v := range kd.Steps {
+				steps[strings.ToUpper(k)] = v
+			}
 		}
 		fmt.Fprintf(s, ",\n    BUS_%s_LEN = %d, BUS_%s_CAP = %d", kind, length, kind, capture)
 		keys := sorted_keys(steps)
 		sort.Strings(keys)
 		for _, k := range keys {
-			if steps[k] < 0 || steps[k] >= length { return fmt.Errorf("bus: step %s of %s is outside the transaction", k, tk) }
+			if steps[k] < 0 || steps[k] >= length {
+				return fmt.Errorf("bus: step %s of %s is outside the transaction", k, tk)
+			}
 			fmt.Fprintf(s, ", BUS_%s_%s = %d", kind, k, steps[k])
 		}
 	}
@@ -252,17 +340,10 @@ func (desc *UcDesc) dump_bus_consts(s *strings.Builder) error {
 
 func bus_kind_name(tk string) string {
 	parts := strings.Split(strings.ToUpper(tk), "_")
-	if len(parts) == 2 { return parts[0] }
+	if len(parts) == 2 {
+		return parts[0]
+	}
 	return strings.ToUpper(tk)
-}
-
-// ext_prefix holds the output prefix in extension mode, so that exits from
-// the older code paths also remove stale outputs
-var ext_prefix string
-
-func exit_error() {
-	if ext_prefix != "" { remove_outputs(ext_prefix) }
-	os.Exit(1)
 }
 
 var re_ident = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9]*$`)
@@ -270,7 +351,7 @@ var re_ident = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9]*$`)
 var verilog_keywords = map[string]bool{}
 
 func init() {
-	for _, k := range strings.Fields(`always and assign automatic begin buf bufif0 bufif1 case casex casez cell cmos
+	for k := range strings.FieldsSeq(`always and assign automatic begin buf bufif0 bufif1 case casex casez cell cmos
 		config deassign default defparam design disable edge else end endcase endconfig endfunction endgenerate
 		endmodule endprimitive endspecify endtable endtask event for force forever fork function generate genvar
 		highz0 highz1 if ifnone incdir include initial inout input instance integer join large liblist library
@@ -298,11 +379,17 @@ func (fs *field_set) check_reserved(name string) error {
 	if desc.dec != nil {
 		for _, ms := range desc.dec.sels {
 			clash = clash || strings.ToUpper(ms.name) == name
-			for _, m := range ms.modes { clash = clash || strings.ToUpper(m) == name }
+			for _, m := range ms.modes {
+				clash = clash || strings.ToUpper(m) == name
+			}
 		}
 	}
-	for _, c := range desc.Cfg.Conds { clash = clash || strings.ToUpper(c.Name) == name }
-	if clash { return fmt.Errorf("Field name %s is reserved: it clashes with generated names", strings.ToLower(name)) }
+	for _, c := range desc.Cfg.Conds {
+		clash = clash || strings.ToUpper(c.Name) == name
+	}
+	if clash {
+		return fmt.Errorf("Field name %s is reserved: it clashes with generated names", strings.ToLower(name))
+	}
 	return nil
 }
 
@@ -311,14 +398,20 @@ func (fs *field_set) check_auto_value(field, v string) error {
 	desc := fs.desc
 	switch field {
 	case "JSR":
-		if v == "RET" || desc.find_proc(v) >= 0 { return nil }
+		if v == "RET" || desc.find_proc(v) >= 0 {
+			return nil
+		}
 		for _, j := range desc.Cfg.Jumps {
-			if strings.EqualFold(j.Name, v) { return nil }
+			if strings.EqualFold(j.Name, v) {
+				return nil
+			}
 		}
 		return fmt.Errorf("Field jsr: %s is not ret, a dynamic jump or a procedure", strings.ToLower(v))
 	case "IF":
 		for _, c := range desc.Cfg.Conds {
-			if strings.EqualFold(c.Name, v) { return nil }
+			if strings.EqualFold(c.Name, v) {
+				return nil
+			}
 		}
 		return fmt.Errorf("Field if: %s is not a condition", strings.ToLower(v))
 	}

@@ -5,6 +5,8 @@ GAMETOP=jtoutrun_game_sdram
 JTFRAME_PXLCLK=6
 
 JTFRAME_BUTTONS=4
+# Button 3 works as the two-position gear shifter (OSD Toggle/Hold)
+JTFRAME_LEVER=3
 JTFRAME_NOMULTIWAY
 JTFRAME_STEREO
 

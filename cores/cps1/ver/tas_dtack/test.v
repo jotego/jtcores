@@ -119,6 +119,7 @@ jtcps1_main dut(
     .mmr_dout(mmr_dout), .joymode(joymode), .pang3(1'b0),
     .snd_latch0(snd_latch0), .snd_latch1(snd_latch1), .UDSWn(udsw), .LDSWn(ldsw),
     .charger(charger), .joystick1(joystick1), .joystick2(joystick2),
+    .joyana_r1(16'd0), .joyana_r2(16'd0),
     .dial_x(dial_x), .dial_y(dial_y), .cab_1p(cab_1p), .coin(coin),
     .service(service), .tilt(tilt), .busreq(busreq), .busack(busack),
     .RnW(cpu_rnw), .addr(cpu_addr), .cpu_dout(cpu_dout),
@@ -162,7 +163,7 @@ jtframe_sdram64 #(
     .AW(23), .HF(1), .SHIFTED(0), .BA0_LEN(64), .BA1_LEN(16), .BA2_LEN(16), .BA3_LEN(16),
     .BA0_AUTOPRECH(1), .MISTER(0)
 ) dut_sdram(
-    .rst(mem_rst), .clk(clk), .init(sdram_init),
+    .rst(mem_rst), .clk(clk), .clk_dq(clk), .init(sdram_init),
     .ba0_addr({1'b0,ba0_addr}), .ba1_addr(23'd0), .ba2_addr(23'd0), .ba3_addr(23'd0),
     .rd(ba_rd), .wr(ba_wr), .ba0_din(ba0_din), .ba0_dsn(ba0_dsn),
     .ba1_din(16'd0), .ba1_dsn(2'b11), .ba2_din(16'd0), .ba2_dsn(2'b11),

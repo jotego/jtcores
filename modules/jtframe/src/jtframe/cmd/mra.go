@@ -6,10 +6,9 @@ package cmd
 
 import (
 	"fmt"
-	. "jotego/jtframe/common"
+	"jotego/jtframe/common"
 	"jotego/jtframe/mra"
 	"os"
-	"path/filepath"
 
 	"github.com/spf13/cobra"
 )
@@ -31,19 +30,17 @@ func init() {
 	rootCmd.AddCommand(mraCmd)
 	flag := mraCmd.Flags()
 
-	mra_args.Target = "mist"
-	mame_roms := filepath.Join(os.Getenv("HOME"), ".mame", "roms")
-	// flag.StringVar(&mra_args.Xml_path, "xml", os.Getenv("JTROOT")+"/doc/mame.xml", "Path to MAME XML file")
+	mame_roms := common.MameROMs()
 	flag.StringVar(&mra_args.Year, "year", "", "Year string for MRA file comment")
 	flag.BoolVarP(&cmd_args.reduce, "reduce", "r", false, "Reduce the size of the XML file by creating a new one with only the entries required by the cores.")
 	flag.BoolVar(&cmd_args.clear_folders, "rm", false, "Deletes the release and rom folders in $JTROOT before proceeding")
 	flag.BoolVarP(&mra_args.SkipMRA, "skipMRA", "s", false, "Do not generate MRA files")
 	flag.BoolVarP(&mra_args.SkipROM, "skipROM", "n", false, "Do not generate .rom files. It still validates mame2mra.toml vs mame.xml")
 	flag.BoolVarP(&mra_args.MainOnly, "mainonly", "o", false, "Only parse the main version of each game")
-	flag.BoolVar(&mra_args.Alt, "alt", false, "Generate only alternative MRA files")
-	flag.BoolVar(&mra_args.Nodbg, "nodbg", false, "Do not parse games in debug phase")
+	flag.BoolVar(&mra_args.Nodbg, "nodbg", false, "Release mode: skip the games in the debug section")
 	flag.BoolVarP(&mra_args.Md5, "md5", "m", false, "Calculate MD5 sum even if the ROM is not saved")
 	flag.BoolVar(&mra_args.PrintNames, "names", false, "Print out the title of each game supported")
+	flag.BoolVar(&mra_args.GeneratePatches, "patch", false, "Regenerate patch TOMLs and binaries from assembly and local MAME ZIPs")
 	flag.BoolVar(&mra_args.SkipPocket, "skipPocket", false, "Do not generate JSON files for the Pocket")
 	flag.BoolVarP(&mra_args.Show_platform, "show_platform", "p", false, "Show platform name and quit")
 	flag.BoolVarP(&mra_args.JTbin, "git", "g", false, "Save files to JTBIN")
@@ -54,18 +51,14 @@ func init() {
 }
 
 func runMRA(cmd *cobra.Command, args []string) {
-	mra.Verbose = verbose
-	if mra_args.Alt {
-		mra_args.SkipPocket = true
-		mra_args.SkipROM = true
-	}
+	mra_args.Verbose = verbose
 	if cmd_args.reduce {
 		if len(args) < 1 {
 			fmt.Println("Expected one argument with the path mame.xml")
 			os.Exit(1)
 		}
 		mame_xml_path := args[0]
-		Must(mra.Reduce(mame_xml_path))
+		Must(mra.Reduce(mame_xml_path, verbose))
 	} else { // regular operation, each core name is an argument
 		cores, e := get_corenames(args)
 		Must(e)
@@ -90,34 +83,35 @@ func validate_mra_core_args(cores []string) {
 }
 
 func clear_folders() {
-	e1 := os.RemoveAll(MakeJTpath("release"))
-	e2 := os.RemoveAll(MakeJTpath("rom"))
-	if mra.Verbose {
-		ShowErrors(e1, e2)
+	e1 := os.RemoveAll(common.MakeJTpath("release"))
+	e2 := os.RemoveAll(common.MakeJTpath("rom"))
+	if verbose {
+		common.ShowErrors(e1, e2)
 	}
 }
 
 func parse_cores(corenames []string) error {
-	mra_args.Xml_path = MakeJTpath("doc", "mame.xml")
-	mra_args.Target = "pocket"
+	mra_args.Xml_path = common.MakeJTpath("doc", "mame.xml")
 	if verbose {
 		fmt.Println("Parsing", mra_args.Xml_path)
 	}
 	var all_errors error
 	for _, corename := range corenames {
 		if e := valid_core(corename); e != nil {
-			all_errors = JoinErrors(all_errors, e)
+			all_errors = common.JoinErrors(all_errors, e)
 			continue
 		}
 		core_args := mra_args
 		core_args.Core = corename
 		if !check_files(corename) {
-			all_errors = JoinErrors(all_errors, fmt.Errorf("%s: missing def/toml", corename))
+			all_errors = common.JoinErrors(all_errors, fmt.Errorf("%s: missing def/toml", corename))
 			continue
 		}
 		core_errors := core_args.Convert()
-		if core_errors != nil { core_errors = fmt.Errorf("%s: %w", corename, core_errors) }
-		all_errors = JoinErrors(all_errors, core_errors)
+		if core_errors != nil {
+			core_errors = fmt.Errorf("%s: %w", corename, core_errors)
+		}
+		all_errors = common.JoinErrors(all_errors, core_errors)
 	}
 	return all_errors
 }
@@ -125,8 +119,8 @@ func parse_cores(corenames []string) error {
 func check_files(corename string) bool {
 	required_files := []string{"macros.def", "mame2mra.toml"}
 	for _, name := range required_files {
-		path := ConfigFilePath(corename, name)
-		if !FileExists(path) {
+		path := common.ConfigFilePath(corename, name)
+		if !common.FileExists(path) {
 			return false
 		}
 	}

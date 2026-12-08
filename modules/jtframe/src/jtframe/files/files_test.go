@@ -1,71 +1,93 @@
+/* SPDX-FileCopyrightText: 2026 Jose Tejada Gomez
+ * SPDX-License-Identifier: GPL-3.0-or-later */
+
 package files
 
-import(
+import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
+
+	"jotego/jtframe/macros"
 )
 
 func Test_parse_yaml_file_not_existing(t *testing.T) {
-	_, e := parse_yaml_file("i_do_not_exist")
-	if e==nil { t.Error("should have detected a non existing file")}
+	fl := &file_list{}
+	_, e := fl.parse_yaml_file("i_do_not_exist")
+	if e == nil {
+		t.Error("should have detected a non existing file")
+	}
 }
 
 func Test_parse_yaml_file(t *testing.T) {
-	collected, e := parse_yaml_file("test_here.yaml")
-	if e!=nil { t.Error(e)}
-	if total:=len(collected);total!=2 {
+	fl := &file_list{}
+	collected, e := fl.parse_yaml_file("testdata/here.yaml")
+	if e != nil {
+		t.Error(e)
+	}
+	if total := len(collected); total != 2 {
 		t.Log(collected)
-		t.Errorf("Expecting 2 files, found %d",total)
+		t.Errorf("Expecting 2 files, found %d", total)
 		return
 	}
 }
 
 func Test_get_base_path(t *testing.T) {
 	base, e := get_base_path("gng")
-	if e!=nil { t.Error(e) }
-	if base != filepath.Join(os.Getenv("CORES"),"gng") {
+	if e != nil {
+		t.Error(e)
+	}
+	if base != filepath.Join(os.Getenv("CORES"), "gng") {
 		t.Error("Could not solve the path to gng core")
 	}
 
 	base, e = get_base_path("jtframe")
-	if e!=nil { t.Error(e) }
+	if e != nil {
+		t.Error(e)
+	}
 	if base != os.Getenv("JTFRAME") {
 		t.Error("Could not solve the path to jtframe")
 	}
 
 	jt12, e := get_base_path("jt12")
-	if e!=nil { t.Error(e) }
-	expected := filepath.Join(os.Getenv("MODULES"),"jt12")
+	if e != nil {
+		t.Error(e)
+	}
+	expected := filepath.Join(os.Getenv("MODULES"), "jt12")
 	if jt12 != expected {
 		t.Errorf("Wrong path to jt12")
 		t.Log(jt12)
-		t.Logf("Expected %s",expected)
+		t.Logf("Expected %s", expected)
 	}
 
 	base, e = get_base_path(".")
-	if e!=nil { t.Error(e) }
-	if base!="." { t.Error("'dot' path incorrect")}
+	if e != nil {
+		t.Error(e)
+	}
+	if base != "." {
+		t.Error("'dot' path incorrect")
+	}
 }
 
 func Test_fill_defaults(t *testing.T) {
 	full_entry := FileList{
 		From: "contra",
-		Get: []string{"game.v"},
+		Get:  []string{"game.v"},
 	}
 	parse := fill_defaults(full_entry)
-	if parse.From!=full_entry.From || slices.Compare(parse.Get,full_entry.Get)!=0 {
+	if parse.From != full_entry.From || slices.Compare(parse.Get, full_entry.Get) != 0 {
 		t.Error("Fully defined entry should not be modified")
 	}
 	partial_entry := FileList{
 		From: "jt12/jt89",
 	}
 	parse = fill_defaults(partial_entry)
-	if parse.From!="jt12/jt89" {
+	if parse.From != "jt12/jt89" {
 		t.Error("'use' path should not be modified")
 	}
-	if slices.Compare(parse.Get,[]string{"files.yaml"})!=0 {
+	if slices.Compare(parse.Get, []string{"files.yaml"}) != 0 {
 		t.Error("Default entries are not filled")
 	}
 }
@@ -74,74 +96,90 @@ func Test_find_files_in_path(t *testing.T) {
 	basepath := "jtframe"
 	filelist := FileList{
 		From: "cpu",
-		Get: []string{"game.v","video.v","files.yaml","timing.sdc"},
+		Get:  []string{"game.v", "video.v", "files.yaml", "timing.sdc"},
 	}
-	foundpaths, e := find_files_in_path(basepath,filelist)
-	if e!=nil { t.Error(e) }
-	if total:=len(foundpaths);total!=4 {
-		t.Errorf("Found %d paths, expected %d",total,len(filelist.Get))
+	foundpaths, e := find_files_in_path(basepath, filelist)
+	if e != nil {
+		t.Error(e)
 	}
-	for k,expected := range []string{
+	if total := len(foundpaths); total != 4 {
+		t.Errorf("Found %d paths, expected %d", total, len(filelist.Get))
+	}
+	for k, expected := range []string{
 		"jtframe/hdl/cpu/game.v",
 		"jtframe/hdl/cpu/video.v",
 		"jtframe/cfg/cpu/files.yaml",
-		"jtframe/syn/cpu/timing.sdc",} {
+		"jtframe/syn/cpu/timing.sdc"} {
 		if foundpaths[k] != expected {
-			t.Errorf("Path was %s but should be %s",foundpaths[k],expected)
+			t.Errorf("Path was %s but should be %s", foundpaths[k], expected)
 		}
 	}
 }
 
 func Test_differences(t *testing.T) {
 	cwd, e := os.Getwd()
-	if e!=nil { t.Error(e); t.FailNow() }
-	set_a := []string{"files.go","../files/types.go"}
-	set_b := []string{"types.go",filepath.Join(cwd,"../files/files.go"),filepath.Join(cwd,"files_test.go")}
-	set_diff := differences(set_a,set_b)
-	if total:=len(set_diff);total!=3 {
-		t.Errorf("Expected 3 files, got %d",total)
+	if e != nil {
+		t.Error(e)
+		t.FailNow()
+	}
+	set_a := []string{"files.go", "../files/types.go"}
+	set_b := []string{"types.go", filepath.Join(cwd, "../files/files.go"), filepath.Join(cwd, "files_test.go")}
+	set_diff := differences(set_a, set_b)
+	if total := len(set_diff); total != 3 {
+		t.Errorf("Expected 3 files, got %d", total)
 		t.Log(set_diff)
 	}
 }
 
 func Test_values_not_in_first(t *testing.T) {
-	set_a := []string{"a","b","c"}
-	set_b := []string{"d","c","e","a"}
-	set_diff := values_not_in_first(set_a,set_b)
-	expected := []string{"d","e"}
+	set_a := []string{"a", "b", "c"}
+	set_b := []string{"d", "c", "e", "a"}
+	set_diff := values_not_in_first(set_a, set_b)
+	expected := []string{"d", "e"}
 	make_paths_abs(expected)
-	if slices.Compare(set_diff,expected)!=0 {
+	if slices.Compare(set_diff, expected) != 0 {
 		t.Errorf("unexpected value")
 		t.Log(set_diff)
 	}
 }
 
 func Test_make_paths_abs(t *testing.T) {
-	cwd,_ := os.Getwd()
+	cwd, _ := os.Getwd()
 	folder_name := filepath.Base(cwd)
-	paths := []string{"a",cwd+"/../"+folder_name+"//b"}
+	paths := []string{"a", cwd + "/../" + folder_name + "//b"}
 	make_paths_abs(paths)
-	if total:=len(paths);total!=2 { t.Errorf("Expected 2 files, got %d",total)}
-	if paths[0]!=filepath.Join(cwd,"a") { t.Errorf("Unexpected path %s",paths[0])}
-	if paths[1]!=filepath.Join(cwd,"b") { t.Errorf("Unexpected path %s",paths[1])}
+	if total := len(paths); total != 2 {
+		t.Errorf("Expected 2 files, got %d", total)
+	}
+	if paths[0] != filepath.Join(cwd, "a") {
+		t.Errorf("Unexpected path %s", paths[0])
+	}
+	if paths[1] != filepath.Join(cwd, "b") {
+		t.Errorf("Unexpected path %s", paths[1])
+	}
 }
 
 func Test_expand_references(t *testing.T) {
+	fl := &file_list{}
 	// no references
-	new_paths, e := expand_references("a.v")
-	if e!=nil{ t.Error(e) }
-	if len(new_paths)!=1 {
+	new_paths, e := fl.expand_references("a.v")
+	if e != nil {
+		t.Error(e)
+	}
+	if len(new_paths) != 1 {
 		t.Error("There are no references to expand")
 	}
-	if new_paths[0]!="a.v" {
+	if new_paths[0] != "a.v" {
 		t.Error("Got a wrong answer")
 		t.Log(new_paths)
 	}
-	// parsed references
-	parsed = []string{"used.yaml"}
-	new_paths, e = expand_references(parsed[0])
-	if e!=nil{ t.Error(e) }
-	if len(new_paths)!=0 {
+	// fl.parsed references
+	fl.parsed = []string{"used.yaml"}
+	new_paths, e = fl.expand_references(fl.parsed[0])
+	if e != nil {
+		t.Error(e)
+	}
+	if len(new_paths) != 0 {
 		t.Error("There are no references to expand")
 	}
 }
@@ -153,58 +191,72 @@ func Test_unmarshall(t *testing.T) {
     - types.go
 `
 	jtfiles, e := unmarshall([]byte(yaml_text))
-	if e!= nil { t.Error(e) }
-	if _,found := jtfiles["here"]; !found {
+	if e != nil {
+		t.Error(e)
+	}
+	if _, found := jtfiles["here"]; !found {
 		t.Error("YAML unmarshall failed")
 		return
 	}
 	contents := jtfiles["here"]
-	if total:=len(contents);total!=1 {
-		t.Errorf("Expecting 1 entries in Get, found %d",total)
+	if total := len(contents); total != 1 {
+		t.Errorf("Expecting 1 entries in Get, found %d", total)
 	}
 	filelist := contents[0]
-	if total:=len(filelist.Get);total!=2 {
-		t.Errorf("Expecting 2 entries in Get, found %d",total)
+	if total := len(filelist.Get); total != 2 {
+		t.Errorf("Expecting 2 entries in Get, found %d", total)
 	}
 }
 
 func Test_find_paths(t *testing.T) {
-	const module="jt007232"
+	fl := &file_list{}
+	const module = "jt007232"
 	jtfile := JTFiles{
 		module: nil,
 	}
-	filepaths, e := find_paths(jtfile)
-	if e!=nil { t.Error(e) }
-	if len(filepaths)==0 {
-		t.Errorf("No path to %s",module)
+	filepaths, e := fl.find_paths(jtfile, nil)
+	if e != nil {
+		t.Error(e)
+	}
+	if len(filepaths) == 0 {
+		t.Errorf("No path to %s", module)
 	}
 }
 
 func Test_expand_glob(t *testing.T) {
-	basepath := filepath.Join(os.Getenv("CORES"),"gng")
+	basepath := filepath.Join(os.Getenv("CORES"), "gng")
 	glob := "*.v"
 	filelist := FileList{
-		Get: []string{ glob },
+		Get: []string{glob},
 	}
-	expanded, e := expand_glob(basepath,filelist)
-	if e!=nil { t.Error(e) }
-	if len(expanded)==0 { t.Error("Empty expansion") }
-	if slices.Contains(expanded,glob) { t.Error("GLOB expression not removed")}
+	expanded, e := expand_glob(basepath, filelist)
+	if e != nil {
+		t.Error(e)
+	}
+	if len(expanded) == 0 {
+		t.Error("Empty expansion")
+	}
+	if slices.Contains(expanded, glob) {
+		t.Error("GLOB expression not removed")
+	}
 }
 
 func Test_validate(t *testing.T) {
 	badlist := FileList{
-		Get: []string{ "goodname", "badfolder/name", },
+		Get: []string{"goodname", "badfolder/name"},
 	}
 	e := validate(badlist)
-	if e==nil { t.Error("bad list not detected as error")}
+	if e == nil {
+		t.Error("bad list not detected as error")
+	}
 }
 
 func Test_append_or_expand(t *testing.T) {
+	fl := &file_list{}
 	filepaths := []string{
 		"a.v",
 	}
-	expand_file := "test_expand.yaml"
+	expand_file := "testdata/expand.yaml"
 	newfiles := []string{
 		"b.v",
 		expand_file,
@@ -213,27 +265,133 @@ func Test_append_or_expand(t *testing.T) {
 	expected := []string{
 		"a.v",
 		"b.v",
-		filepath.Join(os.Getenv("JTFRAME"),"hdl","jtframe_ff.v"),
+		filepath.Join(os.Getenv("JTFRAME"), "hdl", "jtframe_ff.v"),
 		"c.v",
 	}
-	result, e := append_or_expand(filepaths,newfiles)
-	if e!=nil { t.Error(e) }
-	if slices.Compare(result,expected)!=0 {
+	result, e := fl.append_or_expand(filepaths, newfiles)
+	if e != nil {
+		t.Error(e)
+	}
+	if slices.Compare(result, expected) != 0 {
 		t.Error("wrong result")
 		t.Log(result)
 	}
-	if !slices.Contains(parsed,expand_file) {
+	if !slices.Contains(fl.parsed, expand_file) {
 		t.Error("Parsed file not kept")
 	}
 }
 
-// func Test_change_dir(t *testing.T) {
-// 	ref_file := "a/*"
-// 	matches := []string{ "/longpath/morepath/a/b", "/longpath/otherpath/a/c", }
-// 	expected := []string{ "a/b", "a/c", }
-// 	simple := change_dir(ref_file,matches)
-// 	if slices.Compare(matches,simple)!=0 {
-// 		t.Error("Paths not simplified correctly")
-// 		t.Log(simple)
-// 	}
-// }
+//	func Test_change_dir(t *testing.T) {
+//		ref_file := "a/*"
+//		matches := []string{ "/longpath/morepath/a/b", "/longpath/otherpath/a/c", }
+//		expected := []string{ "a/b", "a/c", }
+//		simple := change_dir(ref_file,matches)
+//		if slices.Compare(matches,simple)!=0 {
+//			t.Error("Paths not simplified correctly")
+//			t.Log(simple)
+//		}
+//	}
+//
+// Two path aliases and a yaml file that lists a file that the other alias
+// lists too. The result must not depend on map order and has no duplicates
+func Test_parse_yaml_file_stable(t *testing.T) {
+	fl := &file_list{}
+	root := t.TempDir()
+	t.Setenv("CORES", filepath.Join(root, "cores"))
+	t.Setenv("MODULES", filepath.Join(root, "modules"))
+	write := func(path, text string) {
+		path = filepath.Join(root, path)
+		if e := os.MkdirAll(filepath.Dir(path), 0775); e != nil {
+			t.Fatal(e)
+		}
+		if e := os.WriteFile(path, []byte(text), 0664); e != nil {
+			t.Fatal(e)
+		}
+	}
+	write("cores/.keep", "")
+	write("modules/moda/hdl/a.v", "")
+	write("modules/moda/cfg/shared.yaml", "modb:\n  - get: [s.v]\n")
+	write("modules/modb/hdl/s.v", "")
+	write("modules/modb/hdl/t.v", "")
+	write("modules/modc/hdl/c.v", "")
+	write("b_first.yaml", "modb:\n  - get: [s.v, t.v]\nmodc:\n  - get: [c.v]\nmoda:\n  - get: [a.v, shared.yaml]\n")
+	write("a_first.yaml", "moda:\n  - get: [a.v, shared.yaml]\nmodc:\n  - get: [c.v]\nmodb:\n  - get: [s.v, t.v]\n")
+	path := func(alias, name string) string {
+		return filepath.Join(root, "modules", alias, "hdl", name)
+	}
+	expected := map[string][]string{
+		"b_first.yaml": {path("modb", "s.v"), path("modb", "t.v"), path("modc", "c.v"), path("moda", "a.v")},
+		"a_first.yaml": {path("moda", "a.v"), path("modb", "s.v"), path("modc", "c.v"), path("modb", "t.v")},
+	}
+	for name, exp := range expected {
+		for k := range 50 {
+			fl.parsed = fl.parsed[:0]
+			got, e := fl.parse_yaml_file(filepath.Join(root, name))
+			if e != nil {
+				t.Fatal(e)
+			}
+			if slices.Compare(got, exp) != 0 {
+				t.Fatalf("%s, run %d:\ngot      %v\nexpected %v", name, k, got, exp)
+			}
+		}
+	}
+}
+
+// files.qip with --rel joins the path after the assignment name
+func Test_dump_qip_rel(t *testing.T) {
+	fl := &file_list{}
+	t.Chdir(t.TempDir())
+	fl.args = Args{Rel: true}
+	if e := fl.dump_qip([]string{"hdl/foo.v"}); e != nil {
+		t.Fatal(e)
+	}
+	got, e := os.ReadFile("files.qip")
+	if e != nil {
+		t.Fatal(e)
+	}
+	expected := "set_global_assignment -name VERILOG_FILE [file join $::quartus(qip_path) hdl/foo.v]\n"
+	if string(got) != expected {
+		t.Errorf("got\n%sexpected\n%s", got, expected)
+	}
+}
+
+// --macro definitions are applied with the .def files, so derived macros
+// see them: JTFRAME_SDRAM96 doubles JTFRAME_MCLK
+func Test_prepare_macros_command_line(t *testing.T) {
+	fl := &file_list{}
+	t.Setenv("JTFRAME_SOURCE_COMMIT", "0123abcd")
+	fl.args = Args{Corename: "gng", Target: "mist", AddMacro: "JTFRAME_SDRAM96,CORENAME=OVR"}
+	if e := fl.prepare_macros(); e != nil {
+		t.Fatal(e)
+	}
+	if got := macros.Get("JTFRAME_MCLK"); got != "96000000" {
+		t.Errorf("JTFRAME_MCLK=%s, expected 96000000", got)
+	}
+	if got := macros.Get("CORENAME"); got != "OVR" {
+		t.Errorf("CORENAME=%s, expected OVR", got)
+	}
+}
+
+func Test_unknown_key_rejected(t *testing.T) {
+	_, e := unmarshall([]byte("jtframe:\n  - from: sdram\n    gets: [ a.v ]\n"))
+	if e == nil || !strings.Contains(e.Error(), "field gets not found") {
+		t.Errorf("unknown keys must be rejected by name, got %v", e)
+	}
+}
+
+// broken files.yaml content is returned as an error
+func Test_broken_files_yaml(t *testing.T) {
+	fname := filepath.Join(t.TempDir(), "files.yaml")
+	os.WriteFile(fname, []byte("jtframe:\n  - from: [\n"), 0644)
+	fl := &file_list{}
+	if _, e := fl.parse_yaml_file(fname); e == nil || !strings.Contains(e.Error(), "YAML error") {
+		t.Errorf("Expected a YAML error, got %v", e)
+	}
+	fl.args.Format = "bad"
+	if e := fl.dump_files(nil); e == nil {
+		t.Error("Expected an unknown format error")
+	}
+	if e := Run(Args{Corename: "nosuchcore", Format: "sim"}); e == nil {
+		t.Error("Expected Run to fail for a missing core")
+	}
+}

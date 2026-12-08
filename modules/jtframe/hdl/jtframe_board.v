@@ -26,6 +26,7 @@ module jtframe_board #(parameter
 
     input               clk_sys,
     input               clk_rom,
+    input               clk_dq,
     input               clk_pico,
 
     input        [17:0] core_mod,
@@ -193,7 +194,7 @@ wire   [1:0] debug_plus, debug_minus;
 wire [COLORW-1:0] crdts_r, crdts_g, crdts_b,
                   dbg_r, dbg_g, dbg_b,
                   cross_r,cross_g, cross_b;
-wire              crdts_lhbl, crdts_lvbl;
+wire              crdts_lhbl, crdts_lvbl, crdts_hs, crdts_vs;
 
 wire [ 3:0] bax_rd, bax_wr, bax_ack;
 wire [15:0] bax_din;
@@ -341,14 +342,14 @@ reg  show_credits;
         // output image
         .HB_out     (  crdts_lhbl    ),
         .VB_out     (  crdts_lvbl    ),
-        .HS_out     (  base_hs       ),
-        .VS_out     (  base_vs       ),
+        .HS_out     (  crdts_hs      ),
+        .VS_out     (  crdts_vs      ),
         .rgb_out    ( {crdts_r, crdts_g, crdts_b } )
     );
 `else
     assign { crdts_r, crdts_g, crdts_b } = { game_r, game_g, game_b };
     assign { crdts_lhbl, crdts_lvbl    } = { LHBLs, LVBLs };
-    assign { base_hs,    base_vs       } = { hs,    vs   };
+    assign { crdts_hs,   crdts_vs      } = { hs,    vs   };
     initial show_credits=0;
 `endif
 
@@ -537,6 +538,7 @@ jtframe_inputs #(
     .dial_raw_en    ( dial_raw_en     ),
     .dial_reverse   ( dial_reverse    ),
     .sensty         ( sensty          ),
+    .lever_hold     ( status[62]      ), // JTFRAME_LEVER, see doc/osd.md
 
     .soft_rst       ( soft_rst        ),
 
@@ -659,10 +661,10 @@ jtframe_crosshair #(.COLORW(COLORW)) u_crosshair(
     .pxl_cen      ( pxl_cen       ),
     .pre_lvbl     ( crdts_lvbl    ),
     .pre_lhbl     ( crdts_lhbl    ),
-    .pre_hs       ( hs            ),
-    .pre_vs       ( vs            ),
-    .hs           (               ),
-    .vs           (               ),
+    .pre_hs       ( crdts_hs      ),
+    .pre_vs       ( crdts_vs      ),
+    .hs           ( base_hs       ),
+    .vs           ( base_vs       ),
     .lvbl         ( base_lvbl     ),
     .lhbl         ( base_lhbl     ),
     .flip         ( dip_flip      ),
@@ -798,6 +800,7 @@ jtframe_board_sdram #(
 ) u_sdram(
     .rst        ( rst           ),
     .clk        ( clk_rom       ),
+    .clk_dq     ( clk_dq        ),
     .lvbl       ( LVBL          ),
     .init       ( sdram_init    ),
     .prog_en    ( prog_en       ),

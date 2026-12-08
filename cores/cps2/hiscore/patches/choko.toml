@@ -1,0 +1,47 @@
+# Generated with jtframe mra --patch. Edit the assembly or profile instead.
+
+[ROM]
+fingerprint = "7334c6951c413d992894c376eef3b15662ebda23bc0ff4602d79545fa0fbc2c5"
+binary_sha256 = "ebb46bc32f9f2fa8bd86a0b10a69750b388b4ca7f6845fba1f21c5487c3edbcb"
+
+[[ROM.patches]]
+setname = "choko"
+altversion = "High Scores"
+offset = 0x9EC
+data = "47 67"
+
+[[ROM.patches]]
+setname = "choko"
+altversion = "High Scores"
+offset = 0xA9E
+data = "C8 79"
+
+[[ROM.patches]]
+setname = "choko"
+altversion = "High Scores"
+offset = 0xAC8
+data = "9A 99"
+
+[[ROM.patches]]
+setname = "choko"
+altversion = "High Scores"
+offset = 0xAE8
+data = "A2 09"
+
+[[ROM.patches]]
+setname = "choko"
+altversion = "High Scores"
+offset = 0xB82
+data = "A2 E9 ?? ?? DF 1A"
+
+[[ROM.patches]]
+setname = "choko"
+altversion = "High Scores"
+offset = 0x3616C
+data = "AC 83 4B 94 76 FD"
+
+[[ROM.patches]]
+setname = "choko"
+altversion = "High Scores"
+offset = 0x3655E
+data = "C3 4B BE 67 C2 D6"

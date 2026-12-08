@@ -18,8 +18,8 @@ func main() {
 	if err := cmd.Run(); err != nil {
 		panic(err)
 	}
-	assertDigest("6801.uc", "61bf360b0e0bddb9170594d80735e9f543f4081511afab95a572b270e6f560ca")
-	assertDigest("6801.vh", "2feb8dab50bebdff2fe045757f36210cafc9049d07c6d3a6768cedb8878fe850")
+	assertDigest("6801.uc", "4753399ca3f3d5e6c64d4ffd5bd6554e41603deb404841550fdf6549013236ea")
+	assertDigest("6801.vh", "b93670d68c4f86916eb1ca60d18eb7791210092237414140cac3cb80b8050297")
 	checkOtherProfile("6301", "445163a157db81389aa36da928bde9615943305547283ab64bd47614eafa83db")
 }
 

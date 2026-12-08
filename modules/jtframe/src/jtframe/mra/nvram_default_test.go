@@ -3,6 +3,7 @@
 package mra
 
 import (
+	"bytes"
 	"fmt"
 	"testing"
 )
@@ -10,12 +11,12 @@ import (
 func TestNvramDefaultBestMatch(t *testing.T) {
 	var cfg Mame2MRA
 	cfg.ROM.Nvram.Defaults = []RawData{
-		{Data: "05", Selectable: Selectable{Setnames: []string{"clonea", "cloneb"}}},
+		{Data: "05", Setnames: []string{"clonea", "cloneb"}},
 		{Data: "01"},
-		{Data: "02", Selectable: Selectable{Machine: "parent"}},
-		{Data: "03", Selectable: Selectable{Setname: "clonec"}},
-		{Data: "04", Selectable: Selectable{Machines: []string{"other", "third"}}},
-		{Data: "", Selectable: Selectable{Setname: "empty"}},
+		{Data: "02", Machine: "parent"},
+		{Data: "03", Setname: "clonec"},
+		{Data: "04", Machines: []string{"other", "third"}},
+		{Data: "", Setname: "empty"},
 	}
 	for _, tc := range []struct{ name, cloneof, want string }{
 		{"parent", "", "02"},
@@ -58,7 +59,7 @@ func TestNvramSectionForClones(t *testing.T) {
 func TestNvramPatches(t *testing.T) {
 	var cfg Mame2MRA
 	cfg.ROM.Nvram.Defaults = []RawData{
-		{Data: "00 01 02 03", Selectable: Selectable{Machine: "parent"}},
+		{Data: "00 01 02 03", Machine: "parent"},
 	}
 	cfg.ROM.Nvram.Patches = append(cfg.ROM.Nvram.Patches,
 		struct {
@@ -95,5 +96,17 @@ func TestNvramPatches(t *testing.T) {
 	m := MachineXML{Name: "other"}
 	if got := nvram_bytes(&m, cfg); got != nil {
 		t.Errorf("other: got %x", got)
+	}
+}
+
+func TestNvramFitTruncatesToIoctlSize(t *testing.T) {
+	var cfg Mame2MRA
+	cfg.ROM.Nvram.length = 4
+	m := MachineXML{Name: "test"}
+	if got := nvram_fit([]byte{1, 2, 3, 4, 5, 6}, &m, cfg); !bytes.Equal(got, []byte{1, 2, 3, 4}) {
+		t.Fatalf("got %x", got)
+	}
+	if got := nvram_fit([]byte{1, 2}, &m, cfg); !bytes.Equal(got, []byte{1, 2}) {
+		t.Fatalf("got %x", got)
 	}
 }

@@ -1,0 +1,51 @@
+CORENAME=JTPOLE
+# clk = 49.152 MHz = 2 x 24.576 MHz crystal. Every enable is an integer
+# division of it locked to the H counter (see doc/schematic-index.md)
+JTFRAME_PLL=jtframe_pll6144
+JTFRAME_RATE=60.606
+
+# Video: 384x264 total, 256x224 visible
+JTFRAME_PXLCLK=6
+JTFRAME_WIDTH=256
+JTFRAME_HEIGHT=224
+JTFRAME_COLORW=8
+
+JTFRAME_CREDITS
+JTFRAME_STEREO
+
+# Inputs: Gas, Brake, Gear. Steering through the dial inputs
+JTFRAME_BUTTONS=3
+# the Gear button works as the two-position shifter (OSD Toggle/Hold)
+JTFRAME_LEVER=3
+JTFRAME_DIAL
+# every button has a use: the joystick does not turn the dial (jtpole_steer
+# reads the D-pad itself). Mouse and spinner still drive dial_x
+JTFRAME_DIAL_NOJOY
+# the steering wheel is a dial, no multiway joystick emulation
+JTFRAME_NOMULTIWAY
+JTFRAME_OSD_TEST
+
+# MiST and SiDi lack the BRAM for the sprite ROMs, SiDi128 fails timing
+# (data_io and the 52XX PROM path), NeptUNO has no jtframe_pll6144
+[mist|sidi|sidi128|neptuno]
+JTFRAME_SKIP
+[*]
+
+# ROM layout. Regions are padded to the Pole Position II sizes
+JTFRAME_HEADER=8
+SUB1_START=0x04000
+SUB2_START=0x0C000
+JTFRAME_BA1_START=0x14000
+PCM_START=0x18000
+JTFRAME_BA2_START=0x20000
+VIEW_START=0x22000
+ROAD_START=0x24000
+ROAD1_START=0x26000
+ROAD2_START=0x28000
+JTFRAME_BA3_START=0x29000
+OBJBIG_START=0x2D000
+ZOOM_START=0x3D000
+JTFRAME_PROM_START=0x3E000
+
+# NVRAM (2 kB) + object, road/alpha and view RAMs (3x4 kB) + 8 MMR bytes
+JTFRAME_IOCTL_RD=14344

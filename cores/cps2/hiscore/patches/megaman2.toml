@@ -1,0 +1,47 @@
+# Generated with jtframe mra --patch. Edit the assembly or profile instead.
+
+[ROM]
+fingerprint = "7afcb85de4b5f62f9ad3138349fd6ee6d0a1ae82032979aaca50de4e145ee37d"
+binary_sha256 = "5b74e125cd4c091df52b8fa6c9311bbd689ec2b15313323dd4da590c4c5914cd"
+
+[[ROM.patches]]
+setname = "megaman2"
+altversion = "High Scores"
+offset = 0x8A82
+data = "DA F9"
+
+[[ROM.patches]]
+setname = "megaman2"
+altversion = "High Scores"
+offset = 0x8B34
+data = "B9 EC"
+
+[[ROM.patches]]
+setname = "megaman2"
+altversion = "High Scores"
+offset = 0x8B5E
+data = "F5 25"
+
+[[ROM.patches]]
+setname = "megaman2"
+altversion = "High Scores"
+offset = 0x8B7E
+data = "A9 9B"
+
+[[ROM.patches]]
+setname = "megaman2"
+altversion = "High Scores"
+offset = 0x8C18
+data = "76 CA ?? ?? 7D 11"
+
+[[ROM.patches]]
+setname = "megaman2"
+altversion = "High Scores"
+offset = 0x1C26E
+data = "77 68 09 F8 29 1D"
+
+[[ROM.patches]]
+setname = "megaman2"
+altversion = "High Scores"
+offset = 0x1C93C
+data = "0F FD BC FD CD B8"

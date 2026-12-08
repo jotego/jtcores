@@ -1,0 +1,47 @@
+# Generated with jtframe mra --patch. Edit the assembly or profile instead.
+
+[ROM]
+fingerprint = "b188895dd966b662dffe995d0825d1209cb39473b2ab6b2f9c61e8bf5debcef6"
+binary_sha256 = "29fc05e96872626ac6671348e0265404505c399111b92dd27406329591fbf900"
+
+[[ROM.patches]]
+setname = "dstlk"
+altversion = "High Scores"
+offset = 0x708
+data = "21 EB EC D9 07 A4"
+
+[[ROM.patches]]
+setname = "dstlk"
+altversion = "High Scores"
+offset = 0x2AEEC
+data = "24 61"
+
+[[ROM.patches]]
+setname = "dstlk"
+altversion = "High Scores"
+offset = 0x2AF38
+data = "86 67"
+
+[[ROM.patches]]
+setname = "dstlk"
+altversion = "High Scores"
+offset = 0x2AF5E
+data = "DA AC"
+
+[[ROM.patches]]
+setname = "dstlk"
+altversion = "High Scores"
+offset = 0x2AF82
+data = "18 1C"
+
+[[ROM.patches]]
+setname = "dstlk"
+altversion = "High Scores"
+offset = 0x2B024
+data = "26 25 ?? ?? 67 1F"
+
+[[ROM.patches]]
+setname = "dstlk"
+altversion = "High Scores"
+offset = 0x3284A
+data = "1D 4F E8 46 04 EF"

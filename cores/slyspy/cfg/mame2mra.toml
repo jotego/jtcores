@@ -9,7 +9,7 @@ mustbe.machines=[ "secretag", "bouldash" ]
 [Audio]
 volume = [
     { machine="bouldash", value=0xFF },
-    { machine="secretag", value=0x70 },
+    { machine="secretag", value=0xC2 },
 ]
 
 [buttons]
@@ -19,7 +19,6 @@ Names = [
 
 [dipsw]
 bitcnt = 16
-base = 17
 delete=[{names=["Unused","Unknown"]}]
 rename = [
     { name="Enemy Power Decrease on Continue", to="Player strength"},

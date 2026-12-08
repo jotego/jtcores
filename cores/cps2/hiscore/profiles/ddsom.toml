@@ -1,0 +1,8 @@
+fingerprint = "1de2f62bcfe6fdffeb9b47b00011560c5b42f81275e3395ab1bf1f97b171b3d2"
+
+eeprom = [0x02d866, 0x02d918, 0x02d942, 0x02d962, 0x02d9fc, 0x02da00]
+
+hooks = [
+    { address = 0x0180a6, symbol = "ddsom_defaults", sha256 = "7c24470a6ffc4d35fdb0c7730739b82d5c94955a4d342ab075eb7fc9d1f29272" },
+    { address = 0x0180de, symbol = "ddsom_insert", sha256 = "918a040f79344b0aa939b4773b77ebc0b1f8f8b114065584ef6b66a66386059f" },
+]

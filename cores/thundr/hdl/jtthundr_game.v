@@ -10,7 +10,9 @@ wire [31:0] fix0a_data, fix0b_data, fix1a_data, fix1b_data;
 wire [15:0] fave, maddr;
 wire [ 1:0] busy, pcm_wraddr;
 wire [ 3:0] scrhos;
-reg  [ 7:0] dbg_mux;
+reg  [ 7:0] dbg_mux, snd_gain;
+wire signed [15:0] fmx_l, fmx_r;
+wire signed [12:0] c30x_l, c30x_r;
 wire [ 7:0] backcolor, st_main, mdout, c30_dout, st_video, objvos;
 wire [ 8:0] scr0x, scr0y, scr1x, scr1y, objhos;
 wire        cen_main, cen_sub, cen_mcu, flip, mmr0_cs, mmr1_cs, brnw, tile_bank,
@@ -28,6 +30,11 @@ assign fix1a_data = { only2bpp ? 16'hffff : scr1a_data[31:16], scr1a_data[15:0]}
 assign fix1b_data = { only2bpp ? 16'hffff : scr1b_data[31:16], scr1b_data[15:0]};
 
 always @(posedge clk) lvbl_ps <= LVBL & dip_pause;
+
+always @(posedge clk) begin
+    snd_gain <= (metrocrs | (mcualt & ~scrhflip)) ? 8'hA4 :
+                (roishtar | scrhflip)             ? 8'h30 : 8'h20;
+end
 
 always @* begin
     case( debug_bus[7:6] )
@@ -206,13 +213,57 @@ jtthundr_sound u_sound(
     .pcm1_cs    ( pcm1_cs   ),
     .pcm1_ok    ( pcm1_ok   ),
 
-    .fm_l       ( fm_l      ),
-    .fm_r       ( fm_r      ),
+    .fm_l       ( fmx_l     ),
+    .fm_r       ( fmx_r     ),
     .pcm0       ( pcm0      ),
     .pcm1       ( pcm1      ),
-    .cus30_l    ( cus30_l   ),
-    .cus30_r    ( cus30_r   ),
+    .cus30_l    ( c30x_l    ),
+    .cus30_r    ( c30x_r    ),
     .debug_bus  ( debug_bus )
+);
+
+jtframe_limmul #(.WD(6)) u_fmgain_l(
+    .rst        ( rst       ),
+    .clk        ( clk       ),
+    .cen        ( 1'b1      ),
+    .sin        ( fmx_l     ),
+    .gain       ( snd_gain  ),
+    .peaked     ( 1'b0      ),
+    .mul        ( fm_l      ),
+    .peak       (           )
+);
+
+jtframe_limmul #(.WD(6)) u_fmgain_r(
+    .rst        ( rst       ),
+    .clk        ( clk       ),
+    .cen        ( 1'b1      ),
+    .sin        ( fmx_r     ),
+    .gain       ( snd_gain  ),
+    .peaked     ( 1'b0      ),
+    .mul        ( fm_r      ),
+    .peak       (           )
+);
+
+jtframe_limmul #(.WI(13),.WD(6)) u_c30gain_l(
+    .rst        ( rst       ),
+    .clk        ( clk       ),
+    .cen        ( 1'b1      ),
+    .sin        ( c30x_l    ),
+    .gain       ( snd_gain  ),
+    .peaked     ( 1'b0      ),
+    .mul        ( cus30_l   ),
+    .peak       (           )
+);
+
+jtframe_limmul #(.WI(13),.WD(6)) u_c30gain_r(
+    .rst        ( rst       ),
+    .clk        ( clk       ),
+    .cen        ( 1'b1      ),
+    .sin        ( c30x_r    ),
+    .gain       ( snd_gain  ),
+    .peaked     ( 1'b0      ),
+    .mul        ( cus30_r   ),
+    .peak       (           )
 );
 
 jtthundr_video u_video(

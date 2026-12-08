@@ -18,6 +18,7 @@ import (
 	"sync"
 	"time"
 
+	"jotego/jtframe/common"
 	"jotego/jtframe/macros"
 )
 
@@ -79,12 +80,18 @@ func RunMameFrames(ctx context.Context, opts MameFrameOptions) ([]MameFrameResul
 		opts.ColorW = func(core string) (int, error) { return CoreColorW(opts.Source, core) }
 	}
 	if opts.capture == nil {
-		mame, e := exec.LookPath(opts.MAME); if e != nil { return nil, fmt.Errorf("MAME executable: %w", e) }
+		mame, e := exec.LookPath(opts.MAME)
+		if e != nil {
+			return nil, fmt.Errorf("MAME executable: %w", e)
+		}
 		opts.capture = func(ctx context.Context, g *mame_game, work string) (mame_capture, error) {
 			return run_mame(ctx, mame, opts.ROMPath, opts.Source, g, work)
 		}
 	}
-	games, results, e := find_mame_games(opts); if e != nil { return nil, e }
+	games, results, e := find_mame_games(opts)
+	if e != nil {
+		return nil, e
+	}
 	colorw := map[string]func() (int, error){}
 	var pending []*mame_game
 	for _, g := range games {
@@ -110,9 +117,7 @@ func RunMameFrames(ctx context.Context, opts MameFrameOptions) ([]MameFrameResul
 	queue := make(chan *mame_game)
 	var wg sync.WaitGroup
 	for k := 0; k < opts.Jobs && k < len(pending); k++ {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
+		wg.Go(func() {
 			for g := range queue {
 				result := check_mame_game(ctx, opts, g, &promotion)
 				mu.Lock()
@@ -120,7 +125,7 @@ func RunMameFrames(ctx context.Context, opts MameFrameOptions) ([]MameFrameResul
 				results = append(results, result)
 				mu.Unlock()
 			}
-		}()
+		})
 	}
 	for _, g := range pending {
 		if ctx.Err() != nil {
@@ -146,7 +151,10 @@ func find_mame_games(opts MameFrameOptions) ([]*mame_game, []MameFrameResult, er
 	for _, set := range opts.Setnames {
 		selected[set] = true
 	}
-	dirs, e := filepath.Glob(filepath.Join(opts.Root, "*", "*", "new")); if e != nil { return nil, nil, e }
+	dirs, e := filepath.Glob(filepath.Join(opts.Root, "*", "*", "new"))
+	if e != nil {
+		return nil, nil, e
+	}
 	sort.Strings(dirs)
 	var games []*mame_game
 	var failed []MameFrameResult
@@ -171,11 +179,18 @@ func find_mame_games(opts MameFrameOptions) ([]*mame_game, []MameFrameResult, er
 	return games, failed, nil
 }
 
-// read_new_frames lists the frame_<CAB frame>.png files of new/ in frame order
+// read_new_frames lists the frame_<CAB frame>.png files of new/ in frame order.
+// The audio files are not compared with MAME
 func read_new_frames(dir string) ([]mame_frame, error) {
-	entries, e := os.ReadDir(dir); if e != nil { return nil, e }
+	entries, e := os.ReadDir(dir)
+	if e != nil {
+		return nil, e
+	}
 	var frames []mame_frame
 	for _, entry := range entries {
+		if entry.Name() == audio_crc_name || entry.Name() == audio_flac_name {
+			continue
+		}
 		number := 0
 		if _, e := fmt.Sscanf(entry.Name(), "frame_%08d.png", &number); e != nil || entry.Name() != fmt.Sprintf("frame_%08d.png", number) {
 			return nil, fmt.Errorf("unexpected file %s in new/", entry.Name())
@@ -218,19 +233,34 @@ func check_mame_game(ctx context.Context, opts MameFrameOptions, g *mame_game, p
 }
 
 func compare_mame_game(ctx context.Context, opts MameFrameOptions, g *mame_game) (string, error) {
-	work, e := os.MkdirTemp("/tmp", "jtutil-mame-frames-"); if e != nil { return "", e }
+	work, e := common.MkdirTemp("jtutil-mame-frames-")
+	if e != nil {
+		return "", e
+	}
 	defer os.RemoveAll(work)
 	fpga := filepath.Join(work, "fpga")
-	if e = os.MkdirAll(fpga, 0700); e != nil { return "", e }
+	if e = os.MkdirAll(fpga, 0700); e != nil {
+		return "", e
+	}
 	for _, f := range g.frames {
-		if e = copy_file(filepath.Join(g.dir, f.name), filepath.Join(fpga, f.name)); e != nil { return "", e }
+		if e = copy_file(filepath.Join(g.dir, f.name), filepath.Join(fpga, f.name)); e != nil {
+			return "", e
+		}
 	}
 	if crc, e := reference_crc(g.dir); e != nil || crc != g.crc {
 		return "", fmt.Errorf("new/ changed while it was copied")
 	}
-	if e = check_mame_quality(fpga, g.frames); e != nil { return "", e }
-	capture, e := opts.capture(ctx, g, work); if e != nil { return "", e }
-	matched, e := match_mame_pngs(ctx, g.frames, fpga, capture.paths, g.bits); if e != nil { return "", e }
+	if e = check_mame_quality(fpga, g.frames); e != nil {
+		return "", e
+	}
+	capture, e := opts.capture(ctx, g, work)
+	if e != nil {
+		return "", e
+	}
+	matched, e := match_mame_pngs(ctx, g.frames, fpga, capture.paths, g.bits)
+	if e != nil {
+		return "", e
+	}
 	return fmt.Sprintf("%d frames matched at %s and %g Hz; MAME frames %d..%d", len(matched),
 		capture_precision_name(g.bits), capture.refresh, matched[0], matched[len(matched)-1]), nil
 }
@@ -240,7 +270,10 @@ func check_mame_quality(dir string, frames []mame_frame) error {
 	black, same := true, true
 	var first image.Image
 	for _, f := range frames {
-		img, e := decode_png(filepath.Join(dir, f.name)); if e != nil { return e }
+		img, e := decode_png(filepath.Join(dir, f.name))
+		if e != nil {
+			return e
+		}
 		if first == nil {
 			first = img
 		} else if same && !ImagesEqualRGB(first, img) {
@@ -268,7 +301,10 @@ func check_mame_quality(dir string, frames []mame_frame) error {
 // promote_mame_game makes new/ the ref/ under the regression lock, unless the
 // game changed during the comparison
 func promote_mame_game(root string, g *mame_game) error {
-	lock, e := lock_regression(root); if e != nil { return e }
+	lock, e := lock_regression(root)
+	if e != nil {
+		return e
+	}
 	defer lock.Close()
 	game := filepath.Dir(g.dir)
 	if _, e := os.Lstat(filepath.Join(game, "ref")); e == nil {
@@ -287,7 +323,7 @@ func read_game_cab(opts MameFrameOptions, g *mame_game) error {
 	path := "cores/" + g.core + "/ver/" + g.set + "/reg.cab"
 	commit := ""
 	log, _ := os.ReadFile(filepath.Join(filepath.Dir(g.dir), "log"))
-	for _, line := range strings.Split(string(log), "\n") {
+	for line := range strings.SplitSeq(string(log), "\n") {
 		if f := strings.Fields(line); len(f) == 5 && f[3] == "NEW" {
 			commit = f[2]
 		}
@@ -296,7 +332,9 @@ func read_game_cab(opts MameFrameOptions, g *mame_game) error {
 		data, e := exec.Command("git", "-C", opts.Source, "show", commit+":"+path).Output()
 		if e == nil {
 			g.cab, e = ParseCab(strings.NewReader(string(data)))
-			if e != nil { return fmt.Errorf("%s of %s: %w", path, commit, e) }
+			if e != nil {
+				return fmt.Errorf("%s of %s: %w", path, commit, e)
+			}
 			return nil
 		}
 	}
@@ -326,10 +364,17 @@ func CoreColorW(source, core string) (int, error) {
 	}
 	for key, value := range map[string]string{"JTROOT": source, "JTFRAME": filepath.Join(source, "modules", "jtframe"),
 		"CORES": filepath.Join(source, "cores"), "MODULES": filepath.Join(source, "modules")} {
-		if e := os.Setenv(key, value); e != nil { return 0, e }
+		if e := os.Setenv(key, value); e != nil {
+			return 0, e
+		}
 	}
-	macros.MakeMacros(core, "mister")
-	bits, e := strconv.Atoi(macros.Get("JTFRAME_COLORW")); if e != nil { return 0, e }
+	if e := macros.MakeMacros(core, "mister"); e != nil {
+		return 0, e
+	}
+	bits, e := strconv.Atoi(macros.Get("JTFRAME_COLORW"))
+	if e != nil {
+		return 0, e
+	}
 	if bits < 1 || bits > 8 {
 		return 0, fmt.Errorf("%d is outside 1..8", bits)
 	}
@@ -345,14 +390,29 @@ func capture_precision_name(bits int) string {
 func run_mame(ctx context.Context, mame, rompath, source string, g *mame_game, work string) (mame_capture, error) {
 	var capture mame_capture
 	for _, dir := range []string{"cfg", "snapshots", "input", "state", "diff", "ini"} {
-		if e := os.MkdirAll(filepath.Join(work, dir), 0700); e != nil { return capture, e }
+		if e := os.MkdirAll(filepath.Join(work, dir), 0700); e != nil {
+			return capture, e
+		}
 	}
-	refresh, e := mame_refresh(ctx, mame, g.set, filepath.Join(work, "cfg")); if e != nil { return capture, e }
-	frame_limit, startup, e := mame_comparison_frame_limit(g.frames[len(g.frames)-1].number, refresh); if e != nil { return capture, e }
+	refresh, e := mame_refresh(ctx, mame, g.set, filepath.Join(work, "cfg"))
+	if e != nil {
+		return capture, e
+	}
+	frame_limit, startup, e := mame_comparison_frame_limit(g.frames[len(g.frames)-1].number, refresh)
+	if e != nil {
+		return capture, e
+	}
 	timeout := MameFrameTimeout(frame_limit, refresh)
-	if e = prepare_mame_nvram(ctx, mame, g.set, rompath, work, source, g.core); e != nil { return capture, e }
-	if e = capture_mame_frames(ctx, mame, g.set, rompath, work, frame_limit, startup, timeout, g.cab); e != nil { return capture, e }
-	paths, e := filepath.Glob(filepath.Join(work, "snapshots", "mame_*.png")); if e != nil { return capture, e }
+	if e = prepare_mame_nvram(ctx, mame, g.set, rompath, work, source, g.core); e != nil {
+		return capture, e
+	}
+	if e = capture_mame_frames(ctx, mame, g.set, rompath, work, frame_limit, startup, timeout, g.cab); e != nil {
+		return capture, e
+	}
+	paths, e := filepath.Glob(filepath.Join(work, "snapshots", "mame_*.png"))
+	if e != nil {
+		return capture, e
+	}
 	if len(paths) != frame_limit {
 		return capture, fmt.Errorf("MAME saved %d frames; expected %d", len(paths), frame_limit)
 	}
@@ -496,7 +556,7 @@ var mame_inputs = map[uint]string{
 func make_mame_capture_lua(cab CabScript, frame_limit int, snapshot_dir, complete, failure string) (string, error) {
 	used := make(map[uint]bool)
 	for _, run := range cab.Runs {
-		for bit := uint(0); bit < 21; bit++ {
+		for bit := range uint(21) {
 			if run.Inputs&(1<<bit) == 0 {
 				continue
 			}
@@ -515,7 +575,7 @@ func make_mame_capture_lua(cab CabScript, frame_limit int, snapshot_dir, complet
 		}
 	}
 	var controls strings.Builder
-	for bit := uint(0); bit < 21; bit++ {
+	for bit := range uint(21) {
 		if token, ok := mame_inputs[bit]; ok && used[bit] {
 			fmt.Fprintf(&controls, "  { bit = %d, token = %q },\n", bit, token)
 		}
@@ -604,18 +664,29 @@ func isolated_mame_env(work string) []string {
 // previous match that is equal at the given precision
 func match_mame_pngs(ctx context.Context, frames []mame_frame, fpga_dir string, mame_paths []string, bits int) ([]int, error) {
 	signature := func(path string, frame int) (FrameSignature, error) {
-		img, e := decode_png(path); if e != nil { return FrameSignature{}, fmt.Errorf("decode %s: %w", filepath.Base(path), e) }
+		img, e := decode_png(path)
+		if e != nil {
+			return FrameSignature{}, fmt.Errorf("decode %s: %w", filepath.Base(path), e)
+		}
 		return SignatureImageAtCapturePrecision(frame, img, bits)
 	}
 	reference := make([]FrameSignature, 0, len(frames))
 	for _, f := range frames {
-		s, e := signature(filepath.Join(fpga_dir, f.name), f.number); if e != nil { return nil, e }
+		s, e := signature(filepath.Join(fpga_dir, f.name), f.number)
+		if e != nil {
+			return nil, e
+		}
 		reference = append(reference, s)
 	}
 	candidates := make([]FrameSignature, 0, len(mame_paths))
 	for k, path := range mame_paths {
-		if e := ctx.Err(); e != nil { return nil, e }
-		s, e := signature(path, k+1); if e != nil { return nil, e }
+		if e := ctx.Err(); e != nil {
+			return nil, e
+		}
+		s, e := signature(path, k+1)
+		if e != nil {
+			return nil, e
+		}
 		candidates = append(candidates, s)
 	}
 	matched, err := MatchFramesOrdered(reference, candidates)
@@ -637,8 +708,14 @@ func match_mame_pngs(ctx context.Context, frames []mame_frame, fpga_dir string, 
 		return nil, err
 	}
 	for k, frame := range matched {
-		mame_img, e := decode_png(mame_paths[frame-1]); if e != nil { return nil, e }
-		fpga_img, e := decode_png(filepath.Join(fpga_dir, frames[k].name)); if e != nil { return nil, e }
+		mame_img, e := decode_png(mame_paths[frame-1])
+		if e != nil {
+			return nil, e
+		}
+		fpga_img, e := decode_png(filepath.Join(fpga_dir, frames[k].name))
+		if e != nil {
+			return nil, e
+		}
 		if !ImagesEqualAtCapturePrecision(fpga_img, mame_img, bits) {
 			return nil, fmt.Errorf("MAME frame %d hash candidate failed the full %s comparison", frame, capture_precision_name(bits))
 		}
@@ -652,7 +729,10 @@ func mame_boundary_match(ctx context.Context, reference FrameSignature, candidat
 	if reference.Width <= 2 || reference.Height <= 2 {
 		return false, nil
 	}
-	fpga_img, e := decode_png(fpga_path); if e != nil { return false, e }
+	fpga_img, e := decode_png(fpga_path)
+	if e != nil {
+		return false, e
+	}
 	for _, candidate := range candidates {
 		if e := ctx.Err(); e != nil {
 			return false, e
@@ -660,7 +740,10 @@ func mame_boundary_match(ctx context.Context, reference FrameSignature, candidat
 		if candidate.Frame <= last || candidate.Width != reference.Width || candidate.Height != reference.Height || candidate.Interior != reference.Interior {
 			continue
 		}
-		img, e := decode_png(mame_paths[candidate.Frame-1]); if e != nil { return false, e }
+		img, e := decode_png(mame_paths[candidate.Frame-1])
+		if e != nil {
+			return false, e
+		}
 		if images_equal_capture_region(fpga_img, img, bits, 1) && !ImagesEqualAtCapturePrecision(fpga_img, img, bits) {
 			return true, nil
 		}

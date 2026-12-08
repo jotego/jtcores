@@ -3,8 +3,9 @@ sourcefile=[ "simpsons.cpp", "vendetta.cpp" ]
 
 [Audio]
 volume = [
-    { machine="simpsons", value=0x53 },
+    { machine="simpsons", value=0x76 },
     { machine="vendetta", value=0x67 },
+    { machine="esckids", value=0x5A },
 ]
 
 [buttons]
@@ -65,12 +66,10 @@ nvram = { defaults=[
         00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
         00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
         00 00 00 00 00 00 00 00 00 00 00 00 00 00 01 00
-        00 01 00 00 00 00 00 00 00 00 00 00 00 00 00 02
-        00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00""" },
+        00 01 00 00 00 00 00 00 00 00 00 00 00 00 00 02""" },
 ], patches=[
     { setname="esckidsj", offset=0x70, data="01" },
     { setname="esckidsj", offset=0x7F, data="2C" },
     { machine="simpsons", offset=0x6C, data="01" },
     { machine="simpsons", offset=0x7F, data="03" },
-    { machine="simpsons", offset=0x8C, data="3F 3F 10 10" },
 ] }

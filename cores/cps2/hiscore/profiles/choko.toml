@@ -1,0 +1,8 @@
+fingerprint = "7334c6951c413d992894c376eef3b15662ebda23bc0ff4602d79545fa0fbc2c5"
+
+eeprom = [0x0009ec, 0x000a9e, 0x000ac8, 0x000ae8, 0x000b82, 0x000b86]
+
+hooks = [
+    { address = 0x03655e, symbol = "choko_restore_exit", sha256 = "d3d771e585fa7c041c660e60494eb11413169f60d180f9336cda67c7314d5623" },
+    { address = 0x03616c, symbol = "choko_completion_entry", sha256 = "d7915358fb6eea48dd2105fffa082e30508c84ea0118c349d41d62cbd413cc09" },
+]

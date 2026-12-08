@@ -153,6 +153,12 @@ extra=[
 ]
 
 [rom]
+patches=[
+    { setname="forgottn", altversion="Right stick", offset=0x100, data="E7 48 00 FC 28 4A 1F 00 16 66 39 30 80 00 64 00 40 0C 55 4A 00 66 A2 00 39 30 80 00 60 00 14 60 39 30 80 00 66 00 40 0C 55 4A 00 66 8C 00 39 30 80 00 62 00 00 32 80 48 49 E0 81 48 00 38 01 3A 40 4A 02 6A 40 44 41 4A 02 6A 41 44 00 74 00 34 00 76 01 36 41 B0 02 64 43 C5 42 0C 18 00 00 65 4E 00 4B E1 C2 86 00 74 43 0C 19 00 1A 65 42 52 43 0C 4E 00 12 65 42 52 43 0C 89 00 0A 65 42 52 43 0C D2 00 02 65 42 52 41 B0 04 64 42 44 42 50 44 4A 06 6B 42 44 42 06 10 00 45 4A 02 6B 42 44 42 06 10 00 42 02 1F 00 4A ED 42 31 28 00 DF 4C 3F 00 28 30 28 00 75 4E DF 4C 3F 00 68 D3 28 00 28 30 28 00 75 4E" },
+    { setname="forgottn", altversion="Right stick", offset=0x8b38, data="B9 4E 00 00 00 01 71 4E" },
+    { setname="forgottn", altversion="Right stick", offset=0x8ba2, data="B9 4E 00 00 00 01 71 4E" },
+    { setname="forgottn", altversion="Right stick", offset=0xa1dc, data="B9 4E 00 00 00 01 71 4E" },
+]
 regions=[
     { name="maincpu", width=16, reverse=true, overrules=[
         { names=[
@@ -302,4 +308,31 @@ data=[
 registers=[
     { name="pang3",   pos="39[7]",   desc="Pang! 3 ROM decryption" },
     { name="joymode", pos="40[1:0]", desc="bit 0 low: dial enabled" },
+]
+
+[Audio]
+volume = [
+    { machine="1941", value=0x24 },
+    { machine="cawing", value=0x51 },
+    { machine="cworld2j", value=0x4E },
+    { machine="dynwar", value=0x50 },
+    { machine="ffight", value=0x40 },
+    { machine="gulunpa", value=0xCD },
+    { machine="knights", value=0xFF },
+    { machine="kod", value=0x52 },
+    { machine="megaman", value=0xA3 },
+    { machine="mercs", value=0x53 },
+    { machine="mpumpkin", value=0xCD },
+    { machine="msword", value=0x20 },
+    { machine="mtwins", value=0x46 },
+    { machine="nemo", value=0x45 },
+    { machine="qad", value=0xFA },
+    { machine="sf2", value=0x42 },
+    { machine="sf2ce", value=0x46 },
+    { machine="sf2hf", value=0x42 },
+    { machine="sfzch", value=0x61 },
+    { machine="strider", value=0x56 },
+    { machine="unsquad", value=0x4C },
+    { machine="varth", value=0x5E },
+    { machine="willow", value=0x5F },
 ]

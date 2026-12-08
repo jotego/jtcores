@@ -20,12 +20,13 @@ module jts16_fd1094_ctrl(
 );
 
 reg [ 7:0] state;
-reg        irqmode;
+reg [ 2:0] depth;
 reg [ 1:0] stchange;
 reg [15:0] stcode;
-reg        dtacknl;
-wire       stadv;
+reg        dtacknl, inta_l;
+wire       stadv, irqmode;
 
+assign irqmode = depth != 0;
 assign st    = irqmode ? gkey0 : state;
 assign stadv = !op_n && dtacknl && !dtackn && sup_prog && stchange!=0;
 
@@ -33,11 +34,13 @@ always @(posedge clk, posedge rst) begin
     if( rst ) begin
         state     <= 0;
         stchange  <= 0;
-        irqmode   <= 0;
+        depth     <= 0;
         dtacknl   <= 0;
+        inta_l    <= 1;
     end else begin
         dtacknl <= dtackn;
-        if( !inta_n ) irqmode <= 1;
+        inta_l  <= inta_n;
+        if( !inta_n && inta_l && depth!=3'd7 ) depth <= depth + 3'd1;
         if( stadv ) begin
             stchange <= stchange << 1;
             if( stchange[0] ) begin
@@ -49,20 +52,20 @@ always @(posedge clk, posedge rst) begin
                     0: state <= stcode[7:0];
                     1: begin
                         state   <= 0; // reset
-                        irqmode <= 0;
+                        depth   <= 0;
                     end
-                    2: irqmode <= 1; // enter interruption
-                    3: irqmode <= 0; // leave interruption
+                    2: depth <= 3'd1; // enter interruption
+                    3: depth <= 3'd0; // leave interruption
                 endcase
             end
         end
         if( !op_n && !dtackn && sup_prog /*&& stchange==0*/ ) begin
             // cmpi.l #data, Dx
-            if( dec[15:8]==8'h0c && dec[7:6]==2'b10 && dec[5:3] == 0 ) begin
+            if( dec[15:8]==8'h0c && dec[7:6]==2'b10 && dec[5:0]==0 ) begin
                 stchange <= 2'b01;
             end
             // rte
-            if( dec == 16'h4e73 ) irqmode <= 0;
+            if( dec == 16'h4e73 && dtacknl && depth!=0 ) depth <= depth - 3'd1;
         end
     end
 end

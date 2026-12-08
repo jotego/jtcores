@@ -159,6 +159,30 @@ def write_zip(path: Path, payload_name: str, payload: bytes) -> None:
         zf.writestr(payload_name, payload)
 
 
+def first_lab_board() -> str:
+    """First entry of boards: in $JOTEGO/regression.yaml, or an empty string"""
+    jotego = os.environ.get("JOTEGO")
+    if not jotego:
+        return ""
+    path = Path(jotego) / "regression.yaml"
+    if not path.is_file():
+        return ""
+    in_list = False
+    for line in path.read_text().splitlines():
+        line = line.split("#", 1)[0].rstrip()
+        if in_list:
+            if line.lstrip().startswith("-"):
+                return line.lstrip()[1:].strip().strip("\"'")
+            if line and not line[0].isspace():
+                return ""
+        elif line.startswith("boards:"):
+            rest = line[len("boards:"):].strip()
+            if rest.startswith("["):
+                return rest[1:].split("]")[0].split(",")[0].strip().strip("\"'")
+            in_list = True
+    return ""
+
+
 def copy_to_mister(zip_path: Path, mra_path: Path) -> None:
     passwd = os.environ.get("MISTERPASSWD")
     if not passwd:
@@ -167,18 +191,23 @@ def copy_to_mister(zip_path: Path, mra_path: Path) -> None:
     if shutil.which("sshpass") is None:
         raise SystemExit("MISTERPASSWD is set but sshpass was not found")
 
+    host = os.environ.get("MRHOST") or first_lab_board()
+    if not host:
+        raise SystemExit("MISTERPASSWD is set but there is no MiSTer host: "
+                         "set MRHOST, or set JOTEGO and list boards: in $JOTEGO/regression.yaml")
+
     env = os.environ.copy()
     env["SSHPASS"] = passwd
     scp_base = ["sshpass", "-e", "scp"]
 
     copies = [
-        (zip_path, "root@mister.home:/media/fat/games/mame/"),
-        (mra_path, "root@mister.home:/media/fat/_JTBIN/"),
+        (zip_path, f"root@{host}:/media/fat/games/mame/"),
+        (mra_path, f"root@{host}:/media/fat/_JTBIN/"),
     ]
 
     rbf_path = ROOT.parents[2] / "release/mister/jtcps3.rbf"
     if rbf_path.exists():
-        copies.append((rbf_path, "root@mister.home:/media/fat/_JTBIN/cores/"))
+        copies.append((rbf_path, f"root@{host}:/media/fat/_JTBIN/cores/"))
 
     for src, dst in copies:
         print(f"copy:      {src} -> {dst}")
