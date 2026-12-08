@@ -5,12 +5,12 @@
 module jtdietgo_colmix(
     input         clk,
     input         pxl_cen,
-    input         preLHBL, preLVBL,
+    input         preLHBL, preLVBL, preHS, preVS,
     input         pf2_enabled,
     input  [ 7:0] pf1, pf2, sprite,
     output [ 9:0] pal_addr,
     input  [31:0] pal_data,
-    output        LHBL, LVBL,
+    output        LHBL, LVBL, HS, VS,
     output [ 7:0] red, green, blue
 );
 
@@ -31,6 +31,16 @@ jtframe_blank #(
     .preLBL  (                                                  ),
     .rgb_in  ( {pal_data[7:0], pal_data[15:8], pal_data[23:16]} ),
     .rgb_out ( {red, green, blue}                               )
+);
+
+jtframe_sh #(
+    .W ( 2 ),
+    .L ( 3 )
+) u_sync(
+    .clk    ( clk            ),
+    .clk_en ( pxl_cen        ),
+    .din    ( {preHS, preVS} ),
+    .drop   ( {HS, VS}       )
 );
 
 endmodule

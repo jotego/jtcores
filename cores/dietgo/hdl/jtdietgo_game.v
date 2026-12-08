@@ -15,7 +15,7 @@ wire [ 7:0] latch_data;
 wire        latch_we;
 wire [12:0] prot_addr;
 wire [ 7:0] pf1_pxl, pf2_pxl, obj_pxl;
-wire        pf2_enabled, preLHBL, preLVBL;
+wire        pf2_enabled, preLHBL, preLVBL, preHS, preVS;
 wire        tile1_cs, tile2_cs, tile1_ok, tile2_ok;
 wire [21:2] tile1_addr, tile2_addr;
 wire [31:0] tile1_data, tile2_data;
@@ -161,8 +161,8 @@ jtdietgo_video u_video(
     .flip        ( dip_flip         ),
     .LHBL        ( preLHBL          ),
     .LVBL        ( preLVBL          ),
-    .HS          ( HS               ),
-    .VS          ( VS               )
+    .HS          ( preHS            ),
+    .VS          ( preVS            )
 );
 
 jtdeco56 #(
@@ -222,6 +222,8 @@ jtdietgo_colmix u_colmix(
     .pxl_cen     ( pxl_cen                 ),
     .preLHBL     ( preLHBL                 ),
     .preLVBL     ( preLVBL                 ),
+    .preHS       ( preHS                   ),
+    .preVS       ( preVS                   ),
     .pf2_enabled ( pf2_enabled             ),
     .pf1         ( pf1_pxl                 ),
     .pf2         ( pf2_pxl                 ),
@@ -230,6 +232,8 @@ jtdietgo_colmix u_colmix(
     .pal_data    ( {palhi_dout,pallo_dout} ),
     .LHBL        ( LHBL                    ),
     .LVBL        ( LVBL                    ),
+    .HS          ( HS                      ),
+    .VS          ( VS                      ),
     .red         ( red                     ),
     .green       ( green                   ),
     .blue        ( blue                    )

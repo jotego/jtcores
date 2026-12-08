@@ -66,7 +66,7 @@ jtframe_vtimer #(
     .VB_START ( 9'd247 ),
     .VB_END   ( 9'd7   ),
     .VCNT_END ( 9'd272 ),
-    .VS_START ( 9'd254 )
+    .VS_START ( 9'd263 )
 ) u_timer(
     .clk      ( clk     ),
     .pxl_cen  ( pxl_cen ),
