@@ -403,7 +403,9 @@ jtutil mame-frames [--core <core>] [--setname a,b] [--dryrun] [--jobs 4] \
 ```
 
 `mame-frames` checks every game that has `new/` and no `ref/`, optionally only
-those of one core or some setnames. For each game it:
+those of one core or some setnames. It compares the frames only: `audio.crc`
+and `audio.flac` are not checked, and a match promotes them with the frames.
+For each game it:
 
 1. copies `new/` to a work folder under `/tmp`
 2. refuses frames that are all black or all identical

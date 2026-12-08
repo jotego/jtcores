@@ -609,10 +609,19 @@ end
 
 // ** Custom Chip Konami Video Timings Generator **
 // ** [K0005292] @ 20B                           **
+// The video timing keeps running while the game is in reset, as
+// jtframe_vtimer does in other cores: the framework counts LVBL edges
+// while it holds the game in reset (MiSTer regression CAB start).
+// It is only reset once after power-up.
+reg  [3:0] timing_por = 4'd0;
+wire       timing_rst_n = &timing_por;
+
+always @(posedge clk) if( !timing_rst_n ) timing_por <= timing_por + 4'd1;
+
 jtnemsis_k5292 u_5292(
 	.clk        ( clk     ),
 	.pxl_cen        ( pxl_cen ),
-	.rst_n       ( rst_n   ),
+	.rst_n       ( timing_rst_n ),
 
 	.vflp        ( vflip    ),
 	.hflp        ( hflip    ),

@@ -340,9 +340,9 @@ jtframe_sysz80 #(.RAM_AW(11)) u_z80(
 `else
 
 assign rom_addr          = 13'd0;
-assign rom_cs            = 1'b0;
+initial rom_cs           = 1'b0;
 assign bank_addr     = 16'd0;
-assign bank_cs       = 1'b0;
+initial bank_cs      = 1'b0;
 assign pcm_addr          = 17'd0;
 assign adpcm1_addr       = 16'd0;
 assign adpcm1_cs         = 1'b0;

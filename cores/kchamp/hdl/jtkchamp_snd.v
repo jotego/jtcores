@@ -228,10 +228,10 @@ jt5205 u_pcm(
     .irq        (           )
 );
 `else
-    assign rom_cs   = 0;
+    initial rom_cs  = 0;
     assign rom_addr = 0;
     assign pcm      = 0;
-    assign dac      = 0;
+    initial dac     = 0;
     assign psg0a    = 0;
     assign psg0bc   = 0;
     assign psg1     = 0;

@@ -23,11 +23,12 @@ import (
 // The result folders keep audio.crc, one CRC32 per frame for comparison, and
 // audio.flac, a 48 kHz copy to listen to. The raw files are removed.
 const (
-	audio_rate     = 192000
-	audio_out_rate = 48000
-	audio_crc_name = "audio.crc"
-	start_window   = audio_rate / 10 // samples after reset checked for a start-up pop
-	start_pop_dbfs = -40.0           // a start-up peak above it is a pop
+	audio_rate      = 192000
+	audio_out_rate  = 48000
+	audio_crc_name  = "audio.crc"
+	audio_flac_name = "audio.flac"
+	start_window    = audio_rate / 10 // samples after reset checked for a start-up pop
+	start_pop_dbfs  = -40.0           // a start-up peak above it is a pop
 )
 
 type audio_frame struct {
@@ -101,7 +102,7 @@ func reduce_audio(ctx context.Context, dir string, from, last uint64) (note stri
 	if e != nil {
 		return "", e
 	}
-	e = write_flac(ctx, pcm[4*starts[1]:4*starts[last+1]], filepath.Join(dir, "audio.flac"))
+	e = write_flac(ctx, pcm[4*starts[1]:4*starts[last+1]], filepath.Join(dir, audio_flac_name))
 	if e != nil {
 		return "", e
 	}
@@ -302,7 +303,7 @@ func audio_verdict(ref, got string, from, last uint64) (msg string, is_new bool,
 // that has none yet, and logs it as an AUDIO row
 func (r *runner) adopt_audio(game, dir string) error {
 	ref := filepath.Join(game, "ref")
-	for _, name := range []string{"audio.flac", audio_crc_name} { // the CRC file last: it marks ref/ as having audio
+	for _, name := range []string{audio_flac_name, audio_crc_name} { // the CRC file last: it marks ref/ as having audio
 		src, dst := filepath.Join(dir, name), filepath.Join(ref, name)
 		if e := copy_file(src, dst+".tmp"); e != nil {
 			return e

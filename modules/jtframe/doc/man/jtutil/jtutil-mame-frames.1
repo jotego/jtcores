@@ -24,7 +24,8 @@ of the core for 5 and 8 bits, at most 4 bits otherwise. Frames that are all
 black or all identical never match. MAME replays the
 \fBreg.cab\fR
 of the commit that captured new/, taken from the game's log, or that of the
-working tree when git does not have that commit.
+working tree when git does not have that commit. Only the frames are
+compared: audio.crc and audio.flac are not checked.
 .PP
 A match makes new/ the ref/, as
 \fBjtutil regression \-\-accept\fR

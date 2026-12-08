@@ -361,12 +361,12 @@ func review_read_game(game, core, set, slot string) (review_game, error) {
 		g.Reject = join_note(video, silence_note(filepath.Join(game, slot, audio_crc_name)))
 	}
 	g.Log = review_log_tail(filepath.Join(game, "log"), 4)
-	_, e = os.Stat(filepath.Join(game, slot, "audio.flac"))
+	_, e = os.Stat(filepath.Join(game, slot, audio_flac_name))
 	g.Audio = e == nil
 	if g.Audio {
 		g.Levels = review_levels(game, slot)
 	}
-	_, e = os.Stat(filepath.Join(game, "ref", "audio.flac"))
+	_, e = os.Stat(filepath.Join(game, "ref", audio_flac_name))
 	g.RefAudio = e == nil
 	if slot == "fail" && len(g.Frames) > 0 && g.Frames[0].Frame > 0 {
 		got := filepath.Join(game, slot, audio_crc_name)

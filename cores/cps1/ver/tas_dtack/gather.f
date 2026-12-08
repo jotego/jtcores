@@ -3,6 +3,7 @@ $JTROOT/cores/cps1/hdl/jtcps1_ram.v
 +define+CPS_VRAM
 +define+JTFRAME_BA0_LEN=64
 +define+CPS_OBJ_LATCH=1
+$JTROOT/cores/cps1/hdl/jtcps1_main.v
 $JTROOT/cores/cps1/hdl/jtcps1_vram.v
 $JTFRAME/hdl/cpu/jtframe_68kdtack_cen.v
 $JTFRAME/hdl/cpu/jtframe_68kdma.v

@@ -9,7 +9,7 @@ UNIT="$HOME/.config/systemd/user/$NAME.service"
 INSTANCE="${GITEA_INSTANCE:-http://gitea.jotego.es}"
 LABEL=jtcores-host
 # Folder of the shared Verilator install. Defaults to the verilator on PATH
-VERILATOR_BIN="${VERILATOR_BIN:-}"
+VERILATOR_DIR="${VERILATOR_DIR:-}"
 
 main() {
     set -euo pipefail
@@ -33,7 +33,7 @@ register  registers this host in $INSTANCE with the label $LABEL and
           comes from the jtcores repository settings, Actions, Runners.
           It is read from FILE or prompted for. Never pass it as an argument.
 config    rewrites the configuration and service files and restarts it.
-          Jobs find Verilator in \$VERILATOR_BIN, by default the folder of
+          Jobs find Verilator in \$VERILATOR_DIR, by default the folder of
           the verilator found on PATH
 status    shows the service state
 EOF
@@ -77,14 +77,14 @@ find_runner() {
 }
 
 runner_path() {
-    if [ -z "$VERILATOR_BIN" ] && command -v verilator > /dev/null; then
-        VERILATOR_BIN="$(dirname "$(command -v verilator)")"
+    if [ -z "$VERILATOR_DIR" ] && command -v verilator > /dev/null; then
+        VERILATOR_DIR="$(dirname "$(command -v verilator)")"
     fi
-    if [ -z "$VERILATOR_BIN" ]; then
-        echo "Define VERILATOR_BIN with the folder of the Verilator binaries" >&2
+    if [ -z "$VERILATOR_DIR" ]; then
+        echo "Define VERILATOR_DIR with the folder of the Verilator binaries" >&2
         return 1
     fi
-    echo "$VERILATOR_BIN:$HOME/.local/bin:/usr/local/go/bin:$HOME/go/bin:/usr/local/bin:/usr/bin:/bin"
+    echo "$VERILATOR_DIR:$HOME/.local/bin:/usr/local/go/bin:$HOME/go/bin:/usr/local/bin:/usr/bin:/bin"
 }
 
 write_config() {

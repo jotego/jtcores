@@ -199,7 +199,7 @@ jtframe_sysz80 #(.RAM_AW(10)) u_cpu(
     .rom_ok     ( rom_ok      )
 );
 `else
-    assign rom_cs     = 0;
+    initial rom_cs    = 0;
     assign rom_addr   = 0;
     assign st_dout    = 0;
     assign psg0a      = 0;
@@ -208,11 +208,11 @@ jtframe_sysz80 #(.RAM_AW(10)) u_cpu(
     assign psg1a      = 0;
     assign psg1b      = 0;
     assign psg1c      = 0;
-    assign psg0a_rcen = 0;
-    assign psg0b_rcen = 0;
-    assign psg0c_rcen = 0;
-    assign psg1a_rcen = 0;
-    assign psg1b_rcen = 0;
-    assign psg1c_rcen = 0;
+    initial psg0a_rcen = 0;
+    initial psg0b_rcen = 0;
+    initial psg0c_rcen = 0;
+    initial psg1a_rcen = 0;
+    initial psg1b_rcen = 0;
+    initial psg1c_rcen = 0;
 `endif
 endmodule

@@ -83,6 +83,33 @@ if { [get_collection_size $jtframe_lfbuf_ctrl] > 0 } {
 
 # JTFRAME specific:
 
+# Clocks made by dividing other clocks in registers:
+# - I2S SCLK, the audio PLL MCLK divided by 4
+# - scaler video clock pck_rgb_clk, which toggles on pxl2_cen, and pck_rgb_clkq,
+#   its copy delayed by about 90 degrees for the scal_clk pin. Both are clk
+#   divided by 2 at least: the fastest case, used for the analysis
+set jtframe_aud_sclk [get_registers -nowarn {*|jtframe_pocket_audio:audio|aud_mclk_divider[1]}]
+if { [get_collection_size $jtframe_aud_sclk] > 0 } {
+    create_generated_clock -name jtframe_aud_sclk -divide_by 4 \
+        -source [get_pins -compatibility_mode {*|jtframe_pocket_audio:audio|aud_mclk_divider[1]|clk}] \
+        $jtframe_aud_sclk
+    # synch_3 brings the audio samples into the SCLK domain. Its stages may be
+    # synthesized as a RAM shift register
+    set_false_path -to [get_keepers -nowarn {*|jtframe_pocket_audio:audio|synch_3:s5|*}]
+}
+foreach jtframe_pck {pck_rgb_clk pck_rgb_clkq} {
+    set jtframe_pck_reg [get_registers -nowarn "*|jtframe_pocket_video:u_video|$jtframe_pck"]
+    if { [get_collection_size $jtframe_pck_reg] > 0 } {
+        create_generated_clock -name jtframe_$jtframe_pck -divide_by 2 \
+            -source [get_pins -compatibility_mode "*|jtframe_pocket_video:u_video|$jtframe_pck|clk"] \
+            $jtframe_pck_reg
+    }
+}
+
+# Not constrained: the APF scaler video and audio outputs, bridge_1wire and the
+# SPI pins. APF publishes no timing for them. The SPI and bridge paths into
+# the core have the false paths below
+
 # The VU meter is a debug-only display. Audio-rate mixer data may cross into
 # its system-clock accumulators without affecting game audio or video.
 set jtframe_vumeter_mixed [get_keepers -nowarn {*|jtframe_rcmix:u_rcmix|mixed[*]}]

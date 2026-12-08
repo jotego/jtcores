@@ -185,6 +185,11 @@ func TestReadNewFrames(t *testing.T) {
 	if len(frames) != 3 || frames[0].number != 50 || frames[1].number != 250 || frames[2].number != 1000 {
 		t.Errorf("frames %v", frames)
 	}
+	os.WriteFile(filepath.Join(dir, audio_crc_name), nil, 0640)
+	os.WriteFile(filepath.Join(dir, audio_flac_name), nil, 0640)
+	if frames, e = read_new_frames(dir); e != nil || len(frames) != 3 {
+		t.Errorf("audio files: %v %v", frames, e)
+	}
 	os.WriteFile(filepath.Join(dir, "MiSTer.log"), nil, 0640)
 	if _, e = read_new_frames(dir); e == nil {
 		t.Error("a log file was accepted")

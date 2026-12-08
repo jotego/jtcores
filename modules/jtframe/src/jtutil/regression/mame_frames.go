@@ -179,7 +179,8 @@ func find_mame_games(opts MameFrameOptions) ([]*mame_game, []MameFrameResult, er
 	return games, failed, nil
 }
 
-// read_new_frames lists the frame_<CAB frame>.png files of new/ in frame order
+// read_new_frames lists the frame_<CAB frame>.png files of new/ in frame order.
+// The audio files are not compared with MAME
 func read_new_frames(dir string) ([]mame_frame, error) {
 	entries, e := os.ReadDir(dir)
 	if e != nil {
@@ -187,6 +188,9 @@ func read_new_frames(dir string) ([]mame_frame, error) {
 	}
 	var frames []mame_frame
 	for _, entry := range entries {
+		if entry.Name() == audio_crc_name || entry.Name() == audio_flac_name {
+			continue
+		}
 		number := 0
 		if _, e := fmt.Sscanf(entry.Name(), "frame_%08d.png", &number); e != nil || entry.Name() != fmt.Sprintf("frame_%08d.png", number) {
 			return nil, fmt.Errorf("unexpected file %s in new/", entry.Name())
