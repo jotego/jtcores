@@ -20,6 +20,7 @@ jtframe:
       - jtframe_z80.yaml
   - from: video
     get:
+      - jtframe_vtimer.v
       - jtframe_objscan.v
       - jtframe_draw.v
       - jtframe_scroll.yaml
