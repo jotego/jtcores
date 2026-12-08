@@ -123,8 +123,11 @@ func (hdr *HeaderCfg)FillData(reg_offsets map[string]int, total int, machine *Ma
 	if hdr.Offset.Regions != nil && hdr.len<5 {
 		return fmt.Errorf("Header too short for containing offset regions. Make it at least 5:\nJTFRAME_HEADER = 5")
 	}
-	headbytes := make_byte_slice(byte(hdr.Fill),hdr.len)
-	hdr.bank_offset( headbytes, reg_offsets)
+	if hdr.embedded > hdr.len {
+		return fmt.Errorf("Embedded regions need %d bytes but JTFRAME_HEADER=%d",hdr.embedded,hdr.len)
+	}
+	headbytes := make_byte_slice(byte(hdr.Fill),hdr.len-hdr.embedded) // inline bytes
+	if e = hdr.bank_offset( headbytes, reg_offsets); e!=nil { return e }
 	if e = hdr.check_data_offset_overlap(machine); e!=nil { return e }
 	headbytes = hdr.parse_data(headbytes,machine)
 	headbytes, e = hdr.parse_regs(headbytes,machine); if e!=nil { return e }
@@ -140,8 +143,8 @@ func make_byte_slice(fill byte, length int) []byte {
 	return buffer
 }
 
-func (cfg HeaderCfg) bank_offset(headbytes []byte, reg_offsets map[string]int) {
-	if len(cfg.Offset.Regions) == 0 { return }
+func (cfg HeaderCfg) bank_offset(headbytes []byte, reg_offsets map[string]int) error {
+	if len(cfg.Offset.Regions) == 0 { return nil }
 	for fill:=len(cfg.Offset.Regions); fill<5;fill++ {
 		// fill in with FFFF to cover 4 banks + PROM start
 		cfg.set_offset( headbytes, fill<<1, false, 0, 0xffff )
@@ -154,6 +157,10 @@ func (cfg HeaderCfg) bank_offset(headbytes []byte, reg_offsets map[string]int) {
 			unknown_regions = append(unknown_regions, r)
 			offset = 0
 		}
+		if offset>>cfg.Offset.Bits > 0xffff {
+			return fmt.Errorf("region %s starts at 0x%X, which does not fit in the 16-bit header table with offset.bits=%d",
+				r, offset, cfg.Offset.Bits)
+		}
 		cfg.set_offset(headbytes, pos, cfg.Offset.Reverse, cfg.Offset.Bits, offset)
 		pos += 2
 	}
@@ -164,6 +171,7 @@ func (cfg HeaderCfg) bank_offset(headbytes []byte, reg_offsets map[string]int) {
 		}
 		fmt.Printf(". Offset set to zero in the header\n")
 	}
+	return nil
 }
 
 func (cfg HeaderCfg)set_offset(headbytes []byte, pos int, reverse bool, bits, offset int) {

@@ -11,6 +11,7 @@ localparam [9:0] N=10'd5;
 localparam [9:0] M=10'd12;
 
 jtframe_frac_cen uut(
+    .rst    ( 1'b0  ),
     .clk    ( clk   ),
     .n      ( N     ),         // numerator
     .m      ( M     ),         // denominator
@@ -19,6 +20,7 @@ jtframe_frac_cen uut(
 );
 
 jtframe_cen3p57 #(1) uut3p57(
+    .rst     ( 1'b0     ),
     .clk     ( clk      ),
     .cen_3p57( cen_3p57 ),
     .cen_1p78( cen_1p78 )

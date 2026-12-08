@@ -22,6 +22,7 @@ You can show your appreciation through
 ## More Details
 * [MiST derivatives](doc/mist.md)
 * [CPUs](doc/cpus.md)
+* [Microcode generator](doc/ucode.md)
 * [SDRAM and SD card](doc/sdram.md)
 * [The MOD Byte](doc/core_mod.md)
 * [The OSD](doc/osd.md)

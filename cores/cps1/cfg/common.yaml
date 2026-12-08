@@ -11,12 +11,13 @@ cps1:
     - jtcps1_obj_tile_match.v
     - jtcps1_obj_draw.v
     - jtcps1_obj_line.v
-    - jtcps1_prom_we.v
     - jtcps1_stars.v
     - jtcps1_gfx_mappers.v
     - jtcps1_cpucen.v
     - jtcps1_dma.v
-    - jtcps1_sdram.v
+    - jtcps1_eeprom.v
+    - jtcps1_ram.v
+    - jtcps1_romcfg.v
     - jtcps1_vram.v
     - jtcps1_watch.v
 jtframe:

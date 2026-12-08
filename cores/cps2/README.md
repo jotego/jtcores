@@ -225,21 +225,12 @@ X-Men vs SF           | 3.5 MB  |  256 kB     | 32 MB   | 4 MB    | 7080   |  No
 # Simulation
 
 ## Game
-1. Generate a rom file using the MRA tool
-2. Update the symbolic link rom.bin in ver/game to point to it
-3. If all goes well, `go.sh` should update the sdram.hex file
-   But if sdram.hex is a symbolic link to something else it might
-   fail. You can delete sdram.hex first so it gets recreated
+1. Generate a rom file using `jtframe mra cps2`
+2. Run `jtsim -load` in the `ver/<setname>` folder. It links `rom.bin`, downloads all of it and uses the SDRAM map in `cps1/cfg/sdram.yaml`
 
-   `go.sh` will fill up sdram.hex with zeros in order to avoid x's in
-   simulation.
-
-4. Apply patches if appropiate. The script `apply_patches.sh` can generate
-   some alternative hex files which skip some of the test code of the game
-   so it boots up more quickly
-
-5. While simulation is running, it is possible to update the output video
-   files by running `raw2jpg.sh`
+Preloading the `sdram_bank?.bin` files of `jtutil sdram` (`jtsim` without `-load`) does not work yet: the files are linear,
+but with `JTFRAME_SDRAM_LARGE` the simulated SDRAM stores the addresses in another order. The short download of a preloaded
+run does not send the QSound firmware either.
 
 Some Verilog macros:
 

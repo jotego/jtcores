@@ -34,8 +34,15 @@ type UcOp struct {
 	Name   string            `yaml:"name"`
 	Op     int               `yaml:"op"`
 	Mask   int               `yaml:"mask"`
-	Cycles int               `yaml:"cycles"`
+	Cycles int               `yaml:"-"`
+	CyclesRaw interface{}    `yaml:"cycles"` // an integer or a map of mode names to integers
 	Ctl    map[string]string `yaml:"ctl"`
+	Match  string            `yaml:"match"`  // instruction word pattern (0, 1, -). The entry is assigned automatically
+	Iter   int               `yaml:"iter"`   // cycles per iteration of an operand-count rep loop
+	Steps  int               `yaml:"steps"`  // not allowed: ops declare cycles
+	// private
+	decl        *cyc_decl
+	pat         *pattern
 }
 
 type UcRange struct{
@@ -44,19 +51,24 @@ type UcRange struct{
 }
 
 type UcChunk struct {
-	Seq   []string `yaml:"seq"`	    // sequence of microcode instructions
+	Seq   UcSeq    `yaml:"seq"`	    // sequence of microcode instructions
 	// Decoded OP instructions:
 	Mnemo []string `yaml:"mnemo"`   // if mnemo!=nil, the UcOp.Op field is used as Start
 	// Procedures:
 	Name  string   `yaml:"name"`    // if name!="", this is a procedure and it uses the Start field
 	Start int      `yaml:"start"`   // ucode address at which the procedure starts
 	NoAuto bool	   `yaml:"no_auto"` // only for procedures: disables automatic address assignment
-	Cycles int	   `yaml:"cycles"`  // used for procedures
+	Entry  bool    `yaml:"entry"`   // the RTL also enters this procedure directly
+	Cycles int	   `yaml:"-"`       // used for procedures
+	CyclesRaw interface{} `yaml:"cycles"` // an integer or a map of mode names to integers
+	Iter   int     `yaml:"iter"`    // cycles per iteration of an operand-count rep loop
+	Steps  int     `yaml:"steps"`   // cost in microcode steps, instead of cycles
 	// Template procedures
 	Range []UcRange `yaml:"range"` // it will generate all permutations using these variables
 	// private
 	cycles int
 	local map[string]string			// local variables defined from the range
+	decl  *cyc_decl
 }
 
 type UcDesc struct {
@@ -70,6 +82,20 @@ type UcDesc struct {
 		Latch    bool	`yaml:"latch_ucode"`
 		IgnoreCycles bool `yaml:"ignore_cycles"`		// use to indicate that cycle information is still not ready and should not be used
 		PartialMnemos bool `yaml:"partial_mnemonics"` // allow inherited mnemonic groups to be narrowed to this profile
+		Strict   bool     `yaml:"strict"`	// no automatic padding. Any cycle or bus error fails
+		End      []string `yaml:"end"`	// tokens that end an instruction path (default: ni, halt)
+		Decode   UcDecodeCfg `yaml:"decode"`
+		Modes    []UcModeSel `yaml:"modes"`
+		Jumps    []UcJump    `yaml:"jumps"`
+		Bus      UcBusCfg    `yaml:"bus"`
+		Rep      UcRepCfg    `yaml:"rep"`
+		Conds    []UcCond    `yaml:"conds"`
+		JsrDepth int         `yaml:"jsr_depth"` // return levels in the RTL (default 1)
+		Rom      string      `yaml:"rom"`       // "external": the RTL instantiates the ROM
+		Fields   []UcField   `yaml:"fields"`    // declared fields: fixed layout
+		Flags    []string    `yaml:"flags"`     // declared one-bit signals
+		Layout   string      `yaml:"layout"`    // "packed": each entry takes only its own length
+		RomAw    int         `yaml:"rom_aw"`    // fixed microcode address width
 		Auto struct { // Automatic assignment of start address to procedures
 			Min int   // base address at which assignment starts
 			Max int   // bits set to 1 can be used for automatic addressing
@@ -78,6 +104,13 @@ type UcDesc struct {
 	Constants map[string]string `yaml:"constants"`
 	Ops    []UcOp    `yaml:"ops"`
 	Chunks []UcChunk `yaml:"ucode"`
+	// private
+	missing    int
+	nopad      map[int]bool // entries that fix_cycles must not pad
+	berr_entry int          // first entry filled with the bus_error procedure
+	dec        *decoder
+	pk         *packing     // packed layout
+	dict       *dictionary  // rom: dict
 }
 
 type UcParam struct {
@@ -87,6 +120,7 @@ type UcParam struct {
 }
 
 func (this *UcOp) Id() string {
+	if this.Match!="" { return fmt.Sprintf("%-5s:%s", this.Name, this.Match) }
 	return fmt.Sprintf("%-5s:0x%02x", this.Name, this.Op)
 }
 
@@ -96,7 +130,7 @@ func chunk2code( mnemok, up0, opk int, id string, proc bool, code []string, used
 	for _, each := range desc.Chunks[mnemok].Seq {
 		if upk >= desc.Cfg.EntryLen {
 			fmt.Printf("ucode for %s is longer than %d steps\n", id, desc.Cfg.EntryLen)
-			os.Exit(1)
+			exit_error()
 		}
 		each = strings.ReplaceAll(each, ",", " ")
 		tokens := strings.Fields(each)
@@ -107,7 +141,7 @@ func chunk2code( mnemok, up0, opk int, id string, proc bool, code []string, used
 				for j, _ := range parms {
 					if len(parms[j]) != 2 {
 						fmt.Println("Don't know how to handle line", each)
-						os.Exit(1)
+						exit_error()
 					}
 					val := ""
 					fnd := false
@@ -123,7 +157,7 @@ func chunk2code( mnemok, up0, opk int, id string, proc bool, code []string, used
 						if !fnd && (proc || !desc.Cfg.Implicit) {
 							fmt.Printf("Cannot find ucode parameter %s while parsing %s\n", parms[j][1], id)
 							if proc { fmt.Println("ucode procedures are limited to global constants and cannot use OP-specific parameter") }
-							os.Exit(1)
+							exit_error()
 						}
 					} else {
 						used[parms[j][1]] = true
@@ -136,7 +170,7 @@ func chunk2code( mnemok, up0, opk int, id string, proc bool, code []string, used
 			if len(opts)!=1 {
 				if len(opts)>2 {
 					fmt.Printf("Don't know how to handle multiple ? in %s\n",tokens[k])
-					os.Exit(1)
+					exit_error()
 				}
 				whole_line := opts[1]=="*"
 				val := true
@@ -172,17 +206,17 @@ func chunk2code( mnemok, up0, opk int, id string, proc bool, code []string, used
 			tokens[k] = strings.TrimSuffix(tokens[k], "=1")
 			if reDig.MatchString(tokens[k]) {
 				fmt.Printf("Variable replacement led to an invalid signal name: %s, while parsing %s\n\t%s\n", tokens[k], id, each)
-				os.Exit(1)
+				exit_error()
 			}
 			if strings.Count(tokens[k], "_") > 1 {
 				fmt.Printf("Only one _ is allowed in a signal name: %s, while parsing %s\n\t%s\n", tokens[k], id, each)
-				os.Exit(1)
+				exit_error()
 			}
 		}
 		if code[up0+upk] != "" {
 			fmt.Printf("Duplicated ucode at uaddress %X,%X. While parsing %s\n", up0/desc.Cfg.EntryLen, upk, id)
 			fmt.Printf("Existing code: %s\n", code[up0+upk])
-			os.Exit(1)
+			exit_error()
 		}
 		// join all tokens and remove meaningless spaces
 		code[up0+upk] = strings.ToUpper(reSp.ReplaceAllString(strings.TrimSpace(strings.Join(tokens, " ")), " "))
@@ -221,7 +255,7 @@ func (desc *UcDesc)expand_entry(opk, mnemok int, code []string) {
 	for k,v := range used {
 		if !v {
 			fmt.Printf("Unused parameter %s in OP %s\n", k, id)
-			os.Exit(1)
+			exit_error()
 		}
 	}
 }
@@ -232,7 +266,7 @@ func find_chunk(opName string, desc *UcDesc) int {
 		if slices.Contains(chunk.Mnemo, opName) {
 			if ref != -1 {
 				fmt.Printf("Duplicated entry for mnemonic %s\n", opName)
-				os.Exit(1)
+				exit_error()
 			}
 			ref = k
 		}
@@ -301,7 +335,7 @@ func expand_all(desc *UcDesc) []string {
 		if chunk.Name == "" {
 			if chunk.Mnemo == nil || len(chunk.Mnemo) == 0 {
 				fmt.Printf("dangling ucode chunk detected. Comment it out")
-				os.Exit(1)
+				exit_error()
 			}
 			continue
 		}
@@ -314,7 +348,7 @@ func expand_all(desc *UcDesc) []string {
 	for opk, each := range desc.Ops {
 		if _, found := op_dups[each.Op]; found {
 			fmt.Printf("Duplicated entry for op=%X (while parsing %s)\n", each.Op, each.Name)
-			os.Exit(1)
+			exit_error()
 		}
 		if Args.Verbose { fmt.Printf("> %03X = %s\n", each.Op, each.Name)}
 		op_dups[each.Op] = true
@@ -323,11 +357,11 @@ func expand_all(desc *UcDesc) []string {
 			if v=="" { continue } // allow empty strings
 			if !syntax.MatchString(k) {
 				fmt.Printf("Bad control signal name %s in OP %X\n", k, each.Op)
-				os.Exit(1)
+				exit_error()
 			}
 			if !syntax.MatchString(v) {
 				fmt.Printf("Bad control values '%s' for signal %s in OP %X\n", v, k, each.Op)
-				os.Exit(1)
+				exit_error()
 			}
 		}
 		// Find a matching ucode chunk
@@ -356,6 +390,7 @@ func expand_all(desc *UcDesc) []string {
 		desc.fill_bus_error(code,op_dups)
 	}
 	if missing>0 { fmt.Printf("%d instructions lack ucode sequence\n",missing)}
+	desc.missing = missing
 	return code
 }
 
@@ -365,9 +400,11 @@ func (desc *UcDesc)fill_bus_error( code []string, op_dups map[int]bool) {
 		fmt.Printf("Missing ucode for %s\n", desc.Cfg.BusError)
 		return
 	}
+	desc.berr_entry = -1
 	for k:=0; k<desc.Cfg.Entries; k++ {
 		f, _ := op_dups[k]
 		if f { continue }
+		if desc.berr_entry<0 { desc.berr_entry=k }
 		desc.expand_entry(k, ref, code)
 		if Args.Verbose {
 			fmt.Printf("%X filled as bus error\n",k)
@@ -401,7 +438,7 @@ func calc_cycles(uaddr int, code []string, recurse bool, desc *UcDesc, was_ni *b
 			proc := desc.find_proc(jsr[1])
 			if proc == -1 {
 				fmt.Printf("Cannot find microcode procedure %s\n", jsr[1])
-				os.Exit(1)
+				exit_error()
 			}
 			sub := calc_cycles(desc.Chunks[proc].Start*desc.Cfg.EntryLen, code, true, desc, was_ni)
 			if recurse {
@@ -417,6 +454,7 @@ func fix_cycles(code []string, desc *UcDesc, verbose bool) {
 	elen := desc.Cfg.EntryLen
 	var ref, uaddr int
 	fixone := func(op int) {
+		if desc.nopad[uaddr] { return }
 		total := calc_cycles(uaddr, code, true, desc, nil)  // including jsr calls
 		main  := calc_cycles(uaddr, code, false, desc, nil) // only main body of the ucode chunk
 		delta := ref - total
@@ -532,7 +570,7 @@ next:
 			if tokens[1] == params[k].Name {
 				if len(params[k].Values) == 0 {
 					fmt.Printf("Signal name %s used with and without a suffix after a _ character\n", tokens[1])
-					os.Exit(1)
+					exit_error()
 				}
 				params[k].Values = append(params[k].Values, tokens[0])
 				continue next
@@ -583,7 +621,7 @@ next:
 			}
 		}
 		fmt.Printf("Cannot find macro for %s!\n", each)
-		os.Exit(1)
+		exit_error()
 	}
 	return v
 }
@@ -593,7 +631,7 @@ func dump_list(fname string, code []string, desc *UcDesc) {
 	defer f.Close()
 	if e != nil {
 		fmt.Println(e)
-		os.Exit(1)
+		exit_error()
 	}
 	fs := fmt.Sprintf("%%0%dX\t%%s",int(math.Ceil(math.Log2(float64(len(code)))/4)))
 	for k, each := range code {
@@ -637,14 +675,14 @@ func dump_ucode(fname string, params []UcParam, code []string) {
 	dw := params[len(params)-1].Pos + params[len(params)-1].Bw
 	if dw > 64 {
 		fmt.Printf("Cannot encode more than 64 bits per line. %d required.\n", dw)
-		os.Exit(1)
+		exit_error()
 	}
 	fs := fmt.Sprintf("%%0%db\n", dw)
 	f, e := os.Create(fname + ".uc")
 	defer f.Close()
 	if e != nil {
 		fmt.Println(e)
-		os.Exit(1)
+		exit_error()
 	}
 	for _, each := range code {
 		c := encode(each, params)
@@ -652,7 +690,7 @@ func dump_ucode(fname string, params []UcParam, code []string) {
 	}
 }
 
-func dump_ucrom_vh(fname string, latch bool, lenentry, lenuc int, params []UcParam, chunks []UcChunk) (e error){
+func dump_ucrom_vh(fname string, latch bool, lenentry, lenuc int, params []UcParam, chunks []UcChunk, ext rom_ext) (e error){
 	context := struct {
 		Dw, Aw int
 		EntryLen int
@@ -660,6 +698,7 @@ func dump_ucrom_vh(fname string, latch bool, lenentry, lenuc int, params []UcPar
 		Latch  bool
 		Ss     []UcParam
 		Jsr    []UcChunk
+		rom_ext
 	}{
 		Dw: params[len(params)-1].Pos + params[len(params)-1].Bw,
 		Aw: int(math.Ceil(math.Log2(float64(lenuc)))),
@@ -668,6 +707,7 @@ func dump_ucrom_vh(fname string, latch bool, lenentry, lenuc int, params []UcPar
 		Latch: latch,
 		Ss: params,
 		Jsr: make([]UcChunk,0,len(chunks)),
+		rom_ext: ext,
 	}
 	// Create JSR entries only for the defined params
 	var jsr *UcParam
@@ -679,7 +719,7 @@ func dump_ucrom_vh(fname string, latch bool, lenentry, lenuc int, params []UcPar
 	}
 
 	for _, chunk := range chunks {
-		if chunk.Name=="" { continue }
+		if chunk.Name=="" || jsr==nil { continue }
 		found := false
 		name := strings.ToUpper(chunk.Name)
 		for _, each := range jsr.Values {
@@ -702,8 +742,9 @@ func dump_ucrom_vh(fname string, latch bool, lenentry, lenuc int, params []UcPar
 	if e2!=nil { return e2 } else { return e }
 }
 
-func dump_param_vh(fname string, params []UcParam, entrylen, entries int, chunks []UcChunk) (e error){
+func dump_param_vh(fname string, params []UcParam, seqa map[string]int, tw int, ext bool) (e error){
 	context := struct {
+		Ext    bool
 		// values for bus signals
 		Dw, Aw int
 		Ss     []UcParam
@@ -711,14 +752,10 @@ func dump_param_vh(fname string, params []UcParam, entrylen, entries int, chunks
 		Tw     int
 		Seqa   map[string]int
 	}{
+		Ext: ext,
 		Ss: params,
-		Tw: int(math.Ceil(math.Log2(float64(entrylen*entries)))),
-		Seqa: make(map[string]int),
-	}
-	// prepare entry points
-	for _, each := range chunks {
-		if each.Name=="" || each.Start<0 { continue }
-		context.Seqa[each.Name] = each.Start*entrylen
+		Tw: tw,
+		Seqa: seqa,
 	}
 	// execute the template
 	tpath := filepath.Join(os.Getenv("JTFRAME"), "src", "jtframe", "ucode", "ucparam.vh")
@@ -760,6 +797,10 @@ func assign_auto( desc *UcDesc, free []int, verbose bool ) {
 	if desc.Cfg.Auto.Max<=desc.Cfg.Auto.Min { return } // automatic addressing is disabled
 	var u int
 	header := false
+	fixed := make(map[int]bool) // entries of procedures placed by hand
+	for _, each := range desc.Chunks {
+		if each.Name!="" && each.NoAuto && each.Start>=0 { fixed[each.Start]=true }
+	}
 	for k, _ := range desc.Chunks {
 		each := &desc.Chunks[k]
 		if each.Name!="" && !each.NoAuto && each.Name!=desc.Cfg.BusError{
@@ -767,11 +808,11 @@ func assign_auto( desc *UcDesc, free []int, verbose bool ) {
 			for {
 				if u>=len(free) {
 					fmt.Printf("Run out of unused codes while trying to assign an address to %s\n",each.Name)
-					os.Exit(1)
+					exit_error()
 				}
 				addr = free[u]
 				u++
-				if addr >= desc.Cfg.Auto.Min && addr <= desc.Cfg.Auto.Max { break }
+				if addr >= desc.Cfg.Auto.Min && addr <= desc.Cfg.Auto.Max && !fixed[addr] { break }
 			}
 			each.Start = addr
 			if verbose {
@@ -809,7 +850,7 @@ func check_duplicated(desc *UcDesc, verbose bool) (free []int) {
 		_, f := chnames[each.Name]
 		if f {
 			fmt.Printf("Duplicated ucode procedure with name %s. All names must be unique.\n",each.Name)
-			os.Exit(1)
+			exit_error()
 		}
 		chnames[each.Name]=true
 	}
@@ -829,7 +870,7 @@ func check_duplicated(desc *UcDesc, verbose bool) (free []int) {
 			if used[m]==&desc.Ops[opk] { return }
 			if used[m]!=nil {
 				fmt.Printf("OP %X (for %s) duplicated. It was used by %s (%X)\n", m, each.Name, used[m].Name, used[m].Op)
-				os.Exit(1)
+				exit_error()
 			}
 			if verbose {
 				fmt.Printf("%X\n",m)
@@ -857,7 +898,7 @@ func check_missing_mnemos(desc *UcDesc) {
 			missing=true
 		}
 	}
-	if missing { os.Exit(1) }
+	if missing { exit_error() }
 }
 
 func partial_mnemo_chunk(chunk UcChunk, op_names, defined map[string]bool) (UcChunk, bool) {
@@ -886,26 +927,26 @@ func read_yaml( fpath string ) UcDesc {
 	// f,err := os.Open(fpath)
 	// if err != nil {
 	// 	fmt.Println(err)
-	// 	os.Exit(1)
+	// 	exit_error()
 	// }
 	// dec := yaml.NewDecoder(f)
 	// dec.KnownFields(true)
 	// err = dec.Decode(&pass1)
 	// if err != nil {
 	// 	fmt.Println(err)
-	// 	os.Exit(1)
+	// 	exit_error()
 	// }
 	// f.Close()
 	// parse again
 	buf, err := os.ReadFile(fpath)
 	if err != nil {
 		fmt.Println(err)
-		os.Exit(1)
+		exit_error()
 	}
 	err = yaml.Unmarshal(buf,&desc)
 	if err != nil {
 		fmt.Println(err)
-		os.Exit(1)
+		exit_error()
 	}
 	// Parse include files
 	for _, each := range desc.Incs {
@@ -917,6 +958,7 @@ func read_yaml( fpath string ) UcDesc {
 		if desc.Cfg.CycleK==0 	 { desc.Cfg.CycleK=inc.Cfg.CycleK 		}
 		if desc.Cfg.BusError=="" { desc.Cfg.BusError=inc.Cfg.BusError 	}
 		if !desc.Cfg.Implicit   { desc.Cfg.Implicit=inc.Cfg.Implicit 	}
+		desc.merge_ext_cfg(&inc)
 		desc.Ops = append(inc.Ops, desc.Ops...)
 		var op_names, defined map[string]bool
 		if desc.Cfg.PartialMnemos {
@@ -962,13 +1004,20 @@ func read_yaml( fpath string ) UcDesc {
 			if strings.TrimSpace(v)=="$" { desc.Ops[i].Ctl[k]=k }
 		}
 	}
+	e := desc.parse_cycles(); if e!=nil { fmt.Println(e); exit_error() }
 	return desc
 }
 
 func Make(modname, fname string) (e error) {
 	if Args.Output=="" { Args.Output=strings.TrimSuffix(fname,".yaml") }
 	fpath := get_ucode_path(modname, fname)
+	ext_prefix = ""
 	desc := read_yaml(fpath)
+	if desc.uses_ext() {
+		ext_prefix = Args.Output
+		defer func() { if e!=nil { remove_outputs(Args.Output) } }() // no stale outputs after any error
+	}
+	if desc.is_packed() { desc.packed_defaults() }
 	if desc.Cfg.Entries <= 0 || desc.Cfg.EntryLen <= 0 {
 		return fmt.Errorf("Set non-zero values for entry_len and entries in the config section")
 	}
@@ -977,28 +1026,76 @@ func Make(modname, fname string) (e error) {
 	reSp = regexp.MustCompile(` +`)
 	reDig = regexp.MustCompile(`\b[0-9]`)
 
+	e = desc.assign_patterns(Args.Verbose); if e!=nil { return e }
 	check_mnemos(&desc, Args.Verbose)
 	if desc.Cfg.PartialMnemos {
 		if e = check_op_chunks(&desc); e != nil { return e }
 	}
 	code := expand_all(&desc)
 	bad := 0
-	if !desc.Cfg.IgnoreCycles {
+	ext := desc.uses_ext()
+	var chk *checker
+	if !desc.Cfg.IgnoreCycles && !ext {
 		fix_cycles(code, &desc, Args.Verbose)
 		bad = report_cycles( code, &desc, Args.Report )
 	}
+	if ext {
+		chk, e = desc.run_checks(code)
+		if e!=nil { return e }
+	}
 	params := make_params(list_unames(code)) // make parameter definitions for bus signals
+	out := code
+	if desc.is_packed() {
+		desc.pack(code)
+		out = desc.pk.code
+	}
+	if ext {
+		if e = desc.check_rom_aw(len(out)); e!=nil { return e }
+	}
+	if desc.has_fields() {
+		if params, e = desc.field_params(code); e!=nil { return e }
+	}
 	if Args.List {
-		dump_list(Args.Output,code,&desc)
+		if desc.pk!=nil {
+			if e = desc.dump_packed_list(Args.Output); e!=nil { return e }
+		} else {
+			dump_list(Args.Output,code,&desc)
+		}
 	}
 	if Args.GTKWave {
 		dump_gtkwave(params)
 	}
-	dump_ucode(Args.Output, params, code)
-	e = dump_ucrom_vh(Args.Output, desc.Cfg.Latch, desc.Cfg.EntryLen, len(code), params, desc.Chunks)
+	if ext {
+		if e = chk.verdict(modname, fname); e!=nil { return e }
+	}
+	if desc.is_dict() {
+		desc.dict = make_dict(out, params)
+		if Args.Report || Args.List { fmt.Println(desc.dict.summary()) }
+		if Args.List {
+			if f, e2 := os.OpenFile(Args.Output+".lst", os.O_APPEND|os.O_WRONLY, 0644); e2==nil {
+				fmt.Fprintf(f, "; %s\n", desc.dict.summary())
+				f.Close()
+			}
+		}
+		last := params[len(params)-1]
+		if e = desc.dict.dump(Args.Output, last.Pos+last.Bw); e!=nil { return e }
+	} else {
+		dump_ucode(Args.Output, params, out)
+	}
+	romlen := len(out)
+	if desc.Cfg.RomAw > 0 { romlen = 1<<desc.Cfg.RomAw } // the template takes the width from the length
+	e = dump_ucrom_vh(Args.Output, desc.Cfg.Latch, desc.Cfg.EntryLen, romlen, params, desc.jsr_chunks(), desc.rom_ext(params))
 	if e != nil { return e}
-	e = dump_param_vh(Args.Output, params, desc.Cfg.EntryLen, desc.Cfg.Entries, desc.Chunks )
+	seqa, tw := desc.seqa()
+	e = dump_param_vh(Args.Output, params, seqa, tw, ext )
 	if e != nil { return e}
+	if desc.has_fields() {
+		if e = dump_fields_vh(Args.Output, params); e!=nil { return e }
+	}
+	if ext {
+		if e = desc.dump_cfg_vh(Args.Output, params, len(out)); e!=nil { return e }
+		return desc.dump_dec_vh(Args.Output, params, len(out))
+	}
 	if bad != 0 && !Args.Report {
 		fname = strings.TrimSuffix(fname, ".yaml")
 		fmt.Printf("Warning: %d instructions are not cycle-accurate in %s/%s\n",bad,modname,fname)

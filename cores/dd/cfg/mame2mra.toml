@@ -67,4 +67,51 @@ order=[
 patches=[
     # skip ROM test and legal screen - it won't initialize the hi-score table
     # { setname="ddragon", offset=0x20040, data="7e 80 63" },
+
+    # Native HD6309 speed patch for Japan set 1 (ddragon in MAME 0.264).
+    # Gitea #278 records the routines changed and the original Lua reference.
+    # Banks 0–1 (21j-2-3.25)
+    { setname="ddragonj", altversion="Fast", offset=0x00238, data="10 86 01 7C 11 38 12 39 53 00" },
+    { setname="ddragonj", altversion="Fast", offset=0x005D8, data="26" },
+    { setname="ddragonj", altversion="Fast", offset=0x00609, data="A6" },
+    # Banks 4–5 (21j-4-1.23)
+    { setname="ddragonj", altversion="Fast", offset=0x10009, data="4F 5F DD 4A DD 4C DD 6E DD 70 20 04 00 00 00 00" },
+    { setname="ddragonj", altversion="Fast", offset=0x10057, data="7F DC" },
+    { setname="ddragonj", altversion="Fast", offset=0x100E8, data="3B D6 58 3A 3A 3A A6 84 AA 01 AA 02 27 35 E6 84 1D D3 4E DD 5A E6 01 1D D3 50 DD 5E E6 02 1D D3" },
+    { setname="ddragonj", altversion="Fast", offset=0x10108, data="52 93 5E 83 00 01 DD 60 8E 41 30 D6 59 58 58 3A DC 5A E3 84 2A 03 CC 00 00 DD 5A DC 5E E3 02 DD" },
+    { setname="ddragonj", altversion="Fast", offset=0x10129, data="86 FF 39 00 00 00 00" },
+    { setname="ddragonj", altversion="Fast", offset=0x10251, data="A6 2A 8E 0B 68 C6 FF 44 25 02 E7 84 30 01 8C 0B 6E" },
+    { setname="ddragonj", altversion="Fast", offset=0x10329, data="A6 29 84 0F 5F 81 04 25 05 81 07 22 01 53 39" },
+    { setname="ddragonj", altversion="Fast", offset=0x1050A, data="C6 10 6D 84 2B 09 30 88 21 5A 26 F6 9F 56 39 9F 56 34 04 A6 88 17 81 01 26 09 10 8E 45 B9 BD 45" },
+    { setname="ddragonj", altversion="Fast", offset=0x1052A, data="46 20 0B 81 04 26 07 10 8E 45 C4 BD 45 AC 9E 56 35 04 20 D2 FF FF FF FF CA 00 00 00" },
+    { setname="ddragonj", altversion="Fast", offset=0x13FDC, data="B6 07 5B BA 07 7C BA 07 9D BA 07 BE BA 07 DF BA 08 00 BA 08 21 BA 08 42 BA 08 63 BA 08 84 BA 08" },
+    { setname="ddragonj", altversion="Fast", offset=0x13FFC, data="A5 7E FE 6A" },
+    # Banks 6–7 mirror banks 4–5 in the core ROM
+    { setname="ddragonj", altversion="Fast", offset=0x18009, data="4F 5F DD 4A DD 4C DD 6E DD 70 20 04 00 00 00 00" },
+    { setname="ddragonj", altversion="Fast", offset=0x18057, data="7F DC" },
+    { setname="ddragonj", altversion="Fast", offset=0x180E8, data="3B D6 58 3A 3A 3A A6 84 AA 01 AA 02 27 35 E6 84 1D D3 4E DD 5A E6 01 1D D3 50 DD 5E E6 02 1D D3" },
+    { setname="ddragonj", altversion="Fast", offset=0x18108, data="52 93 5E 83 00 01 DD 60 8E 41 30 D6 59 58 58 3A DC 5A E3 84 2A 03 CC 00 00 DD 5A DC 5E E3 02 DD" },
+    { setname="ddragonj", altversion="Fast", offset=0x18129, data="86 FF 39 00 00 00 00" },
+    { setname="ddragonj", altversion="Fast", offset=0x18251, data="A6 2A 8E 0B 68 C6 FF 44 25 02 E7 84 30 01 8C 0B 6E" },
+    { setname="ddragonj", altversion="Fast", offset=0x18329, data="A6 29 84 0F 5F 81 04 25 05 81 07 22 01 53 39" },
+    { setname="ddragonj", altversion="Fast", offset=0x1850A, data="C6 10 6D 84 2B 09 30 88 21 5A 26 F6 9F 56 39 9F 56 34 04 A6 88 17 81 01 26 09 10 8E 45 B9 BD 45" },
+    { setname="ddragonj", altversion="Fast", offset=0x1852A, data="46 20 0B 81 04 26 07 10 8E 45 C4 BD 45 AC 9E 56 35 04 20 D2 FF FF FF FF CA 00 00 00" },
+    { setname="ddragonj", altversion="Fast", offset=0x1BFDC, data="B6 07 5B BA 07 7C BA 07 9D BA 07 BE BA 07 DF BA 08 00 BA 08 21 BA 08 42 BA 08 63 BA 08 84 BA 08" },
+    { setname="ddragonj", altversion="Fast", offset=0x1BFFC, data="A5 7E FE 6A" },
+    # Fixed ROM (21j-1-5.26)
+    { setname="ddragonj", altversion="Fast", offset=0x20012, data="11 3D 01" },
+    { setname="ddragonj", altversion="Fast", offset=0x200C1, data="39" },
+    { setname="ddragonj", altversion="Fast", offset=0x21035, data="66" },
+    { setname="ddragonj", altversion="Fast", offset=0x21045, data="10 86 00 0C 11 38 23 5F 12 35 E6" },
+    { setname="ddragonj", altversion="Fast", offset=0x23B40, data="01 20 3A 11 96 3A 11 B7 38 08 39" },
+    { setname="ddragonj", altversion="Fast", offset=0x27C82, data="01 A0 3A 11 96 3A 11 B7 38 08 39 35 82 02 1F 3A 11 96 3A 11 B7 38 08 39" },
+    { setname="ddragonj", altversion="Fast", offset=0x27E02, data="8E 09 6B 9F 56 39" },
+    { setname="ddragonj", altversion="Fast", offset=0x27E13, data="B7 0E 72 B7 38 0C 35 06 3B" },
+    { setname="ddragonj", altversion="Fast", offset=0x27E6A, data="BA 08 C6 BA 08 E7 BA 09 08 BA 09 29 BA 09 4A 10 2B 46 8A 20 83" },
+    { setname="ddragonj", altversion="Fast", offset=0x27F66, data="34 06 B6 00 22 85 20 26 75 FC 38 01 43 53 54 46 84 E0 26 6A B6 0E 71 7E FE 13 01 80 3A 11 96 3A" },
+    { setname="ddragonj", altversion="Fast", offset=0x27F86, data="11 B7 38 08 39" },
+    # The coin/nested FIRQ handler now returns via RTS ($80C1) to this wrapper.
+    # Save W across the call because a short FIRQ and the original prologue omit it.
+    { setname="ddragonj", altversion="Fast", offset=0x27FE0, data="51 26 78 1D 35 06 10 38 BD 80 A4 10 39 3B" },
+    { setname="ddragonj", altversion="Fast", offset=0x27FF6, data="FF 66" },
 ]

@@ -17,7 +17,8 @@ import (
 )
 
 var regression_opts regression.Options
-var regression_accept, regression_unaccept []string
+var regression_accept, regression_unaccept, regression_reject []string
+var regression_review string
 
 var regressionCmd = &cobra.Command{
 	Use:   "regression",
@@ -31,9 +32,10 @@ Sources, choose one:
   --poll           the newest successful compile-all build, downloaded with gh
                    when its zip is missing. Nothing happens if it was tested
                    already or another regression is running
-  --core <core>    the games of one core, from a fresh release folder: the RBF
-                   in $JTROOT/release/mister, MRA files from jtframe mra and the
-                   cores/<core>/ver/*/reg.cab files. A dirty tree is allowed
+  --core <cores>   the games of these cores, a comma-separated list, from a
+                   fresh release folder: the RBFs in $JTROOT/release/mister,
+                   MRA files from jtframe mra and the cores/<core>/ver/*/reg.cab
+                   files. A dirty tree is allowed
 
 The release folder goes to /media/fat/_<hash> of each board with jtbin2mr, which
 needs MISTERPASSWD and wipes the core settings; a board whose copy takes over
@@ -52,7 +54,13 @@ resumes it; --commit also reruns its ERROR games.
 
 --accept <names> makes the new/ or fail/ frames of each setname, or of all the
 pending games of each core, the new ref/. --unaccept <names> turns ref/ back into
-new/ for review. Both log a manual line in the game's log and run no capture.`,
+new/ for review. --reject <names> moves new/ or fail/ to rejected/, replacing an
+older rejected/; the next capture of the game removes it. All three log a manual
+line in the game's log and run no capture.
+
+--review[=address] serves web pages, at localhost:8090 by default, to look at the
+pending frames of each core and accept or reject them, one game or a whole core
+at a time. Use --review=:8090 to reach it from other computers.`,
 	Args: cobra.NoArgs,
 	RunE: run_regression_cmd,
 }
@@ -61,12 +69,15 @@ func init() {
 	flag := regressionCmd.Flags()
 	flag.StringVar(&regression_opts.Commit, "commit", "", "Test the compile-all zip of this commit")
 	flag.BoolVar(&regression_opts.Poll, "poll", false, "Test the newest successful compile-all build")
-	flag.StringVar(&regression_opts.Core, "core", "", "Test one core from the working tree")
+	flag.StringSliceVar(&regression_opts.Cores, "core", nil, "Test these cores from the working tree")
 	flag.StringSliceVar(&regression_opts.Boards, "boards", []string{"mister.home", "mister2.home", "mister3.home"}, "MiSTer host names")
 	flag.DurationVar(&regression_opts.LoadLimit, "load-limit", 30*time.Second, "Time limit to load a game")
 	flag.StringVar(&regression_opts.PublishTo, "publish-to", "github", "Report destination for full runs: github, gitea (GITEA_SERVER_URL, GITEA_REPOSITORY, GITEA_TOKEN) or none")
 	flag.StringSliceVar(&regression_accept, "accept", nil, "Make the new or fail frames of these setnames or cores the reference")
 	flag.StringSliceVar(&regression_unaccept, "unaccept", nil, "Turn the reference of these setnames or cores back into new frames")
+	flag.StringSliceVar(&regression_reject, "reject", nil, "Move the new or fail frames of these setnames or cores to rejected")
+	flag.StringVar(&regression_review, "review", "", "Serve the review web pages at this address")
+	flag.Lookup("review").NoOptDefVal = "localhost:8090"
 	rootCmd.AddCommand(regressionCmd)
 }
 
@@ -75,8 +86,9 @@ func run_regression_cmd(cmd *cobra.Command, args []string) error {
 	if jotego == "" {
 		return fmt.Errorf("JOTEGO must name the private regression data directory")
 	}
-	if regression_opts.Core != "" && !safe_manual_regression_name(regression_opts.Core) {
-		return fmt.Errorf("--core must be a core name")
+	cores, e := manual_regression_cores(regression_opts.Cores)
+	if e != nil {
+		return e
 	}
 	cmd.SilenceUsage = true
 	if len(regression_accept) > 0 {
@@ -85,12 +97,35 @@ func run_regression_cmd(cmd *cobra.Command, args []string) error {
 	if len(regression_unaccept) > 0 {
 		return regression.Unaccept(filepath.Join(jotego, "regression"), regression_unaccept, cmd.OutOrStdout())
 	}
+	if len(regression_reject) > 0 {
+		return regression.Reject(filepath.Join(jotego, "regression"), regression_reject, cmd.OutOrStdout())
+	}
+	if regression_review != "" {
+		return regression.Review(filepath.Join(jotego, "regression"), regression_review, cmd.OutOrStdout())
+	}
 	opts := regression_opts
+	opts.Cores = cores
 	opts.Root, opts.Builds = filepath.Join(jotego, "regression"), filepath.Join(jotego, "core-builds")
 	opts.Source, opts.Out = project_root(), cmd.OutOrStdout()
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	return regression.Run(ctx, opts)
+}
+
+// manual_regression_cores checks the --core names and drops repeated ones
+func manual_regression_cores(names []string) ([]string, error) {
+	var cores []string
+	seen := map[string]bool{}
+	for _, name := range names {
+		if !safe_manual_regression_name(name) {
+			return nil, fmt.Errorf("--core must be a list of core names")
+		}
+		if !seen[name] {
+			seen[name] = true
+			cores = append(cores, name)
+		}
+	}
+	return cores, nil
 }
 
 func safe_manual_regression_name(name string) bool {

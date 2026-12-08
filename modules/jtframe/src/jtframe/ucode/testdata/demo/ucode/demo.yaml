@@ -1,0 +1,335 @@
+# Example of the opt-in jtframe ucode extensions: pattern decode, dynamic
+# addressing-mode jumps, conditional jumps, bus-lane check, rep loops,
+# an external microcode ROM and strict mode.
+# A 16-bit instruction word, one cycle = 4 microcode steps and bus
+# transactions of 12 steps that capture data at step 9.
+config:
+  entry_len: 32
+  entries: 64
+  cycle_factor: 4
+  bus_error: berr
+  strict: true
+  rom: external   # the RTL instantiates the ROM and loads demo.uc
+  # declared fields: a fixed microcode word, whatever the microcode uses
+  fields:
+    - { name: bus, values: [ fetch, rd, wr ], width: 3 }
+    - { name: alu, values: [ add, shr, sub ], width: 4 }  # sub is not used yet
+    - { name: jsr, width: 4 }   # values: ret, the jumps and the called procedures
+    - { name: if,  width: 2 }   # values: the conds
+    - { name: cnt, width: 2 }   # values: the rep.load keys
+  flags: [ dlatch ]             # ni, halt, rpt and loop are added automatically
+  conds:
+    - { name: cc,   alt: taken, else: not_taken }
+    - { name: zero, alt: skip }   # rep.zero: true when the loop count is zero
+  auto: { min: 32, max: 63 }
+  decode:
+    func: demo_entry
+    ir: ir
+  modes:
+    - name: amode
+      sel:
+        - { mode: r,  match: "10-- ---- ---- ----" }
+        - { mode: im, match: "00-- ---- 0000 ----" }  # src==0 selects IM
+        - { mode: ir, match: "00-- ---- ---- ----" }
+        - { mode: da, match: "01-- ---- 0000 ----" }  # src==0 selects DA
+        - { mode: x,  match: "01-- ---- ---- ----" }
+    - name: bmode
+      sel:
+        - { mode: ba, match: "00-- ---- ---- ----" }
+        - { mode: bx, match: "01-- ---- ---- ----" }
+  jumps:
+    - { name: src,  modes: amode, procs: { r: src_r, im: src_im, ir: src_ir, da: src_da, x: src_x } }
+    - { name: bsrc, modes: bmode, procs: { ba: src_ba, bx: src_bx } }
+  bus:
+    start: [ fetch_bus, rd_bus, wr_bus ]
+    read:  [ fetch_bus, rd_bus ]
+    use:   [ dlatch, ni ]
+    length: 12
+    capture: 9
+    steps: { wait: 5 }    # exported as BUS_<KIND>_WAIT
+  rep:
+    begin: rpt
+    end: loop
+    field: cnt
+    width: 3      # counter constants: CNT_VAL_W
+    load: { k4: 4, opnd: operand, opns: operand1 }   # operand1: n=0 counts as 1
+    zero: zero
+
+ops:
+  - { name: ADD,  match: "--00 0001 ---- ----", cycles: { r: 4, im: 7, ir: 8, da: 10, x: 11 } }
+  # mode 11 words of ADD belong to XOP. The more specific pattern wins
+  - { name: XOP,  match: "1100 0001 ---- ----", cycles: 3 }
+  - { name: BLD,  match: "0-11 0001 ---- ----", cycles: { ba: 4, bx: 5 } }
+  - { name: SRA,  match: "1011 0011 ---- ----", cycles: 4, iter: 3 }   # Zilog style: n=0 as n=1
+  - { name: ST,   match: "1100 0011 ---- ----", cycles: 6 }
+  - { name: MULT, match: "1001 1001 ---- ----", cycles: 16 }
+  - { name: NOP,  match: "1000 1101 0000 0111", cycles: 3 }
+  # conditional jump: costs per path label
+  - { name: JPC,  match: "1001 1110 ---- ----", cycles: { not_taken: 4, taken: 5 } }
+  # costs per mode, then per path label
+  - { name: CJP,  match: "0-10 1110 ---- ----", cycles: { ba: { not_taken: 5, taken: 6 }, bx: { not_taken: 6, taken: 7 } } }
+  # operand count that can be zero: 4 + 3n cycles, n=0 skips the loop
+  - { name: SRL,  match: "1011 0111 ---- ----", cycles: 4, iter: 3 }
+
+ucode:
+  - name: reset
+    start: 0
+    no_auto: true
+    cycles: 3
+    seq: &fetch_ni
+      - fetch_bus
+      -
+      -
+      -
+      -
+      -
+      -
+      -
+      -
+      -
+      -
+      - ni
+  - name: berr
+    start: -1
+    cycles: 1
+    seq:
+      -
+      -
+      -
+      - halt
+  - mnemo: [ NOP, XOP ]
+    seq: *fetch_ni
+  - mnemo: [ ADD ]
+    seq:
+      - src_jsr
+      - fetch_bus
+      -
+      -
+      -
+      -
+      -
+      -
+      -
+      -
+      -
+      -
+      - ni
+  - mnemo: [ BLD ]
+    seq:
+      - bsrc_jsr
+      - fetch_bus
+      -
+      -
+      -
+      -
+      -
+      -
+      -
+      -
+      -
+      -
+      - ni
+  - mnemo: [ SRA ]
+    seq:
+      - opns_cnt
+      -
+      -
+      -
+      - rpt, shr_alu
+      -
+      -
+      -
+      -
+      -
+      -
+      -
+      -
+      -
+      -
+      - loop
+      - fetch_bus
+      -
+      -
+      -
+      -
+      -
+      -
+      -
+      -
+      -
+      -
+      - ni
+  - mnemo: [ MULT ]
+    seq:
+      - k4_cnt
+      -
+      -
+      -
+      - rpt, add_alu
+      -
+      -
+      -
+      -
+      -
+      -
+      -
+      -
+      -
+      -
+      - loop
+      - fetch_bus
+      -
+      -
+      -
+      -
+      -
+      -
+      -
+      -
+      -
+      -
+      - ni
+  # sparse steps: step number -> tokens, idle steps are left out
+  - mnemo: [ ST ]
+    seq: { 0: wr_bus, 12: fetch_bus, 23: ni }
+  - mnemo: [ JPC ]
+    seq: { 3: "cc_if, jpt_jsr", 4: fetch_bus, 15: ni }
+  - mnemo: [ CJP ]
+    seq: { 0: bsrc_jsr, 4: [ cc_if, jpt_jsr ], 5: fetch_bus, 16: ni }
+  - mnemo: [ SRL ]
+    seq: { 0: opnd_cnt, 1: "zero_if, srlz_jsr", 4: "rpt, shr_alu", 15: loop, 16: fetch_bus, 27: ni }
+  # taken jump: ends the instruction
+  - name: jpt
+    cycles: 4
+    seq: { len: 16, 4: fetch_bus, 15: ni }
+  # zero shift count: skips the loop
+  - name: srlz
+    steps: 14
+    seq: { 2: fetch_bus, 13: ni }
+  # addressing-mode procedures (costs in steps, as they are not whole cycles)
+  - name: src_r
+    steps: 3
+    seq:
+      -
+      -
+      - ret_jsr
+  - name: src_im
+    steps: 15
+    seq: &one_read
+      -
+      -
+      -
+      - fetch_bus
+      -
+      -
+      -
+      -
+      -
+      -
+      -
+      -
+      -
+      -
+      - dlatch, ret_jsr
+  - name: src_ir
+    steps: 19
+    seq:
+      -
+      -
+      -
+      -
+      -
+      -
+      -
+      - rd_bus
+      -
+      -
+      -
+      -
+      -
+      -
+      -
+      -
+      -
+      -
+      - dlatch, ret_jsr
+  - name: src_da
+    steps: 27
+    seq:
+      -
+      -
+      -
+      - fetch_bus
+      -
+      -
+      -
+      -
+      -
+      -
+      -
+      -
+      -
+      -
+      -
+      - dlatch, rd_bus
+      -
+      -
+      -
+      -
+      -
+      -
+      -
+      -
+      -
+      -
+      - dlatch, ret_jsr
+  - name: src_x
+    steps: 31
+    seq:
+      -
+      -
+      -
+      -
+      -
+      -
+      -
+      - fetch_bus
+      -
+      -
+      -
+      -
+      -
+      -
+      -
+      -
+      -
+      -
+      -
+      - dlatch, rd_bus
+      -
+      -
+      -
+      -
+      -
+      -
+      -
+      -
+      -
+      -
+      - dlatch, ret_jsr
+  - name: src_ba
+    steps: 3
+    seq:
+      -
+      -
+      - ret_jsr
+  - name: src_bx
+    steps: 7
+    seq:
+      -
+      -
+      -
+      -
+      -
+      -
+      - ret_jsr

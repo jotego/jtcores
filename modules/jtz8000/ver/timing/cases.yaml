@@ -1,0 +1,239 @@
+# Programs for the timing bench (ver/timing) and the bus bench (ver/z8002/bus)
+#
+# Every row of zilog_cycles.csv needs at least one case here, and every case
+# must match a row (jtz8000test timing checks both ways).
+#
+#   form:   forms.tsv form (as in tests.yaml), or RESET / NVI_ACK
+#   cond:   the CSV condition column (default "-")
+#   n:      iteration counts to measure for rows with an iteration term
+#   mem:    extra data (the global block below is always present)
+#   before: lines placed before the start label (backward branch targets)
+#   setup:  lines that run before the measured instruction. Use only the
+#           first instructions (LD, LDB #, ADD, JP, JR) so that a case only
+#           depends on the instruction it measures
+#   asm:    the measured instruction. {L} is a per-case label prefix,
+#           {n} the iteration count
+#   post:   lines after the measured instruction
+#   next:   label of the instruction that must follow (default: fall-through)
+#   bus:    data transactions of the measured instruction, in order:
+#           <r|w|rs|ws> <b|w> <address> [value] [*n | *count]
+#           r/w use the data space (status 1000), rs/ws the stack (1001).
+#           *n repeats the access n times at consecutive addresses.
+#           The instruction words after the first one (status 1100) and the
+#           first word of the next instruction (status 1101) are added by the
+#           generator.
+#
+# All cases start with the flags clear (FCW=4000h after reset) and the
+# setup lines only use LD, so "nz" is taken and "z" is not.
+# Timing is measured from the measured instruction's sim_ni pulse to the
+# next one, in cen steps / 4, with WAIT low and an ideal memory.
+
+mem:
+  - { from: 0x2000, data: "1234 5678 0003 0000 FFFF 8000 0001 0002" }
+  - { from: 0x2010, data: "1111 2222 3333 4444 5555 6666 7777 8888" }
+  - { from: 0x2020, data: "9999 AAAA BBBB CCCC DDDD EEEE FFFF 0001" }
+
+cases:
+  - { form: RESET }
+  - form: NVI_ACK
+    note: >-
+      The measured write raises NVI. NVI is sampled at the end of T2 of the
+      last machine cycle, the IF1 that follows is aborted, then come the
+      acknowledge (status 0110), the pushes of PC, FCW and identifier
+      (refman ch. 7, datasheet PDF 25), the PSA reads at PSAP+18h/1Ah
+      (PSAP=0) and IF1 of the handler. The PSA reads may use any status.
+    setup: [ "ld r15,#0F000h", "ld r2,#0", "ldctl psapoff,r2", "ei nvi", "ld r0,#1" ]
+    asm: "ld 0FFF0h,r0"
+    post: [ "{L}w: jr {L}w" ]
+    next: "{L}end"
+    bus: [ "w w 0FFF0h 1", "if1 w {L}w", "ack w 0", "ws w 0EFFEh {L}w", "ws w 0EFFCh 4800h",
+           "ws w 0EFFAh 0A5C3h", "r* w 0018h", "r* w 001Ah" ]
+
+  # arithmetic
+  - { form: "adcb %rb3,%rb2", setup: [ "ld r3,#0101h", "ld r2,#0202h" ], asm: "adcb rh3,rl2" }
+  - { form: "add %rw3,%rw2", setup: [ "ld r3,#1", "ld r2,#2" ], asm: "add r3,r2" }
+  - { form: "add %rw3,%#w1", setup: [ "ld r3,#1" ], asm: "add r3,#1234h" }
+  - { form: "add %rw3,@%rw2", setup: [ "ld r3,#1", "ld r2,#2000h" ], asm: "add r3,@r2", bus: [ "r w 2000h" ] }
+  - { form: "add %rw3,%a1", setup: [ "ld r3,#1" ], asm: "add r3,2000h", bus: [ "r w 2000h" ] }
+  - { form: "add %rw3,%a1(%rw2)", setup: [ "ld r3,#1", "ld r2,#2" ], asm: "add r3,2000h(r2)", bus: [ "r w 2002h" ] }
+  - { form: "addb %rb3,%rb2", setup: [ "ld r3,#0101h", "ld r2,#0202h" ], asm: "addb rh3,rl2" }
+  - { form: "addb %rb3,%#b3", setup: [ "ld r3,#0101h" ], asm: "addb rh3,#12h" }
+  - { form: "addb %rb3,@%rw2", setup: [ "ld r3,#0101h", "ld r2,#2001h" ], asm: "addb rh3,@r2", bus: [ "r b 2001h" ] }
+  - { form: "addl %rl3,%rl2", setup: [ "ld r2,#1", "ld r3,#2", "ld r4,#3", "ld r5,#4" ], asm: "addl rr2,rr4" }
+  - { form: "addl %rl3,%#l1", setup: [ "ld r2,#1", "ld r3,#2" ], asm: "addl rr2,#12345678h" }
+  - { form: "addl %rl3,%a1", setup: [ "ld r2,#1", "ld r3,#2" ], asm: "addl rr2,2000h", bus: [ "r w 2000h *2" ] }
+  - { form: "sub %rw3,%rw2", setup: [ "ld r3,#1", "ld r2,#2" ], asm: "sub r3,r2" }
+  - { form: "sub %rw3,%#w1", setup: [ "ld r3,#1" ], asm: "sub r3,#1234h" }
+  - { form: "sub %rw3,@%rw2", setup: [ "ld r3,#1", "ld r2,#2000h" ], asm: "sub r3,@r2", bus: [ "r w 2000h" ] }
+  - { form: "sub %rw3,%a1", setup: [ "ld r3,#1" ], asm: "sub r3,2000h", bus: [ "r w 2000h" ] }
+  - { form: "sub %rw3,%a1(%rw2)", setup: [ "ld r3,#1", "ld r2,#2" ], asm: "sub r3,2000h(r2)", bus: [ "r w 2002h" ] }
+  - { form: "subb %rb3,%rb2", setup: [ "ld r3,#0101h", "ld r2,#0202h" ], asm: "subb rh3,rl2" }
+  - { form: "subb %rb3,%#b3", setup: [ "ld r3,#0101h" ], asm: "subb rh3,#12h" }
+  - { form: "subl %rl3,%rl2", setup: [ "ld r2,#1", "ld r3,#2", "ld r4,#3", "ld r5,#4" ], asm: "subl rr2,rr4" }
+  - { form: "subl %rl3,%#l1", setup: [ "ld r2,#1", "ld r3,#2" ], asm: "subl rr2,#12345678h" }
+  - { form: "cp %rw3,%rw2", setup: [ "ld r3,#1", "ld r2,#2" ], asm: "cp r3,r2" }
+  - { form: "cp %rw3,%#w1", setup: [ "ld r3,#1" ], asm: "cp r3,#1234h" }
+  - { form: "cp %rw3,@%rw2", setup: [ "ld r3,#1", "ld r2,#2000h" ], asm: "cp r3,@r2", bus: [ "r w 2000h" ] }
+  - { form: "cp %rw3,%a1", setup: [ "ld r3,#1" ], asm: "cp r3,2000h", bus: [ "r w 2000h" ] }
+  - { form: "cp %rw3,%a1(%rw2)", setup: [ "ld r3,#1", "ld r2,#2" ], asm: "cp r3,2000h(r2)", bus: [ "r w 2002h" ] }
+  - { form: "cp @%rw2,%#w1", setup: [ "ld r2,#2000h" ], asm: "cp @r2,#1234h", bus: [ "r w 2000h" ] }
+  - { form: "cp %a1,%#w2", asm: "cp 2000h,#1234h", bus: [ "r w 2000h" ] }
+  - { form: "cp %a1(%rw2),%#w2", setup: [ "ld r2,#2" ], asm: "cp 2000h(r2),#1234h", bus: [ "r w 2002h" ] }
+  - { form: "cpb %rb3,%#b3", setup: [ "ld r3,#0101h" ], asm: "cpb rh3,#12h" }
+  - { form: "cpl %rl3,%rl2", setup: [ "ld r2,#1", "ld r3,#2", "ld r4,#3", "ld r5,#4" ], asm: "cpl rr2,rr4" }
+  - { form: "cpl %rl3,%#l1", setup: [ "ld r2,#1", "ld r3,#2" ], asm: "cpl rr2,#12345678h" }
+  - { form: "cpl %rl3,%a1", setup: [ "ld r2,#1", "ld r3,#2" ], asm: "cpl rr2,2000h", bus: [ "r w 2000h *2" ] }
+  - { form: "cpl %rl3,%a1(%rw2)", setup: [ "ld r2,#1", "ld r3,#2", "ld r6,#2" ], asm: "cpl rr2,2000h(r6)", bus: [ "r w 2002h *2" ] }
+  - { form: "inc %rw2,%+3", setup: [ "ld r2,#1" ], asm: "inc r2,#3" }
+  - { form: "inc %a1,%+3", asm: "inc 2010h,#3", bus: [ "r w 2010h", "w w 2010h 1114h" ] }
+  - { form: "inc %a1(%rw2),%+3", setup: [ "ld r2,#2" ], asm: "inc 2010h(r2),#1", bus: [ "r w 2012h", "w w 2012h 2223h" ] }
+  - { form: "incb %rb2,%+3", setup: [ "ld r2,#1" ], asm: "incb rl2,#16" }
+  - { form: "dec %rw2,%+3", setup: [ "ld r2,#1" ], asm: "dec r2,#3" }
+  - { form: "dec @%rw2,%+3", setup: [ "ld r2,#2010h" ], asm: "dec @r2,#1", bus: [ "r w 2010h", "w w 2010h 1110h" ] }
+  - { form: "dec %a1,%+3", asm: "dec 2010h,#2", bus: [ "r w 2010h", "w w 2010h 110Fh" ] }
+  - { form: "dec %a1(%rw2),%+3", setup: [ "ld r2,#2" ], asm: "dec 2010h(r2),#1", bus: [ "r w 2012h", "w w 2012h 2221h" ] }
+  - { form: "decb %rb2,%+3", setup: [ "ld r2,#1" ], asm: "decb rl2,#1" }
+  - { form: "neg %rw2", setup: [ "ld r2,#1" ], asm: "neg r2" }
+  - { form: "dab %rb2", setup: [ "ld r2,#1" ], asm: "dab rl2" }
+  - { form: "exts %rl2", setup: [ "ld r2,#1", "ld r3,#8000h" ], asm: "exts rr2" }
+  - { form: "extsb %rw2", setup: [ "ld r2,#80h" ], asm: "extsb r2" }
+  - { form: "mult %rl3,%rw2", setup: [ "ld r3,#100", "ld r4,#200" ], asm: "mult rr2,r4" }
+  - { form: "mult %rl3,%rw2", cond: mult_zero, setup: [ "ld r3,#100", "ld r4,#0" ], asm: "mult rr2,r4" }
+  - { form: "mult %rl3,%#w1", setup: [ "ld r3,#100" ], asm: "mult rr2,#200" }
+  - { form: "mult %rl3,%#w1", cond: mult_zero, setup: [ "ld r3,#100" ], asm: "mult rr2,#0" }
+  - { form: "mult %rl3,%a1", setup: [ "ld r3,#100" ], asm: "mult rr2,2000h", bus: [ "r w 2000h" ] }
+  - { form: "mult %rl3,%a1", cond: mult_zero, setup: [ "ld r3,#100" ], asm: "mult rr2,2006h", bus: [ "r w 2006h" ] }
+  - { form: "mult %rl3,%a1(%rw2)", setup: [ "ld r3,#100", "ld r6,#2" ], asm: "mult rr2,2000h(r6)", bus: [ "r w 2002h" ] }
+  - { form: "mult %rl3,%a1(%rw2)", cond: mult_zero, setup: [ "ld r3,#100", "ld r6,#6" ], asm: "mult rr2,2000h(r6)", bus: [ "r w 2006h" ] }
+  - { form: "div %rl3,%rw2", setup: [ "ld r2,#0", "ld r3,#100", "ld r4,#7" ], asm: "div rr2,r4" }
+  - { form: "div %rl3,%rw2", cond: div_zero, setup: [ "ld r2,#0", "ld r3,#100", "ld r4,#0" ], asm: "div rr2,r4" }
+  - { form: "div %rl3,%rw2", cond: overflow_case3, setup: [ "ld r2,#4000h", "ld r3,#0", "ld r4,#1" ], asm: "div rr2,r4" }
+  - { form: "div %rl3,%rw2", cond: overflow_case4, setup: [ "ld r2,#0", "ld r3,#9C40h", "ld r4,#1" ], asm: "div rr2,r4" }
+  - { form: "div %rl3,%#w1", setup: [ "ld r2,#0", "ld r3,#100" ], asm: "div rr2,#7" }
+  - { form: "div %rl3,%#w1", cond: div_zero, setup: [ "ld r2,#0", "ld r3,#100" ], asm: "div rr2,#0" }
+  - { form: "div %rl3,%#w1", cond: overflow_case3, setup: [ "ld r2,#4000h", "ld r3,#0" ], asm: "div rr2,#1" }
+  - { form: "div %rl3,%#w1", cond: overflow_case4, setup: [ "ld r2,#0", "ld r3,#9C40h" ], asm: "div rr2,#1" }
+
+  # logic
+  - { form: "and %rw3,%rw2", setup: [ "ld r3,#1", "ld r2,#3" ], asm: "and r3,r2" }
+  - { form: "and %rw3,%#w1", setup: [ "ld r3,#1" ], asm: "and r3,#0FFh" }
+  - { form: "andb %rb3,%#b3", setup: [ "ld r3,#0101h" ], asm: "andb rh3,#0Fh" }
+  - { form: "or %rw3,%rw2", setup: [ "ld r3,#1", "ld r2,#2" ], asm: "or r3,r2" }
+  - { form: "or %rw3,%#w1", setup: [ "ld r3,#1" ], asm: "or r3,#0F0h" }
+  - { form: "orb %rb3,%rb2", setup: [ "ld r3,#0101h", "ld r2,#0202h" ], asm: "orb rh3,rl2" }
+  - { form: "orb %rb3,%#b3", setup: [ "ld r3,#0101h" ], asm: "orb rh3,#0F0h" }
+  - { form: "xor %rw3,%rw2", setup: [ "ld r3,#1", "ld r2,#2" ], asm: "xor r3,r2" }
+  - { form: "xor %rw3,%#w1", setup: [ "ld r3,#1" ], asm: "xor r3,#0F0h" }
+  - { form: "xor %rw3,@%rw2", setup: [ "ld r3,#1", "ld r2,#2000h" ], asm: "xor r3,@r2", bus: [ "r w 2000h" ] }
+  - { form: "com %rw2", setup: [ "ld r2,#1" ], asm: "com r2" }
+  - { form: "nop", setup: [ "ld r2,#1" ], asm: "nop" }
+  - { form: "clr %rw2", setup: [ "ld r2,#1" ], asm: "clr r2" }
+  - { form: "clr @%rw2", setup: [ "ld r2,#3000h" ], asm: "clr @r2", bus: [ "w w 3000h 0" ] }
+  - { form: "clr %a1", asm: "clr 3000h", bus: [ "w w 3000h 0" ] }
+  - { form: "clr %a1(%rw2)", setup: [ "ld r2,#2" ], asm: "clr 3000h(r2)", bus: [ "w w 3002h 0" ] }
+  - { form: "clrb %rb2", setup: [ "ld r2,#1" ], asm: "clrb rl2" }
+  - { form: "test %rw2", setup: [ "ld r2,#1" ], asm: "test r2" }
+  - { form: "test %a1", asm: "test 2000h", bus: [ "r w 2000h" ] }
+  - { form: "test %a1(%rw2)", setup: [ "ld r2,#2" ], asm: "test 2000h(r2)", bus: [ "r w 2002h" ] }
+  - { form: "testb %rb2", setup: [ "ld r2,#1" ], asm: "testb rl2" }
+  - { form: "testb @%rw2", setup: [ "ld r2,#2001h" ], asm: "testb @r2", bus: [ "r b 2001h" ] }
+
+  # bit
+  - { form: "bit %rw2,%3", setup: [ "ld r2,#1" ], asm: "bit r2,#3" }
+  - { form: "bit @%rw2,%3", setup: [ "ld r2,#2000h" ], asm: "bit @r2,#3", bus: [ "r w 2000h" ] }
+  - { form: "bit %a1,%3", asm: "bit 2000h,#3", bus: [ "r w 2000h" ] }
+  - { form: "bit %a1(%rw2),%3", setup: [ "ld r2,#2" ], asm: "bit 2000h(r2),#3", bus: [ "r w 2002h" ] }
+  - { form: "bitb %rb2,%3", setup: [ "ld r2,#1" ], asm: "bitb rl2,#3" }
+  - { form: "res @%rw2,%3", setup: [ "ld r2,#2010h" ], asm: "res @r2,#0", bus: [ "r w 2010h", "w w 2010h 1110h" ] }
+  - { form: "res %a1,%3", asm: "res 2010h,#4", bus: [ "r w 2010h", "w w 2010h 1101h" ] }
+  - { form: "set %rw2,%3", setup: [ "ld r2,#1" ], asm: "set r2,#3" }
+  - { form: "set %a1,%3", asm: "set 2010h,#15", bus: [ "r w 2010h", "w w 2010h 9111h" ] }
+
+  # shift and rotate. n=0 takes as long as n=1 (max(n,1))
+  - { form: "sll/s%*l %rw2,%$3", n: [ 0, 1, 2, 8 ], setup: [ "ld r2,#1" ], asm: "sll r2,#{n}" }
+  # ASL rejects a zero count on right shifts: the left form with #0 is the same opcode
+  - { form: "srl/s%*l %rw2,%$3", n: [ 0 ], setup: [ "ld r2,#8000h" ], asm: "sll r2,#0" }
+  - { form: "srl/s%*l %rw2,%$3", n: [ 1, 2, 15 ], setup: [ "ld r2,#8000h" ], asm: "srl r2,#{n}" }
+  - { form: "sra/s%*a %rw2,%$3", n: [ 0 ], setup: [ "ld r2,#8000h" ], asm: "sla r2,#0" }
+  - { form: "sra/s%*a %rw2,%$3", n: [ 1, 3, 16 ], setup: [ "ld r2,#8000h" ], asm: "sra r2,#{n}" }
+  - { form: "srlb/s%*lb %rb2,%$3", n: [ 0 ], setup: [ "ld r2,#80h" ], asm: "sllb rl2,#0" }
+  - { form: "srlb/s%*lb %rb2,%$3", n: [ 1, 8 ], setup: [ "ld r2,#80h" ], asm: "srlb rl2,#{n}" }
+  - { form: "slll/s%*ll %rl2,%$3", n: [ 0, 1, 17 ], setup: [ "ld r2,#0", "ld r3,#1" ], asm: "slll rr2,#{n}" }
+  - { form: "srll/s%*ll %rl2,%$3", n: [ 0 ], setup: [ "ld r2,#8000h", "ld r3,#0" ], asm: "slll rr2,#0" }
+  - { form: "srll/s%*ll %rl2,%$3", n: [ 1, 2, 32 ], setup: [ "ld r2,#8000h", "ld r3,#0" ], asm: "srll rr2,#{n}" }
+  - { form: "sral/s%*al %rl2,%$3", n: [ 0 ], setup: [ "ld r2,#8000h", "ld r3,#0" ], asm: "slal rr2,#0" }
+  - { form: "sral/s%*al %rl2,%$3", n: [ 1, 31 ], setup: [ "ld r2,#8000h", "ld r3,#0" ], asm: "sral rr2,#{n}" }
+  - { form: "rldb %rb3,%rb2", setup: [ "ld r0,#0012h", "ld r1,#3400h" ], asm: "rldb rl0,rh1" }
+
+  # loads
+  - { form: "ld %rw3,%rw2", setup: [ "ld r2,#1" ], asm: "ld r3,r2" }
+  - { form: "ld %rw3,%#w1", asm: "ld r3,#1234h" }
+  - { form: "ld @%rw2,%#w1", setup: [ "ld r2,#3000h" ], asm: "ld @r2,#55AAh", bus: [ "w w 3000h 55AAh" ] }
+  - { form: "ld @%rw2,%rw3", setup: [ "ld r2,#3000h", "ld r3,#1357h" ], asm: "ld @r2,r3", bus: [ "w w 3000h 1357h" ] }
+  - { form: "ld %rw3,@%rw2", setup: [ "ld r2,#2000h" ], asm: "ld r3,@r2", bus: [ "r w 2000h" ] }
+  - { form: "ld %rw3,%a1", asm: "ld r3,2000h", bus: [ "r w 2000h" ] }
+  - { form: "ld %a1,%#w2", asm: "ld 3000h,#55AAh", bus: [ "w w 3000h 55AAh" ] }
+  - { form: "ld %a1,%rw3", setup: [ "ld r3,#1357h" ], asm: "ld 3000h,r3", bus: [ "w w 3000h 1357h" ] }
+  - { form: "ld %rw3,%a1(%rw2)", setup: [ "ld r2,#2" ], asm: "ld r3,2000h(r2)", bus: [ "r w 2002h" ] }
+  - { form: "ld %a1(%rw2),%#w2", setup: [ "ld r2,#2" ], asm: "ld 3000h(r2),#55AAh", bus: [ "w w 3002h 55AAh" ] }
+  - { form: "ld %a1(%rw2),%rw3", setup: [ "ld r2,#2", "ld r3,#1357h" ], asm: "ld 3000h(r2),r3", bus: [ "w w 3002h 1357h" ] }
+  - { form: "ld %rw3,%rw2(%rw5)", setup: [ "ld r2,#2000h", "ld r5,#2" ], asm: "ld r3,r2(r5)", bus: [ "r w 2002h" ] }
+  - { form: "lda p%rw3,%a1", asm: "lda r3,2000h" }
+  - { form: "ldar p%rw3,%p1", asm: "ldar r3,{L}end" }
+  - { form: "ldb %rb3,%rb2", setup: [ "ld r2,#1" ], asm: "ldb rh3,rl2" }
+  - { form: "ldb %rb1,%#b1", asm: "ldb rh3,#12h" }
+  - { form: "ldb @%rw2,%rb3", setup: [ "ld r2,#3001h", "ld r3,#5A5Ah" ], asm: "ldb @r2,rl3", bus: [ "w b 3001h 5Ah" ] }
+  - { form: "ldb %rb3,@%rw2", setup: [ "ld r2,#2001h" ], asm: "ldb rl3,@r2", bus: [ "r b 2001h" ] }
+  - { form: "ldb %rb3,%a1", asm: "ldb rl3,2001h", bus: [ "r b 2001h" ] }
+  - { form: "ldb %a1,%#b5", asm: "ldb 3001h,#5Ah", bus: [ "w b 3001h 5Ah" ] }
+  - { form: "ldb %a1,%rb3", setup: [ "ld r3,#0A5h" ], asm: "ldb 3000h,rl3", bus: [ "w b 3000h 0A5h" ] }
+  - { form: "ldb %rb3,%a1(%rw2)", setup: [ "ld r2,#1" ], asm: "ldb rl3,2000h(r2)", bus: [ "r b 2001h" ] }
+  - { form: "ldb %a1(%rw2),%rb3", setup: [ "ld r2,#1", "ld r3,#0A5h" ], asm: "ldb 3000h(r2),rl3", bus: [ "w b 3001h 0A5h" ] }
+  - { form: "ldb %rb3,%rw2(%rw5)", setup: [ "ld r2,#2000h", "ld r5,#1" ], asm: "ldb rl3,r2(r5)", bus: [ "r b 2001h" ] }
+  - { form: "ldctl psapoff,%rw2", setup: [ "ld r2,#0" ], asm: "ldctl psapoff,r2" }
+  - { form: "ldctl refresh,%rw2", setup: [ "ld r2,#0" ], asm: "ldctl refresh,r2" }
+  - { form: "ldl %rl3,%rl2", setup: [ "ld r4,#1", "ld r5,#2" ], asm: "ldl rr2,rr4" }
+  - { form: "ldl %rl3,%#l1", asm: "ldl rr2,#12345678h" }
+  - { form: "ldl @%rw2,%rl3", setup: [ "ld r6,#3000h", "ld r2,#1234h", "ld r3,#5678h" ], asm: "ldl @r6,rr2", bus: [ "w w 3000h 1234h", "w w 3002h 5678h" ] }
+  - { form: "ldl %rl3,@%rw2", setup: [ "ld r6,#2000h" ], asm: "ldl rr2,@r6", bus: [ "r w 2000h *2" ] }
+  - { form: "ldl %rl3,%a1", asm: "ldl rr2,2000h", bus: [ "r w 2000h *2" ] }
+  - { form: "ldl %a1,%rl3", setup: [ "ld r2,#1234h", "ld r3,#5678h" ], asm: "ldl 3000h,rr2", bus: [ "w w 3000h 1234h", "w w 3002h 5678h" ] }
+  - { form: "ldl %rl3,%a1(%rw2)", setup: [ "ld r6,#2" ], asm: "ldl rr2,2000h(r6)", bus: [ "r w 2002h *2" ] }
+  - { form: "ldl %a1(%rw2),%rl3", setup: [ "ld r6,#2", "ld r2,#1234h", "ld r3,#5678h" ], asm: "ldl 3000h(r6),rr2", bus: [ "w w 3002h 1234h", "w w 3004h 5678h" ] }
+  - { form: "ldm @%rw2,%rw5,#%n", n: [ 1, 2, 3, 5 ], setup: [ "ld r6,#3000h" ], asm: "ldm @r6,r0,#{n}", bus: [ "w w 3000h *n" ] }
+  - { form: "ldm %rw5,@%rw2,#%n", n: [ 1, 2, 3, 5 ], setup: [ "ld r6,#2010h" ], asm: "ldm r0,@r6,#{n}", bus: [ "r w 2010h *n" ] }
+  - { form: "ldm %rw5,%a2,#%n", n: [ 1, 2, 16 ], asm: "ldm r0,2010h,#{n}", bus: [ "r w 2010h *n" ] }
+  - { form: "ldm %a2,%rw5,#%n", n: [ 1, 2, 16 ], asm: "ldm 3000h,r0,#{n}", bus: [ "w w 3000h *n" ] }
+  - { form: "ex %rw3,%rw2", setup: [ "ld r2,#1", "ld r3,#2" ], asm: "ex r3,r2" }
+  - { form: "ex %rw3,@%rw2", setup: [ "ld r2,#2010h", "ld r3,#5A5Ah" ], asm: "ex r3,@r2", bus: [ "r w 2010h", "w w 2010h 5A5Ah" ] }
+
+  # stack
+  - { form: "push @%rw2,%rw3", setup: [ "ld r15,#0F000h", "ld r3,#1357h" ], asm: "push @r15,r3", bus: [ "ws w 0EFFEh 1357h" ] }
+  - { form: "pushl @%rw2,%rl3", setup: [ "ld r15,#0F000h", "ld r2,#1234h", "ld r3,#5678h" ], asm: "pushl @r15,rr2", bus: [ "ws w 0EFFCh 1234h", "ws w 0EFFEh 5678h" ] }
+  - { form: "pop %rw3,@%rw2", setup: [ "ld r15,#0EFFEh" ], asm: "pop r3,@r15", bus: [ "rs w 0EFFEh" ] }
+  - { form: "popl %rl3,@%rw2", setup: [ "ld r15,#0EFFCh" ], asm: "popl rr2,@r15", bus: [ "rs w 0EFFCh *2" ] }
+
+  # control. Taken branches go to {L}end, a fall-through runs the "post" line
+  - { form: "jp %c3,%a1", cond: taken, asm: "jp nz,{L}end", post: [ "ld r1,#0BADh" ], next: "{L}end" }
+  - { form: "jp %c3,%a1", cond: not_taken, asm: "jp z,{L}end", post: [ "ld r1,#0BADh" ] }
+  - { form: "jp %c3,@%rl2", cond: taken, setup: [ "ld r2,#{L}end" ], asm: "jp nz,@r2", post: [ "ld r1,#0BADh" ], next: "{L}end" }
+  - { form: "jp %c3,@%rl2", cond: not_taken, setup: [ "ld r2,#{L}end" ], asm: "jp z,@r2", post: [ "ld r1,#0BADh" ] }
+  - { form: "jr %c1,%d1", cond: taken, asm: "jr nz,{L}end", post: [ "ld r1,#0BADh" ], next: "{L}end" }
+  - { form: "jr %c1,%d1", cond: not_taken, asm: "jr z,{L}end", post: [ "ld r1,#0BADh" ] }
+  - { form: "djnz %rw1,%d0", cond: taken, before: [ "{L}t: jr {L}end" ], setup: [ "ld r1,#2" ], asm: "djnz r1,{L}t", next: "{L}t" }
+  - { form: "djnz %rw1,%d0", cond: not_taken, before: [ "{L}t: jr {L}end" ], setup: [ "ld r1,#1" ], asm: "djnz r1,{L}t" }
+  - { form: "call %a1", setup: [ "ld r15,#0F000h" ], asm: "call {L}end", post: [ "{L}r: ld r1,#0BADh" ], next: "{L}end", bus: [ "ws w 0EFFEh {L}r" ] }
+  - { form: "call %rw2", setup: [ "ld r15,#0F000h", "ld r2,#{L}end" ], asm: "call @r2", post: [ "{L}r: ld r1,#0BADh" ], next: "{L}end", bus: [ "ws w 0EFFEh {L}r" ] }
+  - { form: "calr %d2", setup: [ "ld r15,#0F000h" ], asm: "calr {L}end", post: [ "{L}r: ld r1,#0BADh" ], next: "{L}end", bus: [ "ws w 0EFFEh {L}r" ] }
+  - { form: "ret %c3", cond: taken, setup: [ "ld r15,#0EFFEh", "ld r0,#{L}end", "ld @r15,r0" ], asm: "ret nz", post: [ "ld r1,#0BADh" ], next: "{L}end", bus: [ "rs w 0EFFEh" ] }
+  - { form: "ret %c3", cond: not_taken, setup: [ "ld r15,#0EFFEh", "ld r0,#{L}end", "ld @r15,r0" ], asm: "ret z", post: [ "ld r1,#0BADh" ] }
+  - form: "iret"
+    note: pops the identifier, the FCW and the PC
+    setup: [ "ld r15,#0EFFAh", "ld r0,#4000h", "ld 0EFFCh,r0", "ld r0,#{L}end", "ld 0EFFEh,r0" ]
+    asm: "iret"
+    post: [ "ld r1,#0BADh" ]
+    next: "{L}end"
+    bus: [ "rs w 0EFFAh *3" ]
+
+  # system
+  - { form: "ei %i3", asm: "ei vi,nvi" }
