@@ -8,6 +8,7 @@ hrdhd:
       - jthrdhd_main.v
       - jthrdhd_video.v
       - jthrdhd_obj.v
+      - jthrdhd_scroll.v
       - jthrdhd_colmix.v
       - jthrdhd_snd.v
   - when: [NOMAIN]
@@ -17,6 +18,11 @@ jtframe:
   - from: cpu
     get:
       - jtframe_z80.yaml
+  - from: video
+    get:
+      - jtframe_objscan.v
+      - jtframe_draw.v
+      - jtframe_scroll.yaml
   - from: ram
     get:
       - jtframe_dual_ram.v

@@ -40,14 +40,15 @@ wire [9:0] ay_sound;
 wire signed [10:0] ay_ac;
 wire signed [15:0] fm_sound;
 wire [7:0] control = ay_a_oe ? ay_a : 8'hff;
-reg  [7:0] last_control, sample_select;
+reg  [7:0] sample_select;
+wire       pcm_armed;
 reg [14:0] irq_div;
 wire irq = cen6 && irq_div == 15'd24999;
 reg [15:0] pcm_index;
 reg        pcm_playing;
 reg signed [3:0] pcm_sound;
 wire [3:0] pcm_nibble = pcm_index[0] ? pcm_data[3:0] : pcm_data[7:4];
-wire trigger = last_control == 8'he9 && control == 8'hf9;
+wire trigger = pcm_armed && control == 8'hf9;
 wire signed [15:0] ay_mix = {{2{ay_ac[10]}}, ay_ac, 3'b000};
 wire signed [15:0] pcm_mix = {{3{pcm_sound[3]}}, pcm_sound, 9'd0};
 
@@ -75,7 +76,6 @@ always @(posedge clk) begin
     if (rst) begin
         irq_div       <= 0;
         sound_reply   <= 0;
-        last_control  <= 8'hff;
         sample_select <= 0;
         pcm_index     <= 0;
         pcm_playing   <= 0;
@@ -86,7 +86,6 @@ always @(posedge clk) begin
         if (cen6) irq_div <= irq ? 15'd0 : irq_div + 15'd1;
         if (wr && cpu_cen && a == 16'hd000) sound_reply <= cpu_dout;
         if (ay_b_oe) sample_select <= ay_b;
-        last_control <= control;
 
         if (trigger && !pcm_cs) begin
             pcm_index   <= {sample_select[3:0], 12'd0};
@@ -109,6 +108,16 @@ always @(posedge clk) begin
         end
     end
 end
+
+jtframe_sh #(
+    .W ( 1 ),
+    .L ( 1 )
+) u_pcm_arm(
+    .clk    ( clk                      ),
+    .clk_en ( 1'b1                     ),
+    .din    ( !rst && control == 8'he9 ),
+    .drop   ( pcm_armed                )
+);
 
 jtframe_z80_romwait #(
     .CLR_INT ( 1 )

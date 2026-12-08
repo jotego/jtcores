@@ -37,7 +37,6 @@ wire prot_cs    = a[15:7] == 9'h1bb;
 reg [3:0] bank;
 reg [7:0] select_input, prot_latch;
 reg [7:0] cpu_din;
-reg last_vblank;
 
 wire prot_check = a[0] ^ prot_latch[0];
 wire [7:0] prot_data = {prot_latch[7] ? prot_latch[2] : prot_check,
@@ -78,7 +77,6 @@ always @* begin
 end
 
 always @(posedge clk) begin
-    last_vblank <= vblank;
     if (rst) begin
         bank         <= 0;
         select_input <= 0;
@@ -97,26 +95,26 @@ end
 jtframe_z80_romwait #(
     .CLR_INT ( 1 )
 ) u_cpu(
-    .rst_n   ( ~rst                     ),
-    .clk     ( clk                      ),
-    .cen     ( cen & run                ),
-    .cpu_cen ( cpu_cen                  ),
-    .int_n   ( ~(vblank & ~last_vblank) ),
-    .nmi_n   ( 1'b1                     ),
-    .busrq_n ( 1'b1                     ),
-    .m1_n    ( m1_n                     ),
-    .mreq_n  ( mreq_n                   ),
-    .iorq_n  ( iorq_n                   ),
-    .rd_n    ( rd_n                     ),
-    .wr_n    ( wr_n                     ),
-    .rfsh_n  ( rfsh_n                   ),
-    .halt_n  (                          ),
-    .busak_n (                          ),
-    .A       ( cpu_addr                 ),
-    .din     ( cpu_din                  ),
-    .dout    ( cpu_dout                 ),
-    .rom_cs  ( main_cs                  ),
-    .rom_ok  ( main_ok                  )
+    .rst_n   ( ~rst      ),
+    .clk     ( clk       ),
+    .cen     ( cen & run ),
+    .cpu_cen ( cpu_cen   ),
+    .int_n   ( ~vblank   ),
+    .nmi_n   ( 1'b1      ),
+    .busrq_n ( 1'b1      ),
+    .m1_n    ( m1_n      ),
+    .mreq_n  ( mreq_n    ),
+    .iorq_n  ( iorq_n    ),
+    .rd_n    ( rd_n      ),
+    .wr_n    ( wr_n      ),
+    .rfsh_n  ( rfsh_n    ),
+    .halt_n  (           ),
+    .busak_n (           ),
+    .A       ( cpu_addr  ),
+    .din     ( cpu_din   ),
+    .dout    ( cpu_dout  ),
+    .rom_cs  ( main_cs   ),
+    .rom_ok  ( main_ok   )
 );
 
 endmodule
