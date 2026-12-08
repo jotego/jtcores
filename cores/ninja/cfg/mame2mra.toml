@@ -82,3 +82,9 @@ blanks = [
     { machine="baddudes", region="tiles1", offset=0x20000, len=0x20000 },
 ]
 
+[[ROM.patch_sources]]
+format = "m68k"
+profiles = "../half-rate/profiles"
+assembly = "../half-rate/asm"
+patches = "../half-rate/patches"
+altversion = "Half Rate"

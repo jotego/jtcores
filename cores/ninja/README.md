@@ -55,6 +55,25 @@ is used to transfer the analogue right stick readings to the SDRAM
 so the game changes the player orientation correctly. This is done
 in [beta.s](cheat/beta.s)
 
+### Half Rate MRA
+
+The **Half Rate** alternative for Heavy Barrel (World) is experimental. It
+runs the gameplay loop every two VBlanks and retimes walking, camera follow,
+and the recorded attract inputs. Enemy, projectile, and animation timing
+still need validation. Both MRAs use the same `jtninja` bitstream.
+
+Generate both MRAs with `jtframe mra ninja --setname hbarrel`. The
+`half-rate/asm`, `half-rate/profiles`, and `half-rate/patches` directories
+hold the assembly, revision profile, and generated patch manifest.
+
+After editing the assembly or profile, regenerate the manifest from the
+local MAME archive with GNU 68000 binutils installed.
+
+```sh
+jtframe mra ninja --patch --skipROM --skipPocket --setname hbarrel \
+  --path /path/to/mame/roms
+```
+
 # BAC06
 
 Column scroll: 0x80 bytes -> 0x40 values

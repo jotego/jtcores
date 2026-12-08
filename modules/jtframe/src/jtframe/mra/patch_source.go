@@ -49,15 +49,23 @@ func (args *Args) build_patch_sources(machines []ParsedMachine) (asset_errors, f
 	seen := make(map[string]bool)
 	for _, source := range cfg.ROM.Patch_sources {
 		if source.Altversion == "" || seen[source.Altversion] || source.Patches == "" ||
-			source.Binaries == "" || source.Region == "" || source.NvramSize < 0 ||
-			(args.GeneratePatches && (source.Profiles == "" || source.Assembly == "")) {
+			source.NvramSize < 0 || (args.GeneratePatches && (source.Profiles == "" || source.Assembly == "")) {
 			return nil, fmt.Errorf("invalid ROM.patch_sources entry %q", source.Altversion)
 		}
-		if source.Format != "cps2" {
+		switch source.Format {
+		case "cps2":
+			if source.Binaries == "" || source.Region == "" {
+				return nil, fmt.Errorf("CPS2 patch sources need binaries and a region")
+			}
+			if cfg.Header.len != 64 {
+				return nil, fmt.Errorf("CPS2 patch sources require a 64-byte ROM header, got %d", cfg.Header.len)
+			}
+		case "m68k":
+			if source.Profiles == "" || source.Binaries != "" || source.Region != "" {
+				return nil, fmt.Errorf("plain 68000 patch sources need profiles and use in-ROM code")
+			}
+		default:
 			return nil, fmt.Errorf("unknown ROM patch source format %q", source.Format)
-		}
-		if cfg.Header.len != 64 {
-			return nil, fmt.Errorf("CPS2 patch sources require a 64-byte ROM header, got %d", cfg.Header.len)
 		}
 		seen[source.Altversion] = true
 	}
@@ -73,7 +81,13 @@ func (args *Args) build_patch_sources(machines []ParsedMachine) (asset_errors, f
 		source.Assembly = filepath.Join(base, source.Assembly)
 		source.Patches = filepath.Join(base, source.Patches)
 		source.Binaries = filepath.Join(base, source.Binaries)
-		err := args.load_cps2_sources(source, selected)
+		var err error
+		switch source.Format {
+		case "cps2":
+			err = args.load_cps2_sources(source, selected)
+		case "m68k":
+			err = args.load_m68k_sources(source, selected)
+		}
 		if args.GeneratePatches && err != nil {
 			return nil, err
 		}
@@ -180,9 +194,13 @@ func read_patch_toml(file io.Reader, setname, altversion string, limit int, fing
 		return nil, err
 	}
 	if document.ROM.Fingerprint != fingerprint {
-		return nil, fmt.Errorf("stock CPS2 program or key fingerprint has changed")
+		return nil, fmt.Errorf("stock ROM fingerprint has changed")
 	}
-	if document.ROM.Binary_sha256 != fmt.Sprintf("%x", sha256.Sum256(code)) {
+	if code == nil {
+		if document.ROM.Binary_sha256 != "" {
+			return nil, fmt.Errorf("unexpected binary checksum for in-ROM patches")
+		}
+	} else if document.ROM.Binary_sha256 != fmt.Sprintf("%x", sha256.Sum256(code)) {
 		return nil, fmt.Errorf("score PROM binary does not match the generated patches")
 	}
 	if len(document.ROM.Patches) == 0 {
@@ -214,17 +232,33 @@ func read_patch_toml(file io.Reader, setname, altversion string, limit int, fing
 func write_patch_toml(path string, patches []ROMPatch, fingerprint string, code []byte) error {
 	var text bytes.Buffer
 	text.WriteString("# Generated with jtframe mra --patch. Edit the assembly or profile instead.\n")
-	fmt.Fprintf(&text, "\n[ROM]\nfingerprint = %q\nbinary_sha256 = %q\n", fingerprint, fmt.Sprintf("%x", sha256.Sum256(code)))
-	for _, patch := range compact_patch_runs(patches) {
-		fmt.Fprintf(&text, "\n[[ROM.patches]]\nsetname = %q\naltversion = %q\noffset = 0x%X\ndata = %q\n",
-			patch.Setname, patch.Altversion, patch.Offset, patch.Data)
+	fmt.Fprintf(&text, "\n[ROM]\nfingerprint = %q\n", fingerprint)
+	max_gap := 2
+	if code != nil {
+		fmt.Fprintf(&text, "binary_sha256 = %q\n", fmt.Sprintf("%x", sha256.Sum256(code)))
+	} else {
+		// In-ROM variants can edit every fourth word of an input stream.
+		max_gap = 8
+	}
+	for _, patch := range compact_patch_runs(patches, max_gap) {
+		fmt.Fprintf(&text, "\n[[ROM.patches]]\nsetname = %q\naltversion = %q\noffset = 0x%X\n",
+			patch.Setname, patch.Altversion, patch.Offset)
+		if code == nil {
+			tokens := strings.Fields(patch.Data)
+			text.WriteString("data = \"\"\"\n")
+			for start := 0; start < len(tokens); start += 16 {
+				text.WriteString(strings.Join(tokens[start:min(start+16, len(tokens))], " ") + "\n")
+			}
+			text.WriteString("\"\"\"\n")
+		} else {
+			fmt.Fprintf(&text, "data = %q\n", patch.Data)
+		}
 	}
 	return write_patch_asset(path, text.Bytes())
 }
 
 // Keep short gaps readable in the generated TOML without recording stock bytes.
-func compact_patch_runs(patches []ROMPatch) []ROMPatch {
-	const max_gap = 2
+func compact_patch_runs(patches []ROMPatch, max_gap int) []ROMPatch {
 	var compact []ROMPatch
 	for _, patch := range patches {
 		patch.Data = strings.Join(strings.Fields(patch.Data), " ")

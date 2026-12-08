@@ -1,0 +1,39 @@
+# Heavy Barrel World program in JTFRAME's maincpu byte order.
+program_size = 0x60000
+stock_sha256 = "671f2216634996b55c719d635471e84e7f594247d9068c337da9013c1261544d"
+
+sections = [
+    {name = ".text", address = 0x18e00, limit = 0x100},
+    {name = ".obstacle", address = 0x19000, limit = 0x100},
+]
+
+words = [
+    # Optimized object, projectile, and obstacle scans.
+    {address = 0x10216, values = [0x4ef9, 0x0001, 0x8e00]},
+    {address = 0x102f4, values = [0x4ef9, 0x0001, 0x8e70]},
+    {address = 0x11390, values = [0x4ef9, 0x0001, 0x9000]},
+    # Clear or copy two words per iteration.
+    {address = 0x109d4, values = [7, 0x4298]},
+    {address = 0x109e8, values = [7, 0x22d8]},
+    {address = 0x441c, values = [0x4298]},
+    {address = 0x4432, values = [0x22d8]},
+    # Wait one VBlank before requesting DMA on the next one.
+    {address = 0x1309e, values = [1]},
+    # Both camera axes and their step caps in 16.16 fixed point.
+    {address = 0x31c6, values = [0x0001, 0x5555]},
+    {address = 0x31d6, values = [0xfffe, 0xaaab]},
+    {address = 0x31dc, values = [0x0001, 0x5555]},
+    {address = 0x32ea, values = [0x0001, 0x5555]},
+    {address = 0x32fa, values = [0xfffe, 0xaaab]},
+    {address = 0x3300, values = [0x0001, 0x5555]},
+]
+
+scales = [
+    # Walk displacement multipliers.
+    {start = 0x2208, end = 0x2228, stride = 2, num = 2, den = 3},
+    # Digital and rotary input durations for both players.
+    {start = 0x1c002, end = 0x1d000, stride = 4, num = 3, den = 2, total = 2440},
+    {start = 0x1d002, end = 0x1e000, stride = 4, num = 3, den = 2, total = 2440},
+    {start = 0x1e002, end = 0x1f000, stride = 4, num = 3, den = 2, total = 2440},
+    {start = 0x1f002, end = 0x20000, stride = 4, num = 3, den = 2, total = 2440},
+]
