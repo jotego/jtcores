@@ -4,7 +4,8 @@
 
 module jthrdhd_video(
     input             rst, clk, pxl_cen, flip,
-    output            LHBL, LVBL, HS, VS,
+    output            LHBL, LVBL, HS,
+    output reg        VS,
     output     [ 3:0] red, green, blue,
     output     [12:0] sprite_addr,
     input      [ 7:0] sprite_data,
@@ -16,6 +17,9 @@ module jthrdhd_video(
     input      [15:0] gfx_lo_data, gfx_hi_data
 );
 
+localparam [8:0] HS_START = 9'd306,
+                 HS_END   = 9'd334;
+
 reg [8:0] h, v;
 wire new_line = pxl_cen && h == 9'd383;
 wire [8:0] render_line = v >= 9'd262 ? v - 9'd262 : v + 9'd2;
@@ -25,17 +29,18 @@ wire [11:0] rgb;
 
 assign LHBL = h < 9'd256;
 assign LVBL = v >= 9'd16 && v < 9'd240;
-assign HS   = h >= 9'd303 && h < 9'd331;
-assign VS   = v >= 9'd248 && v < 9'd252;
+assign HS   = h >= HS_START && h < HS_END;
 assign {red, green, blue} = LHBL && LVBL ? rgb : 12'd0;
 
 always @(posedge clk) begin
     if (rst) begin
-        h <= 9'd383;
-        v <= 9'd263;
+        h  <= 9'd383;
+        v  <= 9'd263;
+        VS <= 0;
     end else if (pxl_cen) begin
         h <= new_line ? 9'd0 : h + 9'd1;
         if (new_line) v <= v == 9'd263 ? 9'd0 : v + 9'd1;
+        if (h == HS_END - 9'd1) VS <= v >= 9'd248 && v < 9'd252;
     end
 end
 
