@@ -40,7 +40,9 @@ module jtcninja_deco104 #(
     parameter [ 7:0] XOR_PORT  = 8'h42,      // 146: 0x2c
     parameter [ 7:0] NAND_PORT = 8'hee,      // 146: 0x36
     parameter [ 7:0] SND_PORT  = 8'ha8,      // 146: 0x64
-    parameter [ 7:0] BANK_PORT = 8'h66       // 146: 0x78
+    parameter [ 7:0] BANK_PORT = 8'h66,      // 146: 0x78
+    parameter        THREE_BUTTONS = 0,
+    parameter [11:0] SYSTEM_UPPER  = 12'hfff
 )(
     input             rst,
     input             clk,
@@ -97,9 +99,11 @@ wire [ 9:0] tidx    = ra_xor[10:1];          // table index (>>1)
 // vblank bit is active high. START1/START2 come from cab_1p[0]/[1].
 // cninja has 2 buttons; slice [5:0] explicitly (the family JTFRAME_BUTTONS is 3
 // for cbuster, so the macro would overflow this 8-bit-per-player word).
-wire [15:0] port_a = { cab_1p[1], 1'b1, joystick2[5:0],
-                       cab_1p[0], 1'b1, joystick1[5:0] };
-wire [15:0] port_b = { 12'hfff, ~LVBL, service, coin[1:0] };
+wire [ 6:0] controls1 = joystick1;
+wire [ 6:0] controls2 = joystick2;
+wire [15:0] port_a = { cab_1p[1], THREE_BUTTONS ? controls2[6] : 1'b1, controls2[5:0],
+                       cab_1p[0], THREE_BUTTONS ? controls1[6] : 1'b1, controls1[5:0] };
+wire [15:0] port_b = { SYSTEM_UPPER, ~LVBL, service, coin[1:0] };
 wire [15:0] port_c = dipsw;
 
 // ---- table fetch (combinational: prot reads are not wait-stated, so dout

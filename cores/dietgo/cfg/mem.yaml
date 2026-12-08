@@ -1,0 +1,53 @@
+# SPDX-FileCopyrightText: 2026 Andrea Bogazzi
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Date: 08-12-2026
+
+params:
+  - name: PCM_OFFSET
+    value: "(`PCM_START-`JTFRAME_BA3_START)>>1"
+
+clocks:
+  clk:
+    - { freq: 3580000, outputs: [ cen_opm ] }
+    - { freq: 1006875, outputs: [ cen_oki ] }
+
+audio:
+  rsum: 20k
+  channels:
+    - { name: opm, module: jtikaopm, rsum: 40k }
+    - { name: pcm, module: jt6295, rsum: 30k }
+
+sdram:
+  banks:
+    - buses:
+        - { name: main, addr_width: 19, data_width: 16, cache_size: 2kB }
+    - buses:
+        - { name: gfx1, addr_width: 20, data_width: 32 }
+        - { name: gfx2, addr_width: 20, data_width: 32 }
+    - buses:
+        - { name: obj, addr_width: 21, data_width: 32 }
+    - buses:
+        - { name: snd, addr_width: 16, data_width: 8 }
+        - { name: oki, addr_width: 19, data_width: 8, offset: PCM_OFFSET }
+
+bram:
+  - { name: work, size: 64kB, data_width: 16, rw: true, dout: work_data }
+  - { name: sndram, size: 8kB, data_width: 8, rw: true }
+  - name: objram
+    size: 2kB
+    data_width: 16
+    simfile: { big_endian: true }
+    addr: objram_addr
+    dual_port: { name: oramcpu, din: cpu_dout, dout: oramcpu_data, rw: true }
+  - name: palhi
+    size: 2kB
+    data_width: 16
+    simfile: { big_endian: true }
+    addr: pal_addr
+    dual_port: { name: palhicpu, din: cpu_dout, rw: true }
+  - name: pallo
+    size: 2kB
+    data_width: 16
+    simfile: { big_endian: true }
+    addr: pal_addr
+    dual_port: { name: pallocpu, din: cpu_dout, rw: true }

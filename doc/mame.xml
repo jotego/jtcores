@@ -68697,6 +68697,630 @@
 		</port>
 		<driver status="good" emulation="good" savestate="supported"/>
 	</machine>
+	<machine name="dietgo" sourcefile="dataeast/dietgo.cpp">
+		<description>Diet Go Go (Europe v1.1 1992.09.26, set 1)</description>
+		<year>1992</year>
+		<manufacturer>Data East Corporation</manufacturer>
+		<rom name="jy_00-3.4h" size="262144" crc="a863ad0c" sha1="61bf2fe5dce92e3995791a7e9ef813d64bcc2b93" region="maincpu" offset="1"/>
+		<rom name="jy_01-3.5h" size="262144" crc="ef243eda" sha1="b8efbb80c5bf40ef6c26a06fc7232d6e63596cb4" region="maincpu" offset="0"/>
+		<rom name="jy_02.14m" size="65536" crc="4e3492a5" sha1="5f302bdbacbf95ea9f3694c48545a1d6bba4b019" region="audiocpu" offset="0"/>
+		<rom name="may-00.10a" size="1048576" crc="234d1f8d" sha1="42d23aad20df20cbd2359cc12bdd47636b2027d3" region="tiles" offset="0"/>
+		<rom name="may-04_w78_9235kd011.14a" size="1048576" crc="dedd2dd3" sha1="c1021edb0b377a030ab9593c838083f0f3b996b2" region="sprites" offset="0"/>
+		<rom name="may-05_w79_9235kd019.16a" size="1048576" crc="cb23835f" sha1="c504ff99f9029355f69e7fd7e9528d647bd491bf" region="sprites" offset="100000"/>
+		<rom name="may-03.11l" size="524288" crc="b6e42bae" sha1="c282cdf7db30fb63340cc609bf00f5ab63a75583" region="oki" offset="0"/>
+		<rom name="pal16l8b_vd-00.6h" size="260" status="nodump" region="plds" offset="0"/>
+		<rom name="pal16l8b_vd-01.7h" size="260" status="nodump" region="plds" offset="200"/>
+		<rom name="pal16r6a_vd-02.11h" size="260" status="nodump" region="plds" offset="400"/>
+		<device_ref name="m68000"/>
+		<device_ref name="h6280"/>
+		<device_ref name="c6280"/>
+		<device_ref name="screen"/>
+		<device_ref name="palette"/>
+		<device_ref name="gfxdecode"/>
+		<device_ref name="deco16ic"/>
+		<device_ref name="decospr"/>
+		<device_ref name="deco104"/>
+		<device_ref name="speaker"/>
+		<device_ref name="ym2151"/>
+		<device_ref name="okim6295"/>
+		<chip type="cpu" tag="maincpu" name="Motorola MC68000" clock="14000000"/>
+		<chip type="cpu" tag="audiocpu" name="Hudson Soft HuC6280" clock="2685000"/>
+		<chip type="audio" tag="audiocpu" name="Hudson Soft HuC6280" clock="2685000"/>
+		<chip type="audio" tag="audiocpu:psg" name="Hudson Soft HuC6280 PSG" clock="1342500"/>
+		<chip type="audio" tag="mono" name="Speaker"/>
+		<chip type="audio" tag="ymsnd" name="YM2151 OPM" clock="3580000"/>
+		<chip type="audio" tag="oki" name="OKI MSM6295 ADPCM" clock="1006875"/>
+		<display tag="screen" type="raster" rotate="0" width="320" height="240" refresh="58.000000" />
+		<sound channels="1"/>
+		<input players="2" coins="2">
+			<control type="joy" player="1" buttons="3" ways="8"/>
+			<control type="joy" player="2" buttons="3" ways="8"/>
+		</input>
+		<dipswitch name="Coin A" tag="DSW" mask="7">
+			<dipvalue name="3 Coins/1 Credit" value="0"/>
+			<dipvalue name="2 Coins/1 Credit" value="1"/>
+			<dipvalue name="1 Coin/1 Credit" value="7" default="yes"/>
+			<dipvalue name="1 Coin/2 Credits" value="6"/>
+			<dipvalue name="1 Coin/3 Credits" value="5"/>
+			<dipvalue name="1 Coin/4 Credits" value="4"/>
+			<dipvalue name="1 Coin/5 Credits" value="3"/>
+			<dipvalue name="1 Coin/6 Credits" value="2"/>
+		</dipswitch>
+		<dipswitch name="Coin B" tag="DSW" mask="56">
+			<dipvalue name="3 Coins/1 Credit" value="0"/>
+			<dipvalue name="2 Coins/1 Credit" value="8"/>
+			<dipvalue name="1 Coin/1 Credit" value="56" default="yes"/>
+			<dipvalue name="1 Coin/2 Credits" value="48"/>
+			<dipvalue name="1 Coin/3 Credits" value="40"/>
+			<dipvalue name="1 Coin/4 Credits" value="32"/>
+			<dipvalue name="1 Coin/5 Credits" value="24"/>
+			<dipvalue name="1 Coin/6 Credits" value="16"/>
+		</dipswitch>
+		<dipswitch name="Flip Screen" tag="DSW" mask="64">
+			<dipvalue name="Off" value="64" default="yes"/>
+			<dipvalue name="On" value="0"/>
+		</dipswitch>
+		<dipswitch name="Continue Coin" tag="DSW" mask="128">
+			<dipvalue name="1 Start/1 Continue" value="128" default="yes"/>
+			<dipvalue name="2 Start/1 Continue" value="0"/>
+		</dipswitch>
+		<dipswitch name="Lives" tag="DSW" mask="768">
+			<dipvalue name="1" value="256"/>
+			<dipvalue name="2" value="0"/>
+			<dipvalue name="3" value="768" default="yes"/>
+			<dipvalue name="4" value="512"/>
+		</dipswitch>
+		<dipswitch name="Difficulty" tag="DSW" mask="3072">
+			<dipvalue name="Easy" value="2048"/>
+			<dipvalue name="Normal" value="3072" default="yes"/>
+			<dipvalue name="Hard" value="1024"/>
+			<dipvalue name="Hardest" value="0"/>
+		</dipswitch>
+		<dipswitch name="Free Play" tag="DSW" mask="4096">
+			<dipvalue name="Off" value="4096" default="yes"/>
+			<dipvalue name="On" value="0"/>
+		</dipswitch>
+		<dipswitch name="Alternative graphics" tag="DSW" mask="8192">
+			<dipvalue name="Off" value="8192" default="yes"/>
+			<dipvalue name="On" value="0"/>
+		</dipswitch>
+		<dipswitch name="Unknown" tag="DSW" mask="16384">
+			<dipvalue name="Off" value="16384" default="yes"/>
+			<dipvalue name="On" value="0"/>
+		</dipswitch>
+		<dipswitch name="Unknown" tag="DSW" mask="32768">
+			<dipvalue name="Off" value="32768" default="yes"/>
+			<dipvalue name="On" value="0"/>
+		</dipswitch>
+		<port tag=":DSW">
+		</port>
+		<port tag=":INPUTS">
+		</port>
+		<port tag=":SYSTEM">
+		</port>
+		<driver status="imperfect" emulation="good" savestate="supported"/>
+		<feature type="sound" overall="imperfect"/>
+	</machine>
+	<machine name="dietgoe" sourcefile="dataeast/dietgo.cpp" cloneof="dietgo" romof="dietgo">
+		<description>Diet Go Go (Europe v1.1 1992.09.26, set 2)</description>
+		<year>1992</year>
+		<manufacturer>Data East Corporation</manufacturer>
+		<rom name="jy_00-3.4h" merge="jy_00-3.4h" size="262144" crc="a863ad0c" sha1="61bf2fe5dce92e3995791a7e9ef813d64bcc2b93" region="maincpu" offset="1"/>
+		<rom name="jy_01-3.5h" merge="jy_01-3.5h" size="262144" crc="ef243eda" sha1="b8efbb80c5bf40ef6c26a06fc7232d6e63596cb4" region="maincpu" offset="0"/>
+		<rom name="jy_02.14m" merge="jy_02.14m" size="65536" crc="4e3492a5" sha1="5f302bdbacbf95ea9f3694c48545a1d6bba4b019" region="audiocpu" offset="0"/>
+		<rom name="may-00.10a" merge="may-00.10a" size="1048576" crc="234d1f8d" sha1="42d23aad20df20cbd2359cc12bdd47636b2027d3" region="tiles" offset="0"/>
+		<rom name="may-01.14a" size="1048576" crc="2da57d04" sha1="3898e9fef365ecaa4d86aa11756b527a4fffb494" region="sprites" offset="0"/>
+		<rom name="may-02.16a" size="1048576" crc="3a66a713" sha1="beeb99156332cf4870738f7769b719a02d7b40af" region="sprites" offset="100000"/>
+		<rom name="may-03.11l" merge="may-03.11l" size="524288" crc="b6e42bae" sha1="c282cdf7db30fb63340cc609bf00f5ab63a75583" region="oki" offset="0"/>
+		<rom name="pal16l8b_vd-00.6h" size="260" status="nodump" region="plds" offset="0"/>
+		<rom name="pal16l8b_vd-01.7h" size="260" status="nodump" region="plds" offset="200"/>
+		<rom name="pal16r6a_vd-02.11h" size="260" status="nodump" region="plds" offset="400"/>
+		<device_ref name="m68000"/>
+		<device_ref name="h6280"/>
+		<device_ref name="c6280"/>
+		<device_ref name="screen"/>
+		<device_ref name="palette"/>
+		<device_ref name="gfxdecode"/>
+		<device_ref name="deco16ic"/>
+		<device_ref name="decospr"/>
+		<device_ref name="deco104"/>
+		<device_ref name="speaker"/>
+		<device_ref name="ym2151"/>
+		<device_ref name="okim6295"/>
+		<chip type="cpu" tag="maincpu" name="Motorola MC68000" clock="14000000"/>
+		<chip type="cpu" tag="audiocpu" name="Hudson Soft HuC6280" clock="2685000"/>
+		<chip type="audio" tag="audiocpu" name="Hudson Soft HuC6280" clock="2685000"/>
+		<chip type="audio" tag="audiocpu:psg" name="Hudson Soft HuC6280 PSG" clock="1342500"/>
+		<chip type="audio" tag="mono" name="Speaker"/>
+		<chip type="audio" tag="ymsnd" name="YM2151 OPM" clock="3580000"/>
+		<chip type="audio" tag="oki" name="OKI MSM6295 ADPCM" clock="1006875"/>
+		<display tag="screen" type="raster" rotate="0" width="320" height="240" refresh="58.000000" />
+		<sound channels="1"/>
+		<input players="2" coins="2">
+			<control type="joy" player="1" buttons="3" ways="8"/>
+			<control type="joy" player="2" buttons="3" ways="8"/>
+		</input>
+		<dipswitch name="Coin A" tag="DSW" mask="7">
+			<dipvalue name="3 Coins/1 Credit" value="0"/>
+			<dipvalue name="2 Coins/1 Credit" value="1"/>
+			<dipvalue name="1 Coin/1 Credit" value="7" default="yes"/>
+			<dipvalue name="1 Coin/2 Credits" value="6"/>
+			<dipvalue name="1 Coin/3 Credits" value="5"/>
+			<dipvalue name="1 Coin/4 Credits" value="4"/>
+			<dipvalue name="1 Coin/5 Credits" value="3"/>
+			<dipvalue name="1 Coin/6 Credits" value="2"/>
+		</dipswitch>
+		<dipswitch name="Coin B" tag="DSW" mask="56">
+			<dipvalue name="3 Coins/1 Credit" value="0"/>
+			<dipvalue name="2 Coins/1 Credit" value="8"/>
+			<dipvalue name="1 Coin/1 Credit" value="56" default="yes"/>
+			<dipvalue name="1 Coin/2 Credits" value="48"/>
+			<dipvalue name="1 Coin/3 Credits" value="40"/>
+			<dipvalue name="1 Coin/4 Credits" value="32"/>
+			<dipvalue name="1 Coin/5 Credits" value="24"/>
+			<dipvalue name="1 Coin/6 Credits" value="16"/>
+		</dipswitch>
+		<dipswitch name="Flip Screen" tag="DSW" mask="64">
+			<dipvalue name="Off" value="64" default="yes"/>
+			<dipvalue name="On" value="0"/>
+		</dipswitch>
+		<dipswitch name="Continue Coin" tag="DSW" mask="128">
+			<dipvalue name="1 Start/1 Continue" value="128" default="yes"/>
+			<dipvalue name="2 Start/1 Continue" value="0"/>
+		</dipswitch>
+		<dipswitch name="Lives" tag="DSW" mask="768">
+			<dipvalue name="1" value="256"/>
+			<dipvalue name="2" value="0"/>
+			<dipvalue name="3" value="768" default="yes"/>
+			<dipvalue name="4" value="512"/>
+		</dipswitch>
+		<dipswitch name="Difficulty" tag="DSW" mask="3072">
+			<dipvalue name="Easy" value="2048"/>
+			<dipvalue name="Normal" value="3072" default="yes"/>
+			<dipvalue name="Hard" value="1024"/>
+			<dipvalue name="Hardest" value="0"/>
+		</dipswitch>
+		<dipswitch name="Free Play" tag="DSW" mask="4096">
+			<dipvalue name="Off" value="4096" default="yes"/>
+			<dipvalue name="On" value="0"/>
+		</dipswitch>
+		<dipswitch name="Unknown" tag="DSW" mask="8192">
+			<dipvalue name="Off" value="8192" default="yes"/>
+			<dipvalue name="On" value="0"/>
+		</dipswitch>
+		<dipswitch name="Unknown" tag="DSW" mask="16384">
+			<dipvalue name="Off" value="16384" default="yes"/>
+			<dipvalue name="On" value="0"/>
+		</dipswitch>
+		<dipswitch name="Unknown" tag="DSW" mask="32768">
+			<dipvalue name="Off" value="32768" default="yes"/>
+			<dipvalue name="On" value="0"/>
+		</dipswitch>
+		<port tag=":DSW">
+		</port>
+		<port tag=":INPUTS">
+		</port>
+		<port tag=":SYSTEM">
+		</port>
+		<driver status="imperfect" emulation="good" savestate="supported"/>
+		<feature type="sound" overall="imperfect"/>
+	</machine>
+	<machine name="dietgoea" sourcefile="dataeast/dietgo.cpp" cloneof="dietgo" romof="dietgo">
+		<description>Diet Go Go (Europe v1.1 1992.09.26, set 3)</description>
+		<year>1992</year>
+		<manufacturer>Data East Corporation</manufacturer>
+		<rom name="jy_00-2.4h" size="262144" crc="014dcf62" sha1="1a28ce4a643ec8b6f062b1200342ed4dc6db38a1" region="maincpu" offset="1"/>
+		<rom name="jy_01-2.5h" size="262144" crc="793ebd83" sha1="b9178f18ce6e9fca848cbbf9dce3f3856672bf94" region="maincpu" offset="0"/>
+		<rom name="jy_02.14m" merge="jy_02.14m" size="65536" crc="4e3492a5" sha1="5f302bdbacbf95ea9f3694c48545a1d6bba4b019" region="audiocpu" offset="0"/>
+		<rom name="may-00.10a" merge="may-00.10a" size="1048576" crc="234d1f8d" sha1="42d23aad20df20cbd2359cc12bdd47636b2027d3" region="tiles" offset="0"/>
+		<rom name="may-01.14a" size="1048576" crc="2da57d04" sha1="3898e9fef365ecaa4d86aa11756b527a4fffb494" region="sprites" offset="0"/>
+		<rom name="may-02.16a" size="1048576" crc="3a66a713" sha1="beeb99156332cf4870738f7769b719a02d7b40af" region="sprites" offset="100000"/>
+		<rom name="may-03.11l" merge="may-03.11l" size="524288" crc="b6e42bae" sha1="c282cdf7db30fb63340cc609bf00f5ab63a75583" region="oki" offset="0"/>
+		<rom name="pal16l8b_vd-00.6h" size="260" status="nodump" region="plds" offset="0"/>
+		<rom name="pal16l8b_vd-01.7h" size="260" status="nodump" region="plds" offset="200"/>
+		<rom name="pal16r6a_vd-02.11h" size="260" status="nodump" region="plds" offset="400"/>
+		<device_ref name="m68000"/>
+		<device_ref name="h6280"/>
+		<device_ref name="c6280"/>
+		<device_ref name="screen"/>
+		<device_ref name="palette"/>
+		<device_ref name="gfxdecode"/>
+		<device_ref name="deco16ic"/>
+		<device_ref name="decospr"/>
+		<device_ref name="deco104"/>
+		<device_ref name="speaker"/>
+		<device_ref name="ym2151"/>
+		<device_ref name="okim6295"/>
+		<chip type="cpu" tag="maincpu" name="Motorola MC68000" clock="14000000"/>
+		<chip type="cpu" tag="audiocpu" name="Hudson Soft HuC6280" clock="2685000"/>
+		<chip type="audio" tag="audiocpu" name="Hudson Soft HuC6280" clock="2685000"/>
+		<chip type="audio" tag="audiocpu:psg" name="Hudson Soft HuC6280 PSG" clock="1342500"/>
+		<chip type="audio" tag="mono" name="Speaker"/>
+		<chip type="audio" tag="ymsnd" name="YM2151 OPM" clock="3580000"/>
+		<chip type="audio" tag="oki" name="OKI MSM6295 ADPCM" clock="1006875"/>
+		<display tag="screen" type="raster" rotate="0" width="320" height="240" refresh="58.000000" />
+		<sound channels="1"/>
+		<input players="2" coins="2">
+			<control type="joy" player="1" buttons="3" ways="8"/>
+			<control type="joy" player="2" buttons="3" ways="8"/>
+		</input>
+		<dipswitch name="Coin A" tag="DSW" mask="7">
+			<dipvalue name="3 Coins/1 Credit" value="0"/>
+			<dipvalue name="2 Coins/1 Credit" value="1"/>
+			<dipvalue name="1 Coin/1 Credit" value="7" default="yes"/>
+			<dipvalue name="1 Coin/2 Credits" value="6"/>
+			<dipvalue name="1 Coin/3 Credits" value="5"/>
+			<dipvalue name="1 Coin/4 Credits" value="4"/>
+			<dipvalue name="1 Coin/5 Credits" value="3"/>
+			<dipvalue name="1 Coin/6 Credits" value="2"/>
+		</dipswitch>
+		<dipswitch name="Coin B" tag="DSW" mask="56">
+			<dipvalue name="3 Coins/1 Credit" value="0"/>
+			<dipvalue name="2 Coins/1 Credit" value="8"/>
+			<dipvalue name="1 Coin/1 Credit" value="56" default="yes"/>
+			<dipvalue name="1 Coin/2 Credits" value="48"/>
+			<dipvalue name="1 Coin/3 Credits" value="40"/>
+			<dipvalue name="1 Coin/4 Credits" value="32"/>
+			<dipvalue name="1 Coin/5 Credits" value="24"/>
+			<dipvalue name="1 Coin/6 Credits" value="16"/>
+		</dipswitch>
+		<dipswitch name="Flip Screen" tag="DSW" mask="64">
+			<dipvalue name="Off" value="64" default="yes"/>
+			<dipvalue name="On" value="0"/>
+		</dipswitch>
+		<dipswitch name="Continue Coin" tag="DSW" mask="128">
+			<dipvalue name="1 Start/1 Continue" value="128" default="yes"/>
+			<dipvalue name="2 Start/1 Continue" value="0"/>
+		</dipswitch>
+		<dipswitch name="Lives" tag="DSW" mask="768">
+			<dipvalue name="1" value="256"/>
+			<dipvalue name="2" value="0"/>
+			<dipvalue name="3" value="768" default="yes"/>
+			<dipvalue name="4" value="512"/>
+		</dipswitch>
+		<dipswitch name="Difficulty" tag="DSW" mask="3072">
+			<dipvalue name="Easy" value="2048"/>
+			<dipvalue name="Normal" value="3072" default="yes"/>
+			<dipvalue name="Hard" value="1024"/>
+			<dipvalue name="Hardest" value="0"/>
+		</dipswitch>
+		<dipswitch name="Free Play" tag="DSW" mask="4096">
+			<dipvalue name="Off" value="4096" default="yes"/>
+			<dipvalue name="On" value="0"/>
+		</dipswitch>
+		<dipswitch name="Unknown" tag="DSW" mask="8192">
+			<dipvalue name="Off" value="8192" default="yes"/>
+			<dipvalue name="On" value="0"/>
+		</dipswitch>
+		<dipswitch name="Unknown" tag="DSW" mask="16384">
+			<dipvalue name="Off" value="16384" default="yes"/>
+			<dipvalue name="On" value="0"/>
+		</dipswitch>
+		<dipswitch name="Unknown" tag="DSW" mask="32768">
+			<dipvalue name="Off" value="32768" default="yes"/>
+			<dipvalue name="On" value="0"/>
+		</dipswitch>
+		<port tag=":DSW">
+		</port>
+		<port tag=":INPUTS">
+		</port>
+		<port tag=":SYSTEM">
+		</port>
+		<driver status="imperfect" emulation="good" savestate="supported"/>
+		<feature type="sound" overall="imperfect"/>
+	</machine>
+	<machine name="dietgoeb" sourcefile="dataeast/dietgo.cpp" cloneof="dietgo" romof="dietgo">
+		<description>Diet Go Go (Europe v1.1 1992.08.04)</description>
+		<year>1992</year>
+		<manufacturer>Data East Corporation</manufacturer>
+		<rom name="jy_00-1.4h" size="262144" crc="8bce137d" sha1="55f5b1c89330803c6147f9656f2cabe8d1de8478" region="maincpu" offset="1"/>
+		<rom name="jy_01-1.5h" size="262144" crc="eca50450" sha1="1a24117e3b1b66d7dbc5484c94cc2c627d34e6a3" region="maincpu" offset="0"/>
+		<rom name="jy_02.14m" merge="jy_02.14m" size="65536" crc="4e3492a5" sha1="5f302bdbacbf95ea9f3694c48545a1d6bba4b019" region="audiocpu" offset="0"/>
+		<rom name="may-00.10a" merge="may-00.10a" size="1048576" crc="234d1f8d" sha1="42d23aad20df20cbd2359cc12bdd47636b2027d3" region="tiles" offset="0"/>
+		<rom name="may-01.14a" size="1048576" crc="2da57d04" sha1="3898e9fef365ecaa4d86aa11756b527a4fffb494" region="sprites" offset="0"/>
+		<rom name="may-02.16a" size="1048576" crc="3a66a713" sha1="beeb99156332cf4870738f7769b719a02d7b40af" region="sprites" offset="100000"/>
+		<rom name="may-03.11l" merge="may-03.11l" size="524288" crc="b6e42bae" sha1="c282cdf7db30fb63340cc609bf00f5ab63a75583" region="oki" offset="0"/>
+		<rom name="pal16l8b_vd-00.6h" size="260" status="nodump" region="plds" offset="0"/>
+		<rom name="pal16l8b_vd-01.7h" size="260" status="nodump" region="plds" offset="200"/>
+		<rom name="pal16r6a_vd-02.11h" size="260" status="nodump" region="plds" offset="400"/>
+		<device_ref name="m68000"/>
+		<device_ref name="h6280"/>
+		<device_ref name="c6280"/>
+		<device_ref name="screen"/>
+		<device_ref name="palette"/>
+		<device_ref name="gfxdecode"/>
+		<device_ref name="deco16ic"/>
+		<device_ref name="decospr"/>
+		<device_ref name="deco104"/>
+		<device_ref name="speaker"/>
+		<device_ref name="ym2151"/>
+		<device_ref name="okim6295"/>
+		<chip type="cpu" tag="maincpu" name="Motorola MC68000" clock="14000000"/>
+		<chip type="cpu" tag="audiocpu" name="Hudson Soft HuC6280" clock="2685000"/>
+		<chip type="audio" tag="audiocpu" name="Hudson Soft HuC6280" clock="2685000"/>
+		<chip type="audio" tag="audiocpu:psg" name="Hudson Soft HuC6280 PSG" clock="1342500"/>
+		<chip type="audio" tag="mono" name="Speaker"/>
+		<chip type="audio" tag="ymsnd" name="YM2151 OPM" clock="3580000"/>
+		<chip type="audio" tag="oki" name="OKI MSM6295 ADPCM" clock="1006875"/>
+		<display tag="screen" type="raster" rotate="0" width="320" height="240" refresh="58.000000" />
+		<sound channels="1"/>
+		<input players="2" coins="2">
+			<control type="joy" player="1" buttons="3" ways="8"/>
+			<control type="joy" player="2" buttons="3" ways="8"/>
+		</input>
+		<dipswitch name="Coin A" tag="DSW" mask="7">
+			<dipvalue name="3 Coins/1 Credit" value="0"/>
+			<dipvalue name="2 Coins/1 Credit" value="1"/>
+			<dipvalue name="1 Coin/1 Credit" value="7" default="yes"/>
+			<dipvalue name="1 Coin/2 Credits" value="6"/>
+			<dipvalue name="1 Coin/3 Credits" value="5"/>
+			<dipvalue name="1 Coin/4 Credits" value="4"/>
+			<dipvalue name="1 Coin/5 Credits" value="3"/>
+			<dipvalue name="1 Coin/6 Credits" value="2"/>
+		</dipswitch>
+		<dipswitch name="Coin B" tag="DSW" mask="56">
+			<dipvalue name="3 Coins/1 Credit" value="0"/>
+			<dipvalue name="2 Coins/1 Credit" value="8"/>
+			<dipvalue name="1 Coin/1 Credit" value="56" default="yes"/>
+			<dipvalue name="1 Coin/2 Credits" value="48"/>
+			<dipvalue name="1 Coin/3 Credits" value="40"/>
+			<dipvalue name="1 Coin/4 Credits" value="32"/>
+			<dipvalue name="1 Coin/5 Credits" value="24"/>
+			<dipvalue name="1 Coin/6 Credits" value="16"/>
+		</dipswitch>
+		<dipswitch name="Flip Screen" tag="DSW" mask="64">
+			<dipvalue name="Off" value="64" default="yes"/>
+			<dipvalue name="On" value="0"/>
+		</dipswitch>
+		<dipswitch name="Continue Coin" tag="DSW" mask="128">
+			<dipvalue name="1 Start/1 Continue" value="128" default="yes"/>
+			<dipvalue name="2 Start/1 Continue" value="0"/>
+		</dipswitch>
+		<dipswitch name="Lives" tag="DSW" mask="768">
+			<dipvalue name="1" value="256"/>
+			<dipvalue name="2" value="0"/>
+			<dipvalue name="3" value="768" default="yes"/>
+			<dipvalue name="4" value="512"/>
+		</dipswitch>
+		<dipswitch name="Difficulty" tag="DSW" mask="3072">
+			<dipvalue name="Easy" value="2048"/>
+			<dipvalue name="Normal" value="3072" default="yes"/>
+			<dipvalue name="Hard" value="1024"/>
+			<dipvalue name="Hardest" value="0"/>
+		</dipswitch>
+		<dipswitch name="Free Play" tag="DSW" mask="4096">
+			<dipvalue name="Off" value="4096" default="yes"/>
+			<dipvalue name="On" value="0"/>
+		</dipswitch>
+		<dipswitch name="Unknown" tag="DSW" mask="8192">
+			<dipvalue name="Off" value="8192" default="yes"/>
+			<dipvalue name="On" value="0"/>
+		</dipswitch>
+		<dipswitch name="Unknown" tag="DSW" mask="16384">
+			<dipvalue name="Off" value="16384" default="yes"/>
+			<dipvalue name="On" value="0"/>
+		</dipswitch>
+		<dipswitch name="Unknown" tag="DSW" mask="32768">
+			<dipvalue name="Off" value="32768" default="yes"/>
+			<dipvalue name="On" value="0"/>
+		</dipswitch>
+		<port tag=":DSW">
+		</port>
+		<port tag=":INPUTS">
+		</port>
+		<port tag=":SYSTEM">
+		</port>
+		<driver status="imperfect" emulation="good" savestate="supported"/>
+		<feature type="sound" overall="imperfect"/>
+	</machine>
+	<machine name="dietgoj" sourcefile="dataeast/dietgo.cpp" cloneof="dietgo" romof="dietgo">
+		<description>Diet Go Go (Japan v1.1 1992.09.26)</description>
+		<year>1992</year>
+		<manufacturer>Data East Corporation</manufacturer>
+		<rom name="jw_00-2.4h" size="262144" crc="e6ba6c49" sha1="d5eaea81f1353c58c03faae67428f7ee98e766b1" region="maincpu" offset="1"/>
+		<rom name="jw_01-2.5h" size="262144" crc="684a3d57" sha1="bd7a57ba837a1dc8f92b5ebcb46e50db1f98524f" region="maincpu" offset="0"/>
+		<rom name="jw_02.14m" merge="jy_02.14m" size="65536" crc="4e3492a5" sha1="5f302bdbacbf95ea9f3694c48545a1d6bba4b019" region="audiocpu" offset="0"/>
+		<rom name="may-00.10a" merge="may-00.10a" size="1048576" crc="234d1f8d" sha1="42d23aad20df20cbd2359cc12bdd47636b2027d3" region="tiles" offset="0"/>
+		<rom name="may-01.14a" size="1048576" crc="2da57d04" sha1="3898e9fef365ecaa4d86aa11756b527a4fffb494" region="sprites" offset="0"/>
+		<rom name="may-02.16a" size="1048576" crc="3a66a713" sha1="beeb99156332cf4870738f7769b719a02d7b40af" region="sprites" offset="100000"/>
+		<rom name="may-03.11l" merge="may-03.11l" size="524288" crc="b6e42bae" sha1="c282cdf7db30fb63340cc609bf00f5ab63a75583" region="oki" offset="0"/>
+		<rom name="pal16l8b_vd-00.6h" size="260" status="nodump" region="plds" offset="0"/>
+		<rom name="pal16l8b_vd-01.7h" size="260" status="nodump" region="plds" offset="200"/>
+		<rom name="pal16r6a_vd-02.11h" size="260" status="nodump" region="plds" offset="400"/>
+		<device_ref name="m68000"/>
+		<device_ref name="h6280"/>
+		<device_ref name="c6280"/>
+		<device_ref name="screen"/>
+		<device_ref name="palette"/>
+		<device_ref name="gfxdecode"/>
+		<device_ref name="deco16ic"/>
+		<device_ref name="decospr"/>
+		<device_ref name="deco104"/>
+		<device_ref name="speaker"/>
+		<device_ref name="ym2151"/>
+		<device_ref name="okim6295"/>
+		<chip type="cpu" tag="maincpu" name="Motorola MC68000" clock="14000000"/>
+		<chip type="cpu" tag="audiocpu" name="Hudson Soft HuC6280" clock="2685000"/>
+		<chip type="audio" tag="audiocpu" name="Hudson Soft HuC6280" clock="2685000"/>
+		<chip type="audio" tag="audiocpu:psg" name="Hudson Soft HuC6280 PSG" clock="1342500"/>
+		<chip type="audio" tag="mono" name="Speaker"/>
+		<chip type="audio" tag="ymsnd" name="YM2151 OPM" clock="3580000"/>
+		<chip type="audio" tag="oki" name="OKI MSM6295 ADPCM" clock="1006875"/>
+		<display tag="screen" type="raster" rotate="0" width="320" height="240" refresh="58.000000" />
+		<sound channels="1"/>
+		<input players="2" coins="2">
+			<control type="joy" player="1" buttons="3" ways="8"/>
+			<control type="joy" player="2" buttons="3" ways="8"/>
+		</input>
+		<dipswitch name="Coin A" tag="DSW" mask="7">
+			<dipvalue name="3 Coins/1 Credit" value="0"/>
+			<dipvalue name="2 Coins/1 Credit" value="1"/>
+			<dipvalue name="1 Coin/1 Credit" value="7" default="yes"/>
+			<dipvalue name="1 Coin/2 Credits" value="6"/>
+			<dipvalue name="1 Coin/3 Credits" value="5"/>
+			<dipvalue name="1 Coin/4 Credits" value="4"/>
+			<dipvalue name="1 Coin/5 Credits" value="3"/>
+			<dipvalue name="1 Coin/6 Credits" value="2"/>
+		</dipswitch>
+		<dipswitch name="Coin B" tag="DSW" mask="56">
+			<dipvalue name="3 Coins/1 Credit" value="0"/>
+			<dipvalue name="2 Coins/1 Credit" value="8"/>
+			<dipvalue name="1 Coin/1 Credit" value="56" default="yes"/>
+			<dipvalue name="1 Coin/2 Credits" value="48"/>
+			<dipvalue name="1 Coin/3 Credits" value="40"/>
+			<dipvalue name="1 Coin/4 Credits" value="32"/>
+			<dipvalue name="1 Coin/5 Credits" value="24"/>
+			<dipvalue name="1 Coin/6 Credits" value="16"/>
+		</dipswitch>
+		<dipswitch name="Flip Screen" tag="DSW" mask="64">
+			<dipvalue name="Off" value="64" default="yes"/>
+			<dipvalue name="On" value="0"/>
+		</dipswitch>
+		<dipswitch name="Continue Coin" tag="DSW" mask="128">
+			<dipvalue name="1 Start/1 Continue" value="128" default="yes"/>
+			<dipvalue name="2 Start/1 Continue" value="0"/>
+		</dipswitch>
+		<dipswitch name="Lives" tag="DSW" mask="768">
+			<dipvalue name="1" value="256"/>
+			<dipvalue name="2" value="0"/>
+			<dipvalue name="3" value="768" default="yes"/>
+			<dipvalue name="4" value="512"/>
+		</dipswitch>
+		<dipswitch name="Difficulty" tag="DSW" mask="3072">
+			<dipvalue name="Easy" value="2048"/>
+			<dipvalue name="Normal" value="3072" default="yes"/>
+			<dipvalue name="Hard" value="1024"/>
+			<dipvalue name="Hardest" value="0"/>
+		</dipswitch>
+		<dipswitch name="Free Play" tag="DSW" mask="4096">
+			<dipvalue name="Off" value="4096" default="yes"/>
+			<dipvalue name="On" value="0"/>
+		</dipswitch>
+		<dipswitch name="Unknown" tag="DSW" mask="8192">
+			<dipvalue name="Off" value="8192" default="yes"/>
+			<dipvalue name="On" value="0"/>
+		</dipswitch>
+		<dipswitch name="Unknown" tag="DSW" mask="16384">
+			<dipvalue name="Off" value="16384" default="yes"/>
+			<dipvalue name="On" value="0"/>
+		</dipswitch>
+		<dipswitch name="Unknown" tag="DSW" mask="32768">
+			<dipvalue name="Off" value="32768" default="yes"/>
+			<dipvalue name="On" value="0"/>
+		</dipswitch>
+		<port tag=":DSW">
+		</port>
+		<port tag=":INPUTS">
+		</port>
+		<port tag=":SYSTEM">
+		</port>
+		<driver status="imperfect" emulation="good" savestate="supported"/>
+		<feature type="sound" overall="imperfect"/>
+	</machine>
+	<machine name="dietgou" sourcefile="dataeast/dietgo.cpp" cloneof="dietgo" romof="dietgo">
+		<description>Diet Go Go (USA v1.1 1992.09.26)</description>
+		<year>1992</year>
+		<manufacturer>Data East Corporation</manufacturer>
+		<rom name="jx_00-.4h" size="262144" crc="1a9de04f" sha1="7ce1e7cf4cdce2b02da4df2a6ae9a9e665e24422" region="maincpu" offset="1"/>
+		<rom name="jx_01-.5h" size="262144" crc="79c097c8" sha1="be49055ee324535e1118d243bd49e74ec1d2a2d7" region="maincpu" offset="0"/>
+		<rom name="jx_02.14m" merge="jy_02.14m" size="65536" crc="4e3492a5" sha1="5f302bdbacbf95ea9f3694c48545a1d6bba4b019" region="audiocpu" offset="0"/>
+		<rom name="may-00.10a" merge="may-00.10a" size="1048576" crc="234d1f8d" sha1="42d23aad20df20cbd2359cc12bdd47636b2027d3" region="tiles" offset="0"/>
+		<rom name="may-01.14a" size="1048576" crc="2da57d04" sha1="3898e9fef365ecaa4d86aa11756b527a4fffb494" region="sprites" offset="0"/>
+		<rom name="may-02.16a" size="1048576" crc="3a66a713" sha1="beeb99156332cf4870738f7769b719a02d7b40af" region="sprites" offset="100000"/>
+		<rom name="may-03.11l" merge="may-03.11l" size="524288" crc="b6e42bae" sha1="c282cdf7db30fb63340cc609bf00f5ab63a75583" region="oki" offset="0"/>
+		<rom name="pal16l8b_vd-00.6h" size="260" status="nodump" region="plds" offset="0"/>
+		<rom name="pal16l8b_vd-01.7h" size="260" status="nodump" region="plds" offset="200"/>
+		<rom name="pal16r6a_vd-02.11h" size="260" status="nodump" region="plds" offset="400"/>
+		<device_ref name="m68000"/>
+		<device_ref name="h6280"/>
+		<device_ref name="c6280"/>
+		<device_ref name="screen"/>
+		<device_ref name="palette"/>
+		<device_ref name="gfxdecode"/>
+		<device_ref name="deco16ic"/>
+		<device_ref name="decospr"/>
+		<device_ref name="deco104"/>
+		<device_ref name="speaker"/>
+		<device_ref name="ym2151"/>
+		<device_ref name="okim6295"/>
+		<chip type="cpu" tag="maincpu" name="Motorola MC68000" clock="14000000"/>
+		<chip type="cpu" tag="audiocpu" name="Hudson Soft HuC6280" clock="2685000"/>
+		<chip type="audio" tag="audiocpu" name="Hudson Soft HuC6280" clock="2685000"/>
+		<chip type="audio" tag="audiocpu:psg" name="Hudson Soft HuC6280 PSG" clock="1342500"/>
+		<chip type="audio" tag="mono" name="Speaker"/>
+		<chip type="audio" tag="ymsnd" name="YM2151 OPM" clock="3580000"/>
+		<chip type="audio" tag="oki" name="OKI MSM6295 ADPCM" clock="1006875"/>
+		<display tag="screen" type="raster" rotate="0" width="320" height="240" refresh="58.000000" />
+		<sound channels="1"/>
+		<input players="2" coins="2">
+			<control type="joy" player="1" buttons="3" ways="8"/>
+			<control type="joy" player="2" buttons="3" ways="8"/>
+		</input>
+		<dipswitch name="Coin A" tag="DSW" mask="7">
+			<dipvalue name="3 Coins/1 Credit" value="0"/>
+			<dipvalue name="2 Coins/1 Credit" value="1"/>
+			<dipvalue name="1 Coin/1 Credit" value="7" default="yes"/>
+			<dipvalue name="1 Coin/2 Credits" value="6"/>
+			<dipvalue name="1 Coin/3 Credits" value="5"/>
+			<dipvalue name="1 Coin/4 Credits" value="4"/>
+			<dipvalue name="1 Coin/5 Credits" value="3"/>
+			<dipvalue name="1 Coin/6 Credits" value="2"/>
+		</dipswitch>
+		<dipswitch name="Coin B" tag="DSW" mask="56">
+			<dipvalue name="3 Coins/1 Credit" value="0"/>
+			<dipvalue name="2 Coins/1 Credit" value="8"/>
+			<dipvalue name="1 Coin/1 Credit" value="56" default="yes"/>
+			<dipvalue name="1 Coin/2 Credits" value="48"/>
+			<dipvalue name="1 Coin/3 Credits" value="40"/>
+			<dipvalue name="1 Coin/4 Credits" value="32"/>
+			<dipvalue name="1 Coin/5 Credits" value="24"/>
+			<dipvalue name="1 Coin/6 Credits" value="16"/>
+		</dipswitch>
+		<dipswitch name="Flip Screen" tag="DSW" mask="64">
+			<dipvalue name="Off" value="64" default="yes"/>
+			<dipvalue name="On" value="0"/>
+		</dipswitch>
+		<dipswitch name="Continue Coin" tag="DSW" mask="128">
+			<dipvalue name="1 Start/1 Continue" value="128" default="yes"/>
+			<dipvalue name="2 Start/1 Continue" value="0"/>
+		</dipswitch>
+		<dipswitch name="Lives" tag="DSW" mask="768">
+			<dipvalue name="1" value="256"/>
+			<dipvalue name="2" value="0"/>
+			<dipvalue name="3" value="768" default="yes"/>
+			<dipvalue name="4" value="512"/>
+		</dipswitch>
+		<dipswitch name="Difficulty" tag="DSW" mask="3072">
+			<dipvalue name="Easy" value="2048"/>
+			<dipvalue name="Normal" value="3072" default="yes"/>
+			<dipvalue name="Hard" value="1024"/>
+			<dipvalue name="Hardest" value="0"/>
+		</dipswitch>
+		<dipswitch name="Free Play" tag="DSW" mask="4096">
+			<dipvalue name="Off" value="4096" default="yes"/>
+			<dipvalue name="On" value="0"/>
+		</dipswitch>
+		<dipswitch name="Unknown" tag="DSW" mask="8192">
+			<dipvalue name="Off" value="8192" default="yes"/>
+			<dipvalue name="On" value="0"/>
+		</dipswitch>
+		<dipswitch name="Unknown" tag="DSW" mask="16384">
+			<dipvalue name="Off" value="16384" default="yes"/>
+			<dipvalue name="On" value="0"/>
+		</dipswitch>
+		<dipswitch name="Unknown" tag="DSW" mask="32768">
+			<dipvalue name="Off" value="32768" default="yes"/>
+			<dipvalue name="On" value="0"/>
+		</dipswitch>
+		<port tag=":DSW">
+		</port>
+		<port tag=":INPUTS">
+		</port>
+		<port tag=":SYSTEM">
+		</port>
+		<driver status="imperfect" emulation="good" savestate="supported"/>
+		<feature type="sound" overall="imperfect"/>
+	</machine>
 	<machine name="dimahoo" sourcefile="capcom/cps2.cpp">
 		<description>Dimahoo (Europe 000121)</description>
 		<year>2000</year>

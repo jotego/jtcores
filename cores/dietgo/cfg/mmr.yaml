@@ -1,0 +1,12 @@
+# SPDX-FileCopyrightText: 2026 Andrea Bogazzi
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Date: 08-12-2026
+
+- include:
+    core: cninja
+    name: deco16ic
+- name: video_scene
+  size: 4
+  read_only: true
+  regs:
+    - { name: flash_visible, dw: 1, at: "0[0]" }

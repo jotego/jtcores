@@ -12,6 +12,7 @@ This branch includes extra arcade cores that are not present in the repository's
 | `cninja` | `edrandy` | The Cliffhanger: Edward Randy |
 | `cninja` | `vaportra` | Vapor Trail |
 | `crshrc` | `crshrace` | Lethal Crash Race / Bakuretsu Crash Race |
+| `dietgo` | `dietgo`, `dietgoe`, `dietgoea`, `dietgoeb`, `dietgoj`, `dietgou` | Diet Go Go |
 | `f1gpr2` | `f1gp2` | F-1 Grand Prix Part II |
 | `f1grpr` | `f1gp` | F-1 Grand Prix |
 | `geebee` | `geebee` | Gee Bee |

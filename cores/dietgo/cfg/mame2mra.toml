@@ -1,0 +1,38 @@
+# SPDX-FileCopyrightText: 2026 Andrea Bogazzi
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Date: 08-12-2026
+
+[global]
+author=["Andrea Bogazzi"]
+
+[parse]
+sourcefile=["dietgo.cpp"]
+mustbe.machines=["dietgo"]
+
+[buttons]
+names=[{ names="Button 1,Button 2,Button 3" }]
+
+[dipsw]
+bitcnt=16
+rename=[{ name="Continue Coin", to="Continue" }]
+
+[ROM]
+regions=[
+    { name="maincpu", width=16, reverse=true },
+    { name="tiles", start="JTFRAME_BA1_START", width=32, parts=[
+        { name="may-00.10a", crc="234d1f8d", length=0x80000, map="0021" },
+        { name="may-00.10a", crc="234d1f8d", offset=0x80000, length=0x80000, map="2100" },
+    ] },
+    { name="sprites", start="JTFRAME_BA2_START", width=32, parts=[
+        { name="may-01.14a", crc="2da57d04", map="0021" },
+        { name="may-02.16a", crc="3a66a713", map="2100" },
+    ] },
+    { name="sprites", setname="dietgo", start="JTFRAME_BA2_START", width=32, parts=[
+        { name="may-04_w78_9235kd011.14a", crc="dedd2dd3", map="0021" },
+        { name="may-05_w79_9235kd019.16a", crc="cb23835f", map="2100" },
+    ] },
+    { name="audiocpu", start="JTFRAME_BA3_START" },
+    { name="oki", start="PCM_START" },
+    { name="plds", skip=true },
+]
+order=["maincpu", "tiles", "sprites", "audiocpu", "oki"]
