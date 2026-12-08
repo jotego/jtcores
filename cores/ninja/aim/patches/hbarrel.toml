@@ -1,0 +1,28 @@
+# Generated with jtframe mra --patch. Edit the assembly or profile instead.
+
+[ROM]
+fingerprint = "85389174d940c51d91c5998e61316c8db0fff9a7cb28e8866feb396111da102e"
+
+[[ROM.patches]]
+setname = "hbarrel"
+altversion = ""
+offset = 0x990
+data = """
+00 92
+"""
+
+[[ROM.patches]]
+setname = "hbarrel"
+altversion = ""
+offset = 0x19200
+data = """
+B9 4E 01 00 38 31 38 08 07 00 16 80 30 67 E7 48
+80 E0 38 08 07 00 17 80 0C 67 39 30 30 00 0C C0
+F8 41 66 80 1A 61 38 08 06 00 17 80 0C 67 39 30
+30 00 0E C0 F8 41 AA 80 06 61 DF 4C 07 01 75 4E
+00 32 49 E0 00 74 00 0C C0 ?? 18 6F 00 0C 40 00
+2C 6D 08 74 01 0C C0 ?? 1C 6F 01 0C 40 00 2C 6D
+0C 74 28 60 18 74 01 0C C0 ?? 0E 6F 01 0C 40 00
+1A 6D 14 74 16 60 04 74 12 60 1C 74 0E 60 01 0C
+C0 ?? 08 6F 01 0C 40 00 04 6D 10 74 82 10 75 4E
+"""

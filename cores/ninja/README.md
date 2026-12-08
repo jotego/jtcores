@@ -35,25 +35,29 @@ Birdie Try                      | i8751      |   0
 
 ## Heavy Barrel
 
-The player orientation is stored as a byte with the following encoding
+### Right-stick aiming
 
-```
-        0
-    1C     4
-  18         8
-    14     C
-       10
-```
+On the World and US revision 1 sets, the right stick aims in eight
+directions. The fire button is independent. While the stick is held
+outside the dead zone, its direction takes priority and the rotary
+controller continues to track movement. Center the stick to resume
+rotary aiming from the current direction.
 
-Player | RAM address | SDRAM address
--------|-------------|---------------
- 1P    | FF8066      | 10'0033
- 2P    | FF80AA      | 10'0055
+The 68000 reads each player's right stick directly as a word. The high
+byte is signed Y (negative is up) and the low byte is signed X (negative
+is left). An axis enters the dead zone between −63 and +63 inclusive.
+The game updates the orientation on its normal gameplay tick. The attract
+loop continues to use its recorded input.
 
-The MSB part of the 16-bit value is used. The JTFRAME cheat engine
-is used to transfer the analogue right stick readings to the SDRAM
-so the game changes the player orientation correctly. This is done
-in [beta.s](cheat/beta.s)
+| Player | Right stick port | Game orientation byte |
+|--------|------------------|-----------------------|
+| 1      | `$30C00C`        | `$FF8066`             |
+| 2      | `$30C00E`        | `$FF80AA`             |
+
+The same aiming patch is included in the World Half Rate variant. US
+revision 3 uses its original rotary controls. The `aim/asm`, `aim/profiles`,
+and `aim/patches` directories contain the input routine, validated ROM
+layouts, and generated patches.
 
 ### Half Rate MRA
 
@@ -62,12 +66,13 @@ runs the gameplay loop every two VBlanks and retimes walking, camera follow,
 and the recorded attract inputs. Enemy, projectile, and animation timing
 still need validation. Both MRAs use the same `jtninja` bitstream.
 
-Generate both MRAs with `jtframe mra ninja --setname hbarrel`. The
+Generate the regular and Half Rate World MRAs with `jtframe mra ninja --setname hbarrel`. The
 `half-rate/asm`, `half-rate/profiles`, and `half-rate/patches` directories
 hold the assembly, revision profile, and generated patch manifest.
 
-After editing the assembly or profile, regenerate the manifest from the
-local MAME archive with GNU 68000 binutils installed.
+After editing the assembly or profiles, regenerate the manifests from the
+local MAME archive with GNU 68000 binutils installed. Repeat with
+`--setname hbarrelua` for the US revision 1 aiming patch.
 
 ```sh
 jtframe mra ninja --patch --skipROM --skipPocket --setname hbarrel \

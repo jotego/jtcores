@@ -40,7 +40,9 @@ func (args *Args) load_m68k_sources(source patchSource, selected []ParsedMachine
 			continue
 		}
 		if err := args.load_m68k_asset(source, parsed); err != nil {
-			args.stale_patch_mras[patch_variant_setname(parsed.machine.Name, source.Altversion)] = true
+			if source.Altversion != "" {
+				args.stale_patch_mras[patch_variant_setname(parsed.machine.Name, source.Altversion)] = true
+			}
 			all_errors = common.JoinErrors(all_errors, fmt.Errorf("%s %q skipped: %w", parsed.machine.Name, source.Altversion, err))
 		}
 	}
@@ -101,6 +103,11 @@ func (args *Args) load_m68k_asset(source patchSource, parsed ParsedMachine) erro
 	patches, err := read_patch_toml(manifest, setname, source.Altversion, profile.Program_size, fingerprint, nil)
 	if err != nil {
 		return fmt.Errorf("%s: %w", manifest_path, err)
+	}
+	if source.Altversion == "" {
+		for index := range patches {
+			patches[index].shared = true
+		}
 	}
 	args.mra_cfg.ROM.Patches = append(args.mra_cfg.ROM.Patches, patches...)
 	return nil

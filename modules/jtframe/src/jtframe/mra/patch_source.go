@@ -23,6 +23,7 @@ type ROMPatch = struct {
 	Altversion string
 	Offset     int
 	Data       string
+	shared     bool
 }
 
 type patchSource struct {
@@ -48,19 +49,22 @@ func (args *Args) build_patch_sources(machines []ParsedMachine) (asset_errors, f
 	base := filepath.Dir(TomlPath(args.Core))
 	seen := make(map[string]bool)
 	for _, source := range cfg.ROM.Patch_sources {
-		if source.Altversion == "" || seen[source.Altversion] || source.Patches == "" ||
+		if seen[source.Altversion] || source.Patches == "" ||
 			source.NvramSize < 0 || (args.GeneratePatches && (source.Profiles == "" || source.Assembly == "")) {
 			return nil, fmt.Errorf("invalid ROM.patch_sources entry %q", source.Altversion)
 		}
 		switch source.Format {
 		case "cps2":
-			if source.Binaries == "" || source.Region == "" {
-				return nil, fmt.Errorf("CPS2 patch sources need binaries and a region")
+			if source.Altversion == "" || source.Binaries == "" || source.Region == "" {
+				return nil, fmt.Errorf("CPS2 patch sources need an alternate name, binaries and a region")
 			}
 			if cfg.Header.len != 64 {
 				return nil, fmt.Errorf("CPS2 patch sources require a 64-byte ROM header, got %d", cfg.Header.len)
 			}
 		case "m68k":
+			if source.Altversion == "" && (source.Mister_only || source.NvramSize != 0) {
+				return nil, fmt.Errorf("shared 68000 patches cannot change alternate MRA metadata")
+			}
 			if source.Profiles == "" || source.Binaries != "" || source.Region != "" {
 				return nil, fmt.Errorf("plain 68000 patch sources need profiles and use in-ROM code")
 			}

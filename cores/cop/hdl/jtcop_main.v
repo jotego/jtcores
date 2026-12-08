@@ -350,12 +350,23 @@ always @(posedge clk) begin
 end
 `endif
 
+`ifdef NINJA_AIM
+wire aim1_cs, aim2_cs;
+// Exact read-only words at $30C00C and $30C00E.
+assign aim1_cs = !ASn && RnW && A == 23'h186006;
+assign aim2_cs = !ASn && RnW && A == 23'h186007;
+`endif
+
 always @(posedge clk) begin
     cpu_din <=  ram_cs    ? ram_data :
                 rom_cs    ? rom_data :
                 pal_cs!=0 ? pal_dout :
                 obj_cs    ? obj_dout :
                 read_cs!=0? cab_dout :
+        `ifdef NINJA_AIM
+                aim1_cs   ? joyana1 :
+                aim2_cs   ? joyana2 :
+        `endif
                 fmode_cs  ? ba0_dout :
                 bmode_cs  ? ba1_dout :
                 cmode_cs  ? ba2_dout :

@@ -1,12 +1,6 @@
 [global]
 author=["jotego"]
 
-[cheat]
-files=[
-    { skip=true },
-    { machine="hbarrel",asmfile="hbarrel.s"}
-]
-
 [parse]
 sourcefile=[ "dec0.cpp" ]
 skip.bootlegs=true
@@ -88,3 +82,10 @@ profiles = "../half-rate/profiles"
 assembly = "../half-rate/asm"
 patches = "../half-rate/patches"
 altversion = "Half Rate"
+
+# Shared by the regular sets and the Half Rate variant.
+[[ROM.patch_sources]]
+format = "m68k"
+profiles = "../aim/profiles"
+assembly = "../aim/asm"
+patches = "../aim/patches"

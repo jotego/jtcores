@@ -377,7 +377,7 @@ func make_patches(root *XMLNode, machine *MachineXML, cfg Mame2MRA, args *Args) 
 	comment := fmt.Sprintf("Adding %d bytes to the patch offset to make up for the MRA header", header)
 	warned := root.Child(comment) != nil
 	for _, each := range cfg.ROM.Patches {
-		if each.Match(machine) == 0 || patch_is_skipped(each.Altversion, args.cur_alt_version) {
+		if each.Match(machine) == 0 || (!each.shared && patch_is_skipped(each.Altversion, args.cur_alt_version)) {
 			continue
 		}
 		if header != 0 && !warned {
