@@ -1,0 +1,205 @@
+# Generated with jtframe mra --patch. Edit the assembly or profile instead.
+
+[ROM]
+fingerprint = "2934652087f89c5fd3bd3a73f2074b94cf102a91698428da90ed3a574d21e14b"
+
+[[ROM.patches]]
+setname = "robocop"
+altversion = "Full Rate"
+offset = 0x1162
+data = """
+71 4E
+"""
+
+[[ROM.patches]]
+setname = "robocop"
+altversion = "Full Rate"
+offset = 0x17F0
+data = """
+01
+"""
+
+[[ROM.patches]]
+setname = "robocop"
+altversion = "Full Rate"
+offset = 0x1982
+data = """
+F9 4E 04 ?? 00 02 ?? ?? ?? ?? ?? ?? ?? 4E 04 ??
+20 02
+"""
+
+[[ROM.patches]]
+setname = "robocop"
+altversion = "Full Rate"
+offset = 0x3648
+data = """
+06 60
+"""
+
+[[ROM.patches]]
+setname = "robocop"
+altversion = "Full Rate"
+offset = 0x3A49
+data = """
+08
+"""
+
+[[ROM.patches]]
+setname = "robocop"
+altversion = "Full Rate"
+offset = 0x443C
+data = """
+F9 4E 04 00 40 00
+"""
+
+[[ROM.patches]]
+setname = "robocop"
+altversion = "Full Rate"
+offset = 0x45F0
+data = """
+F9 4E 04 00 BC 00
+"""
+
+[[ROM.patches]]
+setname = "robocop"
+altversion = "Full Rate"
+offset = 0x761C
+data = """
+F9 4E 04 00 40 01
+"""
+
+[[ROM.patches]]
+setname = "robocop"
+altversion = "Full Rate"
+offset = 0x767C
+data = """
+F9 4E 04 00 80 01
+"""
+
+[[ROM.patches]]
+setname = "robocop"
+altversion = "Full Rate"
+offset = 0x11363
+data = """
+01 ?? 04 ?? 08 ?? 0C ?? 10 ?? 14 ?? 18 ?? 1C ??
+20 ?? 28
+"""
+
+[[ROM.patches]]
+setname = "robocop"
+altversion = "Full Rate"
+offset = 0x113B6
+data = """
+03
+"""
+
+[[ROM.patches]]
+setname = "robocop"
+altversion = "Full Rate"
+offset = 0x182CD
+data = """
+EF ?? EF
+"""
+
+[[ROM.patches]]
+setname = "robocop"
+altversion = "Full Rate"
+offset = 0x18DDB
+data = """
+EF ?? EF
+"""
+
+[[ROM.patches]]
+setname = "robocop"
+altversion = "Full Rate"
+offset = 0x18E01
+data = """
+EF
+"""
+
+[[ROM.patches]]
+setname = "robocop"
+altversion = "Full Rate"
+offset = 0x18E18
+data = """
+F9 4E 04 ?? 16 00
+"""
+
+[[ROM.patches]]
+setname = "robocop"
+altversion = "Full Rate"
+offset = 0x18E34
+data = """
+32
+"""
+
+[[ROM.patches]]
+setname = "robocop"
+altversion = "Full Rate"
+offset = 0x18E56
+data = """
+F9 4E 04 00 00 00
+"""
+
+[[ROM.patches]]
+setname = "robocop"
+altversion = "Full Rate"
+offset = 0x18E76
+data = """
+03 ?? ?? ?? ?? ?? 02
+"""
+
+[[ROM.patches]]
+setname = "robocop"
+altversion = "Full Rate"
+offset = 0x1902A
+data = """
+03
+"""
+
+[[ROM.patches]]
+setname = "robocop"
+altversion = "Full Rate"
+offset = 0x40000
+data = """
+82 EF 82 D2 81 06 00 00 80 0C C0 23 ?? 00 38 B2
+F9 4E 01 00 60 8E B9 D2 ?? 00 3C B2 EC 60 00 00
+00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+00 34 4A E0 01 36 4B E8 43 02 F0 ?? 42 D6 00 74
+39 14 ?? 00 18 B2 02 53 4A E5 F9 41 02 00 00 00
+70 20 00 20 00 78 30 18 00 30 28 67 F9 43 02 00
+38 00 71 22 00 20 44 53 4C E1 44 D8 00 3A 4D E8
+45 02 0F 00 01 34 42 02 F0 00 45 84 42 D4 44 D4
+31 38 00 20 00 36 4B E6 43 02 1E 00 01 34 42 02
+F0 01 42 D4 42 86 00 34 4A E5 42 02 00 04 42 86
+F9 41 24 00 00 A0 84 31 00 30 75 4E 00 34 4A E0
+01 36 4B E8 43 02 F0 ?? 42 D6 00 74 39 14 ?? 00
+18 B2 02 53 4A E5 F9 41 02 00 54 00 70 20 00 20
+00 78 30 18 00 30 28 67 F9 43 02 00 70 00 71 22
+00 20 44 53 4C E1 44 D8 00 3A 4D E8 45 02 0F 00
+01 34 42 02 F0 00 45 84 42 D4 44 D4 31 38 00 20
+00 36 4B E6 43 02 1E 00 01 34 42 02 F0 01 42 D4
+42 86 00 34 4A E5 42 02 00 04 42 86 F9 41 24 00
+00 D0 84 31 00 30 75 4E 00 00 00 00 00 00 00 00
+01 2F 3C 3E 3B 00 19 22 C8 03 01 00 19 22 C8 03
+09 00 19 22 C8 03 11 00 19 22 C8 03 19 00 19 22
+C8 03 21 00 E8 41 28 00 CF 51 DC ?? 01 10 1F 22
+40 4A F8 4E 28 76 00 00 00 00 00 00 00 00 00 00
+01 2F 3C 3E 3B 00 48 03 01 00 C1 22 48 03 09 00
+C1 22 48 03 11 00 C1 22 48 03 19 00 C1 22 48 03
+21 00 C1 22 E8 41 28 00 CF 51 DC ?? 01 10 40 00
+00 ?? 1F 22 00 4A F8 4E 88 76
+"""
+
+[[ROM.patches]]
+setname = "robocop"
+altversion = "Full Rate"
+offset = 0x40200
+data = """
+D8 23 ?? 00 B8 B4 F9 E3 ?? 00 BA B4 F8 4E 88 19
+00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+E7 48 00 80 39 30 ?? 00 B8 B4 39 08 00 00 ?? 00
+BB B4 04 67 40 02 00 ?? C0 33 ?? 00 D0 8D DF 4C
+01 00 75 4E
+"""

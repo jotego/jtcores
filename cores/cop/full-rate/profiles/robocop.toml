@@ -1,0 +1,43 @@
+# RoboCop World revision 4 in JTFRAME maincpu byte order.
+program_size = 0x60000
+stock_sha256 = "8892586169d379d175a72f249819544882de1e4d7fab7d4085acc0a31be9a1a5"
+
+sections = [
+    {name = ".text", address = 0x40000, limit = 0x200},
+    {name = ".demo", address = 0x40200, limit = 0x100},
+]
+
+words = [
+    # Direct gameplay dispatch and one IRQ6 wait per tick.
+    {address = 0x3648, values = [0x6006]},
+    {address = 0x17f0, values = [0x0001]},
+    # Return after arming the sprite DMA.
+    {address = 0x1162, values = [0x4e71]},
+    # Walk and jump displacements, gravity, and animation cadence.
+    {address = 0x182cc, values = [0xef82, 0xef83]},
+    {address = 0x1902a, values = [0x0003]},
+    {address = 0x18dda, values = [0xef80, 0xef81]},
+    {address = 0x18e00, values = [0xef82]},
+    {address = 0x18e34, values = [0x0032]},
+    {address = 0x18e76, values = [0x0003]},
+    {address = 0x18e7c, values = [0x0002]},
+    {address = 0x18e56, values = [0x4ef9, 0x0004, 0x0000]},
+    {address = 0x18e18, values = [0x4ef9, 0x0004, 0x0016]},
+    # Player projectile animation cadence.
+    {address = 0x113b6, values = [0x0003]},
+    # Playfield lookup and address calculation.
+    {address = 0x443c, values = [0x4ef9, 0x0004, 0x0040]},
+    {address = 0x45f0, values = [0x4ef9, 0x0004, 0x00bc]},
+    # Packed transfers through the HuC6280 mailbox.
+    {address = 0x761c, values = [0x4ef9, 0x0004, 0x0140]},
+    {address = 0x767c, values = [0x4ef9, 0x0004, 0x0180]},
+    # Retimed attract countdown and recorded inputs.
+    {address = 0x3a48, values = [0x0800]},
+    {address = 0x1982, values = [0x4ef9, 0x0004, 0x0200]},
+    {address = 0x198e, values = [0x4ef9, 0x0004, 0x0220]},
+]
+
+scales = [
+    # Player projectile velocity table.
+    {start = 0x11362, end = 0x11376, stride = 2, num = 1, den = 2},
+]
