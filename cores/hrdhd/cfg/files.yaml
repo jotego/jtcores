@@ -1,0 +1,28 @@
+# SPDX-FileCopyrightText: 2026 Andrea Bogazzi
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Date: 08-12-2026
+
+hrdhd:
+  - get:
+      - jthrdhd_game.v
+      - jthrdhd_main.v
+      - jthrdhd_video.v
+      - jthrdhd_obj.v
+      - jthrdhd_colmix.v
+      - jthrdhd_snd.v
+  - when: [NOMAIN]
+    get:
+      - jthrdhd_scene_mmr.v
+jtframe:
+  - from: cpu
+    get:
+      - jtframe_z80.yaml
+  - from: ram
+    get:
+      - jtframe_dual_ram.v
+jt12:
+  - get:
+      - jt49.yaml
+jtopl:
+  - get:
+      - jtopl2.yaml

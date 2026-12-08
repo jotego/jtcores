@@ -296367,4 +296367,499 @@
 		<description>Gaelco CG1V</description>
 		<sound channels="0"/>
 	</machine>
+	<machine name="hardhead" sourcefile="suna/suna8.cpp">
+		<description>Hard Head</description>
+		<year>1988</year>
+		<manufacturer>SunA</manufacturer>
+		<rom name="p1" size="32768" crc="c6147926" sha1="8d1609aaeac344c6aec102e92d34caab22a8ec64" region="maincpu" offset="0"/>
+		<rom name="p2" size="32768" crc="faa2cf9a" sha1="5987f146b58fcbc3aaa9c010d86022b5172bcfb4" region="maincpu" offset="10000"/>
+		<rom name="p3" size="32768" crc="3d24755e" sha1="519a179594956f7c3ddfaca362c42b453c928e25" region="maincpu" offset="18000"/>
+		<rom name="p4" size="32768" crc="0241ac79" sha1="b3c3b98fb29836cbc9fd35ac49e02bfefd3b0c79" region="maincpu" offset="20000"/>
+		<rom name="p7" size="32768" crc="beba8313" sha1="20aa4e07ec560a89d07ec73cc93311ceaed899a3" region="maincpu" offset="28000"/>
+		<rom name="p8" size="32768" crc="211a9342" sha1="85bdafe1a2c683eea391cc663caabd958fdf5197" region="maincpu" offset="30000"/>
+		<rom name="p9" size="32768" crc="2ad430c4" sha1="286a5b1042e077c3ae741d01311d4c91f8f87054" region="maincpu" offset="38000"/>
+		<rom name="p10" size="32768" crc="b6894517" sha1="e114a5f92b83d98215aab6e2cd943a110d118f56" region="maincpu" offset="40000"/>
+		<rom name="p13" size="32768" crc="493c0b41" sha1="994a334253e905c39ec912765e8b0f4b1be900bc" region="audiocpu" offset="0"/>
+		<rom name="p5" size="32768" crc="e9aa6fba" sha1="f286727541f08b136a7d45e13975652bdc8fd663" region="gfx1" offset="0"/>
+		<rom name="p6" size="32768" crc="15d5f5dd" sha1="4441344701fcdb2be55bdd76a8a5fd59f5de813c" region="gfx1" offset="10000"/>
+		<rom name="p11" size="32768" crc="055f4c29" sha1="0eee5db50504a3d37d9291ccd29863ba71da85e1" region="gfx1" offset="20000"/>
+		<rom name="p12" size="32768" crc="9582e6db" sha1="a2b34d740e07bd35a3184365e7f3ab7476075d70" region="gfx1" offset="30000"/>
+		<rom name="p14" size="32768" crc="41314ac1" sha1="1ac9213b0ac4ce9fe6256e93875672e128a5d069" region="samples" offset="0"/>
+		<device_ref name="z80"/>
+		<device_ref name="z80"/>
+		<device_ref name="screen"/>
+		<device_ref name="gfxdecode"/>
+		<device_ref name="palette"/>
+		<device_ref name="speaker"/>
+		<device_ref name="generic_latch_8"/>
+		<device_ref name="generic_latch_8"/>
+		<device_ref name="ym3812"/>
+		<device_ref name="ay8910"/>
+		<device_ref name="samples"/>
+		<chip type="cpu" tag="maincpu" name="Zilog Z80" clock="6000000"/>
+		<chip type="cpu" tag="audiocpu" name="Zilog Z80" clock="3000000"/>
+		<chip type="audio" tag="speaker" name="Speaker"/>
+		<chip type="audio" tag="ymsnd" name="YM3812 OPL2" clock="3000000"/>
+		<chip type="audio" tag="aysnd" name="AY-3-8910A PSG" clock="1500000"/>
+		<chip type="audio" tag="samples" name="Samples"/>
+		<display tag="screen" type="raster" rotate="0" width="256" height="224" refresh="59.185606" pixclock="6000000" htotal="384" hbend="0" hbstart="256" vtotal="264" vbend="16" vbstart="240" />
+		<sound channels="1"/>
+		<input players="2" coins="2">
+			<control type="joy" player="1" buttons="2" ways="8"/>
+			<control type="joy" player="2" buttons="2" ways="8"/>
+		</input>
+		<dipswitch name="Demo Sounds" tag="DSW1" mask="1">
+			<diplocation name="SW1" number="1"/>
+			<dipvalue name="Off" value="1"/>
+			<dipvalue name="On" value="0" default="yes"/>
+		</dipswitch>
+		<dipswitch name="Bonus Life" tag="DSW1" mask="14">
+			<diplocation name="SW1" number="2"/>
+			<diplocation name="SW1" number="3"/>
+			<diplocation name="SW1" number="4"/>
+			<dipvalue name="No Bonus" value="14"/>
+			<dipvalue name="10K" value="12" default="yes"/>
+			<dipvalue name="20K" value="10"/>
+			<dipvalue name="50K" value="8"/>
+			<dipvalue name="50K, Every 50K" value="6"/>
+			<dipvalue name="100K, Every 50K" value="4"/>
+			<dipvalue name="100K, Every 100K" value="2"/>
+			<dipvalue name="200K, Every 100K" value="0"/>
+		</dipswitch>
+		<dipswitch name="Coinage" tag="DSW1" mask="112">
+			<diplocation name="SW1" number="5"/>
+			<diplocation name="SW1" number="6"/>
+			<diplocation name="SW1" number="7"/>
+			<dipvalue name="5 Coins/1 Credit" value="0"/>
+			<dipvalue name="4 Coins/1 Credit" value="16"/>
+			<dipvalue name="3 Coins/1 Credit" value="32"/>
+			<dipvalue name="2 Coins/1 Credit" value="48"/>
+			<dipvalue name="1 Coin/1 Credit" value="112" default="yes"/>
+			<dipvalue name="1 Coin/2 Credits" value="96"/>
+			<dipvalue name="1 Coin/3 Credits" value="80"/>
+			<dipvalue name="1 Coin/4 Credits" value="64"/>
+		</dipswitch>
+		<dipswitch name="Invulnerability (Cheat)" tag="DSW1" mask="128">
+			<diplocation name="SW1" number="8"/>
+			<dipvalue name="Off" value="128" default="yes"/>
+			<dipvalue name="On" value="0"/>
+		</dipswitch>
+		<dipswitch name="Flip Screen" tag="DSW2" mask="1">
+			<diplocation name="SW2" number="1"/>
+			<dipvalue name="Off" value="1" default="yes"/>
+			<dipvalue name="On" value="0"/>
+		</dipswitch>
+		<dipswitch name="Cabinet" tag="DSW2" mask="2">
+			<diplocation name="SW2" number="2"/>
+			<dipvalue name="Upright" value="2" default="yes"/>
+			<dipvalue name="Cocktail" value="0"/>
+		</dipswitch>
+		<dipswitch name="Play Together" tag="DSW2" mask="4">
+			<diplocation name="SW2" number="3"/>
+			<dipvalue name="No" value="0"/>
+			<dipvalue name="Yes" value="4" default="yes"/>
+		</dipswitch>
+		<dipswitch name="Lives" tag="DSW2" mask="24">
+			<diplocation name="SW2" number="4"/>
+			<diplocation name="SW2" number="5"/>
+			<dipvalue name="2" value="24"/>
+			<dipvalue name="3" value="16" default="yes"/>
+			<dipvalue name="4" value="8"/>
+			<dipvalue name="5" value="0"/>
+		</dipswitch>
+		<dipswitch name="Difficulty" tag="DSW2" mask="224">
+			<diplocation name="SW2" number="6"/>
+			<diplocation name="SW2" number="7"/>
+			<diplocation name="SW2" number="8"/>
+			<dipvalue name="Easiest" value="224"/>
+			<dipvalue name="Very Easy" value="192"/>
+			<dipvalue name="Easy" value="160"/>
+			<dipvalue name="Moderate" value="128"/>
+			<dipvalue name="Normal" value="96" default="yes"/>
+			<dipvalue name="Harder" value="64"/>
+			<dipvalue name="Very Hard" value="32"/>
+			<dipvalue name="Hardest" value="0"/>
+		</dipswitch>
+		<port tag=":DSW1">
+		</port>
+		<port tag=":DSW2">
+		</port>
+		<port tag=":P1">
+		</port>
+		<port tag=":P2">
+		</port>
+		<driver status="good" emulation="good" savestate="unsupported"/>
+	</machine>
+	<machine name="hardheadb" sourcefile="suna/suna8.cpp" cloneof="hardhead" romof="hardhead">
+		<description>Hard Head (bootleg, set 1)</description>
+		<year>1988</year>
+		<manufacturer>bootleg</manufacturer>
+		<rom name="1_27512.l6" size="65536" crc="bb4aa9ac" sha1="da6310a1034cf610139d74fc30dd13e5fbd1d8dd" region="maincpu" offset="48000"/>
+		<rom name="p2" merge="p2" size="32768" crc="faa2cf9a" sha1="5987f146b58fcbc3aaa9c010d86022b5172bcfb4" region="maincpu" offset="10000"/>
+		<rom name="p3" merge="p3" size="32768" crc="3d24755e" sha1="519a179594956f7c3ddfaca362c42b453c928e25" region="maincpu" offset="18000"/>
+		<rom name="p4" merge="p4" size="32768" crc="0241ac79" sha1="b3c3b98fb29836cbc9fd35ac49e02bfefd3b0c79" region="maincpu" offset="20000"/>
+		<rom name="p7" merge="p7" size="32768" crc="beba8313" sha1="20aa4e07ec560a89d07ec73cc93311ceaed899a3" region="maincpu" offset="28000"/>
+		<rom name="p8" merge="p8" size="32768" crc="211a9342" sha1="85bdafe1a2c683eea391cc663caabd958fdf5197" region="maincpu" offset="30000"/>
+		<rom name="p9" merge="p9" size="32768" crc="2ad430c4" sha1="286a5b1042e077c3ae741d01311d4c91f8f87054" region="maincpu" offset="38000"/>
+		<rom name="p10" merge="p10" size="32768" crc="b6894517" sha1="e114a5f92b83d98215aab6e2cd943a110d118f56" region="maincpu" offset="40000"/>
+		<rom name="p13" merge="p13" size="32768" crc="493c0b41" sha1="994a334253e905c39ec912765e8b0f4b1be900bc" region="audiocpu" offset="0"/>
+		<rom name="p5" merge="p5" size="32768" crc="e9aa6fba" sha1="f286727541f08b136a7d45e13975652bdc8fd663" region="gfx1" offset="0"/>
+		<rom name="p6" merge="p6" size="32768" crc="15d5f5dd" sha1="4441344701fcdb2be55bdd76a8a5fd59f5de813c" region="gfx1" offset="10000"/>
+		<rom name="p11" merge="p11" size="32768" crc="055f4c29" sha1="0eee5db50504a3d37d9291ccd29863ba71da85e1" region="gfx1" offset="20000"/>
+		<rom name="p12" merge="p12" size="32768" crc="9582e6db" sha1="a2b34d740e07bd35a3184365e7f3ab7476075d70" region="gfx1" offset="30000"/>
+		<rom name="p14" merge="p14" size="32768" crc="41314ac1" sha1="1ac9213b0ac4ce9fe6256e93875672e128a5d069" region="samples" offset="0"/>
+		<device_ref name="z80"/>
+		<device_ref name="z80"/>
+		<device_ref name="screen"/>
+		<device_ref name="gfxdecode"/>
+		<device_ref name="palette"/>
+		<device_ref name="speaker"/>
+		<device_ref name="generic_latch_8"/>
+		<device_ref name="generic_latch_8"/>
+		<device_ref name="ym3812"/>
+		<device_ref name="ay8910"/>
+		<device_ref name="samples"/>
+		<chip type="cpu" tag="maincpu" name="Zilog Z80" clock="6000000"/>
+		<chip type="cpu" tag="audiocpu" name="Zilog Z80" clock="3000000"/>
+		<chip type="audio" tag="speaker" name="Speaker"/>
+		<chip type="audio" tag="ymsnd" name="YM3812 OPL2" clock="3000000"/>
+		<chip type="audio" tag="aysnd" name="AY-3-8910A PSG" clock="1500000"/>
+		<chip type="audio" tag="samples" name="Samples"/>
+		<display tag="screen" type="raster" rotate="0" width="256" height="224" refresh="59.185606" pixclock="6000000" htotal="384" hbend="0" hbstart="256" vtotal="264" vbend="16" vbstart="240" />
+		<sound channels="1"/>
+		<input players="2" coins="2">
+			<control type="joy" player="1" buttons="2" ways="8"/>
+			<control type="joy" player="2" buttons="2" ways="8"/>
+		</input>
+		<dipswitch name="Demo Sounds" tag="DSW1" mask="1">
+			<diplocation name="SW1" number="1"/>
+			<dipvalue name="Off" value="1"/>
+			<dipvalue name="On" value="0" default="yes"/>
+		</dipswitch>
+		<dipswitch name="Bonus Life" tag="DSW1" mask="14">
+			<diplocation name="SW1" number="2"/>
+			<diplocation name="SW1" number="3"/>
+			<diplocation name="SW1" number="4"/>
+			<dipvalue name="No Bonus" value="14"/>
+			<dipvalue name="10K" value="12" default="yes"/>
+			<dipvalue name="20K" value="10"/>
+			<dipvalue name="50K" value="8"/>
+			<dipvalue name="50K, Every 50K" value="6"/>
+			<dipvalue name="100K, Every 50K" value="4"/>
+			<dipvalue name="100K, Every 100K" value="2"/>
+			<dipvalue name="200K, Every 100K" value="0"/>
+		</dipswitch>
+		<dipswitch name="Coinage" tag="DSW1" mask="112">
+			<diplocation name="SW1" number="5"/>
+			<diplocation name="SW1" number="6"/>
+			<diplocation name="SW1" number="7"/>
+			<dipvalue name="5 Coins/1 Credit" value="0"/>
+			<dipvalue name="4 Coins/1 Credit" value="16"/>
+			<dipvalue name="3 Coins/1 Credit" value="32"/>
+			<dipvalue name="2 Coins/1 Credit" value="48"/>
+			<dipvalue name="1 Coin/1 Credit" value="112" default="yes"/>
+			<dipvalue name="1 Coin/2 Credits" value="96"/>
+			<dipvalue name="1 Coin/3 Credits" value="80"/>
+			<dipvalue name="1 Coin/4 Credits" value="64"/>
+		</dipswitch>
+		<dipswitch name="Invulnerability (Cheat)" tag="DSW1" mask="128">
+			<diplocation name="SW1" number="8"/>
+			<dipvalue name="Off" value="128" default="yes"/>
+			<dipvalue name="On" value="0"/>
+		</dipswitch>
+		<dipswitch name="Flip Screen" tag="DSW2" mask="1">
+			<diplocation name="SW2" number="1"/>
+			<dipvalue name="Off" value="1" default="yes"/>
+			<dipvalue name="On" value="0"/>
+		</dipswitch>
+		<dipswitch name="Cabinet" tag="DSW2" mask="2">
+			<diplocation name="SW2" number="2"/>
+			<dipvalue name="Upright" value="2" default="yes"/>
+			<dipvalue name="Cocktail" value="0"/>
+		</dipswitch>
+		<dipswitch name="Play Together" tag="DSW2" mask="4">
+			<diplocation name="SW2" number="3"/>
+			<dipvalue name="No" value="0"/>
+			<dipvalue name="Yes" value="4" default="yes"/>
+		</dipswitch>
+		<dipswitch name="Lives" tag="DSW2" mask="24">
+			<diplocation name="SW2" number="4"/>
+			<diplocation name="SW2" number="5"/>
+			<dipvalue name="2" value="24"/>
+			<dipvalue name="3" value="16" default="yes"/>
+			<dipvalue name="4" value="8"/>
+			<dipvalue name="5" value="0"/>
+		</dipswitch>
+		<dipswitch name="Difficulty" tag="DSW2" mask="224">
+			<diplocation name="SW2" number="6"/>
+			<diplocation name="SW2" number="7"/>
+			<diplocation name="SW2" number="8"/>
+			<dipvalue name="Easiest" value="224"/>
+			<dipvalue name="Very Easy" value="192"/>
+			<dipvalue name="Easy" value="160"/>
+			<dipvalue name="Moderate" value="128"/>
+			<dipvalue name="Normal" value="96" default="yes"/>
+			<dipvalue name="Harder" value="64"/>
+			<dipvalue name="Very Hard" value="32"/>
+			<dipvalue name="Hardest" value="0"/>
+		</dipswitch>
+		<port tag=":DSW1">
+		</port>
+		<port tag=":DSW2">
+		</port>
+		<port tag=":P1">
+		</port>
+		<port tag=":P2">
+		</port>
+		<driver status="good" emulation="good" savestate="unsupported"/>
+	</machine>
+	<machine name="hardheadb3" sourcefile="suna/suna8.cpp" cloneof="hardhead" romof="hardhead">
+		<description>Hard Head (bootleg, set 3)</description>
+		<year>1989</year>
+		<manufacturer>bootleg</manufacturer>
+		<rom name="1_27512.l6" size="65536" crc="bb4aa9ac" sha1="da6310a1034cf610139d74fc30dd13e5fbd1d8dd" region="maincpu" offset="48000"/>
+		<rom name="2_27256.k6" size="32768" crc="8fcc1248" sha1="5da0b7dc63f7bc00e81e9e5bac02ee6b0076ffaa" region="maincpu" offset="10000"/>
+		<rom name="p3" merge="p3" size="32768" crc="3d24755e" sha1="519a179594956f7c3ddfaca362c42b453c928e25" region="maincpu" offset="18000"/>
+		<rom name="p4" merge="p4" size="32768" crc="0241ac79" sha1="b3c3b98fb29836cbc9fd35ac49e02bfefd3b0c79" region="maincpu" offset="20000"/>
+		<rom name="p7" merge="p7" size="32768" crc="beba8313" sha1="20aa4e07ec560a89d07ec73cc93311ceaed899a3" region="maincpu" offset="28000"/>
+		<rom name="p8" size="32768" crc="11729c89" sha1="a8f548891f7d3d620b7eaa71a827cbc19c632ac3" region="maincpu" offset="30000"/>
+		<rom name="p9" merge="p9" size="32768" crc="2ad430c4" sha1="286a5b1042e077c3ae741d01311d4c91f8f87054" region="maincpu" offset="38000"/>
+		<rom name="10_27256.i8" size="32768" crc="84fc6574" sha1="ab33e6c656f25e65bb08d0a2689693df83cab43d" region="maincpu" offset="40000"/>
+		<rom name="p13" merge="p13" size="32768" crc="493c0b41" sha1="994a334253e905c39ec912765e8b0f4b1be900bc" region="audiocpu" offset="0"/>
+		<rom name="p5" merge="p5" size="32768" crc="e9aa6fba" sha1="f286727541f08b136a7d45e13975652bdc8fd663" region="gfx1" offset="0"/>
+		<rom name="p6" merge="p6" size="32768" crc="15d5f5dd" sha1="4441344701fcdb2be55bdd76a8a5fd59f5de813c" region="gfx1" offset="10000"/>
+		<rom name="11_27256.d8" size="32768" crc="3751b99d" sha1="dc4082e481a79f0389e59b4b38698df8f7b94053" region="gfx1" offset="20000"/>
+		<rom name="p12" merge="p12" size="32768" crc="9582e6db" sha1="a2b34d740e07bd35a3184365e7f3ab7476075d70" region="gfx1" offset="30000"/>
+		<rom name="p14" merge="p14" size="32768" crc="41314ac1" sha1="1ac9213b0ac4ce9fe6256e93875672e128a5d069" region="samples" offset="0"/>
+		<rom name="cpu-1-pal16l8a.bin" size="260" status="nodump" region="plds" offset="0"/>
+		<rom name="cpu-2-pal16r4a.bin" size="260" status="nodump" region="plds" offset="200"/>
+		<rom name="cpu-3-pal16r4a.bin" size="260" status="nodump" region="plds" offset="400"/>
+		<device_ref name="z80"/>
+		<device_ref name="z80"/>
+		<device_ref name="screen"/>
+		<device_ref name="gfxdecode"/>
+		<device_ref name="palette"/>
+		<device_ref name="speaker"/>
+		<device_ref name="generic_latch_8"/>
+		<device_ref name="generic_latch_8"/>
+		<device_ref name="ym3812"/>
+		<device_ref name="ay8910"/>
+		<device_ref name="samples"/>
+		<chip type="cpu" tag="maincpu" name="Zilog Z80" clock="6000000"/>
+		<chip type="cpu" tag="audiocpu" name="Zilog Z80" clock="3000000"/>
+		<chip type="audio" tag="speaker" name="Speaker"/>
+		<chip type="audio" tag="ymsnd" name="YM3812 OPL2" clock="3000000"/>
+		<chip type="audio" tag="aysnd" name="AY-3-8910A PSG" clock="1500000"/>
+		<chip type="audio" tag="samples" name="Samples"/>
+		<display tag="screen" type="raster" rotate="0" width="256" height="224" refresh="59.185606" pixclock="6000000" htotal="384" hbend="0" hbstart="256" vtotal="264" vbend="16" vbstart="240" />
+		<sound channels="1"/>
+		<input players="2" coins="2">
+			<control type="joy" player="1" buttons="2" ways="8"/>
+			<control type="joy" player="2" buttons="2" ways="8"/>
+		</input>
+		<dipswitch name="Demo Sounds" tag="DSW1" mask="1">
+			<diplocation name="SW1" number="1"/>
+			<dipvalue name="Off" value="1"/>
+			<dipvalue name="On" value="0" default="yes"/>
+		</dipswitch>
+		<dipswitch name="Bonus Life" tag="DSW1" mask="14">
+			<diplocation name="SW1" number="2"/>
+			<diplocation name="SW1" number="3"/>
+			<diplocation name="SW1" number="4"/>
+			<dipvalue name="No Bonus" value="14"/>
+			<dipvalue name="10K" value="12" default="yes"/>
+			<dipvalue name="20K" value="10"/>
+			<dipvalue name="50K" value="8"/>
+			<dipvalue name="50K, Every 50K" value="6"/>
+			<dipvalue name="100K, Every 50K" value="4"/>
+			<dipvalue name="100K, Every 100K" value="2"/>
+			<dipvalue name="200K, Every 100K" value="0"/>
+		</dipswitch>
+		<dipswitch name="Coinage" tag="DSW1" mask="112">
+			<diplocation name="SW1" number="5"/>
+			<diplocation name="SW1" number="6"/>
+			<diplocation name="SW1" number="7"/>
+			<dipvalue name="5 Coins/1 Credit" value="0"/>
+			<dipvalue name="4 Coins/1 Credit" value="16"/>
+			<dipvalue name="3 Coins/1 Credit" value="32"/>
+			<dipvalue name="2 Coins/1 Credit" value="48"/>
+			<dipvalue name="1 Coin/1 Credit" value="112" default="yes"/>
+			<dipvalue name="1 Coin/2 Credits" value="96"/>
+			<dipvalue name="1 Coin/3 Credits" value="80"/>
+			<dipvalue name="1 Coin/4 Credits" value="64"/>
+		</dipswitch>
+		<dipswitch name="Invulnerability (Cheat)" tag="DSW1" mask="128">
+			<diplocation name="SW1" number="8"/>
+			<dipvalue name="Off" value="128" default="yes"/>
+			<dipvalue name="On" value="0"/>
+		</dipswitch>
+		<dipswitch name="Flip Screen" tag="DSW2" mask="1">
+			<diplocation name="SW2" number="1"/>
+			<dipvalue name="Off" value="1" default="yes"/>
+			<dipvalue name="On" value="0"/>
+		</dipswitch>
+		<dipswitch name="Cabinet" tag="DSW2" mask="2">
+			<diplocation name="SW2" number="2"/>
+			<dipvalue name="Upright" value="2" default="yes"/>
+			<dipvalue name="Cocktail" value="0"/>
+		</dipswitch>
+		<dipswitch name="Play Together" tag="DSW2" mask="4">
+			<diplocation name="SW2" number="3"/>
+			<dipvalue name="No" value="0"/>
+			<dipvalue name="Yes" value="4" default="yes"/>
+		</dipswitch>
+		<dipswitch name="Lives" tag="DSW2" mask="24">
+			<diplocation name="SW2" number="4"/>
+			<diplocation name="SW2" number="5"/>
+			<dipvalue name="2" value="24"/>
+			<dipvalue name="3" value="16" default="yes"/>
+			<dipvalue name="4" value="8"/>
+			<dipvalue name="5" value="0"/>
+		</dipswitch>
+		<dipswitch name="Difficulty" tag="DSW2" mask="224">
+			<diplocation name="SW2" number="6"/>
+			<diplocation name="SW2" number="7"/>
+			<diplocation name="SW2" number="8"/>
+			<dipvalue name="Easiest" value="224"/>
+			<dipvalue name="Very Easy" value="192"/>
+			<dipvalue name="Easy" value="160"/>
+			<dipvalue name="Moderate" value="128"/>
+			<dipvalue name="Normal" value="96" default="yes"/>
+			<dipvalue name="Harder" value="64"/>
+			<dipvalue name="Very Hard" value="32"/>
+			<dipvalue name="Hardest" value="0"/>
+		</dipswitch>
+		<port tag=":DSW1">
+		</port>
+		<port tag=":DSW2">
+		</port>
+		<port tag=":P1">
+		</port>
+		<port tag=":P2">
+		</port>
+		<driver status="good" emulation="good" savestate="unsupported"/>
+	</machine>
+	<machine name="pop_hh" sourcefile="suna/suna8.cpp" cloneof="hardhead" romof="hardhead">
+		<description>Popper (bootleg of Hard Head)</description>
+		<year>1989</year>
+		<manufacturer>bootleg</manufacturer>
+		<rom name="1_27512.l6" size="65536" crc="bb4aa9ac" sha1="da6310a1034cf610139d74fc30dd13e5fbd1d8dd" region="maincpu" offset="48000"/>
+		<rom name="2_27256.k6" size="32768" crc="8fcc1248" sha1="5da0b7dc63f7bc00e81e9e5bac02ee6b0076ffaa" region="maincpu" offset="10000"/>
+		<rom name="p3" merge="p3" size="32768" crc="3d24755e" sha1="519a179594956f7c3ddfaca362c42b453c928e25" region="maincpu" offset="18000"/>
+		<rom name="p4" merge="p4" size="32768" crc="0241ac79" sha1="b3c3b98fb29836cbc9fd35ac49e02bfefd3b0c79" region="maincpu" offset="20000"/>
+		<rom name="p7" merge="p7" size="32768" crc="beba8313" sha1="20aa4e07ec560a89d07ec73cc93311ceaed899a3" region="maincpu" offset="28000"/>
+		<rom name="8_27256.k8" size="32768" crc="87a8b4b4" sha1="83d30cf184c5dccdf2666c0ef9e078541d6a146e" region="maincpu" offset="30000"/>
+		<rom name="p9" merge="p9" size="32768" crc="2ad430c4" sha1="286a5b1042e077c3ae741d01311d4c91f8f87054" region="maincpu" offset="38000"/>
+		<rom name="10_27256.i8" size="32768" crc="84fc6574" sha1="ab33e6c656f25e65bb08d0a2689693df83cab43d" region="maincpu" offset="40000"/>
+		<rom name="p13" merge="p13" size="32768" crc="493c0b41" sha1="994a334253e905c39ec912765e8b0f4b1be900bc" region="audiocpu" offset="0"/>
+		<rom name="p5" merge="p5" size="32768" crc="e9aa6fba" sha1="f286727541f08b136a7d45e13975652bdc8fd663" region="gfx1" offset="0"/>
+		<rom name="p6" merge="p6" size="32768" crc="15d5f5dd" sha1="4441344701fcdb2be55bdd76a8a5fd59f5de813c" region="gfx1" offset="10000"/>
+		<rom name="11_27256.d8" size="32768" crc="3751b99d" sha1="dc4082e481a79f0389e59b4b38698df8f7b94053" region="gfx1" offset="20000"/>
+		<rom name="p12" merge="p12" size="32768" crc="9582e6db" sha1="a2b34d740e07bd35a3184365e7f3ab7476075d70" region="gfx1" offset="30000"/>
+		<rom name="p14" merge="p14" size="32768" crc="41314ac1" sha1="1ac9213b0ac4ce9fe6256e93875672e128a5d069" region="samples" offset="0"/>
+		<device_ref name="z80"/>
+		<device_ref name="z80"/>
+		<device_ref name="screen"/>
+		<device_ref name="gfxdecode"/>
+		<device_ref name="palette"/>
+		<device_ref name="speaker"/>
+		<device_ref name="generic_latch_8"/>
+		<device_ref name="generic_latch_8"/>
+		<device_ref name="ym3812"/>
+		<device_ref name="ay8910"/>
+		<device_ref name="samples"/>
+		<chip type="cpu" tag="maincpu" name="Zilog Z80" clock="6000000"/>
+		<chip type="cpu" tag="audiocpu" name="Zilog Z80" clock="3000000"/>
+		<chip type="audio" tag="speaker" name="Speaker"/>
+		<chip type="audio" tag="ymsnd" name="YM3812 OPL2" clock="3000000"/>
+		<chip type="audio" tag="aysnd" name="AY-3-8910A PSG" clock="1500000"/>
+		<chip type="audio" tag="samples" name="Samples"/>
+		<display tag="screen" type="raster" rotate="0" width="256" height="224" refresh="59.185606" pixclock="6000000" htotal="384" hbend="0" hbstart="256" vtotal="264" vbend="16" vbstart="240" />
+		<sound channels="1"/>
+		<input players="2" coins="2">
+			<control type="joy" player="1" buttons="2" ways="8"/>
+			<control type="joy" player="2" buttons="2" ways="8"/>
+		</input>
+		<dipswitch name="Demo Sounds" tag="DSW1" mask="1">
+			<diplocation name="SW1" number="1"/>
+			<dipvalue name="Off" value="1"/>
+			<dipvalue name="On" value="0" default="yes"/>
+		</dipswitch>
+		<dipswitch name="Bonus Life" tag="DSW1" mask="14">
+			<diplocation name="SW1" number="2"/>
+			<diplocation name="SW1" number="3"/>
+			<diplocation name="SW1" number="4"/>
+			<dipvalue name="No Bonus" value="14"/>
+			<dipvalue name="10K" value="12" default="yes"/>
+			<dipvalue name="20K" value="10"/>
+			<dipvalue name="50K" value="8"/>
+			<dipvalue name="50K, Every 50K" value="6"/>
+			<dipvalue name="100K, Every 50K" value="4"/>
+			<dipvalue name="100K, Every 100K" value="2"/>
+			<dipvalue name="200K, Every 100K" value="0"/>
+		</dipswitch>
+		<dipswitch name="Coinage" tag="DSW1" mask="112">
+			<diplocation name="SW1" number="5"/>
+			<diplocation name="SW1" number="6"/>
+			<diplocation name="SW1" number="7"/>
+			<dipvalue name="5 Coins/1 Credit" value="0"/>
+			<dipvalue name="4 Coins/1 Credit" value="16"/>
+			<dipvalue name="3 Coins/1 Credit" value="32"/>
+			<dipvalue name="2 Coins/1 Credit" value="48"/>
+			<dipvalue name="1 Coin/1 Credit" value="112" default="yes"/>
+			<dipvalue name="1 Coin/2 Credits" value="96"/>
+			<dipvalue name="1 Coin/3 Credits" value="80"/>
+			<dipvalue name="1 Coin/4 Credits" value="64"/>
+		</dipswitch>
+		<dipswitch name="Invulnerability (Cheat)" tag="DSW1" mask="128">
+			<diplocation name="SW1" number="8"/>
+			<dipvalue name="Off" value="128" default="yes"/>
+			<dipvalue name="On" value="0"/>
+		</dipswitch>
+		<dipswitch name="Flip Screen" tag="DSW2" mask="1">
+			<diplocation name="SW2" number="1"/>
+			<dipvalue name="Off" value="1" default="yes"/>
+			<dipvalue name="On" value="0"/>
+		</dipswitch>
+		<dipswitch name="Cabinet" tag="DSW2" mask="2">
+			<diplocation name="SW2" number="2"/>
+			<dipvalue name="Upright" value="2" default="yes"/>
+			<dipvalue name="Cocktail" value="0"/>
+		</dipswitch>
+		<dipswitch name="Play Together" tag="DSW2" mask="4">
+			<diplocation name="SW2" number="3"/>
+			<dipvalue name="No" value="0"/>
+			<dipvalue name="Yes" value="4" default="yes"/>
+		</dipswitch>
+		<dipswitch name="Lives" tag="DSW2" mask="24">
+			<diplocation name="SW2" number="4"/>
+			<diplocation name="SW2" number="5"/>
+			<dipvalue name="2" value="24"/>
+			<dipvalue name="3" value="16" default="yes"/>
+			<dipvalue name="4" value="8"/>
+			<dipvalue name="5" value="0"/>
+		</dipswitch>
+		<dipswitch name="Difficulty" tag="DSW2" mask="224">
+			<diplocation name="SW2" number="6"/>
+			<diplocation name="SW2" number="7"/>
+			<diplocation name="SW2" number="8"/>
+			<dipvalue name="Easiest" value="224"/>
+			<dipvalue name="Very Easy" value="192"/>
+			<dipvalue name="Easy" value="160"/>
+			<dipvalue name="Moderate" value="128"/>
+			<dipvalue name="Normal" value="96" default="yes"/>
+			<dipvalue name="Harder" value="64"/>
+			<dipvalue name="Very Hard" value="32"/>
+			<dipvalue name="Hardest" value="0"/>
+		</dipswitch>
+		<port tag=":DSW1">
+		</port>
+		<port tag=":DSW2">
+		</port>
+		<port tag=":P1">
+		</port>
+		<port tag=":P2">
+		</port>
+		<driver status="good" emulation="good" savestate="unsupported"/>
+	</machine>
 </mame>

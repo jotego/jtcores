@@ -1,0 +1,93 @@
+# SPDX-FileCopyrightText: 2026 Andrea Bogazzi
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Date: 08-12-2026
+
+[global]
+author=["Andrea Bogazzi"]
+
+[parse]
+sourcefile=["suna8.cpp"]
+mustbe.machines=["hardhead"]
+skip.setnames=["hardheadb2"]
+
+[header]
+data=[{ setnames=["hardheadb", "hardheadb3", "pop_hh"], offset=0, data="01" }]
+
+[buttons]
+names=[{ names="Button 1,Button 2" }]
+
+[dipsw]
+bitcnt=16
+offset=[{ name="DSW1", value=0 }, { name="DSW2", value=8 }]
+
+[ROM]
+order=["maincpu", "gfx1", "samples", "audiocpu"]
+
+[[ROM.regions]]
+name="maincpu"
+len=0x48000
+fill=0
+
+[[ROM.regions]]
+name="gfx1"
+start="JTFRAME_BA1_START"
+rom_len=0x10000
+
+[[ROM.regions]]
+name="samples"
+start="JTFRAME_BA2_START"
+
+[[ROM.regions]]
+name="audiocpu"
+start="JTFRAME_BA3_START"
+len=0x10000
+fill=0
+
+[[ROM.regions]]
+name="plds"
+skip=true
+
+[[ROM.regions]]
+name="maincpu"
+setname="hardheadb"
+parts=[
+    { name="1_27512.l6", crc="bb4aa9ac", offset=0x8000, length=0x8000 },
+    { name="1_27512.l6", crc="bb4aa9ac", length=0x8000 },
+    { name="p2", crc="faa2cf9a", length=0x8000 },
+    { name="p3", crc="3d24755e", length=0x8000 },
+    { name="p4", crc="0241ac79", length=0x8000 },
+    { name="p7", crc="beba8313", length=0x8000 },
+    { name="p8", crc="211a9342", length=0x8000 },
+    { name="p9", crc="2ad430c4", length=0x8000 },
+    { name="p10", crc="b6894517", length=0x8000 },
+]
+
+[[ROM.regions]]
+name="maincpu"
+setname="hardheadb3"
+parts=[
+    { name="1_27512.l6", crc="bb4aa9ac", offset=0x8000, length=0x8000 },
+    { name="1_27512.l6", crc="bb4aa9ac", length=0x8000 },
+    { name="2_27256.k6", crc="8fcc1248", length=0x8000 },
+    { name="p3", crc="3d24755e", length=0x8000 },
+    { name="p4", crc="0241ac79", length=0x8000 },
+    { name="p7", crc="beba8313", length=0x8000 },
+    { name="p8", crc="11729c89", length=0x8000 },
+    { name="p9", crc="2ad430c4", length=0x8000 },
+    { name="10_27256.i8", crc="84fc6574", length=0x8000 },
+]
+
+[[ROM.regions]]
+name="maincpu"
+setname="pop_hh"
+parts=[
+    { name="1_27512.l6", crc="bb4aa9ac", offset=0x8000, length=0x8000 },
+    { name="1_27512.l6", crc="bb4aa9ac", length=0x8000 },
+    { name="2_27256.k6", crc="8fcc1248", length=0x8000 },
+    { name="p3", crc="3d24755e", length=0x8000 },
+    { name="p4", crc="0241ac79", length=0x8000 },
+    { name="p7", crc="beba8313", length=0x8000 },
+    { name="8_27256.k8", crc="87a8b4b4", length=0x8000 },
+    { name="p9", crc="2ad430c4", length=0x8000 },
+    { name="10_27256.i8", crc="84fc6574", length=0x8000 },
+]

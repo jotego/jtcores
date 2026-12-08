@@ -1,0 +1,10 @@
+# SPDX-FileCopyrightText: 2026 Andrea Bogazzi
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Date: 08-12-2026
+
+- name: scene
+  size: 4
+  dw: 8
+  read_only: true
+  regs:
+    - { name: flip, dw: 1, at: "0[2]" }
