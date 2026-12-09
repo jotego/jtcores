@@ -10,7 +10,7 @@ sourcefile=["dietgo.cpp"]
 mustbe.machines=["dietgo"]
 
 [buttons]
-names=[{ names="Button 1,Button 2,Button 3" }]
+names=[{ names="Shoot,Jump" }]
 
 [dipsw]
 bitcnt=16

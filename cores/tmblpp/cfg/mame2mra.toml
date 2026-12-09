@@ -27,7 +27,6 @@ names=[
 
 [dipsw]
 bitcnt=16
-base=16
 
 [ROM]
 regions=[

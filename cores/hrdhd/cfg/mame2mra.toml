@@ -14,7 +14,7 @@ skip.setnames=["hardheadb2"]
 data=[{ setnames=["hardheadb", "hardheadb3", "pop_hh"], offset=0, data="01" }]
 
 [buttons]
-names=[{ names="Button 1,Button 2" }]
+names=[{ names="Jump,Attack" }]
 
 [dipsw]
 bitcnt=16
