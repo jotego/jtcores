@@ -65,7 +65,7 @@ module jtcninja_deco104 #(
     output reg        snd_irq
 );
 
-// ---- generated lookup table: 1024 x 36 bits in BRAM (jtframe_prom, registered
+// ---- generated lookup table: 1024 x 36 bits in BRAM (registered
 //      read -> maps to block RAM). tw is valid one clk after tidx; the 68k
 //      access spans many clk so dout settles long before the CPU samples it. ----
 wire [35:0] tw;
@@ -106,21 +106,17 @@ wire [15:0] port_a = { cab_1p[1], THREE_BUTTONS ? controls2[6] : 1'b1, controls2
 wire [15:0] port_b = { SYSTEM_UPPER, ~LVBL, service, coin[1:0] };
 wire [15:0] port_c = dipsw;
 
-// ---- table fetch (combinational: prot reads are not wait-stated, so dout
-//      must be valid in the same cycle the CPU samples it) ----
-jtframe_prom #(
-    .DW    ( 36                            ),
-    .AW    ( 10                            ),
-    .SIMHEX( TABLE ),
-    .SYNHEX( TABLE )
+jtframe_ram #(
+    .DW      ( 36    ),
+    .AW      ( 10    ),
+    .SYNFILE ( TABLE )
 ) u_tbl(
-    .clk    ( clk    ),
-    .cen    ( 1'b1   ),
-    .data   ( 36'd0  ),
-    .rd_addr( tidx   ),
-    .wr_addr( 10'd0  ),
-    .we     ( 1'b0   ),
-    .q      ( tw     )
+    .clk  ( clk   ),
+    .cen  ( 1'b1  ),
+    .data ( 36'd0 ),
+    .addr ( tidx  ),
+    .we   ( 1'b0  ),
+    .q    ( tw    )
 );
 
 // tokens: [5p +: 5] = { blank, rot[1:0], sel[1:0] } for input nibble p
