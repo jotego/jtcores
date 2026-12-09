@@ -83,9 +83,16 @@ assembly = "../half-rate/asm"
 patches = "../half-rate/patches"
 altversion = "Half Rate"
 
-# Shared by the regular sets and the Half Rate variant.
+# Shared by the regular sets and the rate variants.
 [[ROM.patch_sources]]
 format = "m68k"
 profiles = "../aim/profiles"
 assembly = "../aim/asm"
 patches = "../aim/patches"
+
+[[ROM.patch_sources]]
+format = "m68k"
+profiles = "../adaptive-rate/profiles"
+assembly = "../adaptive-rate/asm"
+patches = "../adaptive-rate/patches"
+altversion = "Adaptive Rate Test"

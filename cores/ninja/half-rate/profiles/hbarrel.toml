@@ -5,6 +5,10 @@ stock_sha256 = "671f2216634996b55c719d635471e84e7f594247d9068c337da9013c1261544d
 sections = [
     {name = ".text", address = 0x18e00, limit = 0x100},
     {name = ".obstacle", address = 0x19000, limit = 0x100},
+    {name = ".retime", address = 0x19400, limit = 0x100},
+    {name = ".timers", address = 0x19600, limit = 0x100},
+    {name = ".shots", address = 0x19800, limit = 0x100},
+    {name = ".camera", address = 0x19a00, limit = 0x100},
 ]
 
 words = [
@@ -26,11 +30,60 @@ words = [
     {address = 0x32ea, values = [0x0001, 0x5555]},
     {address = 0x32fa, values = [0xfffe, 0xaaab]},
     {address = 0x3300, values = [0x0001, 0x5555]},
+    # Tile transitions use a separate integer camera step.
+    {address = 0x348e, values = [0x4ef9, 0x0001, 0x9a00]},
+    {address = 0x34d0, values = [0x4ef9, 0x0001, 0x9a20]},
+    {address = 0x352a, values = [0x4ef9, 0x0001, 0x9a40]},
+    {address = 0x356e, values = [0x4ef9, 0x0001, 0x9a60]},
+    # Enemy directions in fixed point: original coefficient times 256 and 2/3.
+    {address = 0x7746, values = [0x4e71, 0x4e71]},
+    {address = 0x775c, values = [0x0000, 0xd555, 0x0aab, 0xd555, 0x1555, 0xd555, 0x2000, 0xd555]},
+    {address = 0x776c, values = [0x2aab, 0xd555, 0x2aab, 0xe000, 0x2aab, 0xeaab, 0x2aab, 0xf555]},
+    {address = 0x777c, values = [0x2aab, 0x0000, 0x2aab, 0x0aab, 0x2aab, 0x1555, 0x2aab, 0x2000]},
+    {address = 0x778c, values = [0x2aab, 0x2aab, 0x2000, 0x2aab, 0x1555, 0x2aab, 0x0aab, 0x2aab]},
+    {address = 0x779c, values = [0x0000, 0x2aab, 0xf555, 0x2aab, 0xeaab, 0x2aab, 0xe000, 0x2aab]},
+    {address = 0x77ac, values = [0xd555, 0x2aab, 0xd555, 0x2000, 0xd555, 0x1555, 0xd555, 0x0aab]},
+    {address = 0x77bc, values = [0xd555, 0x0000, 0xd555, 0xf555, 0xd555, 0xeaab, 0xd555, 0xe000]},
+    {address = 0x77cc, values = [0xd555, 0xd555, 0xe000, 0xd555, 0xeaab, 0xd555, 0xf555, 0xd555]},
+    # Keep path length and the common walk pose cadence.
+    {address = 0x7718, values = [0x4ef9, 0x0001, 0x9400]},
+    {address = 0x7450, values = [3]},
+    # The simple scripted vertical movement uses its own displacement.
+    {address = 0x755a, values = [0x4ef9, 0x0001, 0x9440]},
+    # Hold the original rate of discrete animation and protection timers.
+    {address = 0x99e, values = [0x4eb9, 0x0001, 0x9600]},
+    {address = 0x2284, values = [0x4ef9, 0x0001, 0x9620]},
+    {address = 0x22da, values = [0x4ef9, 0x0001, 0x9640]},
+    {address = 0x741a, values = [0x4ef9, 0x0001, 0x9660]},
+    {address = 0x72b6, values = [0x4ef9, 0x0001, 0x9680]},
+    {address = 0x74b0, values = [0x4ef9, 0x0001, 0x96a0]},
+    # Stage 6 transition is a count of gameplay ticks.
+    {address = 0x1d66, values = [90]},
+    # Inactivity-driven reinforcements keep their wall-clock delay.
+    {address = 0x9e24, values = [1440]},
+    {address = 0x9e7a, values = [0x4ef9, 0x0001, 0x96c0]},
+    # Scale the standard bullet and first grenade velocities at launch.
+    {address = 0x4a5e, values = [0x4ef9, 0x0001, 0x9800]},
+    {address = 0x5052, values = [0x4ef9, 0x0001, 0x9840]},
+    # Enemy shot age and animation, and player death animation.
+    {address = 0x1272a, values = [0x4ef9, 0x0001, 0x9880]},
+    {address = 0x25f0, values = [0x4ef9, 0x0001, 0x98a0]},
+    {address = 0x129a4, values = [0x4ef9, 0x0001, 0x98e0]},
+    # Signed radial shot velocities in 8.8 fixed point.
+    {address = 0x11958, values = [0x0000, 0xfca0, 0x032e, 0xfd9e, 0x0480, 0x0000, 0x032e, 0x0262]},
+    {address = 0x11968, values = [0x0000, 0x0360, 0xfcd2, 0x0262, 0xfb80, 0x0000, 0xfcd2, 0xfd9e]},
+    {address = 0x11978, values = [0x0000, 0xf700, 0x087b, 0xf9a5, 0x0c00, 0x0000, 0x087b, 0x065b]},
+    {address = 0x11988, values = [0x0000, 0x0900, 0xf785, 0x065b, 0xf400, 0x0000, 0xf785, 0xf9a5]},
 ]
 
 scales = [
+    # Enemy projectile velocity magnitudes. Their distance limits are in
+    # a different table, and the integrator accumulates the new magnitude.
+    {start = 0x10cf0, end = 0x10d50, stride = 2, num = 2, den = 3},
     # Walk displacement multipliers.
     {start = 0x2208, end = 0x2228, stride = 2, num = 2, den = 3},
+    # Scripted auto-scroll also carries both players and moving objects.
+    {start = 0x3740, end = 0x3760, stride = 2, num = 2, den = 3},
     # Digital and rotary input durations for both players.
     {start = 0x1c002, end = 0x1d000, stride = 4, num = 3, den = 2, total = 2440},
     {start = 0x1d002, end = 0x1e000, stride = 4, num = 3, den = 2, total = 2440},

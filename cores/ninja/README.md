@@ -61,14 +61,42 @@ layouts, and generated patches.
 
 ### Half Rate MRA
 
-The **Half Rate** alternative for Heavy Barrel (World) is experimental. It
-runs the gameplay loop every two VBlanks and retimes walking, camera follow,
-and the recorded attract inputs. Enemy, projectile, and animation timing
-still need validation. Both MRAs use the same `jtninja` bitstream.
+The **Half Rate** alternative for Heavy Barrel (World) is experimental.
+The stock game updates every three VBlanks and the alternative updates
+every two. The alternative uses two-thirds steps for walking, common
+enemy movement, projectiles, and scripted scrolling. Discrete timers
+that retain their original thresholds advance on two out of three game
+updates. It scales recorded input durations by three halves.
+
+Traces in MAME match the stock enemy walking and scripted scroll speeds
+within rounding error. The recorded attract player still dies sooner
+than in stock, so full gameplay timing remains unverified. Both MRAs use
+the same `jtninja` bitstream.
 
 Generate the regular and Half Rate World MRAs with `jtframe mra ninja --setname hbarrel`. The
 `half-rate/asm`, `half-rate/profiles`, and `half-rate/patches` directories
 hold the assembly, revision profile, and generated patch manifest.
+
+### Adaptive Rate Test MRA
+
+The **Adaptive Rate Test** alternative for Heavy Barrel (World) uses the
+same clock and sprite DMA as stock. It chooses two VBlanks per live
+gameplay update when it has time to spare. After a tight update it
+uses three VBlanks and requires six updates with margin before speeding
+up. The game samples the controls on each gameplay update. Attract
+mode uses the stock three-VBlank cadence and recorded input data.
+
+Walking, camera motion, common enemy movement, and projectile
+displacement use two-thirds or full steps according to that cadence.
+The fraction of a stock tick carries across rate changes for the
+retimed animation and other integer counters. Some scenes can still
+take four VBlanks when the CPU runs out of time at stock cadence.
+
+The World MRA generation command also produces this test variant.
+The patch is in `adaptive-rate` and uses routines shared with Half Rate.
+MAME coverage includes starts on all seven stages and selected routes
+through each. Full stage clears, gameplay equivalence, and MiSTer
+timing still need validation.
 
 After editing the assembly or profiles, regenerate the manifests from the
 local MAME archive with GNU 68000 binutils installed. Repeat with

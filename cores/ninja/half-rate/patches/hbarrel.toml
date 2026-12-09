@@ -1,7 +1,23 @@
 # Generated with jtframe mra --patch. Edit the assembly or profile instead.
 
 [ROM]
-fingerprint = "f8933a23d2b7d2e2a280ef3dbd9825b74f7e9ad0e2c8cb1b6754d3f621fbd9bd"
+fingerprint = "64f5f4ad03ff46e966809124eb48655fcb43ab9f909290c647c49543f83b516d"
+
+[[ROM.patches]]
+setname = "hbarrel"
+altversion = "Half Rate"
+offset = 0x9A0
+data = """
+01 ?? 00 96
+"""
+
+[[ROM.patches]]
+setname = "hbarrel"
+altversion = "Half Rate"
+offset = 0x1D66
+data = """
+5A
+"""
 
 [[ROM.patches]]
 setname = "hbarrel"
@@ -10,6 +26,30 @@ offset = 0x2208
 data = """
 AB 04 44 ?? 66 ?? 88 ?? AB 00 CD 00 55 01 11 ??
 33 ?? 22 ?? 77 01 99 01 BB 01 DD 01 ?? 02 22 02
+"""
+
+[[ROM.patches]]
+setname = "hbarrel"
+altversion = "Half Rate"
+offset = 0x2284
+data = """
+F9 4E 01 ?? 20 96
+"""
+
+[[ROM.patches]]
+setname = "hbarrel"
+altversion = "Half Rate"
+offset = 0x22DA
+data = """
+F9 4E 01 ?? 40 96
+"""
+
+[[ROM.patches]]
+setname = "hbarrel"
+altversion = "Half Rate"
+offset = 0x25F0
+data = """
+F9 4E 01 ?? A0 98
 """
 
 [[ROM.patches]]
@@ -47,6 +87,47 @@ AB AA ?? ?? 01 ?? 55 55
 [[ROM.patches]]
 setname = "hbarrel"
 altversion = "Half Rate"
+offset = 0x348E
+data = """
+F9 4E 01 ?? 00 9A
+"""
+
+[[ROM.patches]]
+setname = "hbarrel"
+altversion = "Half Rate"
+offset = 0x34D0
+data = """
+F9 4E 01 ?? 20 9A
+"""
+
+[[ROM.patches]]
+setname = "hbarrel"
+altversion = "Half Rate"
+offset = 0x352A
+data = """
+F9 4E 01 ?? ?? 9A
+"""
+
+[[ROM.patches]]
+setname = "hbarrel"
+altversion = "Half Rate"
+offset = 0x356E
+data = """
+F9 4E 01 ?? 60 9A
+"""
+
+[[ROM.patches]]
+setname = "hbarrel"
+altversion = "Half Rate"
+offset = 0x3740
+data = """
+33 ?? 44 ?? 66 ?? 88 ?? AB 00 CD 00 EF 00 11 ??
+22 ?? 55 01 77 01 99 01 BB 01 DD 01 ?? 02 22 02
+"""
+
+[[ROM.patches]]
+setname = "hbarrel"
+altversion = "Half Rate"
 offset = 0x441C
 data = """
 98
@@ -58,6 +139,109 @@ altversion = "Half Rate"
 offset = 0x4433
 data = """
 22
+"""
+
+[[ROM.patches]]
+setname = "hbarrel"
+altversion = "Half Rate"
+offset = 0x4A5E
+data = """
+F9 4E 01 ?? 00 98
+"""
+
+[[ROM.patches]]
+setname = "hbarrel"
+altversion = "Half Rate"
+offset = 0x5052
+data = """
+F9 4E 01 00 40 98
+"""
+
+[[ROM.patches]]
+setname = "hbarrel"
+altversion = "Half Rate"
+offset = 0x72B6
+data = """
+F9 4E 01 ?? 80 96
+"""
+
+[[ROM.patches]]
+setname = "hbarrel"
+altversion = "Half Rate"
+offset = 0x741A
+data = """
+F9 4E 01 ?? 60 96
+"""
+
+[[ROM.patches]]
+setname = "hbarrel"
+altversion = "Half Rate"
+offset = 0x7450
+data = """
+03
+"""
+
+[[ROM.patches]]
+setname = "hbarrel"
+altversion = "Half Rate"
+offset = 0x74B0
+data = """
+F9 4E 01 ?? A0 96
+"""
+
+[[ROM.patches]]
+setname = "hbarrel"
+altversion = "Half Rate"
+offset = 0x755A
+data = """
+F9 4E 01 00 40 94
+"""
+
+[[ROM.patches]]
+setname = "hbarrel"
+altversion = "Half Rate"
+offset = 0x7718
+data = """
+F9 4E 01 ?? 00 94
+"""
+
+[[ROM.patches]]
+setname = "hbarrel"
+altversion = "Half Rate"
+offset = 0x7746
+data = """
+71 4E 71 4E
+"""
+
+[[ROM.patches]]
+setname = "hbarrel"
+altversion = "Half Rate"
+offset = 0x775E
+data = """
+55 D5 AB 0A 55 D5 55 15 55 D5 00 20 55 D5 AB 2A
+55 D5 AB 2A 00 E0 AB 2A AB EA AB 2A 55 F5 AB 2A
+?? ?? AB 2A AB 0A AB 2A 55 15 AB 2A 00 20 AB 2A
+AB 2A 00 20 AB 2A 55 15 AB 2A AB 0A AB 2A ?? ??
+AB 2A 55 F5 AB 2A AB EA AB 2A 00 E0 AB 2A 55 D5
+AB 2A 55 D5 00 20 55 D5 55 15 55 D5 AB 0A 55 D5
+?? ?? 55 D5 55 F5 55 D5 AB EA 55 D5 00 E0 55 D5
+55 D5 00 E0 55 D5 AB EA 55 D5 55 F5 55 D5
+"""
+
+[[ROM.patches]]
+setname = "hbarrel"
+altversion = "Half Rate"
+offset = 0x9E24
+data = """
+A0 05
+"""
+
+[[ROM.patches]]
+setname = "hbarrel"
+altversion = "Half Rate"
+offset = 0x9E7A
+data = """
+F9 4E 01 00 C0 96
 """
 
 [[ROM.patches]]
@@ -95,9 +279,49 @@ data = """
 [[ROM.patches]]
 setname = "hbarrel"
 altversion = "Half Rate"
+offset = 0x10CF2
+data = """
+00 03 88 01 C4 02 D0 02 1C 02 B0 03 26 ?? ?? 04
+?? ?? B0 03 26 ?? D0 02 1C 02 88 01 C4 02 ?? ??
+80 02 47 ?? 4E 02 58 02 C2 01 13 03 F5 00 55 03
+?? ?? 13 03 F5 00 58 02 C2 01 47 ?? 4E 02 ?? ??
+?? 02 05 ?? D5 01 E0 01 65 01 75 02 C0 00 AB 02
+?? ?? 75 02 C0 00 E0 01 65 01 05 ?? D5 01
+"""
+
+[[ROM.patches]]
+setname = "hbarrel"
+altversion = "Half Rate"
 offset = 0x11390
 data = """
 F9 4E 01 ?? 00 90
+"""
+
+[[ROM.patches]]
+setname = "hbarrel"
+altversion = "Half Rate"
+offset = 0x1195A
+data = """
+A0 FC 2E 03 9E FD 80 04 ?? ?? 2E 03 62 02 ?? ??
+60 03 D2 FC 62 02 80 FB ?? ?? D2 FC 9E FD ?? ??
+00 F7 7B 08 A5 F9 ?? 0C ?? ?? 7B 08 5B 06 ?? ??
+00 09 85 F7 5B 06 ?? F4 ?? ?? 85 F7 A5 F9
+"""
+
+[[ROM.patches]]
+setname = "hbarrel"
+altversion = "Half Rate"
+offset = 0x1272A
+data = """
+F9 4E 01 ?? 80 98
+"""
+
+[[ROM.patches]]
+setname = "hbarrel"
+altversion = "Half Rate"
+offset = 0x129A4
+data = """
+F9 4E 01 ?? E0 98
 """
 
 [[ROM.patches]]
@@ -138,6 +362,77 @@ data = """
 5A 22 11 4A 08 6A 29 0C 01 00 01 00 0C 67 07 58
 07 0C 4C 00 EA 65 5F 24 75 4E 5F 24 F9 4E 01 00
 BC 13
+"""
+
+[[ROM.patches]]
+setname = "hbarrel"
+altversion = "Half Rate"
+offset = 0x19400
+data = """
+02 2F 00 74 00 34 82 52 8A E2 40 D4 02 64 ?? 74
+42 3D 14 00 1F 24 2E 52 11 00 75 4E 00 00 00 00
+00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+3C 20 01 00 55 55 2E 08 00 00 0B 00 02 67 80 44
+AE D0 06 00 40 2D 06 00 40 48 F8 4E 6E 75
+"""
+
+[[ROM.patches]]
+setname = "hbarrel"
+altversion = "Half Rate"
+offset = 0x19600
+data = """
+38 52 0E 80 38 0C 03 00 0E 80 04 65 38 42 0E 80
+F8 4E 8C 1C 00 00 00 00 00 00 00 00 00 00 00 00
+38 4A 0E 80 0A 67 2B 53 3B 00 04 6E F8 4E 8A 22
+F8 4E AC 22 00 00 00 00 00 00 00 00 00 00 00 00
+38 4A 0E 80 0E 67 6B 52 3E 00 6B 0C 2D 00 3E 00
+F8 4E E4 22 F8 4E F2 22 00 00 00 00 00 00 00 00
+38 4A 0E 80 0C 67 2E 52 24 00 2E C5 24 00 F8 4E
+22 74 F8 4E 32 74 00 00 00 00 00 00 00 00 00 00
+38 4A 0E 80 0E 67 2E 52 23 00 2E 02 03 00 23 00
+F8 4E C0 72 F8 4E 28 73 00 00 00 00 00 00 00 00
+38 4A 0E 80 0E 67 2E 52 1F 00 2E 02 1F 00 1F 00
+F8 4E BA 74 F8 4E C6 74 00 00 00 00 00 00 00 00
+38 4A 0E 80 10 67 38 52 6C BE 38 02 0F 00 6C BE
+F9 4E 00 00 84 9E F9 4E 00 00 9E 9E
+"""
+
+[[ROM.patches]]
+setname = "hbarrel"
+altversion = "Half Rate"
+offset = 0x19800
+data = """
+FC C2 AB 0A FC C4 AB 0A 89 E0 8A E0 F8 4E 66 4A
+00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+FC C2 AB 0A FC C4 AB 0A 89 E0 8A E0 41 31 30 00
+F8 4E 5A 50 00 00 00 00 00 00 00 00 00 00 00 00
+00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+38 4A 0E 80 04 67 28 52 0F 00 28 10 0F 00 F9 4E
+01 00 32 27 00 00 00 00 00 00 00 00 00 00 00 00
+38 4A 0E 80 0A 67 2B 53 37 00 04 64 F8 4E F6 25
+F8 4E 00 26 00 00 00 00 00 00 00 00 00 00 00 00
+00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+38 4A 0E 80 04 67 28 52 0E 00 28 14 0E 00 F9 4E
+01 00 AC 29
+"""
+
+[[ROM.patches]]
+setname = "hbarrel"
+altversion = "Half Rate"
+offset = 0x19A00
+data = """
+40 52 38 4A 0E 80 02 66 40 52 41 06 80 00 F8 4E
+96 34 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+40 53 38 4A 0E 80 02 66 40 53 00 3A F8 4E D6 34
+00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+41 52 38 4A 0E 80 02 66 41 52 40 06 80 00 F8 4E
+32 35 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+41 53 38 4A 0E 80 02 66 41 53 01 3A F8 4E 74 35
 """
 
 [[ROM.patches]]
