@@ -46,7 +46,7 @@ unset VERILATOR_ROOT
 export PATH="$PWD/bin:$JTFRAME/bin:$PATH"
 mkdir -p sim_results build
 hold=$(mktemp -d "$PWD/build/scene-original.XXXXXX")
-protected=(frames test.wav framerate rom.bin rest.bin pf1.bin pf2.bin rs.bin objram.bin palhi.bin pallo.bin mmr.bin)
+protected=(frames test.wav framerate rom.bin rest.bin pf1.bin pf2.bin rs.bin oram.bin palhi.bin pallo.bin mmr.bin)
 for name in "${protected[@]}"; do
     if [[ -e "$name" || -L "$name" ]]; then mv -- "$name" "$hold/$name"; fi
 done

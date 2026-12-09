@@ -12,8 +12,9 @@ module jtdietgo_main(
     output     [18:1] rom_addr,
     output            rom_cs, work_cs, sprite_cs, pal_cs, prot_cs,
     output            ctl_cs, pf1_cs, pf2_cs, rs1_cs, rs2_cs,
+    output            obj_copy,
     input      [15:0] rom_data, work_data, sprite_data, pal_data, prot_data,
-    input             rom_ok
+    input             rom_ok, obj_busy
 );
 
 wire asn, dtackn, cen, cenb, irq;
@@ -21,6 +22,9 @@ wire [2:0] fc;
 wire iack = !asn && fc == 3'b111;
 wire access = !asn && !iack && dsn != 2'b11;
 wire write_cycle = access && !rnw;
+wire sprite_wait = sprite_cs && write_cycle && obj_busy;
+wire mem_cs = rom_cs || sprite_wait;
+wire mem_busy = sprite_wait || (rom_cs && !(rom_ok && rom_ready));
 wire [15:0] decrypted;
 reg [15:0] din;
 reg rom_ready;
@@ -35,6 +39,7 @@ assign sprite_cs = access && addr[23:11] == 13'h500;
 assign pal_cs    = access && addr[23:12] == 12'h300 && addr[11:10] != 2'b11;
 assign prot_cs   = access && addr[23:14] == 10'h0d0;
 assign work_cs   = access && addr[23:16] == 8'h38;
+assign obj_copy  = write_cycle && !dsn[0] && addr == 23'h120000 && dout[0];
 
 always @(posedge clk) begin
     rom_ready <= rom_cs && rom_ok;
@@ -75,8 +80,8 @@ jtframe_68kdtack_cen u_dtack(
     .clk       ( clk                  ),
     .cpu_cen   ( cen                  ),
     .cpu_cenb  ( cenb                 ),
-    .bus_cs    ( rom_cs               ),
-    .bus_busy  ( !(rom_ok&&rom_ready) ),
+    .bus_cs    ( mem_cs               ),
+    .bus_busy  ( mem_busy             ),
     .bus_legit ( iack                 ),
     .bus_ack   ( 1'b0                 ),
     .BGACKn    ( 1'b1                 ),

@@ -9,6 +9,9 @@ module jtdietgo_game(
 wire [23:1] cpu_addr;
 wire [ 1:0] cpu_we, cpu_dsn;
 wire        cpu_rnw, work_cs, sprite_cs, pal_cs, prot_cs;
+wire        obj_copy, obj_busy;
+wire [ 9:0] oram_addr;
+wire [15:0] oram_dout;
 wire        ctl_cs, pf1_cs, pf2_cs, rs1_cs, rs2_cs;
 wire [15:0] pal_read, prot_data;
 wire [ 7:0] latch_data;
@@ -30,7 +33,7 @@ assign work_addr = cpu_addr[15:1];
 assign work_din = cpu_dout;
 assign work_we = {2{work_cs}} & cpu_we;
 assign oramcpu_addr = cpu_addr[10:1];
-assign oramcpu_we = {2{sprite_cs}} & cpu_we;
+assign oramcpu_we = {2{sprite_cs && !obj_busy}} & cpu_we;
 assign palhicpu_addr = cpu_addr[11:2];
 assign pallocpu_addr = cpu_addr[11:2];
 assign palhicpu_we = {2{pal_cs && !cpu_addr[1]}} & cpu_we;
@@ -59,12 +62,14 @@ jtdietgo_main u_main(
     .pf2_cs      ( pf2_cs       ),
     .rs1_cs      ( rs1_cs       ),
     .rs2_cs      ( rs2_cs       ),
+    .obj_copy    ( obj_copy     ),
     .rom_data    ( main_data    ),
     .work_data   ( work_data    ),
     .sprite_data ( oramcpu_data ),
     .pal_data    ( pal_read     ),
     .prot_data   ( prot_data    ),
-    .rom_ok      ( main_ok      )
+    .rom_ok      ( main_ok      ),
+    .obj_busy    ( obj_busy     )
 );
 
 jtcninja_deco104 #(
@@ -97,7 +102,21 @@ assign cpu_rnw = 1'b1;
 assign cpu_dsn = 2'b11;
 assign {main_addr, main_cs, work_cs, sprite_cs, pal_cs, prot_cs} = 0;
 assign {ctl_cs, pf1_cs, pf2_cs, rs1_cs, rs2_cs, latch_data, latch_we} = 0;
+assign obj_copy = 1'b0;
 `endif
+
+jtdeco_sprram u_sprram(
+    .rst        ( rst         ),
+    .clk        ( clk         ),
+    .cen        ( 1'b1        ),
+    .buffered   ( 1'b1        ),
+    .start      ( obj_copy    ),
+    .busy       ( obj_busy    ),
+    .ram_addr   ( objram_addr ),
+    .ram_data   ( objram_dout ),
+    .video_addr ( oram_addr   ),
+    .video_data ( oram_dout   )
+);
 
 `ifndef NOSOUND
 assign oki_cs = 1'b1;
@@ -140,8 +159,8 @@ jtdietgo_video u_video(
     .pf1_cs      ( pf1_cs           ),
     .pf2_cs      ( pf2_cs           ),
     .rs_cs       ( rs1_cs || rs2_cs ),
-    .sprite_addr ( objram_addr      ),
-    .sprite_data ( objram_dout      ),
+    .sprite_addr ( oram_addr        ),
+    .sprite_data ( oram_dout        ),
     .tile1_cs    ( tile1_cs         ),
     .tile2_cs    ( tile2_cs         ),
     .obj_cs      ( obj_cs           ),

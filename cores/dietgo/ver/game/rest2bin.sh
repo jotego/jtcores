@@ -5,7 +5,7 @@
 
 set -euo pipefail
 
-names=(pf1 pf2 rs objram palhi pallo)
+names=(pf1 pf2 rs oram palhi pallo)
 sizes=(4 4 2 1 1 1)
 
 if [[ ${1:-} == --delete && -z ${DIETGO_SCENE_DUMP:-} ]]; then
