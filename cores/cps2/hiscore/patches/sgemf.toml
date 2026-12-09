@@ -7,41 +7,12 @@ binary_sha256 = "878eb7c1ae172119b74434fca8ddc62bddbc94eaff24886a0b5a55cb318a392
 [[ROM.patches]]
 setname = "sgemf"
 altversion = "High Scores"
-offset = 0x1F42
-data = "19 50"
-
-[[ROM.patches]]
-setname = "sgemf"
-altversion = "High Scores"
-offset = 0x1FF4
-data = "39 F1"
-
-[[ROM.patches]]
-setname = "sgemf"
-altversion = "High Scores"
-offset = 0x201E
-data = "8B 48"
-
-[[ROM.patches]]
-setname = "sgemf"
-altversion = "High Scores"
-offset = 0x203E
-data = "60 77"
-
-[[ROM.patches]]
-setname = "sgemf"
-altversion = "High Scores"
-offset = 0x20D8
-data = "3B 19 ?? ?? E5 74"
-
-[[ROM.patches]]
-setname = "sgemf"
-altversion = "High Scores"
-offset = 0x1C862
-data = "21 D7 82 1A AB 6C"
-
-[[ROM.patches]]
-setname = "sgemf"
-altversion = "High Scores"
-offset = 0x1CF9E
-data = "B5 B3 AA 4D 4A F8"
+hunks = [
+    { offset = 0x1F42, data = "19 50" },
+    { offset = 0x1FF4, data = "39 F1" },
+    { offset = 0x201E, data = "8B 48" },
+    { offset = 0x203E, data = "60 77" },
+    { offset = 0x20D8, data = "3B 19 ?? ?? E5 74" },
+    { offset = 0x1C862, data = "21 D7 82 1A AB 6C" },
+    { offset = 0x1CF9E, data = "B5 B3 AA 4D 4A F8" },
+]

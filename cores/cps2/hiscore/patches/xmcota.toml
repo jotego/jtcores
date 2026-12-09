@@ -7,41 +7,12 @@ binary_sha256 = "1275f4ba006a9ee5a9c43ba43862c27637399eb2832f3a8d44778ae6b6b80be
 [[ROM.patches]]
 setname = "xmcota"
 altversion = "High Scores"
-offset = 0x797DA
-data = "6D 46 16 D7 B2 14"
-
-[[ROM.patches]]
-setname = "xmcota"
-altversion = "High Scores"
-offset = 0x7984C
-data = "7D 63 CA A5 67 29"
-
-[[ROM.patches]]
-setname = "xmcota"
-altversion = "High Scores"
-offset = 0x86010
-data = "51 1F"
-
-[[ROM.patches]]
-setname = "xmcota"
-altversion = "High Scores"
-offset = 0x860C8
-data = "0B 87"
-
-[[ROM.patches]]
-setname = "xmcota"
-altversion = "High Scores"
-offset = 0x860EC
-data = "3B A8"
-
-[[ROM.patches]]
-setname = "xmcota"
-altversion = "High Scores"
-offset = 0x8610C
-data = "A1 03"
-
-[[ROM.patches]]
-setname = "xmcota"
-altversion = "High Scores"
-offset = 0x861A0
-data = "B6 DC ?? ?? 89 27"
+hunks = [
+    { offset = 0x797DA, data = "6D 46 16 D7 B2 14" },
+    { offset = 0x7984C, data = "7D 63 CA A5 67 29" },
+    { offset = 0x86010, data = "51 1F" },
+    { offset = 0x860C8, data = "0B 87" },
+    { offset = 0x860EC, data = "3B A8" },
+    { offset = 0x8610C, data = "A1 03" },
+    { offset = 0x861A0, data = "B6 DC ?? ?? 89 27" },
+]

@@ -53,7 +53,22 @@ and four bytes later. Each `??` advances the offset by one byte.
 
 Use `[[ROM.patch_sources]]` to include generated per-set TOML patches in the
 regular MRA flow. The `patches` directory is relative to `mame2mra.toml`, and
-each file declares replacements in `[[ROM.patches]]`. The `binaries` directory
+each generated file has one `[[ROM.patches]]` entry for the set and version.
+Its `hunks` array lists replacement data in offset order. Offsets are byte
+addresses within the program ROM, and ranges must not overlap.
+
+```toml
+[[ROM.patches]]
+setname = "example"
+altversion = "Alternate"
+hunks = [
+    { offset = 0x120, data = "12 34 ?? ?? AB CD" },
+    { offset = 0x200, data = "4E 75" },
+]
+```
+
+JTFRAME also reads older generated manifests with one `offset` and `data`
+pair per entry. The `binaries` directory
 provides the matching per-set `.bin`, which is emitted inline as the optional
 ROM `region`. `nvramsize` extends the stock inline NVRAM defaults with
 zeros. Set `mister_only` to omit the Pocket variant and exclude the MRA

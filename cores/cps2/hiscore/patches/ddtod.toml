@@ -7,41 +7,12 @@ binary_sha256 = "622b35c8ed2dfabaa11c7db7ccbb4940278ff2b4b477a3fa0151f4028e5d608
 [[ROM.patches]]
 setname = "ddtod"
 altversion = "High Scores"
-offset = 0x156C
-data = "4E 89"
-
-[[ROM.patches]]
-setname = "ddtod"
-altversion = "High Scores"
-offset = 0x1614
-data = "F9 B1"
-
-[[ROM.patches]]
-setname = "ddtod"
-altversion = "High Scores"
-offset = 0x1636
-data = "92 7E"
-
-[[ROM.patches]]
-setname = "ddtod"
-altversion = "High Scores"
-offset = 0x165A
-data = "D0 65"
-
-[[ROM.patches]]
-setname = "ddtod"
-altversion = "High Scores"
-offset = 0x1702
-data = "6D 38 ?? ?? 94 AF"
-
-[[ROM.patches]]
-setname = "ddtod"
-altversion = "High Scores"
-offset = 0x362DC
-data = "7D DD E8 7A 9B 43"
-
-[[ROM.patches]]
-setname = "ddtod"
-altversion = "High Scores"
-offset = 0x36514
-data = "15 A9 81 CC AF FC"
+hunks = [
+    { offset = 0x156C, data = "4E 89" },
+    { offset = 0x1614, data = "F9 B1" },
+    { offset = 0x1636, data = "92 7E" },
+    { offset = 0x165A, data = "D0 65" },
+    { offset = 0x1702, data = "6D 38 ?? ?? 94 AF" },
+    { offset = 0x362DC, data = "7D DD E8 7A 9B 43" },
+    { offset = 0x36514, data = "15 A9 81 CC AF FC" },
+]

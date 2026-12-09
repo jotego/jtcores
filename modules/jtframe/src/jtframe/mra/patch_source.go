@@ -38,6 +38,11 @@ type patchSource struct {
 	NvramSize   int
 }
 
+type patchHunk struct {
+	Offset *int
+	Data   string
+}
+
 // Merge the usable generated patches with the inline TOML data and report
 // errors separately so ordinary generation can still emit stock MRAs.
 func (args *Args) build_patch_sources(machines []ParsedMachine) (asset_errors, fatal error) {
@@ -189,8 +194,10 @@ func read_patch_toml(file io.Reader, setname, altversion string, limit int, fing
 			Fingerprint   string
 			Binary_sha256 string
 			Patches       []struct {
-				Setname, Altversion, Data string
-				Offset                    *int
+				Setname, Altversion string
+				Hunks               []patchHunk
+				Offset              *int
+				Data                *string
 			}
 		}
 	}
@@ -213,19 +220,29 @@ func read_patch_toml(file io.Reader, setname, altversion string, limit int, fing
 	patches := make([]ROMPatch, 0, len(document.ROM.Patches))
 	end := 0
 	for _, patch := range document.ROM.Patches {
-		fields := strings.Fields(patch.Data)
-		if len(fields) == 0 || patch.Offset == nil || *patch.Offset < end || *patch.Offset > limit || len(fields) > limit-*patch.Offset ||
-			patch.Setname != setname || patch.Altversion != altversion {
-			return nil, fmt.Errorf("invalid patch range or identity for %s", setname)
+		if patch.Setname != setname || patch.Altversion != altversion {
+			return nil, fmt.Errorf("invalid patch identity for %s", setname)
 		}
-		entry := ROMPatch{Setname: setname,
-			Altversion: altversion, Offset: *patch.Offset}
-		runs, err := split_patch_data(entry, fields)
-		if err != nil {
-			return nil, fmt.Errorf("%s: %w", setname, err)
+		hunks := patch.Hunks
+		if hunks == nil && patch.Data != nil {
+			// Older manifests stored one offset and byte string per entry.
+			hunks = []patchHunk{{Offset: patch.Offset, Data: *patch.Data}}
+		} else if len(hunks) == 0 || patch.Offset != nil || patch.Data != nil {
+			return nil, fmt.Errorf("invalid patch hunks for %s", setname)
 		}
-		patches = append(patches, runs...)
-		end = *patch.Offset + len(fields)
+		for _, hunk := range hunks {
+			fields := strings.Fields(hunk.Data)
+			if len(fields) == 0 || hunk.Offset == nil || *hunk.Offset < end || *hunk.Offset > limit || len(fields) > limit-*hunk.Offset {
+				return nil, fmt.Errorf("invalid patch range for %s", setname)
+			}
+			entry := ROMPatch{Setname: setname, Altversion: altversion, Offset: *hunk.Offset}
+			runs, err := split_patch_data(entry, fields)
+			if err != nil {
+				return nil, fmt.Errorf("%s: %w", setname, err)
+			}
+			patches = append(patches, runs...)
+			end = *hunk.Offset + len(fields)
+		}
 	}
 	if len(patches) == 0 {
 		return nil, fmt.Errorf("ROM.patches contains no replacement bytes")
@@ -234,6 +251,10 @@ func read_patch_toml(file io.Reader, setname, altversion string, limit int, fing
 }
 
 func write_patch_toml(path string, patches []ROMPatch, fingerprint string, code []byte) error {
+	if len(patches) == 0 {
+		return fmt.Errorf("%s: empty ROM.patches", path)
+	}
+	setname, altversion := patches[0].Setname, patches[0].Altversion
 	var text bytes.Buffer
 	text.WriteString("# Generated with jtframe mra --patch. Edit the assembly or profile instead.\n")
 	fmt.Fprintf(&text, "\n[ROM]\nfingerprint = %q\n", fingerprint)
@@ -244,20 +265,25 @@ func write_patch_toml(path string, patches []ROMPatch, fingerprint string, code 
 		// In-ROM variants can edit every fourth word of an input stream.
 		max_gap = 8
 	}
+	fmt.Fprintf(&text, "\n[[ROM.patches]]\nsetname = %q\naltversion = %q\nhunks = [\n", setname, altversion)
 	for _, patch := range compact_patch_runs(patches, max_gap) {
-		fmt.Fprintf(&text, "\n[[ROM.patches]]\nsetname = %q\naltversion = %q\noffset = 0x%X\n",
-			patch.Setname, patch.Altversion, patch.Offset)
-		if code == nil {
-			tokens := strings.Fields(patch.Data)
-			text.WriteString("data = \"\"\"\n")
-			for start := 0; start < len(tokens); start += 16 {
-				text.WriteString(strings.Join(tokens[start:min(start+16, len(tokens))], " ") + "\n")
-			}
-			text.WriteString("\"\"\"\n")
-		} else {
-			fmt.Fprintf(&text, "data = %q\n", patch.Data)
+		if patch.Setname != setname || patch.Altversion != altversion {
+			return fmt.Errorf("%s: mixed patch identities", path)
 		}
+		fmt.Fprintf(&text, "    { offset = 0x%X, data = ", patch.Offset)
+		tokens := strings.Fields(patch.Data)
+		if len(tokens) > 16 {
+			text.WriteString("\"\"\"\n")
+			for start := 0; start < len(tokens); start += 16 {
+				fmt.Fprintf(&text, "        %s\n", strings.Join(tokens[start:min(start+16, len(tokens))], " "))
+			}
+			text.WriteString("    \"\"\"")
+		} else {
+			fmt.Fprintf(&text, "%q", patch.Data)
+		}
+		text.WriteString(" },\n")
 	}
+	text.WriteString("]\n")
 	return write_patch_asset(path, text.Bytes())
 }
 

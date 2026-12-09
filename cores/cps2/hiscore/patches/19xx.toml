@@ -7,41 +7,12 @@ binary_sha256 = "e65ba275d8191f2d6bcbe2cd1422f28b919fa27df8ca0abf4370daa2584b553
 [[ROM.patches]]
 setname = "19xx"
 altversion = "High Scores"
-offset = 0x13FF8
-data = "F6 EE"
-
-[[ROM.patches]]
-setname = "19xx"
-altversion = "High Scores"
-offset = 0x1404A
-data = "A4 77"
-
-[[ROM.patches]]
-setname = "19xx"
-altversion = "High Scores"
-offset = 0x14070
-data = "63 5A"
-
-[[ROM.patches]]
-setname = "19xx"
-altversion = "High Scores"
-offset = 0x14094
-data = "FF 6E"
-
-[[ROM.patches]]
-setname = "19xx"
-altversion = "High Scores"
-offset = 0x1413C
-data = "2B E1 ?? ?? B0 90"
-
-[[ROM.patches]]
-setname = "19xx"
-altversion = "High Scores"
-offset = 0x8EFFE
-data = "1B C5 E7 4F 3D 5A"
-
-[[ROM.patches]]
-setname = "19xx"
-altversion = "High Scores"
-offset = 0x8F418
-data = "F2 07 CA 6A E6 96"
+hunks = [
+    { offset = 0x13FF8, data = "F6 EE" },
+    { offset = 0x1404A, data = "A4 77" },
+    { offset = 0x14070, data = "63 5A" },
+    { offset = 0x14094, data = "FF 6E" },
+    { offset = 0x1413C, data = "2B E1 ?? ?? B0 90" },
+    { offset = 0x8EFFE, data = "1B C5 E7 4F 3D 5A" },
+    { offset = 0x8F418, data = "F2 07 CA 6A E6 96" },
+]
