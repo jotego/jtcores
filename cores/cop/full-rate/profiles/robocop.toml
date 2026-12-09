@@ -5,39 +5,83 @@ stock_sha256 = "8892586169d379d175a72f249819544882de1e4d7fab7d4085acc0a31be9a1a5
 sections = [
     {name = ".text", address = 0x40000, limit = 0x200},
     {name = ".demo", address = 0x40200, limit = 0x100},
+    {name = ".retime", address = 0x40300, limit = 0x200},
+    {name = ".collision", address = 0x40800, limit = 0x200},
+    {name = ".render", address = 0x40a00, limit = 0x200},
+    {name = ".cadence", address = 0x40e00, limit = 0x200},
+    {name = ".steps", address = 0x41000, limit = 0x200},
+    {name = ".timers", address = 0x41200, limit = 0x200},
+    {name = ".spritecopy", address = 0x41400, limit = 0x100},
+    {name = ".forced_motion", address = 0x41500, limit = 0x100},
 ]
 
 words = [
-    # Direct gameplay dispatch and one IRQ6 wait per tick.
+    # Remove the per-tick sub-CPU dispatch and end the VBlank interrupt
+    # after arming sprite DMA.
     {address = 0x3648, values = [0x6006]},
-    {address = 0x17f0, values = [0x0001]},
-    # Return after arming the sprite DMA.
     {address = 0x1162, values = [0x4e71]},
-    # Walk and jump displacements, gravity, and animation cadence.
-    {address = 0x182cc, values = [0xef82, 0xef83]},
-    {address = 0x1902a, values = [0x0003]},
-    {address = 0x18dda, values = [0xef80, 0xef81]},
-    {address = 0x18e00, values = [0xef82]},
-    {address = 0x18e34, values = [0x0032]},
-    {address = 0x18e76, values = [0x0003]},
-    {address = 0x18e7c, values = [0x0002]},
-    {address = 0x18e56, values = [0x4ef9, 0x0004, 0x0000]},
-    {address = 0x18e18, values = [0x4ef9, 0x0004, 0x0016]},
-    # Player projectile animation cadence.
-    {address = 0x113b6, values = [0x0003]},
-    # Playfield lookup and address calculation.
+    # Faster map lookups, sprite transforms, and sprite list copies.
     {address = 0x443c, values = [0x4ef9, 0x0004, 0x0040]},
     {address = 0x45f0, values = [0x4ef9, 0x0004, 0x00bc]},
-    # Packed transfers through the HuC6280 mailbox.
-    {address = 0x761c, values = [0x4ef9, 0x0004, 0x0140]},
-    {address = 0x767c, values = [0x4ef9, 0x0004, 0x0180]},
-    # Retimed attract countdown and recorded inputs.
+    {address = 0x7b3a, values = [0x4ef9, 0x0004, 0x0a00]},
+    {address = 0x1838, values = [0x4ef9, 0x0004, 0x1400]},
+    # Snapshot the player header as before, then handle the per-tick
+    # collision job locally instead of sending the actor list.
+    {address = 0x761c, values = [0x4e75]},
+    {address = 0x7638, values = [0x4ef9, 0x0004, 0x0800]},
+    # Keep demo time and the recorded input durations in raster frames.
     {address = 0x3a48, values = [0x0800]},
     {address = 0x1982, values = [0x4ef9, 0x0004, 0x0200]},
     {address = 0x198e, values = [0x4ef9, 0x0004, 0x0220]},
-]
-
-scales = [
-    # Player projectile velocity table.
-    {start = 0x11362, end = 0x11376, stride = 2, num = 1, den = 2},
+    # Existing common age, recovery and acceleration hooks.
+    {address = 0x18e18, values = [0x4ef9, 0x0004, 0x0016]},
+    {address = 0x7804, values = [0x4eb9, 0x0004, 0x0360, 0x4e71]},
+    {address = 0x786a, values = [0x4eb9, 0x0004, 0x0360, 0x4e71]},
+    {address = 0x47c6, values = [0x4ef9, 0x0004, 0x0340]},
+    {address = 0x4e36, values = [0x4ef9, 0x0004, 0x03c0]},
+    {address = 0x5ff4, values = [0x4ef9, 0x0004, 0x03e0]},
+    {address = 0x6194, values = [0x4ef9, 0x0004, 0x0400]},
+    {address = 0x60d0, values = [0x4ef9, 0x0004, 0x0420]},
+    {address = 0x60f0, values = [0x4ef9, 0x0004, 0x0440]},
+    {address = 0x17fa8, values = [0x4ef9, 0x0004, 0x04a0]},
+    {address = 0x17e04, values = [0x4eb9, 0x0004, 0x04c0]},
+    {address = 0x191fe, values = [0x4eb9, 0x0004, 0x0480]},
+    {address = 0x71e2, values = [0x4ef9, 0x0004, 0x04e0]},
+    # VBlank governor and half-frame demo counters.
+    {address = 0x17e8, values = [0x4ef9, 0x0004, 0x0e00]},
+    {address = 0x3a3e, values = [0x4ef9, 0x0004, 0x0e90]},
+    {address = 0x36be, values = [0x4ef9, 0x0004, 0x0eb0]},
+    {address = 0x196c, values = [0x4ef9, 0x0004, 0x0ee0]},
+    # Select a full or half displacement for each integrator.
+    {address = 0x182c6, values = [0x4ef9, 0x0004, 0x1000]},
+    {address = 0x18dda, values = [0x4ef9, 0x0004, 0x1020]},
+    {address = 0x18e00, values = [0x4ef9, 0x0004, 0x1040]},
+    {address = 0x18e32, values = [0x4ef9, 0x0004, 0x1060]},
+    {address = 0x18e56, values = [0x4ef9, 0x0004, 0x1080]},
+    {address = 0x18e74, values = [0x4ef9, 0x0004, 0x10a0]},
+    {address = 0x76b8, values = [0x4ef9, 0x0004, 0x10e0]},
+    {address = 0x7222, values = [0x4ef9, 0x0004, 0x1100]},
+    {address = 0x78d8, values = [0x4ef9, 0x0004, 0x1120]},
+    {address = 0x11310, values = [0x4ef9, 0x0004, 0x1150]},
+    {address = 0x18868, values = [0x4ef9, 0x0004, 0x1180]},
+    {address = 0x7578, values = [0x4ef9, 0x0004, 0x11e0]},
+    {address = 0x182d0, values = [0x4ef9, 0x0004, 0x1500]},
+    {address = 0x18de6, values = [0x4ef9, 0x0004, 0x1550]},
+    # Keep original integer clocks in original units.
+    {address = 0x185b2, values = [0x4ef9, 0x0004, 0x1200]},
+    {address = 0x18f60, values = [0x4ef9, 0x0004, 0x1220]},
+    {address = 0x19022, values = [0x4ef9, 0x0004, 0x1240]},
+    {address = 0x190b0, values = [0x4ef9, 0x0004, 0x1260]},
+    {address = 0x19196, values = [0x4ef9, 0x0004, 0x1280]},
+    {address = 0x66d4, values = [0x4ef9, 0x0004, 0x12a0]},
+    {address = 0x6b1c, values = [0x4ef9, 0x0004, 0x12c0]},
+    {address = 0x8bc2, values = [0x4ef9, 0x0004, 0x12e0]},
+    {address = 0x8c2c, values = [0x4ef9, 0x0004, 0x1300]},
+    {address = 0x9016, values = [0x4ef9, 0x0004, 0x1320]},
+    {address = 0x17ddc, values = [0x4ef9, 0x0004, 0x1340]},
+    {address = 0x3292, values = [0x4eb9, 0x0004, 0x1360]},
+    {address = 0x728a, values = [0x4ef9, 0x0004, 0x1380]},
+    {address = 0x71fa, values = [0x4ef9, 0x0004, 0x13a0]},
+    {address = 0x113b0, values = [0x4ef9, 0x0004, 0x13c0]},
+    {address = 0x32a4, values = [0x1039, 0x00ff, 0xb546]},
 ]

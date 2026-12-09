@@ -74,10 +74,10 @@ patches = [
     {machine="hippodrm", offset=0x21021a, data=" 60 "}
 ]
 
-# Experimental every-VBlank prototype for the World revision 4 program.
+# Experimental one- or two-VBlank gameplay for World revision 4.
 [[ROM.patch_sources]]
 format = "m68k"
 profiles = "../full-rate/profiles"
 assembly = "../full-rate/asm"
 patches = "../full-rate/patches"
-altversion = "Full Rate"
+altversion = "Adaptive Rate"
