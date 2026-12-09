@@ -1,0 +1,48 @@
+# SPDX-FileCopyrightText: 2026 Andrea Bogazzi
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Date: 08-12-2026
+
+[global]
+author=["Andrea Bogazzi"]
+
+[parse]
+sourcefile=["backfire.cpp"]
+main_setnames=["backfire"]
+
+[buttons]
+names=[{ names="Button 1,Button 2,Button 3" }]
+
+[ROM]
+order=["maincpu","tiles1","tiles2","ymz","sprites1"]
+nvram={ defaults=[{ machine="backfire", data="FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF" }] }
+regions=[
+    { name="maincpu", setname="backfire", width=0x20, parts=[
+        { name="ra01-0.3j", crc="447cb57b", map="0012" },
+        { name="ra00-0.2j", crc="790da069", map="1200" },
+    ] },
+    { name="maincpu", setname="backfirea", width=0x20, parts=[
+        { name="rb-01l.h3", crc="27472f60", map="0012" },
+        { name="rb-00h.h2", crc="60973046", map="1200" },
+    ] },
+    { name="tiles1", start="JTFRAME_BA1_START", width=0x20, parts=[
+        { name="mbz-00.9a", crc="1098d504", map="0021", offset=0x0, length=0x80000 },
+        { name="mbz-00.9a", crc="1098d504", map="2100", offset=0x80000, length=0x80000 },
+        { name="mbz-01.10a", crc="19b81e5c", map="0021", offset=0x0, length=0x80000 },
+        { name="mbz-01.10a", crc="19b81e5c", map="2100", offset=0x80000, length=0x80000 },
+        { name="mbz-00.9a", crc="1098d504", map="0021", offset=0x100000, length=0x80000 },
+        { name="mbz-00.9a", crc="1098d504", map="2100", offset=0x180000, length=0x80000 },
+        { name="mbz-01.10a", crc="19b81e5c", map="0021", offset=0x100000, length=0x80000 },
+        { name="mbz-01.10a", crc="19b81e5c", map="2100", offset=0x180000, length=0x80000 },
+    ] },
+    { name="tiles2", start="BACKFI_TILES2_START", width=0x20, parts=[
+        { name="mbz-02.12a", crc="2bd2b0a1", map="0021", offset=0x0, length=0x80000 },
+        { name="mbz-02.12a", crc="2bd2b0a1", map="2100", offset=0x80000, length=0x80000 },
+    ] },
+    { name="ymz", start="JTFRAME_BA2_START", len=0x400000, fill=0xff },
+    { name="sprites1", start="JTFRAME_BA3_START", width=0x20, parts=[
+        { name="mbz-03.15a", crc="2e818569", map="0021" },
+        { name="mbz-04.16a", crc="67bdafb1", map="2100" },
+    ] },
+    { name="sprites2", skip=true },
+    { name="plds", skip=true },
+]

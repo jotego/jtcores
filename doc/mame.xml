@@ -296862,4 +296862,111 @@
 		</port>
 		<driver status="good" emulation="good" savestate="unsupported"/>
 	</machine>
+	<machine name="backfire" sourcefile="dataeast/backfire.cpp">
+		<description>Backfire! (Japan, set 1)</description>
+		<year>1995</year>
+		<manufacturer>Data East Corporation</manufacturer>
+		<rom name="ra00-0.2j" size="524288" crc="790da069" sha1="84fd90fb1833b97459cb337fdb92f7b6e93b5936" region="maincpu" offset="2"/>
+		<rom name="ra01-0.3j" size="524288" crc="447cb57b" sha1="1d503b9cf1cadd3fdd7c9d6d59d4c40a59fa25ab" region="maincpu" offset="0"/>
+		<rom name="mbz-00.9a" size="2097152" crc="1098d504" sha1="1fecd26b92faffce0b59a8a9646bfd457c17c87c" region="tiles1" offset="0"/>
+		<rom name="mbz-01.10a" size="2097152" crc="19b81e5c" sha1="4c8204a6a4ad30b23fbfdd79c6e39581e23de6ae" region="tiles1" offset="80000"/>
+		<rom name="mbz-02.12a" size="1048576" crc="2bd2b0a1" sha1="8fcb37728f3248ad55e48f2d398b014b36c9ec05" region="tiles2" offset="0"/>
+		<rom name="mbz-03.15a" size="2097152" crc="2e818569" sha1="457c1cad25d9b21459262be8b5788969f566a996" region="sprites1" offset="0"/>
+		<rom name="mbz-04.16a" size="2097152" crc="67bdafb1" sha1="9729c18f3153e4bba703a6f46ad0b886c52d84e2" region="sprites1" offset="200000"/>
+		<rom name="mbz-03.18a" size="2097152" crc="2e818569" sha1="457c1cad25d9b21459262be8b5788969f566a996" region="sprites2" offset="0"/>
+		<rom name="mbz-04.19a" size="2097152" crc="67bdafb1" sha1="9729c18f3153e4bba703a6f46ad0b886c52d84e2" region="sprites2" offset="200000"/>
+		<rom name="mbz-05.17l" size="2097152" crc="947c1da6" sha1="ac36006e04dc5e3990f76539763cc76facd08376" region="ymz" offset="0"/>
+		<rom name="mbz-06.19l" size="524288" crc="4a38c635" sha1="7f0fb6a7a4aa6774c04fa38e53ceff8744fe1e9f" region="ymz" offset="200000"/>
+		<rom name="gal16v8b.6b" size="279" status="nodump" region="plds" offset="0"/>
+		<rom name="gal16v8b.6d" size="279" status="nodump" region="plds" offset="200"/>
+		<rom name="gal16v8b.12n" size="279" status="nodump" region="plds" offset="400"/>
+		<device_ref name="arm_cpu"/>
+		<device_ref name="93c46_16"/>
+		<device_ref name="adc0808"/>
+		<device_ref name="palette"/>
+		<device_ref name="gfxdecode"/>
+		<device_ref name="screen"/>
+		<device_ref name="screen"/>
+		<device_ref name="deco16ic"/>
+		<device_ref name="deco16ic"/>
+		<device_ref name="decospr"/>
+		<device_ref name="decospr"/>
+		<device_ref name="speaker"/>
+		<device_ref name="ymz280b"/>
+		<chip type="cpu" tag="maincpu" name="ARM" clock="7000000"/>
+		<chip type="audio" tag="speaker" name="Speaker"/>
+		<chip type="audio" tag="ymz" name="Yamaha YMZ280B PCMD8" clock="14000000"/>
+		<display tag="lscreen" type="raster" rotate="0" width="320" height="240" refresh="60.000000" />
+		<display tag="rscreen" type="raster" rotate="0" width="320" height="240" refresh="60.000000" />
+		<sound channels="1"/>
+		<input players="2" coins="2" service="yes">
+			<control type="joy" player="1" buttons="3" ways="8"/>
+			<control type="paddle" player="1" minimum="32" maximum="224" sensitivity="100" keydelta="4" reverse="yes"/>
+			<control type="joy" player="2" buttons="3" ways="8"/>
+			<control type="paddle" player="2" minimum="32" maximum="224" sensitivity="100" keydelta="4" reverse="yes"/>
+		</input>
+		<port tag=":IN0">
+		</port>
+		<port tag=":IN1">
+		</port>
+		<port tag=":PADDLE0">
+			<analog mask="255"/>
+		</port>
+		<port tag=":PADDLE1">
+			<analog mask="255"/>
+		</port>
+		<driver status="good" emulation="good" savestate="supported"/>
+	</machine>
+	<machine name="backfirea" sourcefile="dataeast/backfire.cpp" cloneof="backfire" romof="backfire">
+		<description>Backfire! (Japan, set 2)</description>
+		<year>1995</year>
+		<manufacturer>Data East Corporation</manufacturer>
+		<rom name="rb-00h.h2" size="524288" crc="60973046" sha1="e70d9be9cb172920da2a2ac9d317768b1438c59d" region="maincpu" offset="2"/>
+		<rom name="rb-01l.h3" size="524288" crc="27472f60" sha1="d73b1e68dc51e28b1148db39ce22bd2e93f6fd0a" region="maincpu" offset="0"/>
+		<rom name="mbz-00.9a" merge="mbz-00.9a" size="2097152" crc="1098d504" sha1="1fecd26b92faffce0b59a8a9646bfd457c17c87c" region="tiles1" offset="0"/>
+		<rom name="mbz-01.10a" merge="mbz-01.10a" size="2097152" crc="19b81e5c" sha1="4c8204a6a4ad30b23fbfdd79c6e39581e23de6ae" region="tiles1" offset="80000"/>
+		<rom name="mbz-02.12a" merge="mbz-02.12a" size="1048576" crc="2bd2b0a1" sha1="8fcb37728f3248ad55e48f2d398b014b36c9ec05" region="tiles2" offset="0"/>
+		<rom name="mbz-03.15a" merge="mbz-03.15a" size="2097152" crc="2e818569" sha1="457c1cad25d9b21459262be8b5788969f566a996" region="sprites1" offset="0"/>
+		<rom name="mbz-04.16a" merge="mbz-04.16a" size="2097152" crc="67bdafb1" sha1="9729c18f3153e4bba703a6f46ad0b886c52d84e2" region="sprites1" offset="200000"/>
+		<rom name="mbz-03.18a" merge="mbz-03.15a" size="2097152" crc="2e818569" sha1="457c1cad25d9b21459262be8b5788969f566a996" region="sprites2" offset="0"/>
+		<rom name="mbz-04.19a" merge="mbz-04.16a" size="2097152" crc="67bdafb1" sha1="9729c18f3153e4bba703a6f46ad0b886c52d84e2" region="sprites2" offset="200000"/>
+		<rom name="mbz-05.17l" merge="mbz-05.17l" size="2097152" crc="947c1da6" sha1="ac36006e04dc5e3990f76539763cc76facd08376" region="ymz" offset="0"/>
+		<rom name="mbz-06.19l" merge="mbz-06.19l" size="524288" crc="4a38c635" sha1="7f0fb6a7a4aa6774c04fa38e53ceff8744fe1e9f" region="ymz" offset="200000"/>
+		<device_ref name="arm_cpu"/>
+		<device_ref name="93c46_16"/>
+		<device_ref name="adc0808"/>
+		<device_ref name="palette"/>
+		<device_ref name="gfxdecode"/>
+		<device_ref name="screen"/>
+		<device_ref name="screen"/>
+		<device_ref name="deco16ic"/>
+		<device_ref name="deco16ic"/>
+		<device_ref name="decospr"/>
+		<device_ref name="decospr"/>
+		<device_ref name="speaker"/>
+		<device_ref name="ymz280b"/>
+		<chip type="cpu" tag="maincpu" name="ARM" clock="7000000"/>
+		<chip type="audio" tag="speaker" name="Speaker"/>
+		<chip type="audio" tag="ymz" name="Yamaha YMZ280B PCMD8" clock="14000000"/>
+		<display tag="lscreen" type="raster" rotate="0" width="320" height="240" refresh="60.000000" />
+		<display tag="rscreen" type="raster" rotate="0" width="320" height="240" refresh="60.000000" />
+		<sound channels="1"/>
+		<input players="2" coins="2" service="yes">
+			<control type="joy" player="1" buttons="3" ways="8"/>
+			<control type="paddle" player="1" minimum="32" maximum="224" sensitivity="100" keydelta="4" reverse="yes"/>
+			<control type="joy" player="2" buttons="3" ways="8"/>
+			<control type="paddle" player="2" minimum="32" maximum="224" sensitivity="100" keydelta="4" reverse="yes"/>
+		</input>
+		<port tag=":IN0">
+		</port>
+		<port tag=":IN1">
+		</port>
+		<port tag=":PADDLE0">
+			<analog mask="255"/>
+		</port>
+		<port tag=":PADDLE1">
+			<analog mask="255"/>
+		</port>
+		<driver status="good" emulation="good" savestate="supported"/>
+	</machine>
 </mame>

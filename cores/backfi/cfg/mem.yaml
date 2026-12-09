@@ -1,0 +1,57 @@
+# SPDX-FileCopyrightText: 2026 Andrea Bogazzi
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Date: 08-12-2026
+
+params:
+  - name: TILES2_OFFSET
+    value: "(`BACKFI_TILES2_START-`JTFRAME_BA1_START)>>1"
+
+clocks:
+  clk:
+    - freq: 14M
+      outputs: [ cen_ymz, cen_arm ]
+    - freq: 1M
+      outputs: [ cen_adc ]
+
+audio:
+  channels: []
+
+sdram:
+  banks:
+    - buses:
+        - name: main
+          addr_width: 20
+          data_width: 32
+          cache_size: 4kB
+          transform: true
+    - buses:
+        - { name: tile1l, addr_width: 22, data_width: 32 }
+        - { name: tile1r, addr_width: 22, data_width: 32 }
+        - { name: tile2l, addr_width: 20, data_width: 32, offset: TILES2_OFFSET }
+        - { name: tile2r, addr_width: 20, data_width: 32, offset: TILES2_OFFSET }
+    - buses:
+        - { name: pcm, addr_width: 22, data_width: 8 }
+    - buses:
+        - { name: objl, addr_width: 22, data_width: 32 }
+        - { name: objr, addr_width: 22, data_width: 32 }
+
+bram:
+  - name: wram
+    size: 32kB
+    data_width: 32
+    rw: true
+  - name: pal
+    size: 4kB
+    data_width: 16
+    simfile: {}
+    dual_port: { name: palcpu, rw: true }
+  - name: ramobjl
+    size: 4kB
+    data_width: 16
+    simfile: {}
+    dual_port: { name: ramobjcpl, rw: true }
+  - name: ramobjr
+    size: 4kB
+    data_width: 16
+    simfile: {}
+    dual_port: { name: ramobjcpr, rw: true }

@@ -1,0 +1,60 @@
+# SPDX-FileCopyrightText: 2026 Andrea Bogazzi
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Date: 08-12-2026
+
+backfi:
+  - get:
+      - jtbackfi_game.v
+      - jtbackfi_main.v
+      - jtbackfi_video.v
+      - jtbackfi_colmix.v
+      - jtbackfi_snd.v
+      - jtbackfi_priority_mmr.v
+      - jtbackfi_scene_mmr.v
+
+osman:
+  - get:
+      - jtosman_deco156.v
+      - jtosman_eeprom.v
+      - jtdeco56.v
+      - jtdeco56_rom.v
+      - osman.qip
+  - from: amber
+    unless: [ NOMAIN ]
+    get:
+      - a23_core.v
+      - a23_decode.v
+      - a23_execute.v
+      - a23_fetch.v
+      - a23_cache.v
+      - a23_coprocessor.v
+      - a23_register_bank.v
+      - a23_ram_register_bank.v
+      - a23_alu.v
+      - a23_barrel_shift.v
+      - a23_barrel_shift_fpga.v
+      - a23_multiply.v
+      - a23_wishbone.v
+      - sram_byte_en.v
+      - sram_line_en.v
+  - unless: [ NOMAIN ]
+    get: [ jtosman_de156_copro.v ]
+  - from: ymz280b
+    unless: [ NOSOUND ]
+    get: [ jtymz280b.v, jtymz280b_adpcm.v ]
+
+cninja:
+  - get:
+      - jtcninja_deco16ic.v
+      - jtcninja_deco16.v
+      - jtcninja_decospr.v
+      - jtdeco_sprram.v
+
+jtframe:
+  - get: [ jtframe_edge.v ]
+  - from: ram
+    get: [ jtframe_ram.v, jtframe_dual_ram.v, jtframe_dual_ram16.v, jtframe_obj_buffer.v ]
+  - from: video
+    get: [ jtframe_vtimer.v, jtframe_blank.v ]
+
+jteeprom:
