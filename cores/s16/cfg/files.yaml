@@ -18,6 +18,8 @@ s16:
     - jts16_fd1094_ctrl.v
     - obj.yaml
     - timing.sdc
+  - when: [ MISTER ]
+    get: [ mister_clocks.sdc ]
 jtframe:
   - get:
       - jtframe_ff.v
