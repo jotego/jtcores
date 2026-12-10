@@ -21,9 +21,8 @@ wire [31:0] right_pri = {right_pri_hi,right_pri_lo};
 wire [ 7:0] ymz_q;
 wire        ymz_ready;
 reg  [ 2:0] eeprom_serial;
-reg  [ 7:0] adc_result;
-reg  [ 6:0] adc_count;
-reg         adc_player, adc_eoc;
+wire [ 7:0] adc_result;
+wire        adc_eoc;
 
 wire [1:0] control_select;
 wire [3:0] tile_select, row_select;
@@ -86,27 +85,28 @@ assign dip_flip      = 1'b0;
 assign debug_view    = 0;
 
 always @(posedge clk) begin
-    if (rst) begin
-        eeprom_serial <= 0;
-        adc_result    <= 8'hff;
-        adc_count     <= 0;
-        adc_player    <= 0;
-        adc_eoc       <= 1;
-    end else begin
-        if (cpu_wr && ee_sel && sel[0]) eeprom_serial <= cpu_data[2:0];
-        if (ack && rnw && adc_start_sel) begin
-            adc_player <= addr[2];
-            adc_count  <= 7'd66;
-        end else if (cen_adc && adc_count != 0) begin
-            adc_count <= adc_count-7'd1;
-            if (adc_count == 7'd65) adc_eoc <= 0;
-            if (adc_count == 7'd1) begin
-                adc_eoc    <= 1;
-                adc_result <= adc_player ? paddle_1 : paddle_0;
-            end
-        end
-    end
+    if (rst) eeprom_serial <= 0;
+    else if (cpu_wr && ee_sel && sel[0]) eeprom_serial <= cpu_data[2:0];
 end
+
+jtbackfi_adc u_adc(
+    .rst         ( rst                         ),
+    .clk         ( clk                         ),
+    .cen         ( cen_adc                     ),
+    .start       ( ack && rnw && adc_start_sel  ),
+    .channel     ( addr[2]                     ),
+`ifdef MISTER
+    .paddle_mode ( 1'b0                        ),
+`else
+    .paddle_mode ( 1'b1                        ),
+`endif
+    .axis1       ( joyana_l1[7:0]              ),
+    .axis2       ( joyana_l2[7:0]              ),
+    .paddle1     ( paddle_0                    ),
+    .paddle2     ( paddle_1                    ),
+    .result      ( adc_result                  ),
+    .eoc         ( adc_eoc                     )
+);
 
 `ifdef BACKFI_RIGHT
 wire show_right = 1'b1;
@@ -277,7 +277,7 @@ wire frame_done;
 integer trace_frame;
 reg [19:0] rom_max;
 reg [15:0] irq_acks, ymz_writes;
-reg [ 4:0] inputs_seen;
+reg [ 5:0] inputs_seen;
 
 jtframe_edge_pulse u_trace_frame(
     .rst   ( rst        ),
@@ -299,10 +299,10 @@ always @(posedge clk) begin
         if (cpu_wr && irq_ack_sel) irq_acks <= irq_acks + 16'd1;
         if (cpu_wr && ymz_sel && sel[0]) ymz_writes <= ymz_writes + 16'd1;
         if (ack && rnw && in0_sel)
-            inputs_seen <= inputs_seen | ~{in0[16],in0[7],in0[4],in0[3:2]};
+            inputs_seen <= inputs_seen | ~{in0[5],in0[16],in0[7],in0[4],in0[3:2]};
         if (frame_done) begin
-            $display("BACKFI_BOOT frame=%0d rom_max=%05x irq=%0d ymz=%0d inputs=%02x pri=%08x",
-                trace_frame,rom_max,irq_acks,ymz_writes,inputs_seen,left_pri);
+            $display("BACKFI_BOOT frame=%0d rom_max=%05x irq=%0d ymz=%0d inputs=%02x pri=%08x right_pri=%08x scroll=%04x",
+                trace_frame,rom_max,irq_acks,ymz_writes,inputs_seen,left_pri,right_pri,u_video.u_tile1.pf1_scrollx);
             trace_frame <= trace_frame + 1;
             inputs_seen <= 0;
         end

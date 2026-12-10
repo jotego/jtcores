@@ -8,6 +8,7 @@ backfi:
       - jtbackfi_main.v
       - jtbackfi_video.v
       - jtbackfi_colmix.v
+      - jtbackfi_adc.v
       - jtbackfi_snd.v
       - jtbackfi_priority_mmr.v
       - jtbackfi_scene_mmr.v
