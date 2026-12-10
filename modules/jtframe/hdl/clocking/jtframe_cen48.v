@@ -74,6 +74,8 @@ module jtframe_cen3p57(
         16'd35;
 `elsif JTFRAME_PLL6671
         16'd105;
+`elsif JTFRAME_PLL5000
+        16'd63;  // 3.579545/40 = 63/704
 `else
         16'd3758; // 6MHz PLL
 `endif
@@ -85,6 +87,8 @@ module jtframe_cen3p57(
         16'd492;
 `elsif JTFRAME_PLL6671
         16'd1566;
+`elsif JTFRAME_PLL5000
+        16'd704;
 `else
         16'd50393;
 `endif

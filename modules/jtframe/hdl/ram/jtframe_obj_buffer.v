@@ -16,7 +16,8 @@
 // with the BLANK value. The data is deleted BLANK_DLY clock cycles
 // after rd went low
 
-module jtframe_obj_buffer #(parameter
+// jtframe_obj_buffer_rd is the same buffer with an extra output: wr_old
+module jtframe_obj_buffer_rd #(parameter
     DW          = 8,
     AW          = 9,
     ALPHAW      = 4,
@@ -42,7 +43,11 @@ module jtframe_obj_buffer #(parameter
     // Old data reads (and erases)
     input   [AW-1:0] rd_addr,
     input   rd,                 // data will be erased after the rd event
-    output reg [DW-1:0] rd_data
+    output reg [DW-1:0] rd_data,
+    // previous content at wr_addr, valid one clock after setting wr_addr
+    // (use it with we low to detect overlaps before writing). The shadow
+    // bits are not included (read as zero)
+    output   [DW-1:0] wr_old
 );
 
 localparam EW = SHADOW==1 ? DW-SW : DW;
@@ -56,6 +61,14 @@ wire [EW-1:0]       blank_data = BLANK[EW-1:0];
 wire [DW-1:0]       dump_data;
 wire [EW-1:0]       old;
 wire                shade;
+
+generate
+    if( EW==DW ) begin
+        assign wr_old = old;
+    end else begin
+        assign wr_old = { {DW-EW{1'b0}}, old };
+    end
+endgenerate
 
 assign is_opaque        = wr_data[ALPHAW-1:0] != ALPHA[ALPHAW-1:0] && we;
 assign was_blank        =     old[ALPHAW-1:0] == ALPHA[ALPHAW-1:0];
@@ -165,5 +178,56 @@ generate
         );
     end
 endgenerate
+
+endmodule
+
+module jtframe_obj_buffer #(parameter
+    DW          = 8,
+    AW          = 9,
+    ALPHAW      = 4,
+    ALPHA       = 32'HF,
+    BLANK       = ALPHA,
+    BLANK_DLY   = 2,
+    FLIP_OFFSET = 0,
+    SW          = 1,
+    SHADOW_PEN  = ALPHA,
+    SHADOW      = 0,
+    KEEP_OLD    = 0
+)(
+    input   clk,
+    input   LHBL,
+    input   flip,
+    input   [DW-1:0] wr_data,
+    input   [AW-1:0] wr_addr,
+    input   we,
+    input   [AW-1:0] rd_addr,
+    input   rd,
+    output  [DW-1:0] rd_data
+);
+
+jtframe_obj_buffer_rd #(
+    .DW         ( DW          ),
+    .AW         ( AW          ),
+    .ALPHAW     ( ALPHAW      ),
+    .ALPHA      ( ALPHA       ),
+    .BLANK      ( BLANK       ),
+    .BLANK_DLY  ( BLANK_DLY   ),
+    .FLIP_OFFSET( FLIP_OFFSET ),
+    .SW         ( SW          ),
+    .SHADOW_PEN ( SHADOW_PEN  ),
+    .SHADOW     ( SHADOW      ),
+    .KEEP_OLD   ( KEEP_OLD    )
+) u_buffer(
+    .clk        ( clk         ),
+    .LHBL       ( LHBL        ),
+    .flip       ( flip        ),
+    .wr_data    ( wr_data     ),
+    .wr_addr    ( wr_addr     ),
+    .we         ( we          ),
+    .rd_addr    ( rd_addr     ),
+    .rd         ( rd          ),
+    .rd_data    ( rd_data     ),
+    .wr_old     (             )
+);
 
 endmodule

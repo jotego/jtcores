@@ -1,0 +1,102 @@
+# Sega System 2 (171-5303 board), see doc/README.md
+ports:
+  - { name: cpu_addr, msb: 15, lsb: 0 }
+clocks:
+  clk:
+    # 20 MHz master clock. The main Z80 clock comes from it (/5, /6 during M1)
+    - freq: 20M
+      outputs: [ cen20 ]
+    # 8 MHz sound crystal: sound Z80 and SN76489 #2 at 4 MHz, #1 at 2 MHz
+    - freq: 4M
+      outputs: [ cen4, cen2 ]
+    # 8751 MCU, on the 8 MHz sound crystal
+    - freq: 8M
+      outputs: [ cen8 ]
+audio:
+  # Sheet 9 of the 171-5303 schematics. Each SN76489 output is loaded with
+  # 100 ohm + 0.1 uF (R16/C17 for SN #1, R13/C15 for SN #2). SN #1 only reaches
+  # the amplifier through the audio input of SN #2 (C9, R14 22k), so it goes
+  # through both networks. SN #2 goes through C14, R12 12k and the 2k volume
+  # pot to the LA4460. The SN output impedance (~1 kohm assumed) sets the poles.
+  # The relative gain between SN #1 and SN #2 is not given by the schematics,
+  # MAME's 0.4/0.6 ratio is used.
+  rsum: 1k
+  # -10 dB: at unity, games reached -9 LUFS and clipped in the mixer
+  # (MiSTer regression, 2026-12-09). game_vol in mame2mra.toml sets each game
+  gain: 0.32
+  channels:
+    - { name: psg1, module: jt89, rsum: 1.5k, dcrm: true, rc: [{ r: 1.1k, c: 100n }, { r: 1.1k, c: 100n }] }
+    - { name: psg2, module: jt89, rsum: 1k,   dcrm: true, rc: [{ r: 1.1k, c: 100n }] }
+download:
+  # lookup and colour PROMs, followed by the MC-8123 key
+  prom: [ lookup_proms ]
+sdram:
+  banks:
+    - buses:
+      # 128 kB of data ROM, plus 128 kB of opcodes in the bootlegs
+      - { name: main, addr_width: 18, data_width: 8, cache_size: 1kB, region: maincpu }
+    - buses:
+      - { name: snd,  addr_width: 15, data_width: 8, cache_size: 1kB, region: soundcpu }
+    # tiles: 32-bit words, one byte per colour plane (planes 0,1,2,0)
+    - buses:
+      - { name: fg,   addr_width: 17, data_width: 32, region: tiles }
+      - { name: bg,   addr_width: 17, data_width: 32, region: tiles }
+    - buses:
+      # up to 256 kB (Shooting Master). Smaller ROMs are mirrored
+      - { name: obj,  addr_width: 18, data_width: 32, region: sprites }
+bram:
+  - name: ram
+    size: 4kB
+    data_width: 8
+    rw: true
+    addr: cpu_addr[11:0]
+    din: cpu_dout
+    ioctl: { save: true, order: 0 }
+  - name: oram
+    size: 2kB
+    data_width: 8
+    rw: true
+    addr: cpu_addr[10:0]
+    din: cpu_dout
+    simfile: {}
+    ioctl: { save: true, restore: true, order: 1 }
+    # the sprite chips write the ROM pointer back to bytes A-B of each sprite
+    dual_port:
+      name: ord
+      addr: ord_addr
+      din:  ord_din
+      dout: ord_data
+      we:   ord_we
+      rw:   true
+  - name: pal
+    size: 2kB
+    data_width: 8
+    rw: true
+    addr: cpu_addr[10:0]
+    din: cpu_dout
+    simfile: {}
+    ioctl: { save: true, restore: true, order: 2 }
+    dual_port:
+      name: prd
+      addr: prd_addr
+      dout: prd_data
+  # 8 pages of 32x32 tiles. Two 8kB SRAMs (IC2, IC3) make a 16-bit bus
+  - name: vram
+    size: 16kB
+    data_width: 16
+    rw: true
+    addr: vram_addr
+    din: "{2{cpu_dout}}"
+    simfile: {}
+    ioctl: { save: true, restore: true, order: 3 }
+    dual_port:
+      name: vrd
+      addr: vrd_addr
+      dout: vrd_data
+  # PROMs, in the MRA order, starting at file offset 0
+  - { name: lut,  addr_width: 8,  data_width: 4, prom: true, addr: lut_addr }
+  - { name: rpal, addr_width: 8,  data_width: 4, prom: true, addr: cpal_addr }
+  - { name: gpal, addr_width: 8,  data_width: 4, prom: true, addr: cpal_addr }
+  - { name: bpal, addr_width: 8,  data_width: 4, prom: true, addr: cpal_addr }
+  - { name: key,  addr_width: 13, data_width: 8, prom: true, addr: key_addr }
+  - { name: mcu_rom, addr_width: 12, data_width: 8, prom: true, addr: mcu_rom_addr }
