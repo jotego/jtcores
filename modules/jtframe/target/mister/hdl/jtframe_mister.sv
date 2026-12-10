@@ -176,6 +176,7 @@ module jtframe_mister #(parameter
     input           rst_req,
     // joystick
     output  [ 9:0]  game_joystick1, game_joystick2, game_joystick3, game_joystick4,
+    output  [15:0]  joyana_t1, joyana_t2, joyana_t3, joyana_t4,
     // left analogue stick
     output  [15:0]  joyana_l1, joyana_l2, joyana_l3, joyana_l4,
     // right analogue stick
@@ -810,6 +811,14 @@ hps_io #(
     .joystick_1      ( joyusb_2       ),
     .joystick_2      ( joystick3      ),
     .joystick_3      ( joystick4      ),
+    .joystick_lt_analog_0 ( joyana_t1[7:0]        ),
+    .joystick_rt_analog_0 ( joyana_t1[15:8]       ),
+    .joystick_lt_analog_1 ( joyana_t2[7:0]        ),
+    .joystick_rt_analog_1 ( joyana_t2[15:8]       ),
+    .joystick_lt_analog_2 ( joyana_t3[7:0]        ),
+    .joystick_rt_analog_2 ( joyana_t3[15:8]       ),
+    .joystick_lt_analog_3 ( joyana_t4[7:0]        ),
+    .joystick_rt_analog_3 ( joyana_t4[15:8]       ),
     .joystick_l_analog_0( joyana_l1   ),
     .joystick_l_analog_1( joyana_l2   ),
     .joystick_l_analog_2( joyana_l3   ),

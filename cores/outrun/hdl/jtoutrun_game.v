@@ -184,6 +184,7 @@ jtoutrun_main u_main(
     .joystick1   ( joystick1  ),
     .joystick2   ( joystick2  ),
     .joyana1     ( joyana_l1  ),
+    .triggers    ( joyana_t1  ),
     .joyana1b    ( joyana_r1  ),
     .cab_1p      ( cab_1p[1:0]),
     .coin        ( coin[1:0]  ),

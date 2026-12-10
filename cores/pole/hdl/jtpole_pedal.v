@@ -14,6 +14,7 @@ module jtpole_pedal(
     input             clk,
     input             lvbl,
     input             button,   // active low
+    input      [ 7:0] trigger,
     input      [ 7:0] ana,      // 0 (rest) to 128 (full)
     output reg [ 7:0] value
 );
@@ -24,10 +25,11 @@ reg  [7:0] ramp, scaled;
 reg        lvbl_l;
 wire [8:0] ana9;
 
-assign ana9 = { 1'b0, ana } + { 4'd0, ana[7:3] };   // x 1.125: 128 -> 0x90
+wire [7:0] travel = trigger==0 ? ana : {1'b0, trigger[7:1]} + {7'd0, trigger[0]};
+assign ana9 = { 1'b0, travel } + { 4'd0, travel[7:3] };   // x 1.125: 128 -> 0x90
 
 always @* begin
-    scaled = ana < DEAD ? 8'd0 : ana9 > { 1'b0, FULL } ? FULL : ana9[7:0];
+    scaled = travel < DEAD ? 8'd0 : ana9 > { 1'b0, FULL } ? FULL : ana9[7:0];
     value  = scaled > ramp ? scaled : ramp;
 end
 
@@ -38,7 +40,7 @@ always @(posedge clk) begin
     end else begin
         lvbl_l <= lvbl;
         if( !lvbl && lvbl_l ) begin
-            if( !button )
+            if( !button && trigger==0 )
                 ramp <= ramp >= FULL-STEP ? FULL : ramp + STEP;
             else
                 ramp <= ramp <= STEP ? 8'd0 : ramp - STEP;
