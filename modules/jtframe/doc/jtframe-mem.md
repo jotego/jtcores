@@ -261,9 +261,10 @@ bram:
 
 ### Resets
 
-The game module gets `rst`, `rst24` and `rst48` through `jtframe_rsthold`, which keeps them
-high while the wrapper erases the read/write SDRAM buses after the download. `rst96` is passed
-through: the wrapper never holds it.
+The game module gets `rst`, `rst24`, `rst48` and `rst96` through `jtframe_rsthold`, which
+keeps them high while the wrapper erases the read/write SDRAM buses after a reset. Logic that
+left reset earlier would use the SDRAM during the erase and change its length, so the game would
+start at a different point of the video frame from one run to the next.
 
 ### Header table destinations
 

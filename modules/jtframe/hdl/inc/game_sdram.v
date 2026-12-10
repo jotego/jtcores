@@ -123,7 +123,7 @@ assign burst_din  = 16'd0;
 {{- end }}
 `endif
 
-wire rst_h, rst24_h, rst48_h, hold_rst;
+wire rst_h, rst24_h, rst48_h, rst96_h, hold_rst;
 
 /* verilator tracing_off */
 jtframe_rsthold u_hold(
@@ -133,7 +133,10 @@ jtframe_rsthold u_hold(
     .rst_h  ( rst_h     ),
     .rst24  ( rst24     ),
     .clk24  ( clk24     ),
-    .rst24_h( rst24_h   )
+    .rst24_h( rst24_h   ),
+    .rst96  ( rst96     ),
+    .clk96  ( clk96     ),
+    .rst96_h( rst96_h   )
 `ifdef JTFRAME_CLK48 ,
     .rst48  ( rst48     ),
     .clk48  ( clk48     ),
@@ -150,7 +153,7 @@ jt{{if .Game}}{{.Game}}{{else}}{{.Core}}{{end}}_game u_game(
     .rst48      ( rst48_h   ),
     .clk48      ( clk48     ),
 `endif
-    .rst96      ( rst96     ),
+    .rst96      ( rst96_h   ),
     .clk96      ( clk96     ),
     // Audio channels
     {{if .Audio.Mute}}.mute( mute ),
