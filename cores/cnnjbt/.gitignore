@@ -1,0 +1,9 @@
+# SPDX-FileCopyrightText: 2026 Andrea Bogazzi
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Date: 09-12-2026
+
+/status.md
+!/ver/cninjabl/mamedump.sh
+!/ver/cninjabl/mamedump.lua
+!/ver/game/replay.sh
+!/ver/game/rest2bin.sh

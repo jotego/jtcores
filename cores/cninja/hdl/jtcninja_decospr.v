@@ -32,7 +32,8 @@ module jtcninja_decospr #(
     parameter [8:0] XBASE = 9'd240,
     parameter [8:0] XFLIP_BASE = 9'd256,
     parameter FIXED_FLASH = 0,
-    parameter [8:0] XVIS_END = 9'd255
+    parameter [8:0] XVIS_END = 9'd255,
+    parameter BOOTLEG = 0
 )(
     input             rst,
     input             clk,
@@ -79,12 +80,18 @@ reg         hflip, vflip, wide_r, flash_r, epri_r, hit;
 reg  [ 8:0] veff;                   // row within the sprite (0..16*tiles-1)
 reg  [CODEW-1:0] id;                // full sprite code
 
+reg         sentinel, list_end;
+
 wire        hs_neg    = HSl & ~HS;
 wire        last_word = scan_addr=={LASTSPR[SPRW-1:0],2'd2};      // slot LASTSPR, word 2
 
 wire [ 8:0] ypos = 9'd256 - oram_dout[8:0];     // bottom (exclusive)
 reg  [ 8:0] vrf, top;
 reg         inzone;
+wire        [ 8:0] bootleg_height = 9'd16 << oram_dout[10:9];
+wire        [ 8:0] bootleg_y = oram_dout[8:0] - bootleg_height + 9'd20;
+wire signed [ 9:0] bootleg_top = 10'sd256 - $signed(bootleg_y) - $signed({1'b0, bootleg_height});
+wire signed [ 9:0] bootleg_row = $signed({1'b0, vrf}) - bootleg_top;
 
 // vertical zone test (word0 in oram_dout while wsel2==0)
 always @* begin
@@ -100,6 +107,8 @@ end
 
 // effective 16x16 tile id for this scanline's row within a multi-tile sprite
 reg  [CODEW-1:0] id_eff;
+wire [ 2:0] tile_mask = (3'd1 << vsize) - 3'd1;
+wire [ 2:0] tile_step = veff[6:4] ^ (vflip ? tile_mask : 3'd0);
 always @* begin
     id_eff = id;
     case( vsize )
@@ -108,6 +117,7 @@ always @* begin
         3: id_eff = { id[CODEW-1:3], {3{vflip}}^veff[6:4] };
         default:;
     endcase
+    if( BOOTLEG ) id_eff = id + {{(CODEW-3){1'b0}}, tile_step};
 end
 
 // word2 fields, combinational (only sampled while wsel2==2)
@@ -132,6 +142,7 @@ wire [RECW-1:0] fifo_out   = fifo[rptr[FW-1:0]];
 wire [RECW-1:0] rec_in     = { xpos_w, id_eff, veff[3:0]^{4{vflip}}, hflip,
                                pal_w, pri_w, epri_r, wide_r, vsize };
 wire            push       = iss2 & ~hs_neg & wsel2==2'd2 & hit & x_hit &
+                             (!BOOTLEG || (!list_end && id!=0)) &
                              (~flash_r | (FIXED_FLASH ? flash_visible : frame));
 wire            pop        = ~fifo_empty & ~draw_busy & ~hs_neg & ~discard_fetch;
 // A full FIFO stalls the issue: the address holds and a bubble goes into the
@@ -150,6 +161,7 @@ always @(posedge clk, posedge rst) begin
         hflip<=0; vflip<=0; id<=0; epri_r<=0; veff<=0; hit<=0;
         wide_r<=0; flash_r<=0; wsel1<=0; wsel2<=0;
         iss1<=0; iss2<=0; wptr<=0;
+        sentinel<=0; list_end<=0;
     end else begin
         HSl <= HS; LVl <= LVBL;
         if( !LVBL && LVl ) frame <= ~frame;
@@ -158,6 +170,7 @@ always @(posedge clk, posedge rst) begin
         if( hs_neg ) begin
             scan_addr <= 0; issuing <= 1;
             wptr <= 0; iss1 <= 0; iss2 <= 0;
+            sentinel <= 0; list_end <= 0;
         end else begin
             if( issuing && !stall ) begin
                 oram_addr <= scan_addr;
@@ -168,19 +181,23 @@ always @(posedge clk, posedge rst) begin
             wsel1 <= scan_addr[1:0]; iss1 <= issuing & ~stall;
             wsel2 <= wsel1;          iss2 <= iss1;
             // consume: the word issued two edges ago is on oram_dout now
-            if( iss2 ) case( wsel2 )
-                0: begin
+            if( iss2 ) begin
+                if( wsel2==(BOOTLEG ? 2'd1 : 2'd0) ) begin
                     { vflip, hflip } <= oram_dout[14:13];
-                    epri_r  <= oram_dout[15];       // extra-pri (cbuster front/back)
+                    epri_r  <= !BOOTLEG && oram_dout[15];
                     vsize   <= oram_dout[10:9];
-                    wide_r  <= oram_dout[11];
-                    flash_r <= oram_dout[12];       // flash: blink on alternate frames
-                    veff    <= vrf - top;
-                    hit     <= inzone;
+                    wide_r  <= !BOOTLEG && oram_dout[11];
+                    flash_r <= oram_dout[12];
+                    veff    <= BOOTLEG ? bootleg_row[8:0] : vrf - top;
+                    hit     <= BOOTLEG ? !bootleg_row[9] && bootleg_row[8:0] < bootleg_height : inzone;
+                    if( BOOTLEG && oram_dout==16'h0180 && !list_end ) sentinel <= 1;
                 end
-                1: id <= oram_dout[CODEW-1:0];
-                default:;
-            endcase
+                if( wsel2==(BOOTLEG ? 2'd0 : 2'd1) ) id <= oram_dout[CODEW-1:0];
+                if( BOOTLEG && wsel2==2'd2 && sentinel ) begin
+                    list_end <= 1;
+                    issuing  <= 0;
+                end
+            end
             if( push ) begin
                 fifo[wptr[FW-1:0]] <= rec_in;
                 wptr <= wptr + 1'd1;

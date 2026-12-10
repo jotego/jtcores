@@ -1,0 +1,25 @@
+# SPDX-FileCopyrightText: 2026 Andrea Bogazzi
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Date: 09-12-2026
+
+cnnjbt:
+  - get: [ jtcnnjbt_game.v, jtcnnjbt_main.v, jtcnnjbt_snd.v ]
+cninja:
+  - get: [ jtcninja_video.v, jtcninja_colmix.v, jtcninja_deco16ic.v, jtcninja_deco16.v, jtcninja_decospr.v, jtcninja_mxc06.v, jtdeco_sprram.v, jtdeco_irq.v ]
+jtframe:
+  - get: [ jtframe_ff.v ]
+  - from: debug
+    when: [ NOMAIN ]
+    get: [ jtframe_simdumper.v ]
+  - from: cpu
+    unless: [ NOMAIN ]
+    get: [ jtframe_m68k.yaml, jtframe_68kdtack_cen.v ]
+  - from: cpu
+    unless: [ NOSOUND ]
+    get: [ jtframe_z80.yaml ]
+  - from: video
+    get: [ jtframe_vtimer.v, jtframe_blank.v ]
+  - from: ram
+    get: [ jtframe_obj_buffer.v, jtframe_dual_ram16.v, jtframe_dual_ram.v ]
+jt51:
+jt6295:

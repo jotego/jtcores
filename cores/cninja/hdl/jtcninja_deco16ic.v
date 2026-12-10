@@ -32,7 +32,8 @@ module jtcninja_deco16ic #(
               RSAW     = 10,
               BANKW    = 1,
               ENDIAN   = 1,
-    parameter [9:0] SCREEN_WIDTH = 0
+    parameter [9:0] SCREEN_WIDTH = 0,
+    parameter FORCE_ENABLE = 0
 )(
     input             rst,
     input             clk,
@@ -100,6 +101,7 @@ wire [15:0] pf1_scrollx, pf1_scrolly, pf2_scrollx, pf2_scrolly;
 wire [ 7:0] pf1_ctrl0, pf2_ctrl0, pf1_ctrl1, pf2_ctrl1;
 wire [15:0] control;
 wire [15:0] ctrl_regs [0:7];
+wire        pf1_enabled = FORCE_ENABLE || pf1_ctrl0[7];
 
 assign ctrl_regs[0] = control;
 assign ctrl_regs[1] = pf1_scrollx;
@@ -111,7 +113,7 @@ assign ctrl_regs[6] = {pf2_ctrl1, pf1_ctrl1};
 assign ctrl_regs[7] = bank_ctl;
 assign ctrl_dout = ctrl_regs[ctrl_addr];
 assign flip_ctl = control[7];
-assign pf2_enabled = pf2_ctrl0[7];
+assign pf2_enabled = FORCE_ENABLE || pf2_ctrl0[7];
 
 jtdeco16ic_mmr #(
     .SIMFILE ( MMRFILE ),
@@ -297,7 +299,7 @@ jtcninja_deco16 #(
     .hdump      ( hdump                  ),
     .line_start ( line_start             ),
     .reverse_x  ( reverse_x              ),
-    .en         ( pf1_ctrl0[7]           ),
+    .en         ( pf1_enabled            ),
     .pswap      ( pf1_pswap              ),
     .tile16     ( ~pf1_ctrl1[7]          ),
     .slot       ( ~slot                  ),
@@ -327,7 +329,7 @@ jtcninja_deco16 #(
     .hdump      ( hdump                  ),
     .line_start ( line_start             ),
     .reverse_x  ( reverse_x              ),
-    .en         ( pf2_ctrl0[7]           ),
+    .en         ( pf2_enabled            ),
     .pswap      ( pf2_pswap              ),
     .tile16     ( ~pf2_ctrl1[7]          ),
     .slot       ( slot                   ),

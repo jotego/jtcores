@@ -1,0 +1,65 @@
+# SPDX-FileCopyrightText: 2026 Andrea Bogazzi
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Date: 09-12-2026
+
+[global]
+author=["Andrea Bogazzi"]
+
+[parse]
+sourcefile=["cninja.cpp"]
+main_setnames=["cninjabl"]
+mustbe.machines=["cninjabl"]
+
+[buttons]
+names=[{ names="Attack,Jump" }]
+
+[dipsw]
+bitcnt=16
+delete=[{ names=["Unknown"] }]
+
+[ROM]
+regions=[
+    { name="maincpu", len=0xc0000, parts=[
+        { name="joe mac 3.68k", crc="dc931d80", length=0x40000 },
+        { name="joe mac 3.68k", crc="dc931d80", offset=0x40000, length=0x40000 },
+        { name="joe mac 4.68k", crc="e8dfe0b5", length=0x40000 },
+    ] },
+    { name="tiles2", start="JTFRAME_BA1_START", width=32, files=[
+        { name="joe mac 2.gfx", crc="cc95317b", size=0x200000 },
+        { name="joe mac 1.gfx", crc="17ea5931", size=0x200000 },
+    ], parts=[
+        { name="joe mac 2.gfx", crc="cc95317b", offset=0x0c0000, length=0x40000, map="0021" },
+        { name="joe mac 1.gfx", crc="17ea5931", offset=0x0c0000, length=0x40000, map="2100" },
+        { name="joe mac 2.gfx", crc="cc95317b", offset=0x080000, length=0x40000, map="0021" },
+        { name="joe mac 1.gfx", crc="17ea5931", offset=0x080000, length=0x40000, map="2100" },
+    ] },
+    { name="sprites1", start="JTFRAME_BA2_START", width=32, files=[
+        { name="joe mac 2.gfx", crc="cc95317b", size=0x200000 },
+        { name="joe mac 1.gfx", crc="17ea5931", size=0x200000 },
+    ], parts=[
+        { name="joe mac 2.gfx", crc="cc95317b", offset=0x100000, length=0x100000, map="0021" },
+        { name="joe mac 1.gfx", crc="17ea5931", offset=0x100000, length=0x100000, map="2100" },
+    ] },
+    { name="audiocpu", start="SND_START", parts=[
+        { name="joe mac 5.z80", crc="d791b9d7", length=0x8000 },
+    ] },
+    { name="chars", start="JTFRAME_BA3_START", width=32, files=[
+        { name="joe mac 2.gfx", crc="cc95317b", size=0x200000 },
+        { name="joe mac 1.gfx", crc="17ea5931", size=0x200000 },
+    ], parts=[
+        { name="joe mac 2.gfx", crc="cc95317b", length=0x10000, map="0021" },
+        { name="joe mac 1.gfx", crc="17ea5931", length=0x10000, map="2100" },
+    ] },
+    { name="tiles1", start="TILES1_START", width=32, files=[
+        { name="joe mac 2.gfx", crc="cc95317b", size=0x200000 },
+        { name="joe mac 1.gfx", crc="17ea5931", size=0x200000 },
+    ], parts=[
+        { name="joe mac 2.gfx", crc="cc95317b", offset=0x040000, length=0x40000, map="0021" },
+        { name="joe mac 1.gfx", crc="17ea5931", offset=0x040000, length=0x40000, map="2100" },
+    ] },
+    { name="oki1", start="PCM_START", parts=[
+        { name="joe mac 6.samples", crc="dbecad83", length=0x40000 },
+    ] },
+    { name="gfxtemp", skip=true },
+]
+order=["maincpu", "tiles2", "sprites1", "audiocpu", "chars", "tiles1", "oki1"]

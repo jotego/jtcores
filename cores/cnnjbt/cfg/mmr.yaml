@@ -1,0 +1,7 @@
+# SPDX-FileCopyrightText: 2026 Andrea Bogazzi
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Date: 09-12-2026
+
+- include:
+    core: cninja
+    name: deco16ic

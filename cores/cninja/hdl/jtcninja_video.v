@@ -14,7 +14,9 @@
         u_tg1 (pf1_cs)  all games:               pf1=pf1b      pf2=bg
     Palette is xBGR_888 (2 words/colour) on cninja - see jtcninja_colmix.
 */
-module jtcninja_video(
+module jtcninja_video #(
+    parameter BOOTLEG = 0
+)(
     input             rst,
     input             clk,
     input             pxl2_cen,
@@ -89,7 +91,8 @@ module jtcninja_video(
     output     [ 7:0] st_dout
 );
 
-assign flip = 1'b0;     // TODO: from deco16ic control register
+wire flip_ctl;
+assign flip = BOOTLEG && flip_ctl;
 
 // ---------------------------------------------------------------------------
 // Video timing
@@ -201,6 +204,7 @@ wire rs_t1p2_we = vapor ? 1'b0 : dseal ? (pf1_cs & cpu_addr[19:16]==4'h2 &  cpu_
 
 // Tile-RAM write offset: darkseal's 64x64 maps are 8kB (A[12:1]); the 64x32
 // maps are 4kB (A[11:1]). AW=12 fits both - 64x32 uses the low half.
+localparam TILE_AW = BOOTLEG ? 11 : 12;
 wire [11:0] tile_wa = dseal ? cpu_addr[12:1] : { 1'b0, cpu_addr[11:1] };
 
 // ---------------------------------------------------------------------------
@@ -248,8 +252,13 @@ wire [ 7:0] tg0_iodin, tg1_iodin, tg0_st, tg1_st;
 assign ioctl_din = ioctl_addr[4] ? tg1_iodin : tg0_iodin;
 assign st_dout   = debug_bus[4]  ? tg1_st    : tg0_st;
 
-jtcninja_deco16ic #(.SIMFILE1(SF_T0P1), .SIMFILE2(SF_T0P2), .SIMFILRS(SF_RS0),
-                   .MMRSEEK(MMR_TG0)) u_tg0(
+jtcninja_deco16ic #(
+    .SIMFILE1     ( SF_T0P1 ),
+    .SIMFILE2     ( SF_T0P2 ),
+    .SIMFILRS     ( SF_RS0  ),
+    .MMRSEEK      ( MMR_TG0 ),
+    .PFAW         ( TILE_AW )
+) u_tg0(
     .rst            ( rst                            ),
     .clk            ( clk                            ),
     .pxl_cen        ( pxl_cen                        ),
@@ -259,7 +268,7 @@ jtcninja_deco16ic #(.SIMFILE1(SF_T0P1), .SIMFILE2(SF_T0P2), .SIMFILRS(SF_RS0),
     .flip           ( flip                           ),
     .fullheight     ( dseal                          ),  // darkseal tg0 = DECO_64x64
     .scrollx_offset ( 16'd0                          ),
-    .cpu_addr       ( tile_wa                        ),
+    .cpu_addr       ( tile_wa[TILE_AW-1:0]           ),
     .cpu_dout       ( cpu_dout                       ),
     .pf1_we         ( {2{t0p1_cs & wr}} & wmask      ),
     .pf2_we         ( {2{t0p2_cs & wr}} & wmask      ),
@@ -268,7 +277,7 @@ jtcninja_deco16ic #(.SIMFILE1(SF_T0P1), .SIMFILE2(SF_T0P2), .SIMFILRS(SF_RS0),
     .cpu_rnw        ( cpu_rnw                        ),
     .cpu_dsn        ( cpu_dsn                        ),
     .ctrl_dout      (                                ),
-    .flip_ctl       (                                ),
+    .flip_ctl       ( flip_ctl                       ),
     .pf2_enabled    (                                ),
     .pf1_dout       ( t0p1_dout                      ),
     .pf2_dout       ( t0p2_dout                      ),
@@ -300,8 +309,14 @@ jtcninja_deco16ic #(.SIMFILE1(SF_T0P1), .SIMFILE2(SF_T0P2), .SIMFILRS(SF_RS0),
     .st_dout        ( tg0_st                         )
 );
 
-jtcninja_deco16ic #(.SIMFILE1(SF_T1P1), .SIMFILE2(SF_T1P2), .SIMFILRS(SF_RS1),
-                   .MMRSEEK(MMR_TG1)) u_tg1(
+jtcninja_deco16ic #(
+    .SIMFILE1     ( SF_T1P1 ),
+    .SIMFILE2     ( SF_T1P2 ),
+    .SIMFILRS     ( SF_RS1  ),
+    .MMRSEEK      ( MMR_TG1 ),
+    .PFAW         ( TILE_AW ),
+    .FORCE_ENABLE ( BOOTLEG )
+) u_tg1(
     .rst            ( rst                                         ),
     .clk            ( clk                                         ),
     .pxl_cen        ( pxl_cen                                     ),
@@ -311,7 +326,7 @@ jtcninja_deco16ic #(.SIMFILE1(SF_T1P1), .SIMFILE2(SF_T1P2), .SIMFILRS(SF_RS1),
     .flip           ( flip                                        ),
     .fullheight     ( 1'b0                                        ),
     .scrollx_offset ( 16'd0                                       ),
-    .cpu_addr       ( tile_wa                                     ),
+    .cpu_addr       ( tile_wa[TILE_AW-1:0]                        ),
     .cpu_dout       ( cpu_dout                                    ),
     .pf1_we         ( {2{t1p1_cs & wr}} & wmask                   ),
     .pf2_we         ( {2{t1p2_cs & wr}} & wmask                   ),
@@ -397,6 +412,30 @@ wire        cn_romcs, vp_romcs;
 wire [22:2] cn_roma;   // decospr: 16-bit code -> up to 5MB (edrandy)
 wire [18:1] vp_roma;   // MXC-06: {code[12:0], half, row} - 13-bit code (1MB sprite ROM)
 wire [ 7:0] vp_pxl;    // MXC-06 pen = {pal[3:0], pixel[3:0]}
+wire        obj_flash;
+
+`ifdef NOMAIN
+localparam FIXED_FLASH = BOOTLEG;
+generate if( BOOTLEG ) begin : gen_flash_restore
+    wire [7:0] scene_flash;
+    jtframe_simdumper #(
+        .SEEK ( 32 ),
+        .DW   ( 8  ),
+        .AW   ( 1  )
+    ) u_flash(
+        .clk        ( clk         ),
+        .data       ( scene_flash ),
+        .ioctl_addr ( 1'b0        ),
+        .ioctl_din  (             )
+    );
+    assign obj_flash = scene_flash[0];
+end else begin
+    assign obj_flash = 1'b0;
+end endgenerate
+`else
+localparam FIXED_FLASH = 0;
+assign obj_flash = 1'b0;
+`endif
 
 assign oram_addr = vapor ? vp_oaddr : cn_oaddr;
 assign obj_cs    = vapor ? vp_romcs : cn_romcs;
@@ -404,25 +443,29 @@ assign obj_addr  = vapor ? { 3'd0, vp_roma } : cn_roma;
 // colmix adds vaportra's 0x100 sprite base itself, so pass the raw pen
 assign obj_pxl   = vapor ? { 4'd0, vp_pxl } : cn_pxl;
 
-jtcninja_decospr u_obj_eng(
-    .rst           ( rst      ),
-    .clk           ( clk      ),
-    .pxl_cen       ( pxl_cen  ),
-    .flip          ( flip     ),
-    .pswap         ( dseal    ),
-    .HS            ( HS       ),
-    .LHBL          ( pre_LHBL ),
-    .LVBL          ( pre_LVBL ),
-    .vrender       ( vrender  ),
-    .hdump         ( hdump_rd ),
-    .flash_visible ( 1'b0     ),
-    .oram_addr     ( cn_oaddr ),
-    .oram_dout     ( oram_dout),
-    .rom_cs        ( cn_romcs ),
-    .rom_addr      ( cn_roma  ),
-    .rom_data      ( obj_data ),
-    .rom_ok        ( obj_ok   ),
-    .pxl           ( cn_pxl   )
+jtcninja_decospr #(
+    .BOOTLEG     ( BOOTLEG                   ),
+    .FIXED_FLASH ( FIXED_FLASH               ),
+    .XFLIP_BASE  ( BOOTLEG ? 9'd255 : 9'd256 )
+) u_obj_eng(
+    .rst           ( rst       ),
+    .clk           ( clk       ),
+    .pxl_cen       ( pxl_cen   ),
+    .flip          ( flip      ),
+    .pswap         ( dseal     ),
+    .HS            ( HS        ),
+    .LHBL          ( pre_LHBL  ),
+    .LVBL          ( pre_LVBL  ),
+    .vrender       ( vrender   ),
+    .hdump         ( hdump_rd  ),
+    .flash_visible ( obj_flash ),
+    .oram_addr     ( cn_oaddr  ),
+    .oram_dout     ( oram_dout ),
+    .rom_cs        ( cn_romcs  ),
+    .rom_addr      ( cn_roma   ),
+    .rom_data      ( obj_data  ),
+    .rom_ok        ( obj_ok    ),
+    .pxl           ( cn_pxl    )
 );
 
 jtcninja_mxc06 u_obj_mxc(
