@@ -1,0 +1,6 @@
+(sym_lib_table (version 7)
+  (lib (name "arcade") (type "KiCad") (uri "${KIPRJMOD}/../../../modules/jtkicad/lib/arcade.kicad_sym") (options "") (descr ""))
+  (lib (name "jt74") (type "KiCad") (uri "${KIPRJMOD}/../../../modules/jtkicad/lib/jt74.kicad_sym") (options "") (descr ""))
+  (lib (name "jt_ram") (type "KiCad") (uri "${KIPRJMOD}/../../../modules/jtkicad/lib/jt_ram.kicad_sym") (options "") (descr ""))
+  (lib (name "geebee") (type "KiCad") (uri "${KIPRJMOD}/geebee.kicad_sym") (options "") (descr ""))
+)
