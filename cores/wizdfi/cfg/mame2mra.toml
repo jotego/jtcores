@@ -1,0 +1,55 @@
+# SPDX-FileCopyrightText: 2026 Andrea Bogazzi
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Date: 10-12-2026
+
+[global]
+author=["Andrea Bogazzi"]
+
+[parse]
+sourcefile=["rohga.cpp"]
+mustbe.machines=["wizdfire"]
+
+[buttons]
+names=[{ names="Attack,Magic" }]
+
+[dipsw]
+bitcnt=16
+rename=[{ name="2 Credits to Start, 1 to Continue", to="2 Credits to Start" }]
+
+[ROM]
+regions=[
+    { name="maincpu", width=16, reverse=true, len=0x200000, fill=0x00 },
+    { name="audiocpu", start="SND_START" },
+    { name="oki1", start="OKI1_START", setnames=["wizdfire","wizdfirea","wizdfireu"], parts=[
+        { name="mas10", crc="f4b4c8a1", offset=0x80000, length=0x80000 },
+        { name="mas10", crc="f4b4c8a1", offset=0x00000, length=0x80000 },
+    ] },
+    { name="oki1", start="OKI1_START" },
+    { name="oki2", start="OKI2_START" },
+    { name="tiles1", start="JTFRAME_BA1_START", no_offset=true, width=32, parts=[
+        { name="mas00", crc="3d011034", map="0021" },
+        { name="mas01", crc="6d0c9d0b", map="2100" },
+    ] },
+    { name="tiles2", start="TILES2_START", no_offset=true, width=32, parts=[
+        { name="mas02", crc="af00e620", map="0021" },
+        { name="mas03", crc="2fe61ea2", map="2100" },
+    ] },
+    { name="chars", start="CHARS_START", no_offset=true, width=32, parts=[
+        { name="je-04.10d", crc="73cba800", offset=0x0000, length=0x8000, map="0001" },
+        { name="je-05.12d", crc="22e2c49d", offset=0x0000, length=0x8000, map="0010" },
+        { name="je-04.10d", crc="73cba800", offset=0x8000, length=0x8000, map="0100" },
+        { name="je-05.12d", crc="22e2c49d", offset=0x8000, length=0x8000, map="1000" },
+    ] },
+    { name="sprites1", start="JTFRAME_BA2_START", no_offset=true, width=32, parts=[
+        { name="mas04", crc="1e56953b", map="0021" },
+        { name="mas05", crc="3826b8f8", map="2100" },
+        { name="mas06", crc="3b8bbd45", map="0021" },
+        { name="mas07", crc="31303769", map="2100" },
+    ] },
+    { name="sprites2", start="JTFRAME_BA3_START", no_offset=true, width=32, parts=[
+        { name="mas08", crc="e224fb7a", map="0021" },
+        { name="mas09", crc="5f6deb41", map="2100" },
+    ] },
+    { name="proms", skip=true },
+]
+order=["maincpu","audiocpu","oki1","oki2","tiles1","tiles2","chars","sprites1","sprites2"]

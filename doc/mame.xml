@@ -55903,6 +55903,143 @@
 		<driver status="imperfect" emulation="good" savestate="supported"/>
 		<feature type="sound" overall="imperfect"/>
 	</machine>
+	<machine name="darkseal2" sourcefile="dataeast/rohga.cpp" cloneof="wizdfire" romof="wizdfire">
+		<description>Dark Seal 2 (Japan v2.1)</description>
+		<year>1992</year>
+		<manufacturer>Data East Corporation</manufacturer>
+		<rom name="jb-01-3.3d" size="131072" crc="82308c01" sha1="aa0733e244f14f2c84b6929236771cbc99532bb2" region="maincpu" offset="0"/>
+		<rom name="jb-00-3.3a" size="131072" crc="1d38113a" sha1="69dc5a4dbe9d9737df198240f3db6f2115e311a5" region="maincpu" offset="1"/>
+		<rom name="jb-03.5d" merge="je-03.5d" size="131072" crc="5217d404" sha1="7cfcdb9e2c812bf0d4ac8306834242876ac47844" region="maincpu" offset="40000"/>
+		<rom name="jb-02.5a" merge="je-02.5a" size="131072" crc="36a1ce28" sha1="62d52d720c89022de97759777230c45c460d8fb6" region="maincpu" offset="40001"/>
+		<rom name="mas13" merge="mas13" size="524288" crc="7e5256ce" sha1="431d78ad185ba0216097f131fb2583a1a067e4f0" region="maincpu" offset="80000"/>
+		<rom name="mas12" merge="mas12" size="524288" crc="005bd499" sha1="862079022f97bd11f2f33677dce55bd3b144a81b" region="maincpu" offset="80001"/>
+		<rom name="jb-06.20r" size="65536" crc="2066a1dd" sha1="a0d136e90825fa9c089894a6852c634676d64579" region="audiocpu" offset="0"/>
+		<rom name="jb-04.10d" merge="je-04.10d" size="65536" crc="73cba800" sha1="dd7612fe1482713fcee5960b7db158be872d7fda" region="chars" offset="0"/>
+		<rom name="jb-05.12d" merge="je-05.12d" size="65536" crc="22e2c49d" sha1="06cc2d0476156d1f521c4c57621ce3922a23aa04" region="chars" offset="1"/>
+		<rom name="mas00" merge="mas00" size="1048576" crc="3d011034" sha1="167d6d088d51a41f196be104d795ffe24297c96a" region="tiles1" offset="0"/>
+		<rom name="mas01" merge="mas01" size="1048576" crc="6d0c9d0b" sha1="63e19dfd6451810637664b08e880aef139ca6ed5" region="tiles1" offset="100000"/>
+		<rom name="mas02" merge="mas02" size="524288" crc="af00e620" sha1="43f4680b22ac6baf840274462c07fee68a2fbdfb" region="tiles2" offset="0"/>
+		<rom name="mas03" merge="mas03" size="524288" crc="2fe61ea2" sha1="0909e6c689c3e10225d7c074bd654ff2ada96983" region="tiles2" offset="80000"/>
+		<rom name="mas04" merge="mas04" size="1048576" crc="1e56953b" sha1="0655ac7f3c5030a80c2d6bad5c3a79b2cb1ae4a2" region="sprites1" offset="0"/>
+		<rom name="mas05" merge="mas05" size="1048576" crc="3826b8f8" sha1="d59197b4e0525b86876f9cce6fbf80caba976851" region="sprites1" offset="200000"/>
+		<rom name="mas06" merge="mas06" size="1048576" crc="3b8bbd45" sha1="c9f9d4daf9c0cba5385af26f3762b29c291ff62b" region="sprites1" offset="100000"/>
+		<rom name="mas07" merge="mas07" size="1048576" crc="31303769" sha1="509604be06ec8e0c1b56a81a8ffccdf0f79e9fd7" region="sprites1" offset="300000"/>
+		<rom name="mas08" merge="mas08" size="524288" crc="e224fb7a" sha1="9aa92fb98bddff313db2077c4db102e94c7af09b" region="sprites2" offset="0"/>
+		<rom name="mas09" merge="mas09" size="524288" crc="5f6deb41" sha1="850d0e157b4355e866ec770a2012293b2c55648f" region="sprites2" offset="80000"/>
+		<rom name="mas10" merge="mas10" size="1048576" crc="f4b4c8a1" sha1="c9e80c55e42a78e358b6b14dadc3be7b28bd5d62" region="oki1" offset="0"/>
+		<rom name="mas11" merge="mas11" size="524288" crc="c2f0a4f2" sha1="af71d649aea273c17d7fbcf8693e8a1d4b31f7f8" region="oki2" offset="0"/>
+		<rom name="mb7122h.16l" merge="mb7122h.16l" size="1024" crc="2bee57cc" sha1="bc48670aa7c39f6ff7fae4c819eab22ed2db875b" region="proms" offset="0"/>
+		<device_ref name="m68000"/>
+		<device_ref name="h6280"/>
+		<device_ref name="c6280"/>
+		<device_ref name="buffered_spriteram16"/>
+		<device_ref name="screen"/>
+		<device_ref name="palette"/>
+		<device_ref name="decocomn"/>
+		<device_ref name="deco16ic"/>
+		<device_ref name="deco16ic"/>
+		<device_ref name="gfxdecode"/>
+		<device_ref name="deco104"/>
+		<device_ref name="speaker"/>
+		<device_ref name="ym2151"/>
+		<device_ref name="okim6295"/>
+		<device_ref name="okim6295"/>
+		<device_ref name="buffered_spriteram16"/>
+		<device_ref name="decospr"/>
+		<device_ref name="decospr"/>
+		<chip type="cpu" tag="maincpu" name="Motorola MC68000" clock="14000000"/>
+		<chip type="cpu" tag="audiocpu" name="Hudson Soft HuC6280" clock="2685000"/>
+		<chip type="audio" tag="audiocpu" name="Hudson Soft HuC6280" clock="2685000"/>
+		<chip type="audio" tag="audiocpu:psg" name="Hudson Soft HuC6280 PSG" clock="1342500"/>
+		<chip type="audio" tag="speaker" name="Speaker"/>
+		<chip type="audio" tag="ymsnd" name="YM2151 OPM" clock="3580000"/>
+		<chip type="audio" tag="oki1" name="OKI MSM6295 ADPCM" clock="1006875"/>
+		<chip type="audio" tag="oki2" name="OKI MSM6295 ADPCM" clock="2013750"/>
+		<display tag="screen" type="raster" rotate="0" width="320" height="240" refresh="58.000000" />
+		<sound channels="1"/>
+		<input players="2" coins="2">
+			<control type="joy" player="1" buttons="2" ways="8"/>
+			<control type="joy" player="2" buttons="2" ways="8"/>
+		</input>
+		<dipswitch name="Coin A" tag="DSW" mask="7">
+			<diplocation name="SW1" number="1"/>
+			<diplocation name="SW1" number="2"/>
+			<diplocation name="SW1" number="3"/>
+			<dipvalue name="3 Coins/1 Credit" value="0"/>
+			<dipvalue name="2 Coins/1 Credit" value="1"/>
+			<dipvalue name="1 Coin/1 Credit" value="7" default="yes"/>
+			<dipvalue name="1 Coin/2 Credits" value="6"/>
+			<dipvalue name="1 Coin/3 Credits" value="5"/>
+			<dipvalue name="1 Coin/4 Credits" value="4"/>
+			<dipvalue name="1 Coin/5 Credits" value="3"/>
+			<dipvalue name="1 Coin/6 Credits" value="2"/>
+		</dipswitch>
+		<dipswitch name="Coin B" tag="DSW" mask="56">
+			<diplocation name="SW1" number="4"/>
+			<diplocation name="SW1" number="5"/>
+			<diplocation name="SW1" number="6"/>
+			<dipvalue name="3 Coins/1 Credit" value="0"/>
+			<dipvalue name="2 Coins/1 Credit" value="8"/>
+			<dipvalue name="1 Coin/1 Credit" value="56" default="yes"/>
+			<dipvalue name="1 Coin/2 Credits" value="48"/>
+			<dipvalue name="1 Coin/3 Credits" value="40"/>
+			<dipvalue name="1 Coin/4 Credits" value="32"/>
+			<dipvalue name="1 Coin/5 Credits" value="24"/>
+			<dipvalue name="1 Coin/6 Credits" value="16"/>
+		</dipswitch>
+		<dipswitch name="Flip Screen" tag="DSW" mask="64">
+			<diplocation name="SW1" number="7"/>
+			<dipvalue name="Off" value="64" default="yes"/>
+			<dipvalue name="On" value="0"/>
+		</dipswitch>
+		<dipswitch name="2 Credits to Start, 1 to Continue" tag="DSW" mask="128">
+			<diplocation name="SW1" number="8"/>
+			<dipvalue name="Off" value="128" default="yes"/>
+			<dipvalue name="On" value="0"/>
+		</dipswitch>
+		<dipswitch name="Lives" tag="DSW" mask="768">
+			<diplocation name="SW2" number="1"/>
+			<diplocation name="SW2" number="2"/>
+			<dipvalue name="2" value="0"/>
+			<dipvalue name="3" value="256"/>
+			<dipvalue name="4" value="768" default="yes"/>
+			<dipvalue name="5" value="512"/>
+		</dipswitch>
+		<dipswitch name="Difficulty" tag="DSW" mask="3072">
+			<diplocation name="SW2" number="3"/>
+			<diplocation name="SW2" number="4"/>
+			<dipvalue name="Easy" value="2048"/>
+			<dipvalue name="Normal" value="3072" default="yes"/>
+			<dipvalue name="Hard" value="1024"/>
+			<dipvalue name="Hardest" value="0"/>
+		</dipswitch>
+		<dipswitch name="Magic Gauge Speed" tag="DSW" mask="12288">
+			<diplocation name="SW2" number="5"/>
+			<diplocation name="SW2" number="6"/>
+			<dipvalue name="Very Slow" value="0"/>
+			<dipvalue name="Slow" value="4096"/>
+			<dipvalue name="Normal" value="12288" default="yes"/>
+			<dipvalue name="Fast" value="8192"/>
+		</dipswitch>
+		<dipswitch name="Unused" tag="DSW" mask="16384">
+			<diplocation name="SW2" number="7"/>
+			<dipvalue name="Off" value="16384" default="yes"/>
+			<dipvalue name="On" value="0"/>
+		</dipswitch>
+		<dipswitch name="Demo Sounds" tag="DSW" mask="32768">
+			<diplocation name="SW2" number="8"/>
+			<dipvalue name="Off" value="32768"/>
+			<dipvalue name="On" value="0" default="yes"/>
+		</dipswitch>
+		<port tag=":DSW">
+		</port>
+		<port tag=":INPUTS">
+		</port>
+		<port tag=":SYSTEM">
+		</port>
+		<driver status="imperfect" emulation="good" savestate="supported"/>
+		<feature type="sound" status="imperfect"/>
+	</machine>
 	<machine name="darksealj" sourcefile="dataeast/darkseal.cpp" cloneof="darkseal" romof="darkseal">
 		<description>Dark Seal (Japan revision 4)</description>
 		<year>1990</year>
@@ -282762,6 +282899,417 @@
 		<port tag=":IN1">
 		</port>
 		<driver status="good" emulation="good" savestate="supported"/>
+	</machine>
+	<machine name="wizdfire" sourcefile="dataeast/rohga.cpp">
+		<description>Wizard Fire (Over Sea v2.1)</description>
+		<year>1992</year>
+		<manufacturer>Data East Corporation</manufacturer>
+		<rom name="je-01.3d" size="131072" crc="b6d62367" sha1="e9521b28660f62b70e6e33c3e9cf345fc106eff6" region="maincpu" offset="0"/>
+		<rom name="je-00.3a" size="131072" crc="f33de278" sha1="9407a73f578ec312944fc69f247e83704d713174" region="maincpu" offset="1"/>
+		<rom name="je-03.5d" size="131072" crc="5217d404" sha1="7cfcdb9e2c812bf0d4ac8306834242876ac47844" region="maincpu" offset="40000"/>
+		<rom name="je-02.5a" size="131072" crc="36a1ce28" sha1="62d52d720c89022de97759777230c45c460d8fb6" region="maincpu" offset="40001"/>
+		<rom name="mas13" size="524288" crc="7e5256ce" sha1="431d78ad185ba0216097f131fb2583a1a067e4f0" region="maincpu" offset="80000"/>
+		<rom name="mas12" size="524288" crc="005bd499" sha1="862079022f97bd11f2f33677dce55bd3b144a81b" region="maincpu" offset="80001"/>
+		<rom name="je-06.20r" size="65536" crc="79042546" sha1="231561df9415a289756a533709f610894fb9176e" region="audiocpu" offset="0"/>
+		<rom name="je-04.10d" size="65536" crc="73cba800" sha1="dd7612fe1482713fcee5960b7db158be872d7fda" region="chars" offset="0"/>
+		<rom name="je-05.12d" size="65536" crc="22e2c49d" sha1="06cc2d0476156d1f521c4c57621ce3922a23aa04" region="chars" offset="1"/>
+		<rom name="mas00" size="1048576" crc="3d011034" sha1="167d6d088d51a41f196be104d795ffe24297c96a" region="tiles1" offset="0"/>
+		<rom name="mas01" size="1048576" crc="6d0c9d0b" sha1="63e19dfd6451810637664b08e880aef139ca6ed5" region="tiles1" offset="100000"/>
+		<rom name="mas02" size="524288" crc="af00e620" sha1="43f4680b22ac6baf840274462c07fee68a2fbdfb" region="tiles2" offset="0"/>
+		<rom name="mas03" size="524288" crc="2fe61ea2" sha1="0909e6c689c3e10225d7c074bd654ff2ada96983" region="tiles2" offset="80000"/>
+		<rom name="mas04" size="1048576" crc="1e56953b" sha1="0655ac7f3c5030a80c2d6bad5c3a79b2cb1ae4a2" region="sprites1" offset="0"/>
+		<rom name="mas05" size="1048576" crc="3826b8f8" sha1="d59197b4e0525b86876f9cce6fbf80caba976851" region="sprites1" offset="200000"/>
+		<rom name="mas06" size="1048576" crc="3b8bbd45" sha1="c9f9d4daf9c0cba5385af26f3762b29c291ff62b" region="sprites1" offset="100000"/>
+		<rom name="mas07" size="1048576" crc="31303769" sha1="509604be06ec8e0c1b56a81a8ffccdf0f79e9fd7" region="sprites1" offset="300000"/>
+		<rom name="mas08" size="524288" crc="e224fb7a" sha1="9aa92fb98bddff313db2077c4db102e94c7af09b" region="sprites2" offset="0"/>
+		<rom name="mas09" size="524288" crc="5f6deb41" sha1="850d0e157b4355e866ec770a2012293b2c55648f" region="sprites2" offset="80000"/>
+		<rom name="mas10" size="1048576" crc="f4b4c8a1" sha1="c9e80c55e42a78e358b6b14dadc3be7b28bd5d62" region="oki1" offset="80000"/>
+		<rom name="mas11" size="524288" crc="c2f0a4f2" sha1="af71d649aea273c17d7fbcf8693e8a1d4b31f7f8" region="oki2" offset="0"/>
+		<rom name="mb7122h.16l" size="1024" crc="2bee57cc" sha1="bc48670aa7c39f6ff7fae4c819eab22ed2db875b" region="proms" offset="0"/>
+		<device_ref name="m68000"/>
+		<device_ref name="h6280"/>
+		<device_ref name="c6280"/>
+		<device_ref name="buffered_spriteram16"/>
+		<device_ref name="screen"/>
+		<device_ref name="palette"/>
+		<device_ref name="decocomn"/>
+		<device_ref name="deco16ic"/>
+		<device_ref name="deco16ic"/>
+		<device_ref name="gfxdecode"/>
+		<device_ref name="deco104"/>
+		<device_ref name="speaker"/>
+		<device_ref name="ym2151"/>
+		<device_ref name="okim6295"/>
+		<device_ref name="okim6295"/>
+		<device_ref name="buffered_spriteram16"/>
+		<device_ref name="decospr"/>
+		<device_ref name="decospr"/>
+		<chip type="cpu" tag="maincpu" name="Motorola MC68000" clock="14000000"/>
+		<chip type="cpu" tag="audiocpu" name="Hudson Soft HuC6280" clock="2685000"/>
+		<chip type="audio" tag="audiocpu" name="Hudson Soft HuC6280" clock="2685000"/>
+		<chip type="audio" tag="audiocpu:psg" name="Hudson Soft HuC6280 PSG" clock="1342500"/>
+		<chip type="audio" tag="speaker" name="Speaker"/>
+		<chip type="audio" tag="ymsnd" name="YM2151 OPM" clock="3580000"/>
+		<chip type="audio" tag="oki1" name="OKI MSM6295 ADPCM" clock="1006875"/>
+		<chip type="audio" tag="oki2" name="OKI MSM6295 ADPCM" clock="2013750"/>
+		<display tag="screen" type="raster" rotate="0" width="320" height="240" refresh="58.000000" />
+		<sound channels="1"/>
+		<input players="2" coins="2">
+			<control type="joy" player="1" buttons="2" ways="8"/>
+			<control type="joy" player="2" buttons="2" ways="8"/>
+		</input>
+		<dipswitch name="Coin A" tag="DSW" mask="7">
+			<diplocation name="SW1" number="1"/>
+			<diplocation name="SW1" number="2"/>
+			<diplocation name="SW1" number="3"/>
+			<dipvalue name="3 Coins/1 Credit" value="0"/>
+			<dipvalue name="2 Coins/1 Credit" value="1"/>
+			<dipvalue name="1 Coin/1 Credit" value="7" default="yes"/>
+			<dipvalue name="1 Coin/2 Credits" value="6"/>
+			<dipvalue name="1 Coin/3 Credits" value="5"/>
+			<dipvalue name="1 Coin/4 Credits" value="4"/>
+			<dipvalue name="1 Coin/5 Credits" value="3"/>
+			<dipvalue name="1 Coin/6 Credits" value="2"/>
+		</dipswitch>
+		<dipswitch name="Coin B" tag="DSW" mask="56">
+			<diplocation name="SW1" number="4"/>
+			<diplocation name="SW1" number="5"/>
+			<diplocation name="SW1" number="6"/>
+			<dipvalue name="3 Coins/1 Credit" value="0"/>
+			<dipvalue name="2 Coins/1 Credit" value="8"/>
+			<dipvalue name="1 Coin/1 Credit" value="56" default="yes"/>
+			<dipvalue name="1 Coin/2 Credits" value="48"/>
+			<dipvalue name="1 Coin/3 Credits" value="40"/>
+			<dipvalue name="1 Coin/4 Credits" value="32"/>
+			<dipvalue name="1 Coin/5 Credits" value="24"/>
+			<dipvalue name="1 Coin/6 Credits" value="16"/>
+		</dipswitch>
+		<dipswitch name="Flip Screen" tag="DSW" mask="64">
+			<diplocation name="SW1" number="7"/>
+			<dipvalue name="Off" value="64" default="yes"/>
+			<dipvalue name="On" value="0"/>
+		</dipswitch>
+		<dipswitch name="2 Credits to Start, 1 to Continue" tag="DSW" mask="128">
+			<diplocation name="SW1" number="8"/>
+			<dipvalue name="Off" value="128" default="yes"/>
+			<dipvalue name="On" value="0"/>
+		</dipswitch>
+		<dipswitch name="Lives" tag="DSW" mask="768">
+			<diplocation name="SW2" number="1"/>
+			<diplocation name="SW2" number="2"/>
+			<dipvalue name="2" value="0"/>
+			<dipvalue name="3" value="256"/>
+			<dipvalue name="4" value="768" default="yes"/>
+			<dipvalue name="5" value="512"/>
+		</dipswitch>
+		<dipswitch name="Difficulty" tag="DSW" mask="3072">
+			<diplocation name="SW2" number="3"/>
+			<diplocation name="SW2" number="4"/>
+			<dipvalue name="Easy" value="2048"/>
+			<dipvalue name="Normal" value="3072" default="yes"/>
+			<dipvalue name="Hard" value="1024"/>
+			<dipvalue name="Hardest" value="0"/>
+		</dipswitch>
+		<dipswitch name="Magic Gauge Speed" tag="DSW" mask="12288">
+			<diplocation name="SW2" number="5"/>
+			<diplocation name="SW2" number="6"/>
+			<dipvalue name="Very Slow" value="0"/>
+			<dipvalue name="Slow" value="4096"/>
+			<dipvalue name="Normal" value="12288" default="yes"/>
+			<dipvalue name="Fast" value="8192"/>
+		</dipswitch>
+		<dipswitch name="Unused" tag="DSW" mask="16384">
+			<diplocation name="SW2" number="7"/>
+			<dipvalue name="Off" value="16384" default="yes"/>
+			<dipvalue name="On" value="0"/>
+		</dipswitch>
+		<dipswitch name="Demo Sounds" tag="DSW" mask="32768">
+			<diplocation name="SW2" number="8"/>
+			<dipvalue name="Off" value="32768"/>
+			<dipvalue name="On" value="0" default="yes"/>
+		</dipswitch>
+		<port tag=":DSW">
+		</port>
+		<port tag=":INPUTS">
+		</port>
+		<port tag=":SYSTEM">
+		</port>
+		<driver status="imperfect" emulation="good" savestate="supported"/>
+		<feature type="sound" overall="imperfect"/>
+	</machine>
+	<machine name="wizdfirea" sourcefile="dataeast/rohga.cpp" cloneof="wizdfire" romof="wizdfire">
+		<description>Wizard Fire (Over Sea v1.0)</description>
+		<year>1992</year>
+		<manufacturer>Data East Corporation</manufacturer>
+		<rom name="mm-01.3d" size="131072" crc="ebaecff7" sha1="965bc57e530e4143932ce7c2fd1e338feee1bbcd" region="maincpu" offset="0"/>
+		<rom name="mm-00.3a" size="131072" crc="56e05ec0" sha1="d18cca32a6ebc20aeb3d6aa5d183766491302fcf" region="maincpu" offset="1"/>
+		<rom name="je-03.5d" merge="je-03.5d" size="131072" crc="5217d404" sha1="7cfcdb9e2c812bf0d4ac8306834242876ac47844" region="maincpu" offset="40000"/>
+		<rom name="je-02.5a" merge="je-02.5a" size="131072" crc="36a1ce28" sha1="62d52d720c89022de97759777230c45c460d8fb6" region="maincpu" offset="40001"/>
+		<rom name="mas13" merge="mas13" size="524288" crc="7e5256ce" sha1="431d78ad185ba0216097f131fb2583a1a067e4f0" region="maincpu" offset="80000"/>
+		<rom name="mas12" merge="mas12" size="524288" crc="005bd499" sha1="862079022f97bd11f2f33677dce55bd3b144a81b" region="maincpu" offset="80001"/>
+		<rom name="je-06.20r" merge="je-06.20r" size="65536" crc="79042546" sha1="231561df9415a289756a533709f610894fb9176e" region="audiocpu" offset="0"/>
+		<rom name="je-04.10d" merge="je-04.10d" size="65536" crc="73cba800" sha1="dd7612fe1482713fcee5960b7db158be872d7fda" region="chars" offset="0"/>
+		<rom name="je-05.12d" merge="je-05.12d" size="65536" crc="22e2c49d" sha1="06cc2d0476156d1f521c4c57621ce3922a23aa04" region="chars" offset="1"/>
+		<rom name="mas00" merge="mas00" size="1048576" crc="3d011034" sha1="167d6d088d51a41f196be104d795ffe24297c96a" region="tiles1" offset="0"/>
+		<rom name="mas01" merge="mas01" size="1048576" crc="6d0c9d0b" sha1="63e19dfd6451810637664b08e880aef139ca6ed5" region="tiles1" offset="100000"/>
+		<rom name="mas02" merge="mas02" size="524288" crc="af00e620" sha1="43f4680b22ac6baf840274462c07fee68a2fbdfb" region="tiles2" offset="0"/>
+		<rom name="mas03" merge="mas03" size="524288" crc="2fe61ea2" sha1="0909e6c689c3e10225d7c074bd654ff2ada96983" region="tiles2" offset="80000"/>
+		<rom name="mas04" merge="mas04" size="1048576" crc="1e56953b" sha1="0655ac7f3c5030a80c2d6bad5c3a79b2cb1ae4a2" region="sprites1" offset="0"/>
+		<rom name="mas05" merge="mas05" size="1048576" crc="3826b8f8" sha1="d59197b4e0525b86876f9cce6fbf80caba976851" region="sprites1" offset="200000"/>
+		<rom name="mas06" merge="mas06" size="1048576" crc="3b8bbd45" sha1="c9f9d4daf9c0cba5385af26f3762b29c291ff62b" region="sprites1" offset="100000"/>
+		<rom name="mas07" merge="mas07" size="1048576" crc="31303769" sha1="509604be06ec8e0c1b56a81a8ffccdf0f79e9fd7" region="sprites1" offset="300000"/>
+		<rom name="mas08" merge="mas08" size="524288" crc="e224fb7a" sha1="9aa92fb98bddff313db2077c4db102e94c7af09b" region="sprites2" offset="0"/>
+		<rom name="mas09" merge="mas09" size="524288" crc="5f6deb41" sha1="850d0e157b4355e866ec770a2012293b2c55648f" region="sprites2" offset="80000"/>
+		<rom name="mas10" merge="mas10" size="1048576" crc="f4b4c8a1" sha1="c9e80c55e42a78e358b6b14dadc3be7b28bd5d62" region="oki1" offset="80000"/>
+		<rom name="mas11" merge="mas11" size="524288" crc="c2f0a4f2" sha1="af71d649aea273c17d7fbcf8693e8a1d4b31f7f8" region="oki2" offset="0"/>
+		<rom name="mb7122h.16l" merge="mb7122h.16l" size="1024" crc="2bee57cc" sha1="bc48670aa7c39f6ff7fae4c819eab22ed2db875b" region="proms" offset="0"/>
+		<device_ref name="m68000"/>
+		<device_ref name="h6280"/>
+		<device_ref name="c6280"/>
+		<device_ref name="buffered_spriteram16"/>
+		<device_ref name="screen"/>
+		<device_ref name="palette"/>
+		<device_ref name="decocomn"/>
+		<device_ref name="deco16ic"/>
+		<device_ref name="deco16ic"/>
+		<device_ref name="gfxdecode"/>
+		<device_ref name="deco104"/>
+		<device_ref name="speaker"/>
+		<device_ref name="ym2151"/>
+		<device_ref name="okim6295"/>
+		<device_ref name="okim6295"/>
+		<device_ref name="buffered_spriteram16"/>
+		<device_ref name="decospr"/>
+		<device_ref name="decospr"/>
+		<chip type="cpu" tag="maincpu" name="Motorola MC68000" clock="14000000"/>
+		<chip type="cpu" tag="audiocpu" name="Hudson Soft HuC6280" clock="2685000"/>
+		<chip type="audio" tag="audiocpu" name="Hudson Soft HuC6280" clock="2685000"/>
+		<chip type="audio" tag="audiocpu:psg" name="Hudson Soft HuC6280 PSG" clock="1342500"/>
+		<chip type="audio" tag="speaker" name="Speaker"/>
+		<chip type="audio" tag="ymsnd" name="YM2151 OPM" clock="3580000"/>
+		<chip type="audio" tag="oki1" name="OKI MSM6295 ADPCM" clock="1006875"/>
+		<chip type="audio" tag="oki2" name="OKI MSM6295 ADPCM" clock="2013750"/>
+		<display tag="screen" type="raster" rotate="0" width="320" height="240" refresh="58.000000" />
+		<sound channels="1"/>
+		<input players="2" coins="2">
+			<control type="joy" player="1" buttons="2" ways="8"/>
+			<control type="joy" player="2" buttons="2" ways="8"/>
+		</input>
+		<dipswitch name="Coin A" tag="DSW" mask="7">
+			<diplocation name="SW1" number="1"/>
+			<diplocation name="SW1" number="2"/>
+			<diplocation name="SW1" number="3"/>
+			<dipvalue name="3 Coins/1 Credit" value="0"/>
+			<dipvalue name="2 Coins/1 Credit" value="1"/>
+			<dipvalue name="1 Coin/1 Credit" value="7" default="yes"/>
+			<dipvalue name="1 Coin/2 Credits" value="6"/>
+			<dipvalue name="1 Coin/3 Credits" value="5"/>
+			<dipvalue name="1 Coin/4 Credits" value="4"/>
+			<dipvalue name="1 Coin/5 Credits" value="3"/>
+			<dipvalue name="1 Coin/6 Credits" value="2"/>
+		</dipswitch>
+		<dipswitch name="Coin B" tag="DSW" mask="56">
+			<diplocation name="SW1" number="4"/>
+			<diplocation name="SW1" number="5"/>
+			<diplocation name="SW1" number="6"/>
+			<dipvalue name="3 Coins/1 Credit" value="0"/>
+			<dipvalue name="2 Coins/1 Credit" value="8"/>
+			<dipvalue name="1 Coin/1 Credit" value="56" default="yes"/>
+			<dipvalue name="1 Coin/2 Credits" value="48"/>
+			<dipvalue name="1 Coin/3 Credits" value="40"/>
+			<dipvalue name="1 Coin/4 Credits" value="32"/>
+			<dipvalue name="1 Coin/5 Credits" value="24"/>
+			<dipvalue name="1 Coin/6 Credits" value="16"/>
+		</dipswitch>
+		<dipswitch name="Flip Screen" tag="DSW" mask="64">
+			<diplocation name="SW1" number="7"/>
+			<dipvalue name="Off" value="64" default="yes"/>
+			<dipvalue name="On" value="0"/>
+		</dipswitch>
+		<dipswitch name="2 Credits to Start, 1 to Continue" tag="DSW" mask="128">
+			<diplocation name="SW1" number="8"/>
+			<dipvalue name="Off" value="128" default="yes"/>
+			<dipvalue name="On" value="0"/>
+		</dipswitch>
+		<dipswitch name="Lives" tag="DSW" mask="768">
+			<diplocation name="SW2" number="1"/>
+			<diplocation name="SW2" number="2"/>
+			<dipvalue name="2" value="0"/>
+			<dipvalue name="3" value="256"/>
+			<dipvalue name="4" value="768" default="yes"/>
+			<dipvalue name="5" value="512"/>
+		</dipswitch>
+		<dipswitch name="Difficulty" tag="DSW" mask="3072">
+			<diplocation name="SW2" number="3"/>
+			<diplocation name="SW2" number="4"/>
+			<dipvalue name="Easy" value="2048"/>
+			<dipvalue name="Normal" value="3072" default="yes"/>
+			<dipvalue name="Hard" value="1024"/>
+			<dipvalue name="Hardest" value="0"/>
+		</dipswitch>
+		<dipswitch name="Magic Gauge Speed" tag="DSW" mask="12288">
+			<diplocation name="SW2" number="5"/>
+			<diplocation name="SW2" number="6"/>
+			<dipvalue name="Very Slow" value="0"/>
+			<dipvalue name="Slow" value="4096"/>
+			<dipvalue name="Normal" value="12288" default="yes"/>
+			<dipvalue name="Fast" value="8192"/>
+		</dipswitch>
+		<dipswitch name="Unused" tag="DSW" mask="16384">
+			<diplocation name="SW2" number="7"/>
+			<dipvalue name="Off" value="16384" default="yes"/>
+			<dipvalue name="On" value="0"/>
+		</dipswitch>
+		<dipswitch name="Demo Sounds" tag="DSW" mask="32768">
+			<diplocation name="SW2" number="8"/>
+			<dipvalue name="Off" value="32768"/>
+			<dipvalue name="On" value="0" default="yes"/>
+		</dipswitch>
+		<port tag=":DSW">
+		</port>
+		<port tag=":INPUTS">
+		</port>
+		<port tag=":SYSTEM">
+		</port>
+		<driver status="imperfect" emulation="good" savestate="supported"/>
+		<feature type="sound" overall="imperfect"/>
+	</machine>
+	<machine name="wizdfireu" sourcefile="dataeast/rohga.cpp" cloneof="wizdfire" romof="wizdfire">
+		<description>Wizard Fire (US v1.1)</description>
+		<year>1992</year>
+		<manufacturer>Data East Corporation</manufacturer>
+		<rom name="jf-01.3d" size="131072" crc="bde42a41" sha1="0379de9c4cdcce35554b5dc15241ed2c4f0d7611" region="maincpu" offset="0"/>
+		<rom name="jf-00.3a" size="131072" crc="bca3c995" sha1="dbebc9e301c04ee82ca4b658d3ab870790d1605b" region="maincpu" offset="1"/>
+		<rom name="jf-03.5d" merge="je-03.5d" size="131072" crc="5217d404" sha1="7cfcdb9e2c812bf0d4ac8306834242876ac47844" region="maincpu" offset="40000"/>
+		<rom name="jf-02.5a" merge="je-02.5a" size="131072" crc="36a1ce28" sha1="62d52d720c89022de97759777230c45c460d8fb6" region="maincpu" offset="40001"/>
+		<rom name="mas13" merge="mas13" size="524288" crc="7e5256ce" sha1="431d78ad185ba0216097f131fb2583a1a067e4f0" region="maincpu" offset="80000"/>
+		<rom name="mas12" merge="mas12" size="524288" crc="005bd499" sha1="862079022f97bd11f2f33677dce55bd3b144a81b" region="maincpu" offset="80001"/>
+		<rom name="jf-06.20r" merge="je-06.20r" size="65536" crc="79042546" sha1="231561df9415a289756a533709f610894fb9176e" region="audiocpu" offset="0"/>
+		<rom name="jf-04.10d" merge="je-04.10d" size="65536" crc="73cba800" sha1="dd7612fe1482713fcee5960b7db158be872d7fda" region="chars" offset="0"/>
+		<rom name="jf-05.12d" merge="je-05.12d" size="65536" crc="22e2c49d" sha1="06cc2d0476156d1f521c4c57621ce3922a23aa04" region="chars" offset="1"/>
+		<rom name="mas00" merge="mas00" size="1048576" crc="3d011034" sha1="167d6d088d51a41f196be104d795ffe24297c96a" region="tiles1" offset="0"/>
+		<rom name="mas01" merge="mas01" size="1048576" crc="6d0c9d0b" sha1="63e19dfd6451810637664b08e880aef139ca6ed5" region="tiles1" offset="100000"/>
+		<rom name="mas02" merge="mas02" size="524288" crc="af00e620" sha1="43f4680b22ac6baf840274462c07fee68a2fbdfb" region="tiles2" offset="0"/>
+		<rom name="mas03" merge="mas03" size="524288" crc="2fe61ea2" sha1="0909e6c689c3e10225d7c074bd654ff2ada96983" region="tiles2" offset="80000"/>
+		<rom name="mas04" merge="mas04" size="1048576" crc="1e56953b" sha1="0655ac7f3c5030a80c2d6bad5c3a79b2cb1ae4a2" region="sprites1" offset="0"/>
+		<rom name="mas05" merge="mas05" size="1048576" crc="3826b8f8" sha1="d59197b4e0525b86876f9cce6fbf80caba976851" region="sprites1" offset="200000"/>
+		<rom name="mas06" merge="mas06" size="1048576" crc="3b8bbd45" sha1="c9f9d4daf9c0cba5385af26f3762b29c291ff62b" region="sprites1" offset="100000"/>
+		<rom name="mas07" merge="mas07" size="1048576" crc="31303769" sha1="509604be06ec8e0c1b56a81a8ffccdf0f79e9fd7" region="sprites1" offset="300000"/>
+		<rom name="mas08" merge="mas08" size="524288" crc="e224fb7a" sha1="9aa92fb98bddff313db2077c4db102e94c7af09b" region="sprites2" offset="0"/>
+		<rom name="mas09" merge="mas09" size="524288" crc="5f6deb41" sha1="850d0e157b4355e866ec770a2012293b2c55648f" region="sprites2" offset="80000"/>
+		<rom name="mas10" merge="mas10" size="1048576" crc="f4b4c8a1" sha1="c9e80c55e42a78e358b6b14dadc3be7b28bd5d62" region="oki1" offset="80000"/>
+		<rom name="mas11" merge="mas11" size="524288" crc="c2f0a4f2" sha1="af71d649aea273c17d7fbcf8693e8a1d4b31f7f8" region="oki2" offset="0"/>
+		<rom name="mb7122h.16l" merge="mb7122h.16l" size="1024" crc="2bee57cc" sha1="bc48670aa7c39f6ff7fae4c819eab22ed2db875b" region="proms" offset="0"/>
+		<device_ref name="m68000"/>
+		<device_ref name="h6280"/>
+		<device_ref name="c6280"/>
+		<device_ref name="buffered_spriteram16"/>
+		<device_ref name="screen"/>
+		<device_ref name="palette"/>
+		<device_ref name="decocomn"/>
+		<device_ref name="deco16ic"/>
+		<device_ref name="deco16ic"/>
+		<device_ref name="gfxdecode"/>
+		<device_ref name="deco104"/>
+		<device_ref name="speaker"/>
+		<device_ref name="ym2151"/>
+		<device_ref name="okim6295"/>
+		<device_ref name="okim6295"/>
+		<device_ref name="buffered_spriteram16"/>
+		<device_ref name="decospr"/>
+		<device_ref name="decospr"/>
+		<chip type="cpu" tag="maincpu" name="Motorola MC68000" clock="14000000"/>
+		<chip type="cpu" tag="audiocpu" name="Hudson Soft HuC6280" clock="2685000"/>
+		<chip type="audio" tag="audiocpu" name="Hudson Soft HuC6280" clock="2685000"/>
+		<chip type="audio" tag="audiocpu:psg" name="Hudson Soft HuC6280 PSG" clock="1342500"/>
+		<chip type="audio" tag="speaker" name="Speaker"/>
+		<chip type="audio" tag="ymsnd" name="YM2151 OPM" clock="3580000"/>
+		<chip type="audio" tag="oki1" name="OKI MSM6295 ADPCM" clock="1006875"/>
+		<chip type="audio" tag="oki2" name="OKI MSM6295 ADPCM" clock="2013750"/>
+		<display tag="screen" type="raster" rotate="0" width="320" height="240" refresh="58.000000" />
+		<sound channels="1"/>
+		<input players="2" coins="2">
+			<control type="joy" player="1" buttons="2" ways="8"/>
+			<control type="joy" player="2" buttons="2" ways="8"/>
+		</input>
+		<dipswitch name="Coin A" tag="DSW" mask="7">
+			<diplocation name="SW1" number="1"/>
+			<diplocation name="SW1" number="2"/>
+			<diplocation name="SW1" number="3"/>
+			<dipvalue name="3 Coins/1 Credit" value="0"/>
+			<dipvalue name="2 Coins/1 Credit" value="1"/>
+			<dipvalue name="1 Coin/1 Credit" value="7" default="yes"/>
+			<dipvalue name="1 Coin/2 Credits" value="6"/>
+			<dipvalue name="1 Coin/3 Credits" value="5"/>
+			<dipvalue name="1 Coin/4 Credits" value="4"/>
+			<dipvalue name="1 Coin/5 Credits" value="3"/>
+			<dipvalue name="1 Coin/6 Credits" value="2"/>
+		</dipswitch>
+		<dipswitch name="Coin B" tag="DSW" mask="56">
+			<diplocation name="SW1" number="4"/>
+			<diplocation name="SW1" number="5"/>
+			<diplocation name="SW1" number="6"/>
+			<dipvalue name="3 Coins/1 Credit" value="0"/>
+			<dipvalue name="2 Coins/1 Credit" value="8"/>
+			<dipvalue name="1 Coin/1 Credit" value="56" default="yes"/>
+			<dipvalue name="1 Coin/2 Credits" value="48"/>
+			<dipvalue name="1 Coin/3 Credits" value="40"/>
+			<dipvalue name="1 Coin/4 Credits" value="32"/>
+			<dipvalue name="1 Coin/5 Credits" value="24"/>
+			<dipvalue name="1 Coin/6 Credits" value="16"/>
+		</dipswitch>
+		<dipswitch name="Flip Screen" tag="DSW" mask="64">
+			<diplocation name="SW1" number="7"/>
+			<dipvalue name="Off" value="64" default="yes"/>
+			<dipvalue name="On" value="0"/>
+		</dipswitch>
+		<dipswitch name="2 Credits to Start, 1 to Continue" tag="DSW" mask="128">
+			<diplocation name="SW1" number="8"/>
+			<dipvalue name="Off" value="128" default="yes"/>
+			<dipvalue name="On" value="0"/>
+		</dipswitch>
+		<dipswitch name="Lives" tag="DSW" mask="768">
+			<diplocation name="SW2" number="1"/>
+			<diplocation name="SW2" number="2"/>
+			<dipvalue name="2" value="0"/>
+			<dipvalue name="3" value="256"/>
+			<dipvalue name="4" value="768" default="yes"/>
+			<dipvalue name="5" value="512"/>
+		</dipswitch>
+		<dipswitch name="Difficulty" tag="DSW" mask="3072">
+			<diplocation name="SW2" number="3"/>
+			<diplocation name="SW2" number="4"/>
+			<dipvalue name="Easy" value="2048"/>
+			<dipvalue name="Normal" value="3072" default="yes"/>
+			<dipvalue name="Hard" value="1024"/>
+			<dipvalue name="Hardest" value="0"/>
+		</dipswitch>
+		<dipswitch name="Magic Gauge Speed" tag="DSW" mask="12288">
+			<diplocation name="SW2" number="5"/>
+			<diplocation name="SW2" number="6"/>
+			<dipvalue name="Very Slow" value="0"/>
+			<dipvalue name="Slow" value="4096"/>
+			<dipvalue name="Normal" value="12288" default="yes"/>
+			<dipvalue name="Fast" value="8192"/>
+		</dipswitch>
+		<dipswitch name="Unused" tag="DSW" mask="16384">
+			<diplocation name="SW2" number="7"/>
+			<dipvalue name="Off" value="16384" default="yes"/>
+			<dipvalue name="On" value="0"/>
+		</dipswitch>
+		<dipswitch name="Demo Sounds" tag="DSW" mask="32768">
+			<diplocation name="SW2" number="8"/>
+			<dipvalue name="Off" value="32768"/>
+			<dipvalue name="On" value="0" default="yes"/>
+		</dipswitch>
+		<port tag=":DSW">
+		</port>
+		<port tag=":INPUTS">
+		</port>
+		<port tag=":SYSTEM">
+		</port>
+		<driver status="imperfect" emulation="good" savestate="supported"/>
+		<feature type="sound" overall="imperfect"/>
 	</machine>
 	<machine name="wizzquiz" sourcefile="konami/trackfld.cpp">
 		<description>Wizz Quiz (Konami version)</description>

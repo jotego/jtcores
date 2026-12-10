@@ -2,7 +2,12 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  * Date: 30-11-2026 */
 
-module jtdeco56 #(parameter WORDS=1)(
+module jtdeco56 #(
+    parameter WORDS=1,
+    parameter ADDRESS_TABLE="deco56_address.hex",
+    parameter XOR_TABLE="deco56_xor.hex",
+    parameter SWAP_TABLE="deco56_swap.hex"
+)(
     input                  clk,
     input           [10:0] logical1, logical2,
     input    [WORDS*16-1:0] din1, din2,
@@ -19,9 +24,9 @@ reg [ 3:0] xor_tab  [0:2047];
 reg [ 2:0] swap_tab [0:2047];
 
 initial begin
-    $readmemh("deco56_address.hex", addr_tab);
-    $readmemh("deco56_xor.hex",     xor_tab);
-    $readmemh("deco56_swap.hex",    swap_tab);
+    $readmemh(ADDRESS_TABLE, addr_tab);
+    $readmemh(XOR_TABLE,     xor_tab);
+    $readmemh(SWAP_TABLE,    swap_tab);
 end
 
 always @(posedge clk) begin

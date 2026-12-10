@@ -1,0 +1,51 @@
+# SPDX-FileCopyrightText: 2026 Andrea Bogazzi
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Date: 10-12-2026
+
+params:
+  - { name: SND_OFFSET, value: "`SND_START>>1" }
+  - { name: OKI1_OFFSET, value: "`OKI1_START>>1" }
+  - { name: OKI2_OFFSET, value: "`OKI2_START>>1" }
+
+clocks:
+  clk:
+    - { freq: 16110000, outputs: [ cen_huc ] }
+    - { freq: 3580000, outputs: [ cen_opm ] }
+    - { freq: 1006875, outputs: [ cen_oki1 ] }
+    - { freq: 2013750, outputs: [ cen_oki2 ] }
+
+audio:
+  rsum: 20k
+  channels:
+    - { name: opm, module: jtikaopm, rsum: 38.3k }
+    - { name: pcm1, module: jt6295, rsum: 30k }
+    - { name: pcm2, module: jt6295, rsum: 76.7k }
+
+sdram:
+  banks:
+    - buses:
+        - { name: main, addr_width: 21, data_width: 16, cache_size: 2kB }
+        - { name: snd, addr_width: 16, data_width: 8, offset: SND_OFFSET }
+        - { name: oki1, addr_width: 20, data_width: 8, offset: OKI1_OFFSET }
+        - { name: oki2, addr_width: 19, data_width: 8, offset: OKI2_OFFSET }
+    - buses:
+        - { name: gfx1, addr_width: 22, data_width: 32 }
+        - { name: gfx2, addr_width: 22, data_width: 32 }
+        - { name: gfx3, addr_width: 22, data_width: 32 }
+        - { name: gfx4, addr_width: 22, data_width: 32 }
+    - buses:
+        - { name: obj1, addr_width: 22, data_width: 32 }
+    - buses:
+        - { name: obj2, addr_width: 20, data_width: 32 }
+
+bram:
+  - { name: work, size: 128kB, data_width: 16, rw: true }
+  - { name: sndram, size: 8kB, data_width: 8, rw: true }
+  - name: objram1
+    size: 2kB
+    data_width: 16
+    dual_port: { name: objcpu1, rw: true }
+  - name: objram2
+    size: 2kB
+    data_width: 16
+    dual_port: { name: objcpu2, rw: true }
