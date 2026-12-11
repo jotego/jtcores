@@ -37,11 +37,14 @@ wire [ 1:0] tmnt_dsn;
 
 `ifdef NOPSAC
 wire [ 1:0] lmem_we;
-wire [15:0] lmem_dout=0, line_dout=0;
+wire [15:0] lmem_dout, line_dout;
 wire [10:1] line_addr;
 wire [17:1] t2x2_addr, tmap_addr;
 wire [15:0] t2x2_din, tmap_dout;
 wire [ 1:0] t2x2_we;
+
+assign lmem_dout = 16'd0;
+assign line_dout = 16'd0;
 assign tmap_dout = 16'd0;
 `endif
 wire        tmap_ok;
