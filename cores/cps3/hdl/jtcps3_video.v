@@ -117,6 +117,7 @@ localparam [ 9:0] V_BLANK_END_DFLT  = 10'h015;
 localparam [ 9:0] V_SCREEN_END_DFLT = 10'h0f5;
 localparam [ 9:0] V_TOTAL_END_DFLT  = 10'h106;
 localparam [ 2:0] PXL_DIV_DFLT      = 3'd3;
+localparam        DMA_MINCLK        = `JTFRAME_MCLK / 10_000;
 localparam [ 9:0] CPS1_V_BLANK_END  = 10'd14;
 
 wire [ 7:0] ppu_addr, ppu_din, ppu_dump;
@@ -283,7 +284,9 @@ jtframe_16bit_reg #(.SIMFILE("dmast.bin")) u_16reg(
 `endif
 
 /* verilator tracing_on */
-jtcps3_paldma u_paldma(
+jtcps3_paldma #(
+    .MINCLK     ( DMA_MINCLK      )
+) u_paldma(
     .rst        ( rst             ),
     .clk        ( clk             ),
     .src        ( paldma_src      ),
@@ -304,7 +307,8 @@ jtcps3_paldma u_paldma(
 );
 /* verilator tracing_on */
 jtcps3_chardma #(
-    .DMA_XOR_K  ( 2'd0 )
+    .DMA_XOR_K  ( 2'd0       ),
+    .MINCLK     ( DMA_MINCLK )
 ) u_chardma(
     .rst            ( rst            ),
     .clk            ( clk            ),
