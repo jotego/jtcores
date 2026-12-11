@@ -16,6 +16,7 @@ module jtframe_lfbuf_ddr_ctrl #(parameter
     input               fb_keep,
     input      [VW-1:0] vrender,
     input      [VW-1:0] ln_v,
+    input      [HW-1:0] ln_last,
     input               vs,
     // data written to external memory
     input               frame,
@@ -49,6 +50,7 @@ module jtframe_lfbuf_ddr_ctrl #(parameter
 );
 
 localparam AW=HW+VW+1;
+localparam CLEAR = `ifdef JTFRAME_LF_OPAQUE 1'b0 `else 1'b1 `endif ;
 localparam [1:0] IDLE=0, READ=1, WRITE=2;
 localparam [15:0] LFBUF_CLR = `ifndef JTFRAME_LFBUF_CLR 0 `else `JTFRAME_LFBUF_CLR `endif ;
 
@@ -61,7 +63,7 @@ wire          fb_over, wr_over, fb_rd_bank, fb_wr_bank, ddram_keep_blank;
 reg  [VW-1:0] wr_v;
 
 assign fb_over    = &fb_addr;
-assign wr_over    = &wr_addr;
+assign wr_over    = &wr_addr || (wr_addr>=ln_last && &wr_addr[6:0]);
 assign scr_we     = st == READ && !ddram_busy && ddram_dout_ready && !rd_wait;
 assign ddram_clk  = clk;
 assign ddram_burstcnt = 8'h80;
@@ -194,7 +196,7 @@ always @( posedge clk ) begin
                     fb_addr  <= 0;
                     line     <= ~line;
                     fb_done  <= 1;
-                    fb_clr   <= 1;
+                    fb_clr   <= CLEAR;
                     st       <= IDLE;
                 end
             end

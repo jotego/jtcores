@@ -74,6 +74,7 @@ localparam FST_IDLE        = 4'd0,
            FST_SEG_WAIT    = 4'd9;
 
 localparam [9:0] SCR_H_OFFSET = 10'd63;
+localparam [10:0] HMIN = 11'd60;
 
 reg  [ 3:0] fetch_st;
 reg  [15:0] sel_scrx, sel_scry;
@@ -234,7 +235,7 @@ always @(posedge clk) begin
                 global_flip_x     <= sel_ctrl[1];
                 eff_line          <= line_for(draw_v, sel_scry, sel_ctrl[0]);
                 scrollx           <= sel_scrx[9:0];
-                fetch_screen_x    <= 11'd0;
+                fetch_screen_x    <= HMIN;
                 fetch_src_tilecol <= 6'd0;
                 fetch_seg_left    <= 5'd0;
                 fetch_seg_xoff    <= 4'd0;

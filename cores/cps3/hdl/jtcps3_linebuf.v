@@ -6,6 +6,7 @@ module jtcps3_linebuf(
     input               rst,
     input               clk,
     input               pxl_cen,
+    input       [ 9:0]  width,
 
     input               ln_hs,
     input               ln_vs,
@@ -39,7 +40,7 @@ wire [16:0] wr_data;
 reg         line, ln_trig, clr_we, clring, pal_rding, wait_ln, pal_start;
 reg  [ 2:0] rd_vld;
 reg  [ 3:0] pxl_cnt;
-reg  [ 9:0] rd_addr=0, rd_addr0, rd_addr1, rd_addr2;
+reg  [ 9:0] rd_addr=0, rd_addr0, rd_addr1, rd_addr2, last;
 
 assign wr_en    = obj_wr_en | scr_wr_en;
 assign wr_addr  = obj_busy ? obj_addr : scr_addr;
@@ -62,6 +63,7 @@ always @(posedge clk) begin
         pal_start <= 0;
         rd_vld    <= 0;
         pxl_cnt   <= 0;
+        last      <= 10'h3ff;
     end else begin
         pxl_cnt  <= pxl_cen ? 4'd0 : pxl_cnt + 4'd1;
         ln_trig  <= 0;
@@ -88,6 +90,7 @@ always @(posedge clk) begin
             wait_ln   <= 0;
             busy      <= 1;
             line      <= ~line;
+            last      <= width - 10'd1;
             rd_addr   <= 10'd0;
             ln_addr   <= 10'd0;
             clr_we    <= 0;
@@ -98,7 +101,7 @@ always @(posedge clk) begin
         if( pal_rding ) begin
             if( rd_en ) begin
                 rd_addr <= rd_addr + 1'd1;
-                if( rd_addr == 10'h3ff ) begin
+                if( rd_addr == last ) begin
                     pal_rding <= 0;
                     rd_addr   <= 10'd0;
                 end
@@ -114,9 +117,10 @@ always @(posedge clk) begin
         if(clring) begin
             ln_we   <= 0;
             rd_addr <= rd_addr + 1'd1;
-            if( rd_addr == 10'h3ff ) begin
-                clr_we <= 0;
-                clring <= 0;
+            if( rd_addr == last ) begin
+                clr_we  <= 0;
+                clring  <= 0;
+                rd_addr <= 10'd0;
             end
         end
     end
