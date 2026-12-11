@@ -34,6 +34,7 @@
 `endif
     input   [15:0]  joyana_l1, joyana_l2, joyana_l3, joyana_l4,
     input   [15:0]  joyana_r1, joyana_r2, joyana_r3, joyana_r4,
+    input   [15:0]  joyana_t1, joyana_t2, joyana_t3, joyana_t4,  // {RT, LT}, unsigned
     // Sound control
     input   [ 5:0]  snd_en,
     input   [ 7:0]  snd_vol,

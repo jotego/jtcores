@@ -5,6 +5,10 @@
 // Game instantiation. Shared by all target top-level modules
 
 
+`ifndef MISTER
+localparam [15:0] joyana_t1 = 16'd0, joyana_t2 = 16'd0, joyana_t3 = 16'd0, joyana_t4 = 16'd0;
+`endif
+
 localparam STARTW=4;
 
 wire [16:0]  sram_addr;
@@ -83,6 +87,10 @@ u_game(
     .gun_1p_x     ( gun_1p_x         ), .gun_1p_y     ( gun_1p_y         ),
     .gun_2p_x     ( gun_2p_x         ), .gun_2p_y     ( gun_2p_y         ), `endif `ifdef JTFRAME_SPINNER
     .spinner_1p   ( spinner_1p       ), .spinner_2p   ( spinner_2p       ), `endif
+    .joyana_t1    ( joyana_t1        ),
+    .joyana_t2    ( joyana_t2        ),
+    .joyana_t3    ( joyana_t3        ),
+    .joyana_t4    ( joyana_t4        ),
     .joyana_l1    ( joyana_l1        ), .joyana_l2    ( joyana_l2        ),
     .joyana_l3    ( joyana_l3        ), .joyana_l4    ( joyana_l4        ),
     .joyana_r1    ( joyana_r1        ), .joyana_r2    ( joyana_r2        ),

@@ -17,6 +17,7 @@ module jtharier_cab(
 
     input      [ 5:0] joystick1, // d-pad + buttons 1-2, active low
     input      [15:0] joyana_l1, // { Y, X }, signed bytes
+    input      [15:0] triggers,
     input      [15:0] joyana_r1, // { Y, X }, signed bytes
     input      [ 2:0] adc,       // header: number of populated ADC channels
 
@@ -103,15 +104,15 @@ always @(posedge clk) begin
             if( adc==3'd4 ) begin
                 an_x     <= enduro_steer;
                 an_y     <= enduro_bank;
-                an_gas   <= bt_gas   | enduro_gas[7]   ? 8'hff : { enduro_gas[6:0],   1'b0 };
-                an_brake <= bt_brake | enduro_brake[7] ? 8'hff : { enduro_brake[6:0], 1'b0 };
             end else begin
                 an_x <= an_x_raw;
                 an_y <= an_y_raw;
-                if( adc==3'd3 ) begin
-                    an_gas   <= bt_gas   | enduro_gas[7]   ? 8'hff : { enduro_gas[6:0],   1'b0 };
-                    an_brake <= bt_brake | enduro_brake[7] ? 8'hff : { enduro_brake[6:0], 1'b0 };
-                end
+            end
+            if( adc==3'd3 || adc==3'd4 ) begin
+                an_gas   <= triggers[15:8]!=0 ? triggers[15:8] :
+                            (bt_gas   | enduro_gas[7])   ? 8'hff : { enduro_gas[6:0],   1'b0 };
+                an_brake <= triggers[7:0]!=0  ? triggers[7:0]  :
+                            (bt_brake | enduro_brake[7]) ? 8'hff : { enduro_brake[6:0], 1'b0 };
             end
         end
     end
