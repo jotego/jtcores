@@ -146,7 +146,9 @@ jtframe_lfbuf_line #(
 );
 
 
-jtframe_ddr_model u_ddr (
+jtframe_ddr_model #(
+    .BUSY( `ifdef DDR_BUSY 4 `else 0 `endif )
+) u_ddr (
     .clk        ( clk                ),
     .busy       ( ddram_busy         ),
     .burstcnt   ( ddram_burstcnt     ),

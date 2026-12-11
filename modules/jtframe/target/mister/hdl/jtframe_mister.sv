@@ -1348,8 +1348,6 @@ wire rot_clk;
 `ifdef JTFRAME_LF_BUFFER
     wire lfbuf_rst = rst | ioctl_rom;
 `ifndef JTFRAME_MR_LF_BRAM
-    wire rot_dout_ready = rot_busy ? 1'b0 : DDRAM_DOUT_READY;
-
     // DDR-backed line-frame buffer
     jtframe_lfbuf_ddr #(.HW(`JTFRAME_LF_HW),.VW(`JTFRAME_LF_VW)) u_lf_buf(
         .rst        ( lfbuf_rst     ),
@@ -1392,7 +1390,7 @@ wire rot_clk;
         .ddram_be   ( rot_be        ),
         .ddram_we   ( rot_we        ),
         .ddram_burstcnt  ( rot_burstcnt    ),
-        .ddram_dout_ready( rot_dout_ready ),
+        .ddram_dout_ready( DDRAM_DOUT_READY ),
         .st_addr    ( st_addr       ),
         .st_dout    ( st_lpbuf      )
     );

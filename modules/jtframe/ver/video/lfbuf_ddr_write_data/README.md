@@ -8,3 +8,6 @@ then lets the DDR controller copy that line out through `fb_din` / `ddram_din`.
 The DDR write stream must carry `pattern[fb_addr]` at each write address. A
 one-cycle `fb_din` latency bug appears as `pattern[fb_addr-1]` and fails the
 test immediately.
+
+With `DDR_BUSY`, the DDR model stalls at random. Each pixel must be kept until
+the DDR takes it, and read data must not be lost while the DDR is busy.
