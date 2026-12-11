@@ -501,6 +501,8 @@ func make_clocks(target string) (mclk int, e error) {
 			default:
 				freq = 6289772 // 27 MHz*41/22/8
 			}
+		case "JTFRAME_PLL6443":
+			freq = 6442901
 		case "JTFRAME_PLL6671":
 			switch target {
 			case "mister":

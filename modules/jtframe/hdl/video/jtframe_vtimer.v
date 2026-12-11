@@ -23,13 +23,36 @@
 /* verilator tracing_off */
 `endif
 
-module jtframe_vtimer(
+module jtframe_vtimer #(
+// Default values suit Contra arcade
+parameter       HW       = 9,
+parameter [8:0] V_START  = 9'd0,
+                VB_START = 9'd239,
+                VB_END   = 9'd255,
+                VS_START = 9'd244,
+                VS_END   = (VS_START+9'd3),
+                VCNT_END = VB_END > VS_END ? VB_END : VS_END,
+parameter [HW-1:0]
+                HB_END   = 395,
+                HB_START = HB_END-116,
+                HS_START = 330,
+                HS_END   = HS_START+27, // Default 4.5us for a 6MHz clock
+                H_VB     = HB_START,
+                H_VS     = HS_START,
+                H_VNEXT  = HS_START,
+                H_VSYNC  = HS_END,
+                HINIT    = H_VNEXT,
+                HJUMP    = 0, // set to 1 so the HCNT goes from 0 to FF and then from 180 to 1FF.
+                              // HCNT_START and HCNT_END are ignored if HJUMP is set
+                HCNT_END = HB_END > HS_END ? HB_END : HS_END,
+                HCNT_START=0
+)(
     input               clk,
     input               pxl_cen,
     output  reg [8:0]   vdump,
     output  reg [8:0]   vrender,    // 1 line ahead of vdump
     output  reg [8:0]   vrender1,   // 2 lines ahead
-    output  reg [8:0]   H,
+    output  reg [HW-1:0] H,
     output  reg         Hinit,
     output  reg         Vinit,
     output  reg         LHBL,
@@ -38,27 +61,9 @@ module jtframe_vtimer(
     output  reg         VS
 );
 
-reg LVBL2, LVBL1;
+localparam [HW-1:0] JUMP0='hFF, JUMP1='h180;
 
-// Default values suit Contra arcade
-parameter [8:0] V_START  = 9'd0,
-                VB_START = 9'd239,
-                VB_END   = 9'd255,
-                VS_START = 9'd244,
-                VS_END   = (VS_START+9'd3),
-                VCNT_END = VB_END > VS_END ? VB_END : VS_END,
-                HB_END   = 9'd395,
-                HB_START = HB_END-9'd116,
-                HS_START = 9'd330,
-                HS_END   = HS_START+9'd27, // Default 4.5us for a 6MHz clock
-                H_VB     = HB_START,
-                H_VS     = HS_START,
-                H_VNEXT  = HS_START,
-                HINIT    = H_VNEXT,
-                HJUMP    = 0, // set to 1 so the HCNT goes from 0 to FF and then from 180 to 1FF.
-                              // HCNT_START and HCNT_END are ignored if HJUMP is set
-                HCNT_END = HB_END > HS_END ? HB_END : HS_END,
-                HCNT_START=9'd0;
+reg LVBL2, LVBL1;
 
 `ifdef SIMULATION
 initial begin
@@ -98,9 +103,9 @@ end
 always @(posedge clk) if(pxl_cen) begin
     Hinit <= H == HINIT;
     if( HJUMP[0] )
-        H <= H==9'hFF ? 9'h180 : (H+9'd1);
+        H <= H==JUMP0 ? JUMP1 : H+1'd1;
     else
-        H <= H == HCNT_END ? HCNT_START : (H+9'd1);
+        H <= H == HCNT_END ? HCNT_START : H+1'd1;
 end
 
 always @(posedge clk) if(pxl_cen) begin
@@ -129,6 +134,9 @@ always @(posedge clk) if(pxl_cen) begin
 
     if (H==HS_END) begin
         HS <= 0;
+    end
+
+    if (H==H_VSYNC) begin
         if (vdump==VS_START) VS <= 1;
         if (vdump==VS_END  ) VS <= 0;
     end

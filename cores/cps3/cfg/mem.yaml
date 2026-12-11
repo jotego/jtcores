@@ -7,7 +7,8 @@ params:
   - { name: SPRRAM,       value: 23'h4_40000 }
 clocks:
   clk:
-    - freq: 16 MHz
+    - mul: 1
+      div: 6
       outputs: [ std2_cen, std_cen ]
   clk48:
     - freq: 25 MHz
