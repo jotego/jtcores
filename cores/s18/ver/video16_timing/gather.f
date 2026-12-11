@@ -14,5 +14,6 @@ $JTFRAME/hdl/video/jtframe_linebuf.v
 $JTFRAME/hdl/ram/jtframe_obj_buffer.v
 $JTFRAME/hdl/ram/jtframe_dual_ram16.v
 $JTFRAME/hdl/ram/jtframe_dual_ram.v
+$JTFRAME/hdl/ram/jtframe_dualwr_ram.v
 $JTFRAME/hdl/ram/jtframe_rpwp_ram.v
 $JTROOT/cores/s18/ver/video16_timing/vtimer_lint_include.v

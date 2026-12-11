@@ -147,14 +147,13 @@ generate
         end
         assign dump_data[DW-1-:SW] = ~line ? shdout0 : shdout1;
 
-        jtframe_dual_ram #(.AW(AW),.DW(SW)) u_shadow0(
+        jtframe_dualwr_ram #(.AW(AW),.DW(SW)) u_shadow0(
             .clk0   ( clk           ),
             .clk1   ( clk           ),
             // Port 0
             .data0  ( shdin         ),
             .addr0  ( sh_wa         ),
             .we0    ( sh0_wemx      ),
-            .q0     (               ),
             // Port 1
             .data1  ( {SW{1'b0}}    ),
             .addr1  ( sh0_rdmx      ),
@@ -162,14 +161,13 @@ generate
             .q1     ( shdout0       )
         );
 
-        jtframe_dual_ram #(.AW(AW),.DW(SW)) u_shadow1(
+        jtframe_dualwr_ram #(.AW(AW),.DW(SW)) u_shadow1(
             .clk0   ( clk           ),
             .clk1   ( clk           ),
             // Port 0
             .data0  ( shdin         ),
             .addr0  ( sh_wa         ),
             .we0    ( sh1_wemx      ),
-            .q0     (               ),
             // Port 1
             .data1  ( {SW{1'b0}}    ),
             .addr1  ( sh1_rdmx      ),
