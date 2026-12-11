@@ -366,3 +366,10 @@ data = [
     { setname="sdibl5",     offset=0x18, data="12" },
     { setname="sdibl6",     offset=0x18, data="12" }
 ]
+
+[[ROM.patch_sources]]
+format = "m68k"
+profiles = "../golden-axe-visuals/profiles"
+assembly = "../golden-axe-visuals/asm"
+patches = "../golden-axe-visuals/patches"
+altversion = "Enhanced"
