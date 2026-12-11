@@ -132,17 +132,13 @@ module jttc0030cmd (
         .q1     ( sram_q68                    )
     );
 
-    jtframe_dual_ram #(.DW(8),.AW(8)) u_iram(
-        .clk0   ( clk                 ),
-        .data0  ( mcu_dout            ),
-        .addr0  ( mcu_addr[7:0]       ),
-        .we0    ( mcu_wr & mcu_iram   ),
-        .q0     ( iram_q              ),
-        .clk1   ( clk                 ),
-        .data1  ( 8'd0                ),
-        .addr1  ( 8'd0                ),
-        .we1    ( 1'b0                ),
-        .q1     (                     )
+    jtframe_ram #(.DW(8),.AW(8)) u_iram(
+        .clk    ( clk                 ),
+        .cen    ( 1'b1                ),
+        .data   ( mcu_dout            ),
+        .addr   ( mcu_addr[7:0]       ),
+        .we     ( mcu_wr & mcu_iram   ),
+        .q      ( iram_q              )
     );
 
     always @* begin

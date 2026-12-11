@@ -57,8 +57,8 @@ function [15:0] stored_word;
     input [BRAM_HW+VW:0] addr;
 begin
     stored_word = {
-        uut.u_ctrl.u_ram.u_hi.u_ram.mem[addr],
-        uut.u_ctrl.u_ram.u_lo.u_ram.mem[addr]
+        uut.u_ctrl.u_ram.u_hi.mem[addr],
+        uut.u_ctrl.u_ram.u_lo.mem[addr]
     };
 end
 endfunction

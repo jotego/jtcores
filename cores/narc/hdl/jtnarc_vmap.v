@@ -180,17 +180,13 @@ always @(posedge clk) begin
     end
 end
 
-jtframe_dual_ram #(.DW(9),.AW(9)) u_rc(
-    .clk0  ( clk     ),
-    .data0 ( rc_din  ),
-    .addr0 ( rc_addr ),
-    .we0   ( rc_we   ),
-    .q0    ( rc_q    ),
-    .clk1  ( clk     ),
-    .data1 ( 9'd0    ),
-    .addr1 ( 9'd0    ),
-    .we1   ( 1'b0    ),
-    .q1    (         )
+jtframe_ram #(.DW(9),.AW(9)) u_rc(
+    .clk   ( clk     ),
+    .cen   ( 1'b1    ),
+    .data  ( rc_din  ),
+    .addr  ( rc_addr ),
+    .we    ( rc_we   ),
+    .q     ( rc_q    )
 );
 
 jtframe_dual_ram #(.DW(9),.AW(9)) u_free(
