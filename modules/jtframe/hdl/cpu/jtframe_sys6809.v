@@ -119,46 +119,51 @@ module jtframe_sys6809 #( parameter
     input   [7:0]   cpu_din
 );
 
-    jtframe_sys6809_dma #(
-        .RAM_AW     ( RAM_AW    ),
+    wire ram_we;
+
+    jtframe_sys6809_cpu #(
         .RECOVERY   ( RECOVERY  ),
         .KONAMI     ( KONAMI    ),
         .HD6309     ( HD6309    ),
         .CENDIV     ( CENDIV    ),
         .IRQFF      ( IRQFF     )
-    ) u_sys6809(
+    ) u_cpu(
         .rstn       ( rstn      ),
         .clk        ( clk       ),
-        .cen        ( cen       ),   // This is normally the input clock to the CPU
-        .cpu_cen    ( cpu_cen   ),   // 1/4th of cen
-
-        // Interrupts
+        .cen        ( cen       ),
+        .cpu_cen    ( cpu_cen   ),
         .nIRQ       ( nIRQ      ),
         .nFIRQ      ( nFIRQ     ),
         .nNMI       ( nNMI      ),
         .irq_ack    ( irq_ack   ),
-        // Bus sharing
         .bus_busy   ( bus_busy  ),
         .breq_n     ( 1'b1      ),
         .bg         (           ),
-        // memory interface
         .A          ( A         ),
         .RnW        ( RnW       ),
         .VMA        ( VMA       ),
         .ram_cs     ( ram_cs    ),
+        .ram_we     ( ram_we    ),
         .rom_cs     ( rom_cs    ),
         .rom_ok     ( rom_ok    ),
-        // Bus multiplexer is external
-        .ram_dout   ( ram_dout  ),
         .cpu_dout   ( cpu_dout  ),
-        .cpu_din    ( cpu_din   ),
-        // DMA access to RAM
-        .dma_clk    ( 1'b0      ),
-        .dma_we     ( 1'b0      ),
-        .dma_addr   (           ),
-        .dma_din    ( 8'd0      ),
-        .dma_dout   (           )
+        .cpu_din    ( cpu_din   )
     );
+
+    generate
+        if( RAM_AW != 0 ) begin
+            jtframe_ram #(.AW(RAM_AW)) u_ram(
+                .clk    ( clk           ),
+                .cen    ( 1'b1          ),
+                .data   ( cpu_dout      ),
+                .addr   ( A[RAM_AW-1:0] ),
+                .we     ( ram_we        ),
+                .q      ( ram_dout      )
+            );
+        end else begin
+            assign ram_dout = 0;
+        end
+    endgenerate
 
 endmodule
 
@@ -191,7 +196,7 @@ module jtframe_sys6809_dma #( parameter
     // memory interface
     output  [15:0]  A,
     output          RnW,
-    output reg      VMA,
+    output          VMA,
     input           ram_cs,
     input           rom_cs,
     input           rom_ok,
@@ -207,6 +212,95 @@ module jtframe_sys6809_dma #( parameter
     output       [7:0] dma_dout
 );
 
+    wire ram_we;
+
+    jtframe_sys6809_cpu #(
+        .RECOVERY   ( RECOVERY  ),
+        .KONAMI     ( KONAMI    ),
+        .HD6309     ( HD6309    ),
+        .CENDIV     ( CENDIV    ),
+        .IRQFF      ( IRQFF     )
+    ) u_cpu(
+        .rstn       ( rstn      ),
+        .clk        ( clk       ),
+        .cen        ( cen       ),
+        .cpu_cen    ( cpu_cen   ),
+        .nIRQ       ( nIRQ      ),
+        .nFIRQ      ( nFIRQ     ),
+        .nNMI       ( nNMI      ),
+        .irq_ack    ( irq_ack   ),
+        .bus_busy   ( bus_busy  ),
+        .breq_n     ( breq_n    ),
+        .bg         ( bg        ),
+        .A          ( A         ),
+        .RnW        ( RnW       ),
+        .VMA        ( VMA       ),
+        .ram_cs     ( ram_cs    ),
+        .ram_we     ( ram_we    ),
+        .rom_cs     ( rom_cs    ),
+        .rom_ok     ( rom_ok    ),
+        .cpu_dout   ( cpu_dout  ),
+        .cpu_din    ( cpu_din   )
+    );
+
+    generate
+        if( RAM_AW != 0 ) begin
+            jtframe_dual_ram #(.AW(RAM_AW)) u_ram(
+                // CPU access
+                .clk0   ( clk         ),
+                .data0  ( cpu_dout    ),
+                .addr0  ( A[RAM_AW-1:0]),
+                .we0    ( ram_we      ),
+                .q0     ( ram_dout    ),
+                // Second port
+                .clk1   ( dma_clk     ),
+                .addr1  ( dma_addr    ),
+                .data1  ( dma_din     ),
+                .q1     ( dma_dout    ),
+                .we1    ( dma_we      )
+            );
+        end else begin
+            assign ram_dout = 0;
+            assign dma_dout = 0;
+        end
+    endgenerate
+
+endmodule
+
+module jtframe_sys6809_cpu #( parameter
+    RECOVERY = 1,   // Recover clock cycles if needed
+    KONAMI   = 0,   // Enable Konami-1/2 mode
+    HD6309   = 0,   // Enable Hitachi 6309 instructions and native mode
+    IRQFF    = KONAMI==2,// Add latches for IRQ signals
+    CENDIV   = 1         // set to zero to not divide by four the input cen, implies RECOVERY=0
+)
+(
+    input           rstn,
+    input           clk,
+    input           cen,       // This is normally the input clock to the CPU
+    output          cpu_cen,   // 1/4th of cen
+
+    // Interrupts
+    input           nIRQ,
+    input           nFIRQ,
+    input           nNMI,
+    output          irq_ack,
+    // Bus sharing
+    input           bus_busy,
+    input           breq_n, // bus request
+    output          bg,     // bus grant
+    // memory interface
+    output  [15:0]  A,
+    output          RnW,
+    output reg      VMA,
+    input           ram_cs,
+    input           rom_cs,
+    input           rom_ok,
+    output          ram_we,
+    output  [7:0]   cpu_dout,
+    input   [7:0]   cpu_din
+);
+
     wire    cen_E, cen_Q;
     wire    BA, BS, AVMA;
     wire    OP;
@@ -214,6 +308,7 @@ module jtframe_sys6809_dma #( parameter
     wire    irqn_eff, firqn_eff, nmin_eff;
 
     assign irq_ack = {BA,BS}==2'b01;
+    assign ram_we  = ram_cs & ~RnW & cen_Q;
     assign bg      = {BA,BS}==2'b11; // this will toggle once every 16 cycles when granted
 
     always @(posedge clk) begin
@@ -286,30 +381,6 @@ module jtframe_sys6809_dma #( parameter
             assign cen_Q = cen_Ql;
             assign cen_E = cpu_cen;
             always @(posedge clk) cen_Ql <= cpu_cen;
-        end
-    endgenerate
-
-    generate
-        if( RAM_AW != 0 ) begin
-            wire ram_we = ram_cs & ~RnW & cen_Q;
-
-            jtframe_dual_ram #(.AW(RAM_AW)) u_ram(
-                // CPU access
-                .clk0   ( clk         ),
-                .data0  ( cpu_dout    ),
-                .addr0  ( A[RAM_AW-1:0]),
-                .we0    ( ram_we      ),
-                .q0     ( ram_dout    ),
-                // Second port
-                .clk1   ( dma_clk     ),
-                .addr1  ( dma_addr    ),
-                .data1  ( dma_din     ),
-                .q1     ( dma_dout    ),
-                .we1    ( dma_we      )
-            );
-        end else begin
-            assign ram_dout = 0;
-            assign dma_dout = 0;
         end
     endgenerate
 

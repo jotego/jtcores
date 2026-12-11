@@ -16,6 +16,7 @@ module jtframe_lfbuf_ddr_ctrl #(parameter
     input               fb_keep,
     input      [VW-1:0] vrender,
     input      [VW-1:0] ln_v,
+    input      [HW-1:0] ln_last,
     input               vs,
     // data written to external memory
     input               frame,
@@ -49,6 +50,7 @@ module jtframe_lfbuf_ddr_ctrl #(parameter
 );
 
 localparam AW=HW+VW+1;
+localparam CLEAR = `ifdef JTFRAME_LF_OPAQUE 1'b0 `else 1'b1 `endif ;
 localparam [1:0] IDLE=0, READ=1, WRITE=2;
 localparam [15:0] LFBUF_CLR = `ifndef JTFRAME_LFBUF_CLR 0 `else `JTFRAME_LFBUF_CLR `endif ;
 
@@ -59,20 +61,29 @@ wire [HW-1:0] nx_rd_addr;
 reg  [HW-1:0] hblen, hlim, hcnt, wr_addr;
 wire          fb_over, wr_over, fb_rd_bank, fb_wr_bank, ddram_keep_blank;
 reg  [VW-1:0] wr_v;
+reg  [  15:0] din_l;
+reg           stalled;
+wire [  15:0] wr_din;
 
 assign fb_over    = &fb_addr;
-assign wr_over    = &wr_addr;
-assign scr_we     = st == READ && !ddram_busy && ddram_dout_ready && !rd_wait;
+assign wr_over    = &wr_addr || (wr_addr>=ln_last && &wr_addr[6:0]);
+assign scr_we     = st == READ && ddram_dout_ready && !rd_wait;
 assign ddram_clk  = clk;
 assign ddram_burstcnt = 8'h80;
 assign ddram_addr = { 4'd3, {29-4-AW{1'd0}}, act_addr };
-assign ddram_din  = { 48'd0, fb_din };
+assign wr_din     = stalled ? din_l : fb_din;
+assign ddram_din  = { 48'd0, wr_din };
 assign ddram_be   = ddram_keep_blank ? 8'h00 : 8'h03;
 assign nx_rd_addr = rd_addr + 1'd1;
 assign fb_dout    = ddram_dout[15:0];
 assign fb_rd_bank = fb_keep ? 1'b0 : ~frame;
 assign fb_wr_bank = fb_keep ? 1'b0 :  frame;
-assign ddram_keep_blank = fb_keep && fb_din == LFBUF_CLR;
+assign ddram_keep_blank = fb_keep && wr_din == LFBUF_CLR;
+
+always @(posedge clk) begin
+    stalled <= ddram_we && ddram_busy;
+    if( !stalled ) din_l <= fb_din;
+end
 
 always @(posedge clk) begin
     case( st_addr[3:0] )
@@ -166,13 +177,12 @@ always @( posedge clk ) begin
                     st       <= WRITE;
                 end
             end
-            READ: if(!ddram_busy) begin
-                ddram_rd <= 0;
-                if( rd_wait ) begin
-                    if( !ddram_dout_ready ) begin
-                        rd_wait <= 0;
-                    end
-                end else if( ddram_dout_ready ) begin
+            READ: begin
+                if( !ddram_busy ) begin
+                    ddram_rd <= 0;
+                    if( !ddram_dout_ready ) rd_wait <= 0;
+                end
+                if( !rd_wait && ddram_dout_ready ) begin
                     rd_addr <= nx_rd_addr;
                     if( &rd_addr ) begin
                         st <= IDLE;
@@ -194,7 +204,7 @@ always @( posedge clk ) begin
                     fb_addr  <= 0;
                     line     <= ~line;
                     fb_done  <= 1;
-                    fb_clr   <= 1;
+                    fb_clr   <= CLEAR;
                     st       <= IDLE;
                 end
             end

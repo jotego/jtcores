@@ -32,9 +32,6 @@ module jtcps3_video(
     output              cpuba0_flush,
     input               cpuba0_flushing,
     input               cpuba0_flush_done,
-    output reg          gfxdma_flush,
-    input               gfxdma_flushing,
-    input               gfxdma_flush_done,
 
     input       [31:0]  scene_dout,
     output      [31:0]  scene_din,
@@ -58,11 +55,13 @@ module jtcps3_video(
     output      [22:4]  tiles_addr,
     input       [127:0] tiles_data,
     input               tiles_ok,
-    // graphics DMA source
-    output              gfxdma_rd,
-    output      [25:2]  gfxdma_addr,
+    output              zipchar_rd,
+    output      [25:2]  zipchar_addr,
+    input               zipchar_ok,
+    output              palrd_rd,
+    output      [25:2]  palrd_addr,
+    input               palrd_ok,
     input       [31:0]  gfxdma_data,
-    input               gfxdma_ok,
     // char DMA destination
     output              tiles_wr_rd,
     output      [22:2]  tiles_wr_addr,
@@ -155,15 +154,8 @@ wire        sprdma_enable,
             paldma_go;
 wire        sprdma_dma_busy;
 reg         sprdma_flush_req, sprdma_flush_pending;
-reg         gfxdma_flush_pending;
-reg         chardma_go_pending, paldma_go_pending;
-wire        chardma_go_gated, paldma_go_gated;
-wire [31:0] zipchar_data;
-wire [25:2] zipchar_addr;
-wire [25:1] palrd_addr;
 wire [15:0] palrd_data;
-wire        zipchar_rd, zipchar_ok,
-            palrd_rd, palrd_ok;
+wire        palrd_a1;
 wire [15:0] chardma_src_lo;
 wire [ 5:0] chardma_src_hi;
 wire [31:0] paldma_src, paldma_dst, paldma_fade;
@@ -180,12 +172,7 @@ assign ss_addr    = cpu_addr[5:1];
 assign ss_cs      = ssreg_cs & (cpu_rnw | ~cpu_we_n[0]);
 assign ss_din     = cpu_dout[7:0];
 
-assign gfxdma_rd    = paldma_busy ? palrd_rd         : zipchar_rd;
-assign gfxdma_addr  = paldma_busy ? palrd_addr[25:2] : zipchar_addr;
-assign palrd_ok     = paldma_busy & gfxdma_ok;
-assign zipchar_ok   =~paldma_busy & gfxdma_ok;
-assign zipchar_data = gfxdma_data;
-assign palrd_data   = palrd_addr[1] ? gfxdma_data[15:0] : gfxdma_data[31:16];
+assign palrd_data    = palrd_a1 ? gfxdma_data[15:0] : gfxdma_data[31:16];
 
 assign ioctl_din     = ioctl_addr[5] ? ppu_dump : ss_dump;
 assign st_dout       = st_ppu;
@@ -225,38 +212,6 @@ always @(posedge clk) begin
             sprdma_flush_pending <= 1'b1;
         end else if(sprdma_flush_pending & cpuba0_flush_done) begin
             sprdma_flush_pending <= 1'b0;
-        end
-    end
-end
-
-// gfxdma pre-flush: invalidate the shared GFX read cache before
-// either the character DMA or the palette DMA starts a new transfer.
-assign chardma_go_gated = gfxdma_flush_done & chardma_go_pending;
-assign paldma_go_gated  = gfxdma_flush_done & paldma_go_pending;
-
-always @(posedge clk) begin
-    if(rst) begin
-        gfxdma_flush        <= 1'b0;
-        gfxdma_flush_pending <= 1'b0;
-        chardma_go_pending  <= 1'b0;
-        paldma_go_pending   <= 1'b0;
-    end else begin
-        gfxdma_flush <= 1'b0;
-        if(gfxdma_flush_pending) begin
-            if(chardma_go) chardma_go_pending <= 1'b1;
-            if(paldma_go)  paldma_go_pending  <= 1'b1;
-            if(gfxdma_flush_done) begin
-                gfxdma_flush_pending <= 1'b0;
-                chardma_go_pending   <= 1'b0;
-                paldma_go_pending    <= 1'b0;
-            end
-        end else begin
-            if((chardma_go | paldma_go) & !gfxdma_flush_pending) begin
-                gfxdma_flush        <= 1'b1;
-                gfxdma_flush_pending <= 1'b1;
-                chardma_go_pending  <= chardma_go;
-                paldma_go_pending   <= paldma_go;
-            end
         end
     end
 end
@@ -336,9 +291,9 @@ jtcps3_paldma u_paldma(
     .fade       ( paldma_fade     ),
     .len        ( paldma_len      ),
     .len_hi     ( paldma_len_hi   ),
-    .go         ( paldma_go_gated ),
+    .go         ( paldma_go       ),
     .src_rd     ( palrd_rd        ),
-    .src_addr   ( palrd_addr      ),
+    .src_addr   ({palrd_addr,palrd_a1}),
     .src_dout   ( palrd_data      ),
     .src_ok     ( palrd_ok        ),
     .dst_addr   ( paldma_addr     ),
@@ -355,9 +310,9 @@ jtcps3_chardma #(
     .clk            ( clk            ),
     .chardma_src_lo ( chardma_src_lo ),
     .chardma_src_hi ( chardma_src_hi ),
-    .chardma_go     ( chardma_go_gated ),
+    .chardma_go     ( chardma_go       ),
     .zipchar_ok     ( zipchar_ok     ),
-    .zipchar_data   ( zipchar_data   ),
+    .zipchar_data   ( gfxdma_data    ),
     .zipchar_addr   ( zipchar_addr   ),
     .zipchar_rd     ( zipchar_rd     ),
     .tiles_ok       ( tiles_wr_ok    ),

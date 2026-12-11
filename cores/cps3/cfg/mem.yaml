@@ -42,7 +42,6 @@ sdram:
     - name: gfxdma
       data_width: 32
       rw: true
-      flush: { enable: true }
       blocks: { count: 32, size: 32 }
     # 3. Character DMA uses tiles_wr
     - name: tiles_wr

@@ -45,6 +45,21 @@ func Test_make_clocks_pll7000_sdram96(t *testing.T) {
 	}
 }
 
+// jtframe_pll5000 is exact on every target: 50*4/5 MHz on MiSTer and
+// 27*40/27 MHz on the 27 MHz targets
+func Test_make_clocks_pll5000_sdram96(t *testing.T) {
+	MakeFromMap(map[string]string{
+		"JTFRAME_PLL":     "jtframe_pll5000",
+		"JTFRAME_SDRAM96": "1",
+	})
+	if mclk := must_clocks(t, "mister"); mclk != 80000000 {
+		t.Fatalf("Bad JTFRAME_MCLK for jtframe_pll5000 with SDRAM96. Got %d", mclk)
+	}
+	if !IsSet("JTFRAME_PLL5000") {
+		t.Fatal("Expected JTFRAME_PLL5000 macro to be set")
+	}
+}
+
 func Test_make_clocks_pll6048(t *testing.T) {
 	MakeFromMap(map[string]string{
 		"JTFRAME_PLL": "jtframe_pll6048",
@@ -531,6 +546,12 @@ func Test_make_clocks_per_target(t *testing.T) {
 		{"jtframe_pll6144", "sidi128", 6144230 * 8},
 		{"jtframe_pll6293", "sidi128", 6289772 * 8},
 		{"jtframe_pll6671", "sidi128", 6673295 * 8},
+		{"jtframe_pll5000", "mister", 40000000},
+		{"jtframe_pll5000", "mist", 40000000},
+		{"jtframe_pll5000", "sidi", 40000000},
+		{"jtframe_pll5000", "neptuno", 40000000},
+		{"jtframe_pll5000", "pocket", 40000000},
+		{"jtframe_pll5000", "sidi128", 40000000},
 	} {
 		MakeFromMap(map[string]string{"JTFRAME_PLL": tc.pll})
 		if got := must_clocks(t, tc.target); got != tc.mclk {

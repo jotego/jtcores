@@ -1,0 +1,9 @@
+# The RAM check only reads START between 256-byte pages (about 80 frames
+# apart): hold it until the check is skipped, then coin and start
+380
+150 1p
+370
+10 coin
+90
+10 1p
+700

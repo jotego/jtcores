@@ -7,41 +7,12 @@ binary_sha256 = "24fd237ff85605ac3eba4ba274a5ef0ff3eac291b66eabe9c36480f2a70d722
 [[ROM.patches]]
 setname = "mvsc"
 altversion = "High Scores"
-offset = 0x8556
-data = "53 E5"
-
-[[ROM.patches]]
-setname = "mvsc"
-altversion = "High Scores"
-offset = 0x860E
-data = "AC 66"
-
-[[ROM.patches]]
-setname = "mvsc"
-altversion = "High Scores"
-offset = 0x8632
-data = "6C 49"
-
-[[ROM.patches]]
-setname = "mvsc"
-altversion = "High Scores"
-offset = 0x8652
-data = "74"
-
-[[ROM.patches]]
-setname = "mvsc"
-altversion = "High Scores"
-offset = 0x86E6
-data = "C5 B2 ?? ?? 43 78"
-
-[[ROM.patches]]
-setname = "mvsc"
-altversion = "High Scores"
-offset = 0xD3096
-data = "EE EE 46 19 3D F6"
-
-[[ROM.patches]]
-setname = "mvsc"
-altversion = "High Scores"
-offset = 0xD3470
-data = "28 C5 A0 55 52 6C"
+hunks = [
+    { offset = 0x8556, data = "53 E5" },
+    { offset = 0x860E, data = "AC 66" },
+    { offset = 0x8632, data = "6C 49" },
+    { offset = 0x8652, data = "74" },
+    { offset = 0x86E6, data = "C5 B2 ?? ?? 43 78" },
+    { offset = 0xD3096, data = "EE EE 46 19 3D F6" },
+    { offset = 0xD3470, data = "28 C5 A0 55 52 6C" },
+]

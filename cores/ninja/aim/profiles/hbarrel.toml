@@ -1,0 +1,12 @@
+# Heavy Barrel program in JTFRAME's maincpu byte order.
+program_size = 0x60000
+stock_sha256 = "671f2216634996b55c719d635471e84e7f594247d9068c337da9013c1261544d"
+
+sections = [
+    {name = ".text", address = 0x19200, limit = 0x100},
+]
+
+words = [
+    # Redirect the main gameplay loop's rotary update call.
+    {address = 0x98c, values = [0x4eb9, 0x0001, 0x9200]},
+]

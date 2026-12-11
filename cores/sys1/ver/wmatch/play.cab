@@ -1,0 +1,14 @@
+# coin, start, TURN (b1) dives at the start of the race, then both sticks
+# (the right one only with b2 and b3: right and left)
+125
+10 coin
+50
+10 1p
+1060
+30 b1
+loop
+	6 up
+	6 right b2
+	6 down
+	6 left b3
+repeat 10

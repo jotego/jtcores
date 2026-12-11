@@ -379,6 +379,7 @@ run_verilator_sim() {
 	local rc=$?
 	if [ $rc != 0 ]; then
 		echo "Verilator sim exit code $rc"
+		convert_raw2wav
 		exit $rc
 	fi
 }

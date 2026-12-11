@@ -7,41 +7,12 @@ binary_sha256 = "3e70c727ca8bd0b513ac4443b074df4ba2d9d2d411fda1c995a8778591b927d
 [[ROM.patches]]
 setname = "vhunt2"
 altversion = "High Scores"
-offset = 0x10C6
-data = "3B 81 BD 30 97 76"
-
-[[ROM.patches]]
-setname = "vhunt2"
-altversion = "High Scores"
-offset = 0x216C
-data = "C2 2F"
-
-[[ROM.patches]]
-setname = "vhunt2"
-altversion = "High Scores"
-offset = 0x221E
-data = "E7 7C"
-
-[[ROM.patches]]
-setname = "vhunt2"
-altversion = "High Scores"
-offset = 0x2248
-data = "6D 3D"
-
-[[ROM.patches]]
-setname = "vhunt2"
-altversion = "High Scores"
-offset = 0x2268
-data = "DB 00"
-
-[[ROM.patches]]
-setname = "vhunt2"
-altversion = "High Scores"
-offset = 0x2302
-data = "24 E2 ?? ?? 2D 68"
-
-[[ROM.patches]]
-setname = "vhunt2"
-altversion = "High Scores"
-offset = 0x1304C
-data = "47 A3 5C 1C 00 F3"
+hunks = [
+    { offset = 0x10C6, data = "3B 81 BD 30 97 76" },
+    { offset = 0x216C, data = "C2 2F" },
+    { offset = 0x221E, data = "E7 7C" },
+    { offset = 0x2248, data = "6D 3D" },
+    { offset = 0x2268, data = "DB 00" },
+    { offset = 0x2302, data = "24 E2 ?? ?? 2D 68" },
+    { offset = 0x1304C, data = "47 A3 5C 1C 00 F3" },
+]

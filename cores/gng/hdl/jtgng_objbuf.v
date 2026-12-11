@@ -195,14 +195,13 @@ always @(*) begin
     wr_en   = line_obj_we & draw_cen;
 end
 
-jtframe_dual_ram #(.DW(DW),.AW(8)) u_objbuf(
+jtframe_dualwr_ram #(.DW(DW),.AW(8)) u_objbuf(
     .clk0   ( clk       ),
     .clk1   ( clk       ),
     // Port 0: writes
     .data0  ( wr_data   ),
     .addr0  ( wr_addr   ),
     .we0    ( wr_en     ),
-    .q0     (           ),
     // Port 1: reads and clears
     .data1  ( CLRVAL    ),
     .addr1  ( rd_addr   ),

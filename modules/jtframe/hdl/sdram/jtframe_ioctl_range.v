@@ -19,7 +19,10 @@ module jtframe_ioctl_range #( parameter
 
 localparam END=OFFSET+(1<<AW);
 
+// OFFSET can be zero, which makes the first comparison constant
+/* verilator lint_off UNSIGNED */
 wire is_inrange = addr>=OFFSET[SDRAMW-1:0] && addr<END[SDRAMW-1:0];
+/* verilator lint_on UNSIGNED */
 wire [SDRAMW-1:0] rel = addr-OFFSET[SDRAMW-1:0];
 
 always @(posedge clk) begin

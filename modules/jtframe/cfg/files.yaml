@@ -94,6 +94,8 @@ jtframe:
       - jtframe_dual_ram.v
       - jtframe_dual_ram16.v
       - jtframe_dual_ram32.v
+      - jtframe_dualwr_ram.v
+      - jtframe_dualwr_ram16.v
       - jtframe_rpwp_ram.v
       - jtframe_bram_rom.v
       - jtframe_prom.v

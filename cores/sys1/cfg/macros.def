@@ -1,0 +1,35 @@
+CORENAME=JTSYS1
+JTFRAME_RATE=60.096
+JTFRAME_CREDITS
+
+# Video. 20 MHz crystal: 5 MHz pixel clock (H counter), 320x260 total.
+# Sprites and horizontal scroll have half-pixel resolution, so the video
+# output runs at 10 MHz with 512 pixels per line
+JTFRAME_PLL=jtframe_pll5000
+JTFRAME_WIDTH=512
+JTFRAME_HEIGHT=224
+JTFRAME_HSIZE_DIV=4
+
+# Water Match: four for the right stick, plus TURN
+JTFRAME_BUTTONS=5
+# Block Gal
+JTFRAME_DIAL
+# Block Gal dial: the analog stick must not emulate a 4-way joystick
+JTFRAME_NOMULTIWAY
+JTFRAME_VERTICAL
+
+# ROM layout set by the offset table in mame2mra.toml
+# The PROMs are at the start of the file
+JTFRAME_HEADER=16
+JTFRAME_PROM_START=0
+# 8751 program: after the colour PROMs (0x100-0x3FF) and the MC-8123 key
+MCU_START=0x2400
+
+# Shooting Master light gun
+JTFRAME_LIGHTGUN
+debug JTFRAME_IOCTL_RD=24576
+
+[sidi]
+# Longer lines halve the tags of the CPU ROM caches. It does not fit otherwise
+JTFRAME_BA0_LEN=64
+JTFRAME_BA1_LEN=64

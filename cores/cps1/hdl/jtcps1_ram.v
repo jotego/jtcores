@@ -8,7 +8,7 @@
 // With CPS_VRAM, video RAM is held in BRAM instead and the SDRAM video RAM
 // reader is not used.
 module jtcps1_ram(
-    input             rst,      // must not be held during the SDRAM erase
+    input             rst,
     input             clk,      // graphics/SDRAM clock
     input             clk_cpu,
     // 68000
@@ -48,9 +48,6 @@ assign vram_cs   = 0;
 assign main_data = main_vram_cs ? bram_data : ram_data;
 assign main_ok   = main_vram_cs ? bram_ok   : ram_ok;
 
-// The BRAM erase (32768 clk_cpu cycles) must end before the SDRAM erase of
-// the RAM bus (1M words) releases the 68000 reset. Its own busy signal
-// is not used to hold the CPU
 jtcps1_vram u_vram(
     .rst        ( rst           ),
     .clk_cpu    ( clk_cpu       ),

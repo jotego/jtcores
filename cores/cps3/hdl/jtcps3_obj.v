@@ -5,13 +5,15 @@
 module jtcps3_obj #(
     parameter CMDW      = 96,
     parameter VPOS_OFFS = 10'd17,
-    parameter FRACW     = 16
+    parameter FRACW     = 16,
+    parameter HMIN      = 60
 )(
     input               rst,
     input               clk,
     input               draw,
     input       [CMDW-1:0] cmd,
     input       [ 8:0]  draw_v,
+    input       [ 9:0]  draw_width,
 
     output reg          busy,
     output reg          done,
@@ -55,7 +57,7 @@ wire [ 4:0] subtile;
 wire [14:0] tile_code;
 wire [ 7:0] pxl_cur;
 wire [16:0] norm_pxl_cur, blend_pxl_cur;
-wire        is_in_xrange, is_blend, is_opaque;
+wire        is_offscreen, is_in_xrange, is_blend, is_opaque;
 wire signed [11:0] screen_x_cur;
 wire [ 2:0] cmd_x_tiles, cmd_y_tiles;
 wire [ 7:0] cmd_draw_w, cmd_draw_h;
@@ -70,7 +72,9 @@ assign tile_x_cur    = src_x_eff[5:4];
 assign tile_y_cur    = src_y_eff[5:4];
 assign pixel_x_cur   = src_x_eff[3:0];
 assign screen_x_cur  = sprite_x0 + $signed({ 4'd0, dst_x });
-assign is_in_xrange  = screen_x_cur >= 0 && screen_x_cur < 12'sd1024;
+assign is_in_xrange  = screen_x_cur >= 0 && screen_x_cur < $signed({ 2'd0, draw_width });
+assign is_offscreen  = sprite_x0 + $signed({ 4'd0, draw_w }) <= $signed(HMIN[11:0]) ||
+                       sprite_x0 >= $signed({ 2'd0, draw_width });
 assign is_blend      = alpha && is_in_xrange && is_opaque;
 assign is_opaque     = pxl_cur != 8'd0;
 
@@ -385,7 +389,7 @@ always @(posedge clk) begin
             end
 
             ST_SETUP: begin
-                if( x_tiles == 0 || y_tiles == 0 ) begin
+                if( x_tiles == 0 || y_tiles == 0 || is_offscreen ) begin
                     st <= ST_DONE;
                 end else begin
                     dst_x     <= 8'd0;

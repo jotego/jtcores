@@ -150,6 +150,7 @@ always @(posedge clk) begin
 end
 
 jtframe_blink u_blink(
+    .rst        ( rst       ),
     .clk        ( clk       ),
     .vs         ( lvbl      ),
     .en         ( objcnt[6:0]==debug_bus[6:0] && debug_bus[7] ),
