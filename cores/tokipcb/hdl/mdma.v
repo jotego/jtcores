@@ -161,8 +161,10 @@ LS139 LS139_7L_u(
     .Y2()
 );
 
-// PCB U8L/U9L are tri-state bus drivers.  main.v performs the FPGA address
-// mux explicitly, and DMARD has no consumer, so use its high idle level.
+// Sheet 6's memory-DMA bus driver drives DMARD low when enabled and
+// releases its output otherwise.
+// The FPGA represents this as low during DMA, high outside it. DMARD has no
+// FPGA consumer; main.v handles address bus selection explicitly.
 assign DMARD = MBUSDIR;
 
 endmodule

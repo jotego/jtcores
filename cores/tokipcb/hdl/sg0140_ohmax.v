@@ -22,7 +22,7 @@
 //  This module latches:
 //    - ADDR[4:0] = CHAR[8:4] = ROM tile index bits (at CTLT1, OVD = CHAR)
 //    - OH[8:4]   = HPOS[8:4] = sprite X high bits (at CTLT2, OVD = HPOS)
-//    - NOOBJ_CT2 = synced NOOBJ flag (at CTLT2)
+//    - NOOBJ_CT2 = inverted NOOBJ captured at CTLT2; high means present
 //
 //  Capture whenever a strobe is low. LINECUNT edge-qualifies the closing
 //  CTLT1/CTLT2 edges and supplies their active-low complements, so production
@@ -41,7 +41,7 @@ module sg0140_ohmax(
 
     output reg [8:4] OH,       // Sprite X (high bits)
     output reg [4:0] ADDR,     // ROM tile index bits
-    output reg       NOOBJ_CT2 // Sync'd NOOBJ flag
+    output reg       NOOBJ_CT2 // CTLT2-qualified descriptor presence (high)
 );
 
 always @(posedge clk) begin
@@ -54,7 +54,7 @@ always @(posedge clk) begin
         if (!CTLT1) begin
             ADDR[4:0] <= OVD[8:4];
         end
-        // CTLT2 phase: OVD = HPOS word, also sample NOOBJ
+        // CTLT2 phase: sample HPOS and capture descriptor presence.
         if (!CTLT2) begin
             OH[8:4]    <= HREV ? ~OVD[8:4] : OVD[8:4];
             NOOBJ_CT2  <= ~NOOBJ;

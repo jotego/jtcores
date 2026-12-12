@@ -77,6 +77,8 @@ end
 
 always @(posedge clk) begin
     if (rst) begin
+        // Reset uses an all-ones sentinel, so an all-ones first address is
+        // not fetched until the input first changes to a different address.
         held_addr <= {ADDR_W{1'b1}};
         q <= {DATA_W{1'b1}};
         req_active <= 1'b0;

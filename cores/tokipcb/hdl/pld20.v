@@ -11,7 +11,7 @@ module PLD20 (
     input  FC1,
     input  FC2,
 
-    output BUSOPN,   // Active low in original logic
+    output BUSOPN,   // High while memory or object DMA owns the bus
     output MWRLB,    // Active low
     output MWRMB,    // Active low
     output MRDLB,    // Active low
@@ -21,7 +21,7 @@ module PLD20 (
     output VPA_n     // Active low
 );
 
-    // Combinational logic
+    // The JED's /o12 equation is inverted to obtain the BUSOPN pin level.
     assign BUSOPN  = ~(MBUSDIR & OBUSDIR);                          // from o12_n
     assign MWRLB   = ~((~AS_n) & (~LDS_n) & (~RW));                 // from o13_n
     assign MWRMB   = ~((~AS_n) & (~UDS_n) & (~RW));                 // from o14_n

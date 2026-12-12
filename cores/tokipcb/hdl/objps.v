@@ -17,7 +17,7 @@ module OBJPS(
     input        OSP1,        // object priority bit 0
     input        OSP2,        // object priority bit 1
     input        NOOBJ_CT2,   // CT2-qualified descriptor presence (1=valid)
-    input        HREV,        // reverse horizontal from dipswitch
+    input        HREV,        // CPU-controlled global horizontal reverse (U34/U35B)
     input        HD,          // SEI0050 pin 27 active-low horizontal drive
     input        E1FIND,      //even obj 1 find
     input        E2FIND,      //even obj 2 find
@@ -205,8 +205,8 @@ PLD29 u_pld29(
     .NHREV_HD(NHREV_HD),
     .OBJON(OBJON_RAW),
     .o16_n(NC),     // PLD29 pin 16 is unused on sheet 16
-    // OBJMASK => cpu/addrs.v  if (MASKS~ ) OBJMASK <=MDB[2]
-    // NOOBJCT_2 => sg0140_ohmax
+    // U34 captures OBJMASK from MDB[2] on the rising release of MASKS.
+    // NOOBJ_CT2 is the CTLT2-qualified descriptor presence signal.
     .MASK_NOOBJ_2(PLD_O18),  //~( ~OBJMASK & NOOBJ_CT2_LATCH2 );
     .MASK_NOOBJ_1(PLD_O19)   //~( ~OBJMASK & NOOBJ_CT2_LATCH1 );
 );

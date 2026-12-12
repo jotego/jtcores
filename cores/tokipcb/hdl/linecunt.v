@@ -17,12 +17,12 @@ module LINECUNT(
    // Acknowledged SDRAM requires regenerated committed-row loads below.
    input         ODD_LD,
    input         EVN_LD,
-   input         HBLB,    //hblank
+   input         HBLB,    // high during active display
    input         OBJT2_7,
-   input         V1B,  //use to switch odd / even ?
-   input         T8H,  // cen
-   input         VH4,  // cen
-   input         VH8,  // cen
+   input         V1B,  // line-bank parity
+   input         T8H,  // raw SEI0050 timing level
+   input         VH4,  // object ROM word-select bit
+   input         VH8,  // object ROM word-select bit
    input         NOOBJ,
    input  [15:0] obj_rom_1_data,
    input         obj_rom_1_ok,
@@ -38,8 +38,8 @@ module LINECUNT(
    output        OSP1,
    output        OSP2,
    output [15:0] PD,      // pixel data output from ROM
-   output        EVNCLR,  // clear evn ram ?
-   output        ODDCLR,
+   output        EVNCLR,  // active-low clear for even line RAM
+   output        ODDCLR,  // active-low clear for odd line RAM
    output  [8:0] O1A,     // odd 1 address
    output  [8:0] E1A,     // even 1 address
    // PCB U1713D/U1714E continuously form these as ~EVNCLR/~ODDCLR.
@@ -220,7 +220,7 @@ assign live_rom_addr = {rom_index_live, VH8, line_sel_live, VH4};
 // ADDR[4:0] captures object-ROM tile-index bits and OH[8:4] captures the
 // coarse sprite X position from the multiplexed OVD bus.
 
-sg0140_ohmax sg0140_u173_16D(
+sg0140 #(.MODE(2'b11)) sg0140_u173_16D(
    //input
    .clk(clk),
    .rst(RESETA), // pin 40
@@ -230,15 +230,25 @@ sg0140_ohmax sg0140_u173_16D(
    .CTLT2(ohmax_ctlt2_n),
    //.Q({NOOBJ_CT2, ADDR[4:0] ,OH[8:4]})
 
-   //.MODE(2'b11), //OHMAX mode
    .NOOBJ(NOOBJ),
    .OVD(OVD[8:4]),
    .HREV(HREV),
    //output
    .OH(OH[8:4]),
    .ADDR(ADDR_live[4:0]),
-   .NOOBJ_CT2(NOOBJ_CT2_live)
+   .NOOBJ_CT2(NOOBJ_CT2_live),
    //.D({OVD[7:4], NOOBJ, OVD[8]}),  //11-16
+
+   // Functional ports of the other modes are not used by U173.
+   .RDCLK(1'b0), .H2(1'b0),
+   .cen(1'b0), .PIC_A(4'd0), .COL_A(4'd0), .COL_A_EN(1'b0), .MASK_A(1'b0),
+   .PIC_B(4'd0), .COL_B(4'd0), .COL_B_EN(1'b0), .MASK_B(1'b0), .Q(), .ON_A(), .ON_B(),
+   .VFIND_IN(1'b0), .XSDTS(1'b0), .ILD2(1'b0), .V1B(1'b0),
+   .NH2(1'b0), .H2_2(1'b0), .H(5'd0), .OVER48_OUT(), .DMA2_EA(), .DMA2_OA(),
+   .VPD(8'd0), .ODMARQ(1'b0), .OBUSAK(1'b0), .SDTS(1'b0), .VORIGIN(1'b0),
+   .OVER256(1'b0), .OVER48_IN(1'b0), .VREVD_2(1'b0), .OBJEN_3(1'b0),
+   .VCLK(1'b0), .VREV(1'b0), .NV256(1'b0),
+   .VMT(), .EVNWR2(), .ODDWR2(), .OIBDIR(), .OBUSRQ(), .VFIND_OUT()
 );
 
 

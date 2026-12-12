@@ -1,15 +1,7 @@
 // SEI0060BU — sprite line-buffer X address generator.
 //
-// The photographed Caius Arcade replacement contains 2x HC161, HC174, HC86,
-// LS04 and HCT139 devices. That component population does not expose their
-// interconnect: in particular, two HC161s prove eight counter stages, not a
-// particular nine-bit cascade or the roles of the remaining devices.
-//
-// The RTL below is a provisional behavioral model, not the recovered TTL
-// reproduction. It uses one write counter and one beam/read counter per
-// instance, but that abstraction is not claimed as the replacement board's
-// internal topology. Captured PCB EA/OA are free-running rather than resetting
-// at HBLB as this model does. Genuine OBJT2_7 remains unused; T8H participates
+// Captured PCB EA/OA continue through the active tail, while the FPGA beam
+// counter resets at HBLB rise. T8H participates
 // in holding the next V1B address role until blank because captured EA/OA
 // continue monotonically through the final active pixels after live V1B
 // changes. The blank-only LD-selected write route below is likewise an
@@ -20,15 +12,17 @@
 // LD/clear/ADDR/EA/OA/OBJT2_7/N6M/HREV capture.
 //
 // Current coordinated FPGA bank routing (not a recovered internal polarity):
-//       V1B = 0 : EVEN = displayed (beam), ODD  = written (write cnt)
-//       V1B = 1 : ODD  = displayed (beam), EVEN = written (write cnt)
+//   bank_v1b = 0 : EVEN = displayed (beam), ODD  = written (write cnt)
+//   bank_v1b = 1 : ODD  = displayed (beam), EVEN = written (write cnt)
 // The RTL complements both address buses when HREV is high. The exact custom-
 // IC HREV equation remains unproven: the available OH-input attract captures
 // are nominally HREV-low with only 50..150 ns sampled highs. Neither includes
 // EA/OA or a sustained HREV-high interval to establish the address transform.
 //
-// EVNCLR / ODDCLR are active-low clear levels for the off-bank (next-line)
-// line buffer. PCB captures hold the selected clear low throughout HBLB-low.
+// The PCB capture shows sustained selected-bank CLR during blanking on
+// OBJT2_7-low lines, but not on OBJT2_7-high lines. The FPGA model does
+// not apply that inhibit: it samples V1B at HBLB falling and holds the
+// selected clear low through the rest of blanking.
 
 module SEI0060BU(
     input  wire       clk,      // FPGA master clock; no package-pin equivalent
@@ -120,16 +114,16 @@ module SEI0060BU(
     // likewise keep counting the current display address through that tail;
     // they do not jump to the write counter on the live V1B edge. T8H is the
     // physical phase input shared with the upstream V1B latch: capture the
-    // next role at H=254, then publish it when the following T8H rising edge
-    // and HBLB fall coincide at the normalized H=262 boundary.
+    // next role at normalized hpos=254, then publish it at HBLB fall on
+    // the following T8H boundary (normalized hpos=262).
     //
     // bank_v1b = 0 : EVEN displays (beam), ODD writes (wr_cnt)
     // bank_v1b = 1 : ODD displays (beam),  EVEN writes (wr_cnt)
     // -----------------------------------------------------------
     // Current Pocket/MiSTer-validated coordinated FPGA routing:
-    //   V1B=0 -> EA is the free-running display beam, OA is the loaded write
+    //   bank_v1b=0 -> EA is the display beam, OA is the loaded write
     //            counter (EVN_LD is the phase name, not the RAM-bank name).
-    //   V1B=1 -> OA is the display beam, EA is the loaded write counter.
+    //   bank_v1b=1 -> OA is the display beam, EA is the loaded write counter.
     // Independent PCB EA and OA captures prove continuity at the active tail,
     // but without ADDR they do not establish which bus is the loaded counter.
     // LINECUNT crosses its EVN/ODD phase windows onto the physical ODD/EVEN
@@ -153,8 +147,8 @@ module SEI0060BU(
     // recent physical LD phase owns the write-counter route. This is needed
     // for the final old-bank SORT48 pair (lane 0/slot 47 and lane 1/slot 23):
     // it is captured before the V1B edge but can complete its fixed write
-    // burst after it, entirely in blanking. Clear selection below deliberately
-    // remains on live V1B.
+    // burst after it, entirely in blanking. Clear selection is independent of
+    // that LD route: it samples V1B at HBLB fall and holds the selected bank.
     wire address_bank_v1b = HBLB ? bank_v1b : write_bank_v1b;
     wire [8:0] even_raw = address_bank_v1b ? wr_cnt   : beam_cnt;
     wire [8:0] odd_raw  = address_bank_v1b ? beam_cnt : wr_cnt;

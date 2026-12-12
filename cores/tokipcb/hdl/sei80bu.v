@@ -1,16 +1,16 @@
 ////////// sei80bu  ///////////////////////////////
 //
-// sei80bu decrypt the z80 encrypted rom
-// address is used as key to decrypt for rom data
-// decrypt rom opcode if m1 high or data if m1 low
+// The fixed Z80 EPROM 8.m3 passes through this address-dependent decryptor;
+// bank EPROM 7.m7 bypasses it. z80_m1 selects opcode rather than data decoding.
+// The board sound clock derives from the 14.31818 MHz crystal.
 //
 module sei80bu(
-  input             clk, //original clock is 14.13mhz
-  input             N1H, // 3Mhz
-  input             N6M, // 6Mhz
+  input             clk, // 48 MHz FPGA master clock
+  input             N1H, // retained schematic input; unused by this RTL
+  input             N6M, // retained schematic input; unused by this RTL
   input      [15:0] z80_rom_addr,
   input       [7:0] z80_rom_data,
-  input             z80_m1,
+  input             z80_m1, // active-high RTL form of physical /M1
 
   input             z80_rom_cs_n,
 

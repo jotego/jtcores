@@ -19,11 +19,9 @@ module PLD25 (
     output       OBUSAK,   // i18 ACTIVE LOW
     output       RD_CHAR   // i19 Read char tile index ACTIVE LOW
 );
-    // FDA : ram words []
-    // 00 : CTRL LT
-    // 01 : RD_CHAR
-    // 10 : RD_HPOS , LT_HPOS + ORIGIN (IF BIT HIGH IN CTR_LT)
-    // 11 : RD_VPOS , LT_VPOS + ORIGIN (IF BIT HIGH IN CTRL_LT)
+    // FDA[2:1] selects the descriptor word: 00 control, 01 CHAR,
+    // 10 HPOS, 11 VPOS. LT_HPOS and LT_VPOS additionally require ORIGIN
+    // low and OIBDIR low.
 
     //  /o12 = /i1 & /i2 & /i3 & /i5
     assign CTRL_LT = ~(~FDA[2] & ~FDA[1] & ~RDCLK & ~OIBDIR);

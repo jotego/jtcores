@@ -2,7 +2,7 @@
 ///////// z80 bus mapping  ////////////////////
 // z80
 // 0x0000, 0x1fff : rom (decrypted by sei80bu)
-// 0x2000, 0x27ff : ram (2048) 8bits SRAM (rw)
+// 0x2000-0x3fff : 2 KiB SRAM mirrored by its eleven address inputs (rw)
 // sei0100bu
 // 0x4000, 0x4000 : pending data for 68k (w)
 // 0x4001, 0x4001 : irq clear (wo) ?
@@ -14,13 +14,10 @@
 // 0x4012, 0x4012 : 68k data pending (ro)
 // 0x4013, 0x4013 : coin inserted (ro)
 // 0x4018, 0x4019 : z80 sound latch (wo)
-// 0x401b, 0x401b : write coin inserted ? (wo)
+// 0x401b         : coin-meter output register (wo)
 // oki
 // 0x6000, 0x6000 : okim6295 (rw)
-// bank rom address
-// 0x8000, 0xffff : bank rom data start (ro)
-// if bank switch :
-// 0x0000, 0x8000 : bank rom data (starting at 0x2000 from bank file)
+// 0x8000-0xffff : one selected 32 KiB half of the 64 KiB bank EPROM (ro)
 module pld23(
     input  wire SA_3,
     input  wire SA_13,
@@ -45,21 +42,16 @@ module pld23(
     //    010?_????_????_????
     //    0x4000 - 0x5fff   -> SEI0100BU controller
     wire t_B0  = (~SA_13) &  SA_14  & (~SA_15) & (~MEMRQ_n) & RFSH_n;
-    //    5432_1098_7654_3210
-    //    ????_????_????_0???    ??
-    wire t_B1  = (~SA_3) & (~RD_n); //bit 4 == 0 & wr ?
+    // B1 asserts low when SA3 is low and /RD is asserted.
+    wire t_B1  = (~SA_3) & (~RD_n);
     //    5432_1098_7654_3210
     //    011?_????_????_????  :  0x6000 / 0x7fff  okim6295
     wire t_SEL6295  =  SA_13  &  SA_14  & (~SA_15) & (~MEMRQ_n) & RFSH_n;
     //
     wire t_irq_ack_n  = (~IORQ_n) &  (~M1_n);
-    //    5432_1098_7654_3210
-    //    1???_????_????_????
-    //    0x8000 - 0xffff  BANK_ROM_CS !
+    // B4 selects banked ROM reads at 0x8000-0xffff regardless of EPROM half.
     wire t_B4  =  SA_15  & (~MEMRQ_n) & (~RD_n) & RFSH_n;
-    //    5432_1098_7654_3210
-    //      10_0000_0000_0000   => 0x2000
-    // 0x2000, 0x27ff : ram (2048) 8bits SRAM (rw)
+    // B5 (pin 17) selects the mirrored 2 KiB SRAM over 0x2000-0x3fff.
     wire t_B5  =  SA_13  & (~SA_14) & (~SA_15) & (~MEMRQ_n) & RFSH_n;
     //    5432_1098_7654_3210
     //    000?_????_????_????   => 0x2000

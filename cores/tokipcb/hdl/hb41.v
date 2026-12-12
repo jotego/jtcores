@@ -150,10 +150,8 @@ jtframe_pole #(.WS(22), .WA(15)) u_common_pole(
 
 wire signed [15:0] mixed_limited = saturate16(mixed_filtered);
 
-// The compact fixed-point poles can retain a +/-1 output code after a
-// one-sided impulse.  Remove only that terminal quantization residue so the
-// FPGA DAC receives true digital silence; real programme samples are
-// otherwise untouched.
+// A +/-1 LSB deadband suppresses idle quantization residue from the fixed-
+// point filters. Signal samples in the same range are also forced to zero.
 assign snd = (mixed_filtered >= -18'sd1 && mixed_filtered <= 18'sd1)
            ? 16'sd0 : mixed_limited;
 

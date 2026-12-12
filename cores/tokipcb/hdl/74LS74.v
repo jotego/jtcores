@@ -1,6 +1,6 @@
 module LS74 (
     input wire CLK,
-    input wire CEN,  // Clock input
+    input wire CEN,  // FPGA capture enable on CLK; not a package clock pin
     input wire  D,   // Data inputs
     input wire PRE,  // Preset inputs (active low)
     input wire  CLR, // Clear inputs (active low)

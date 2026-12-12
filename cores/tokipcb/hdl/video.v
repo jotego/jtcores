@@ -115,9 +115,9 @@ wire VSYNC; // SEI0050 pin 28 c-sync (sheet 5)
 wire [8:0] H;
 wire [8:0] V;
 
-// Sheet 5 U53/U54 HD74LS86 banks.  These buses feed sheets 7, 8 and
-// 9 directly.  H/V are the literal SEI0050 counter-pin buses; hpos/vpos are
-// retained separately for JTFrame and acknowledged-memory scheduling.
+// Sheet 5: 74LS86 banks at 1A/1B form EXH, and those at 2A/2B form EXV.
+// H/V are the literal SEI0050 counter pins; hpos/vpos are separate JTFrame
+// coordinates for video output and acknowledged-memory scheduling.
 wire [7:0] PCB_EXH = H[7:0] ^ {8{HREV}};
 wire [7:0] PCB_EXV = V[7:0] ^ {8{VREV}};
 
@@ -186,10 +186,9 @@ end
 assign LVBL = frame_lvbl;
 assign LHBL = HBLB;
 
-// Page 5: V1B is the VCLK-buffered SEI0050BU V<1> counter output. In this
-// common-clock model V changes on the H wrap and VCLK becomes visible after
-// that edge, so this register retains the physical old-Q interval for one
-// 48 MHz clock before publishing the new raw V<1> state.
+// On sheet 5, the 74F244 at 7B buffers SEI0050 V1 into V1B. The FPGA captures
+// raw V[0] during VCLK to preserve the downstream sampling phase; there is no
+// corresponding PCB register.
 reg V1B;
 always @(posedge clk) begin
   if (rst)
@@ -471,16 +470,15 @@ obj obj_u(
 // (one means black), so invert the PCB video-enable term.
 wire MASK = ~(HBLB & L3);
 
-//74LS174 8H page 8
-//74LS374 7FH page 8
-//(equivalent sg0140?)
+// On sheet 8, S2CLLT clocks the U86 color latch and P6M clocks U87. The
+// FPGA uses the validated ~N6M sampling window, not those two literal edges.
 reg  [7:0] bk2;
 reg  [3:0] bk2_code_latch;
 reg        s2on;
 
 always @(posedge clk) begin
   if (~N6M) begin
-    if (S2CLLT) begin // COL_B_EN ?
+    if (S2CLLT) begin
       bk2_code_latch <= bk2_code[3:0];
     end
     // Sheet 8: S2MASK drives the active-low output enable of U87.  The

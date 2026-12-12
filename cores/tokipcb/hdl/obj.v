@@ -163,11 +163,8 @@ wire NOOBJ, ODHREV, SPR1_3, SPR2_3;
 wire [15:0] OVD;
 wire [3:0] VA;
 
-////// Secondary buffering ///
-// Attributes of the visibile sprite found by the DMA are stored in
-// intermidate memory
-// This create a display list containing only the sprite relevant to the line
-// being rendered
+// U151/U152 hold matching descriptors followed by MATCHV=1 padding.
+// U153 holds the separate CHAR/HPOS words read by the object pipeline.
 SCNDDMA scnddma_u(
     .clk(clk),
     .FDA(FDA[10:2]),
@@ -206,10 +203,8 @@ wire [9:0]  OBJ2;
 wire        OSP1;
 wire        OSP2;
 
-///// Object Pixel Serializer
-// Retrieve data from the graphical ROM, deserialize data,
-// applies horizontal/vertical flipping (HREV/VREV) and applies color palette
-// index
+// OBJPS serializes the selected ROM row with horizontal reverse and attaches
+// palette and priority. VCHECK already applied vertical flip in the row select.
 wire NOOBJ_CT2;
 
 wire OBJ1_Z, OBJ2_Z;

@@ -141,15 +141,15 @@ sis6091B_atomic #(
 
 // Sheet 18 connects D1V_7P and ND1V_7P to active-low RAM output enables.
 // Thus D1V_7P=0 enables the EVEN pair, while D1V_7P=1 makes ND1V_7P=0 and
-// enables the ODD pair. This also matches the captured SEI0060 beam routing
-// (V1B=0 -> EA is the beam, V1B=1 -> OA is the beam).
+// enables the ODD pair. This is the bank convention used with the validated
+// FPGA SEI0060 address roles; the captures establish continuity at the seam.
 //
 // U181-U184 pins 42-49/51/53 drive the shared OOD/PRIOR bus directly; sheet
 // 18 has no latch after those outputs. The FPGA SIS facades already register
 // their Q and FIND results together, so a second register here made OOD lag
 // PLD29's OBJON by one 48 MHz clock. That missed each first opaque pixel at
-// MiSTer's centre-pixel sample. Keep only the physical combinational bank and
-// first-lane priority selection at this boundary.
+// MiSTer's centre-pixel sample. The FPGA uses a combinational bank and
+// priority mux in place of the shared bus and FIND coupling, with no latch.
 always @* begin
   if (!D1V_7P) begin
     if (E1FIND)

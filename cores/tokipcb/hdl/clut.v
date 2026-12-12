@@ -1,13 +1,8 @@
 // color mixing clut page 10
 ///////// COLOR MIX & OUTPUT ////////////////////////////
 //
-// select the right pixel from the different line buffer
-// go from top layer (char) to background layer
-// check background order
-// check if pixel is transparent
-// get first non-transparent pixel
-// get pixel final color from the palette
-// output the pixel to the screen
+// ABSEL combines SCR4 and SCRN1. PROM27 selects among that result, SCRN2,
+// and objects using opacity and priority inputs. The palette produces RGB.
 //
 // PCB provenance: sheet 10. PROM27 address wiring and the palette/mux contract
 // are kept directly; SG0140 ABSEL is behavioral and palette SIS6091 storage is
@@ -51,13 +46,12 @@ module CLUT(
   output      [3:0] B
 );
 
-// SEI0140 / SG0140  1H
+// U101 / SG0140 1H: pins 37 and 36 tied low (ABSEL).
 wire [7:0] s1_s4_out;
 wire S4ON, S1ON;
 
-sg0140_absel    sg0140_absel_u(
+sg0140 #(.MODE(2'b00)) sg0140_absel_u(
   .clk(clk),
-  //.rst(1'b0),
   // Sheet 10 ties SG0140 pins 41/38/26 to the physical N6M waveform.
   // Joint pin-22..27 captures show the mixed Q outputs publishing on the
   // falling edge of that waveform, after the source serializers change on
@@ -73,12 +67,22 @@ sg0140_absel    sg0140_absel_u(
   .COL_B(S4COL),
   .COL_B_EN(S4CLLT),
   .MASK_B(S4MASK),
-  .MODE(2'b00), //  ABSEL
 
   //output
   .Q(s1_s4_out),
   .ON_A(S1ON),
-  .ON_B(S4ON)
+  .ON_B(S4ON),
+
+  // Functional ports of the other modes are not used by U101.
+  .rst(1'b0), .RDCLK(1'b0), .H2(1'b0),
+  .VFIND_IN(1'b0), .XSDTS(1'b0), .ILD2(1'b0), .V1B(1'b0),
+  .NH2(1'b0), .H2_2(1'b0), .H(5'd0), .OVER48_OUT(), .DMA2_EA(), .DMA2_OA(),
+  .VPD(8'd0), .ODMARQ(1'b0), .OBUSAK(1'b0), .SDTS(1'b0), .VORIGIN(1'b0),
+  .OVER256(1'b0), .OVER48_IN(1'b0), .VREVD_2(1'b0), .OBJEN_3(1'b0),
+  .VCLK(1'b0), .VREV(1'b0), .NV256(1'b0),
+  .VMT(), .EVNWR2(), .ODDWR2(), .OIBDIR(), .OBUSRQ(), .VFIND_OUT(),
+  .NOOBJ(1'b0), .OVD(5'd0), .HREV(1'b0), .CTLT1(1'b0), .CTLT2(1'b0),
+  .OH(), .ADDR(), .NOOBJ_CT2()
 );
 
 // PROM 27 3J.
@@ -102,7 +106,7 @@ assign palette_addr[10:1] = prom_27_data[0] == 1'b1 ?  { prom_27_data[3:2], OOD[
 sis6091 u_palette_ram(
   .clk(clk),
   .wr_cen(~WRN6M),
-  .wr_en(~DMSL_GL), //DSML GL
+  .wr_en(~DMSL_GL), // active-low palette DMA select
   .wr_data(MDB[15:0]),
   .wr_addr(KDA[10:1]),
 

@@ -5,9 +5,10 @@
 // Sheet-14 U1412 SG0140 SORT48 operating mode: per-line object-list address
 // generation, 48-entry terminal count and even/odd list-bank exchange.
 //
-// PCB captures prove a physical 16..63 write range and a two-half read
-// permutation. Those recovered package-address equations are implemented
-// literally here. The write counter now follows the captured level protocol:
+// PCB captures establish the write range 16..63 and the settled two-half
+// read permutation. At some bucket transitions the first low read interval
+// still shows the previous address; the model does not reproduce that
+// aperture. The write counter follows the captured level protocol:
 // VCHECK holds VFIND low through an RDCLK-low WR2 aperture, and the address
 // advances only on the following RDCLK rise. Exact internal use of NH2/H2_2
 // remains unknown, so this is a pin-visible timing model rather than a
@@ -16,8 +17,8 @@
 /*
     1. Sorting/Stacking: During the per-line list phase it receives VFIND's active-low transfer level from VCHECK. Each visible descriptor, followed by each terminal padding transfer, advances one sequential address in the temporary display-list RAM. Visible descriptors therefore retain discovery order; this mode stacks rather than priority-sorts them.
     2. Limiting: It enforces exactly 48 physical list transfers per scanline. Up to 48 of those can be visible descriptors; VCHECK fills the unused tail with MATCHV=1 words. OVER48 stops both further candidates and padding when the list is full.
-    3. Scanning/Reading: During the active video display phase, it acts as a "scanner," generating addresses based on the horizontal position (H) of the CRT beam. These addresses are used to read the pre-sorted sprite attributes from the display list RAM, feeding them to the pixel generation logic.
-    4. Ping-Pong Buffering: It implements a double-buffering (ping-pong) mechanism, typically using two separate RAM banks (Even and Odd). While one buffer is being written to (stacked) for the next scanline, the other is simultaneously being read from (scanned) for the current scanline. This ensures smooth, glitch-free sprite display.
+    3. Reading: H and H2 select the two list halves for the pixel pipeline.
+    4. Bank exchange: V1B selects which of U151/U152 builds the next list and which supplies the current list.
 */
 
 module sg0140_sort48(

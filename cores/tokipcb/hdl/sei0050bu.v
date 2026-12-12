@@ -64,7 +64,8 @@ localparam [8:0] RAW_V_NORM_ZERO = 9'h100;
 // Physical V=0x100 is normalized line zero.  The six counts before it,
 // 0x0fa..0x0ff, are normalized lines 256..261 and coincide with pin 28's
 // six-line vertical-sync interval.  This phase is also fixed directly by
-// PROM26 pin 33: its raw-V edges at 0x110/0x1f0 are normalized lines 16/240.
+// PROM26 D7 feeds SEI0050 pin 33; its raw-V edges at 0x110/0x1f0 correspond
+// to normalized lines 16/240.
 //
 // H/V are the only free-running raster state.  During raw H=0x080..0x101,
 // raw V has already advanced but the normalized framework line has not; the
@@ -93,9 +94,8 @@ assign vpos = H >= RAW_H_NORM_ZERO ? raw_v_normalized    : (raw_v_normalized == 
 // Long PCB captures average 59.609220 Hz vertically and 15.6175..15.6177 kHz
 // horizontally. With the recovered 384x262 totals this is a ~5.99716 MHz
 // pixel cadence; the exact-48-MHz FPGA runs nominally at 59.637405 Hz.
-// vertical-sync pulse width: 6 horizontal periods
-// vblank : 37 cycle de hsync !
-// vblank generated via PROM, 82S135 @ 59.61 hz
+// The model has 224 active and 38 blank lines. Vertical sync is six lines;
+// PROM26 qualifies the active interval independently of the sync pulse.
 
 // Pin 23 is captured by sheet-5 U518 on T8H. U511D combines that
 // registered HBLB with pin 24 to produce the final video MASK.

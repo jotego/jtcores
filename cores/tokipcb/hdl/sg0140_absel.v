@@ -2,26 +2,16 @@
 ///////////// SG0140 ABSEL ////////////////////////
 ///////////////////////////////////////////////////
 
-// SG0140
-//
-//priority / color mixer
-// SG 0140 have 4 different mode
-// mode is selected with pin 37/36
-
-//        37,36
-// MODE == 00 ABSEL (absolut selection or a b / select? )
-// MODE == 10 VCHECK  ?
-// MODE == 01 SORT4B  ?
-// MODE == 11 OHMAX   ?
-
-// The schematic exposes only SG0140 pins and mode selection. This is an
-// externally compatible behavioral model, not a recovered internal netlist.
+// Toki uses four SG0140 packages with fixed straps on pins 37 and 36:
+//   {pin 37, pin 36} = 00 ABSEL, 01 SORT48, 10 VCHECK, 11 OHMAX.
+// Sheet 10 ties both pins low on U101. This behavioral model implements
+// ABSEL only; it does not model switching modes while the chip is running.
 
 //sg0140_absel
 module sg0140_absel(
   input       clk, //
   //input       rst,// pin 40
-  input       cen, // pin 41, 38, 26 clock & enable
+  input       cen, // FPGA P6M; corresponds to falling PCB N6M at pins 41/38/26
 
   //BK1
   input [3:0] PIC_A, //pin 9-12
@@ -36,7 +26,7 @@ module sg0140_absel(
   input [3:0] COL_B, //pin 32-35
   input       COL_B_EN,   // pin 27 enable
   input       MASK_B, // pin 2
-  input [1:0] MODE, //pin 36,37
+  input [1:0] MODE, // {pin 37, pin 36}; tied low at U101, unused by this model
 
   output reg  [7:0] Q,  // pins 17-20,22-25
 

@@ -19,10 +19,10 @@ module HVPOS(
   output          OBUSAK,  // Object bus aknowledge
   output   [15:0] OBJ_DB,  // == Memory data bus hold during dma
   output          HREVD_1, // flip flag
-  output          VREVD_1, // flip flag
+  output          VREVD_1, // Per-object Y flip used by VCHECK
   output          SPR1_1,  // Sprite 1 priority
   output          SPR2_1,  // Sprite 2 priority
-  output          OBJEN_1, // Sprite is enabled / active
+  output          OBJEN_1, // Active-low object enable
   // Mutiplexed data contain X or Y coordinate (depending of RD_VPOS / RD_HPOS)
   output  [3:0]   ND1,     // Nibble data 1 (Y[3:0])
   // Mutiplexed data contain X or Y coordinate (depending of RD_VPOS / RD_HPOS)
@@ -42,7 +42,7 @@ wire LT_VPOS; // Latch vertical position
 wire LT_HPOS; // Latch horizontal position
 wire RD_CHAR; // Read char
 wire CARY_M;
-wire XC4;     // X clock, 4 bit counter
+wire XC4;     // Carry out of the high-nibble position adder
 wire [8:0] POS;
 
 /////// Address deconding ////////
@@ -51,7 +51,7 @@ wire [8:0] POS;
 // Sprite is 4 words (16bits) of RAM
 // Identifies which one is on the bus
 // word 0  : CTRL_LT
-//          obj enable, origin, sprite 2, sprite 1, vrevd (flip y unused?) , hrevd (flip x
+//          active-low enable, origin, priority, Y flip and X flip,
 //          x offset [7:4],  y offset [3:0]
 // word 1 : RD_CHAR
 //          tile color : [15:12]
@@ -78,7 +78,7 @@ wire [8:0] POS;
 
 // PCB :
 
-//+0   x....... ........  OBJ ENABLE (sprite disable ?)
+//+0   x....... ........  Active-low object enable
 //+0   .x...... ........  ?
 //+0   ..x..... ........  origin need more latch ?
 //+0   ...x.... ........  ?
@@ -180,7 +180,7 @@ assign OFST[3:0] = (RD_VPOS == 1'b0) ? offset_y[3:0] :
 ///
 /// DECODE SPRITE WORDS 1 : RD_CHAR  (tile coder + tile low bits)
 /// DECODE SPRITE WORDS 2 : RD_HPOS (LT_HPOS if ~ORIGIN in CTRL LT)
-/// DECODE SPRITE WORDS 3 : RD_VPOS (LT_VPOS if <ORIGIN in CTRL LT)
+/// DECODE SPRITE WORDS 3 : RD_VPOS (LT_VPOS if ORIGIN is low)
 
 ///
 /// DEMUX DATA

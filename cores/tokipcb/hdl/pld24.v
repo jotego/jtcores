@@ -6,7 +6,7 @@ module PLD24(
     input  [2:1] FDA,  //p1 et p2
     //SDTS latch STARTV @VCLK
     input  SDTS,  //p3
-    //input   RDCLK, p4 unused ?
+    // RDCLK is wired to physical pin 4 but no recovered JED output uses it.
     input  DLHD,  //p5
     input  OIBDIR,  //p6
     input  OVER256,  //p7

@@ -31,10 +31,12 @@ wire P6M, N6M;
 // raster and color pipeline continue to use undelayed P6M and N6M.
 reg [2:0] sample_p = 3'b000;
 reg [2:0] sample_n = 3'b000;
+
 always @(posedge clk) begin
     sample_p <= {sample_p[1:0], P6M};
     sample_n <= {sample_n[1:0], N6M};
 end
+
 assign pxl_cen  = sample_p[2];
 assign pxl2_cen = sample_p[2] | sample_n[2];
 
@@ -168,9 +170,8 @@ toki_main  u_main(
   .FDA(FDA)
 );
 
-// The PCB has two byte-wide mask ROMs. JTFrame packages them into one atomic
-// 16-bit SDRAM word here, then preserves the two schematic byte lanes across
-// the video/scrn4 boundary.
+// The FPGA packs the two same-address U92/U93 EPROM bytes into one
+// acknowledged 16-bit SDRAM word and preserves the byte lanes at SCR4.
 wire  [7:0] char_rom_1_data = char_rom_data[7:0];
 wire  [7:0] char_rom_2_data = char_rom_data[15:8];
 wire        char_rom_1_ok   = char_rom_ok;

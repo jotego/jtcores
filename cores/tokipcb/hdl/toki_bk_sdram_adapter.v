@@ -94,7 +94,7 @@ reg  [8:0] sampled_phase_pcb_hpos;
 reg        sampled_hrev;
 
 // Vertical SEI0021 pin 39 is T8H, not V256. The normalized facade holds the
-// current JTFrame raster row after physical V has already advanced at H=254.
+// current JTFrame row after raw V has advanced at normalized hpos=254.
 wire [7:0] normalized_EXV = vpos[7:0] ^ {8{VREV}};
 wire [8:0] normalized_pcb_vpos = {1'b0, normalized_EXV};
 reg  [8:0] sampled_pcb_vpos;
@@ -123,9 +123,9 @@ assign serializer_load = sampled_hrev ?
                          (scrolled_hpos[1:0] == 2'b00) :
                          (scrolled_hpos[1:0] == 2'b11);
 
-// Preserve the line currently being rendered after physical V advances at
-// H=254.  The real SEI0021 remains on the raw EXV phase; this normalized
-// facade keeps the old row through the final eight visible pixels.
+// Preserve the line currently being rendered after raw V advances at
+// normalized hpos=254. SEI0021 still sees raw EXV; this FPGA adapter
+// keeps the old row through the final eight visible pixels.
 assign render_line_vpos = scrolled_vpos - sampled_pcb_vpos +
                           normalized_pcb_vpos;
 

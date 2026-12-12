@@ -114,7 +114,7 @@ wire [15:0] cpu_dout;
 wire RD_DISPW, RD_PLYER, RD_EXTIF;
 
 wire [23:0] cpu_a;
-assign cpu_a[0] = 0;   // odd memory address should cause cpu exception
+assign cpu_a[0] = 0;   // 68000 has no external A0; UDS/LDS select the byte lane
 
 wire bg_n;             // Bus grant
 wire cen10;
@@ -178,7 +178,7 @@ fx68k fx68k (
 // priority mux instead of tri-state
 assign MAB[17:1] = !BUSOPN  ? cpu_a[17:1] :
                    !MBUSDIR ? {2'b0, 3'b111, KDA[12:1]} :
-                   !OIBDIR  ? {1'b0, 6'b011011, FDA[10:1]} : //DMARD =0 p. 14
+                   !OIBDIR  ? {1'b0, 6'b011011, FDA[10:1]} : // Object DMA address
                    17'b0;
 
 // 74LS245
@@ -323,7 +323,7 @@ assign      cpu_din = ~ROM0 | ~ROM1 ? cpu_rom_data[15:0] :
 ///////
 // 74LS08 19R page 1
 wire MBUSDIR;
-// BUSOPN : active low if bus is not use by Memory or Object DMA
+// BUSOPN is high for memory/object DMA ownership and low for CPU ownership.
 wire BUSOPN, MWRMB, MRDMB, bgack_n, vpa_n;
 
 // PLD 20, 22M

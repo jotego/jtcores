@@ -34,7 +34,8 @@ module sg0140_vcheck(
   input             OVER256,  // pin 32: OBJDMA 256-entry terminal/window level
   input             OVER48,   // pin 34: SORT48 48-entry terminal level
   input             VREVD_2,  // pin 33: per-descriptor vertical reverse
-  input             OBJEN_3,  // pin 36: PLD24 admitted-object level; pin 35 is tied low
+  input             OBJEN_3,  // pin 35: PLD24 admitted-object level
+  // Sheet 14 U1411: pin 37 is tied high and pin 36 low for VCHECK.
   input             H2,       // pin 38: physical H2 timing input; internal role unrecovered
   input             RDCLK,    // FPGA transfer phase shared with U1412 pin 27; U1411 pin 26 is tied low
   input             VCLK,     // pin 27: one-line timing level (about 15.6 kHz)
@@ -72,10 +73,10 @@ module sg0140_vcheck(
             if (!old_vorigin && VORIGIN) begin
                 current_y <= 9'd0;
             end
-            // NV256 is the PCB's vertical-MSB input to VCHECK.  Its falling
-            // edge is the 261->0 raster wrap.  The object list is a
-            // ping-pong line buffer, so VCHECK must assemble beam line + 1:
-            // preload one here, then let VCLK advance it once per line.
+            // NV256 is the inverted raw vertical MSB. It falls at VCLK
+            // when raw V goes from 0x0ff to 0x100, before normalized vpos
+            // wraps from 261 to 0. Preload the next-line counter here,
+            // then let VCLK advance it once per line.
             // Ignoring this pin let the six post-VORIGIN blanking lines leak
             // into the counter and displayed every sprite five lines early.
             else if (old_nv256 && !NV256) begin

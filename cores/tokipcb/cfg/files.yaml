@@ -12,6 +12,7 @@ tokipcb:
       - sei0050bu.v
       - sei0010bu.v
       - sei0021bu.v
+      - sg0140.v
       - sg0140_absel.v
       - sg0140_ohmax.v
       - sg0140_vcheck.v
@@ -45,6 +46,7 @@ tokipcb:
       - objps.v
       - linecunt.v
       - linebuf.v
+      # Following adapter was AI generated :
       # FPGA storage and timing helpers, not separate PCB ICs.
       # Background ROM row scheduling (SCRN1/2).
       - toki_bk_sdram_adapter.v

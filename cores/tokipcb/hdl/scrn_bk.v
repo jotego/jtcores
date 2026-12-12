@@ -96,18 +96,16 @@ sei0021bu #(.PIN39_IS_MSB(1'b0)) sei21bu_bk1_v(
   .scrolled(scrolled_vpos)
 );
 
-// SEI0021 horizontal output pin 16 feeds S1CLLT (sheet 7) or the sheet-8
-// color latch clock. PCB capture proves a 1-high/7-low waveform, whereas the
-// sg_sync interface remains the hardware-tested 2-high/2-low FPGA facade
-// until its absolute phase is recovered. Keeping the facade avoids inventing
-// an unproven decode.
+// SEI0021 pin 16 feeds S1CLLT on sheet 7 and the U86 color latch on sheet 8.
+// The S1CLLT capture shows roughly one high pixel and seven low pixels; it
+// does not establish S2CLLT. The FPGA uses a validated two-high/two-low
+// cadence derived from the compensated scroll position.
 assign sg_sync = scrolled_hpos[1];
 
 // The asynchronous PCB ROM follows the raster-facing SEI0021 output
-// immediately. Owner-observed original-PCB video shows that CPU scroll writes
-// become visible only after the active line, never partway across a scanline.
-// Only the FPGA row adapter needs invalidation while that published coordinate
-// and any in-flight SDRAM response realign.
+// immediately. Original-PCB video shows no mid-scanline horizontal scroll
+// tearing; the exact publication edge is unrecovered. The FPGA publishes
+// horizontal changes in blanking and revalidates in-flight SDRAM work.
 reg hrev_d;
 reg vrev_d;
 always @(posedge clk) begin

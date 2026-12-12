@@ -1,24 +1,13 @@
 ////////// char ram  //////////////////////////////////
 //
-// Sheet 9 character path: SIS6091 -> paired mask ROMs -> SEI0010.
-// The PCB ROM pair is asynchronous. The acknowledged pair collector, stale-OK
-// gap and tagged cache live in a separate FPGA-only SDRAM bridge; the VRAM
-// address and serializer remain the schematic-facing shell.
-//
-// Draw a line of 8x8 tiles each time the line number changes.
-// RAM is fully scanned, address in ram give
-// tile position on screen, there is 32 tiles by line
-// RAM data describe a tile :
-//  -  [3:0] color
-//  - [11:0] index of tile in ROM
-//
-//  Tile data are DWORD stored in ROM as 4 bit planes
-//  second dword of each data is at address + 0x8000
-//
-//  each pixel of tile are 8 bits :
-//    4 bits color, 4 bits index (rom data)
-//  pixel are transparent if ROM data is 0xf
-//  pixel value is an index into the video palette
+// Sheet 9: U91 SIS6091 supplies the tile descriptor for each 8x8 cell.
+// Bits [15:12] select the palette; bits [11:0] select the tile.
+// U92 and U93 are 27512 EPROMs read at the same address, one byte each.
+// A0 selects the four-pixel half-row through inverted EXH4; A1..A3
+// select the row through the U518-buffered EXV bits.
+// T3F loads four pixels into U94 SEI0010. Pen F is transparent.
+// The acknowledged transport and cache are FPGA-only and separate from
+// this schematic-facing memory and serializer wiring.
 //
 module scrn4(
   input                 clk,
@@ -59,8 +48,8 @@ wire [15:0] ram_out;
 sis6091 u_vram_ram(
   .clk(clk),
 
-  .wr_cen(~WRN6M), //clock is active low on schematics
-  .wr_en(~DMSL_S4), //DSML S4  DMA Select ?
+  .wr_cen(~WRN6M), // FPGA write enable phase, not a recovered SIS6091 edge
+  .wr_en(~DMSL_S4), // active-low SCR4 DMA select
   //.data0(ram_do[15:0]),
   .wr_data(MDB[15:0]),
   .wr_addr(KDA[10:1]),    // KDA [1,10]
@@ -119,13 +108,13 @@ sei0010bu sei0010bu_u(
   .clk(clk),
   .rst(rst),
   .cen(N6M),
-  .load(T3F), //load new pixel
+  .load(T3F), // load four pixels in parallel
   .rev(HREV),
   .rom_data({8'b0, char_data_hold}),
   .color({NC[1:0], char_color})
 );
 
-//seem like that on the sch
+// Palette-select nibble of the tile descriptor.
 assign char_code = ram_out[15:12];
 
 endmodule

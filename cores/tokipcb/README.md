@@ -29,6 +29,26 @@ admitting empty slots, and the SCR4 cache can suppress the first lookup if its
 address is all ones immediately after reset. Neither has been observed as a
 failure in the tested stock or MAD sequences.
 
+## SG0140 package modes
+
+Toki uses four physical packages of the same SG0140 type. On each package,
+pins 37 and 36 are hard-wired for one role; all four packages operate in
+parallel.
+
+| Package | Sheet | Pin 37 | Pin 36 | Role and RTL |
+| --- | ---: | --- | --- | --- |
+| U101 | 10 | GND | GND | `00` — [ABSEL](hdl/sg0140_absel.v), color and opacity selection |
+| U1412 | 14 | GND | VCC | `01` — [SORT48](hdl/sg0140_sort48.v), sprite-list addressing and limit |
+| U1411 | 14 | VCC | GND | `10` — [VCHECK](hdl/sg0140_vcheck.v), vertical visibility and sprite-row selection |
+| U173 | 17 | VCC | VCC | `11` — [OHMAX](hdl/sg0140_ohmax.v), sprite X and ROM-address latch logic |
+
+The mode codes above read `{pin 37, pin 36}`. On U1411, the adjacent pin 35
+receives `OBJEN/3` from PLD24; it is not a mode strap. Each package is one
+[`sg0140`](hdl/sg0140.v) instance with a fixed `MODE` parameter. The wrapper
+elaborates only the selected role; it adds no mux or clock stage. Its
+mode-specific ports name functions, not physical pins shared between modes.
+The four role modules do not model the internal netlist or live mode switching.
+
 ## FPGA substitutions
 
 | Source | Why it is present |
@@ -55,6 +75,7 @@ jtcore tokipcb -t mister --nodbg
 jtcore tokipcb -t pocket --nodbg
 simunit.sh --run cores/tokipcb/ver/objdma_u148
 simunit.sh --run cores/tokipcb/ver/sort48_limit
+simunit.sh --run cores/tokipcb/ver/sg0140_modes
 ```
 
 Generate the MRAs with JTFrame. MiSTer uses the original ROM ZIPs with those

@@ -6,23 +6,19 @@
 // OBJDMA/VCHECK writes matching descriptors first, then MATCHV padding until
 // SORT48 has completed the physical 48-transfer list.
 
-//Write sprite info to one line
-//or the other ,
-//when one is read alternatively via sg0140 / objdma
-//
-
+// U151/U152 alternate list build and read. U153 holds CHAR/HPOS separately.
 module SCNDDMA(
     input          clk,
     input   [10:2] FDA,     //F data addr
-    input    [3:0] VMT,     //?
-    input          ODH,     // ?
+    input    [3:0] VMT,     // selected sprite row from VCHECK
+    input          ODH,     // per-object horizontal reverse from U141
     input          EVNWR2,  //Even Wren 2
     input    [5:0] DMA2_EA, //2DMA even addr
     input          XOBDIR,  //x object dir
     input          D1V_2,
-    input    [5:0] DMA2_OA, //2DMA object addr
+    input    [5:0] DMA2_OA, // odd list address
     input          ODDWR2,  //Odd Wren 2
-    input          RAM2VLD, // Ram 2
+    input          RAM2VLD, // active-low U153 write qualifier from PLD24
     input          RDCLK,   //R data clock
     input          H1,     // literal SEI0050 H1 (equal to normalized hpos[0])
     input          OIBDIR, // Object IB direction
@@ -32,8 +28,8 @@ module SCNDDMA(
     input          SPR1_2, //spr1 2
     input          MATCHV,
     //output
-    output  [15:0] OVD,   //Object Valida? data
-    output   [3:0] VA,    //V? addr
+    output  [15:0] OVD,   // multiplexed CHAR/HPOS descriptor word from U153
+    output   [3:0] VA,    // stored VMT, row within the sprite
     output         NOOBJ,  //No Object
     output         ODHREV, //Object Data H reverse
     output         SPR1_3, //Sprite 1 _3
@@ -129,14 +125,13 @@ sis6091 u_153(
   // PCB connection before conversion to one inferred-RAM write event:
   // .wr_cen(~RDCLK),
   .wr_cen(u153_wr_edge), // FPGA phase adapter for physical ~RDCLK
-  .wr_en(~RAM2VLD), //RDCLK ????   //~OIBIDR ? write tor ram ?
+  .wr_en(~RAM2VLD), 
   .wr_data({OBJ_DB[15:9] , ND2[8:0]}),
   .wr_addr({1'b0, FDA[10:2]}),
 
-  .rd_cen(OIBDIR), //OIBDIR always up except 1 time per frame during dma
+  .rd_cen(OIBDIR), // FPGA read enable while the object DMA does not own the bus
   .rd_addr({1'b0, CTA[8:1], H1}),
-  .rd_data({OVD[15:0]}) //XXX THIS WHERE DATA to create address is send is it blocked or have wrong data ?
+  .rd_data({OVD[15:0]}) 
 );
-//OIBIDR ?
 
 endmodule

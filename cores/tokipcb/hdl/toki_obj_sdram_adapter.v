@@ -195,8 +195,8 @@ wire row_replay_lane_out = draw_hphase[1];
 // FIRST arrived after the delayed load and therefore selected only lane 1
 // early; keeping that exception on the raw cadence leaves U168 loading the old
 // pair's word 0. Hold the fill bank throughout the short FIRST-to-SECND
-// ownership interval so both ROM data and its reverse tag settle before their
-// load edges. pair_use_pending_attrs depends only on registered PAIR_READY
+// ownership interval so the matching attributes and ROM word are available
+// at each lane's capture. pair_use_pending_attrs depends on registered PAIR_READY
 // state and decoded PCB edges, avoiding a ROM-OK -> flip/address loop.
 wire row_replay_pending_bank = pair_use_pending_attrs;
 wire row_replay_active_bank = row_replay_pending_bank ?
@@ -459,10 +459,9 @@ wire pair_pending_ready = pair_fetch_state == PAIR_READY;
 // The PCB primes the following descriptor pair while the current serializers
 // shift their final pixels. FIRST receives pending lane 1; SECND transfers it
 // and captures pending lane 0 after the old replay bank's last T3F_2 load.
-// Keep this overlap only within the live target line-bank epoch. Complete-bank
-// replay and load-aligned direction selection handle equal and mixed
-// serializer directions, so a flip change no longer needs a half-rate
-// isolated-pair fallback.
+// Keep this overlap within the live target line-bank epoch. The replay
+// direction bit selects the cached ROM word only; U163 and U169 supply the
+// actual serializer direction. Mixed flips do not require a separate fallback.
 assign pair_overlap_candidate = pair_render_active && pair_draw_started &&
                                 burst_active && pair_pending_ready &&
                                 pair_fill_writable &&

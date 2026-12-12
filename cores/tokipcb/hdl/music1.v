@@ -33,7 +33,7 @@
 //                    /----------------\
 //                    | 7.m7 65536     |
 //                    | z80 bank       |
-//                    | encrypted      |
+//                    | no decryption  |
 //                    \----------------/
 //
 module music1(

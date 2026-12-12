@@ -184,60 +184,27 @@ PLD24 u_pld24(
 
 wire [1:0] NC;
 
-// during DMA , FDA get set to the right addr
-// data is read from MAB (set to fda) from CPU RAM
-// output of the CPU RAM is parsed by HVPOS
-// HVPOS read each bytes (4 bytes) of info in the dma
-// it preparse the object
-// the result is write in this ram at each frame (dma is activate at end of
-// frame)
-// then for each line that buffer that is the copy of the dma is read
-// for each sprite that is read via FDA value (need to check if check well all
-// value at read here XXX or that maybe the bug)
-// it check if the sprite colide with the current line
-// if yes sg0140 will send data to the sei60bue that will send it to scnd ma ?
-// that write two sprite ? one ODDWR and one EVNWR ? to DMA2OA DMA2 EA
+// HVPOS decodes four 16-bit words per CPU RAM descriptor. U141 stores one
+// vertical-position/control tuple per descriptor. VCHECK tests these tuples
+// for each line; SORT48 limits the U151/U152 list to 48 transfers including
+// padding. U153 holds CHAR/HPOS separately; SEI0060 is downstream on sheet 17.
 //
-// the scndma data is send to the line buffer so the sprite is written in
-// the line buffer
-
-// REVIEW CORRECTION: HVPOS decodes four 16-bit source words and U141 stores one
-// packed tuple per descriptor. On each raster line VCHECK tests those tuples;
-// SORT48 admits at most 48, and EVNWR2/ODDWR2 write the admitted tuples into the
-// selected U151/U152 ping-pong list bank. These are line banks, not "two
-// sprites". SEI0060 is downstream on sheet 17 after U153 readout, not driven
-// directly here.
-
-//what is strange is when does FDA is activated at each line it read only four by four
-//when it's activated by dma it read one by one
-//may  e not that much we we write only a RD_VPOS so each 4 address ..
-    //but the address are not the same there is a shift of 1 ??
-
-
-
-// STORE VPOS and other INFO
-// WHILE HPOS AND OTHER INFOS AS STORED IN 6091 SCNDMA
 // Exact U141 word: {00,OBJEN,SPR2,SPR1,VREV,HREV,INSCRN,VPD[7:0]},
 // with INSCRN=ND2[8] and VPD={ND2[7:4],ND1[3:0]}. FDA3..10 select
 // the 256 used entries; the two remaining physical address pins are grounded.
 sis6091 u_141(
   .clk(clk),
   // FPGA BRAM capture phase; the exact physical SIS6091 write edge is not yet
-  // recovered. RD_VPOS selects word 3 of four 16-bit/eight-byte source words.
+  // recovered. RD_VPOS selects word 3 (zero-based) of each four-word/eight-byte
+  // descriptor.
   .wr_cen(~RDCLK), //clk 31
-  .wr_en(~RD_VPOS), //each 4 bytes of DMA when ~OIBIDIR & FDA[2:1] == 1'b11
-  // 1 fois par VBL (whole screen)  ecrit les resultats du ma ca prends plusieurs ligne 2/3
+  .wr_en(~RD_VPOS), // one U141 tuple per descriptor
   .wr_addr({2'b0, FDA[10:3]}),
   .wr_data({2'b0, OBJEN_1, SPR2_1, SPR1_1, VREVD_1, HREVD_1, ND2[8:4], ND1[3:0]}),
 
   // FPGA registered-read phase; do not interpret this as a recovered SIS6091
   // physical read-edge equation.
-  .rd_cen(~RDCLK), //RDCLK ???
-  // a chaque line, hbl  ca lit pour check avec sg0140
-  // si chaque sprite colisisone avec la ligne courente
-  // pour ca il check el VPD
-  // si le sg0140 colisione il affiche le sprite
-  //
+  .rd_cen(~RDCLK),
   .rd_addr({2'b0, FDA[10:3]}),
   .rd_data({NC[1:0], OBJEN_2_RAM, SPR2_2, SPR1_2, VREVD_2, ODH, INSCRN ,VPD[7:0]})
 );
@@ -315,15 +282,11 @@ fpga_async_set_clear #(
     .QN   (OVER256)
 );
 
-//74F268 //269 ??? XXX
-// REVIEW CORRECTION: U147 is a 74F269. /PE pin 24 is tied high; it counts up,
+// U147 is a 74F269. /PE pin 24 is tied high; it counts up,
 // MSBET drives /CEP, U148 Q drives /CET, direct RDCLK drives CP, and /TC feeds
 // U144A. FDA10:3 is the 0..255 descriptor number; U143 supplies word phase
 // FDA2:1, so each U147 increment represents one four-word/eight-byte descriptor.
-// DMA COUNTER ? 8bits !
 // output fda {FDA[10:3], 2'b11} => {DMARD, MAB[15:1]}
-// 256 value au final calculer les addresses reel
-// car en sortie des 2 bus driver
 ttl_74F269 u147(
     .clk(clk),
     // Sheet 14 U147 pin 24 (/PE) is tied high. MSBLD clocks the
@@ -338,23 +301,7 @@ ttl_74F269 u147(
     .TC_n(TC)
 );
 
-//74LS244P u149 16J
-//74LS244P u1418 15J
-// imlem in main.v
-//!OIBDIR  ? {1'b0, 6'b011011, FDA[10:1]} : //DMARD =0 p14
-
-// 011011??_????????
-// 0x6c00 - 0x6fff = 1024 * 2 (16bits) => 2048 => 1 sis6091 2**10 *2
-// !!!>> hex(0b1101100_00000000)
-//'0x6c00' !!!
-//>>> bin(0x36c00)
-//'0b11_01101100_00000000'
-//obj_cs     = ~cpu_as_n & (cpu_a[23:1] >= 23'h36c00 && cpu_a[23:1] < 23'h37000);
-//impl directly in main.v !  XXX exlain that in MAIN_V !
-//assign {DMARD, MAB_OUT[15:1]} = !OIBDIR ? { 6'b011011 , FDA[10:1]} : {16'b0};
-//assign DMARD = !OIBDIR ? 1'b0 : 1'b1; //z ?
-
-// REVIEW CORRECTION: U149 buffers FDA1..8 to MAB1..8. U1418 buffers FDA9/10
+// U149 buffers FDA1..8 to MAB1..8. U1418 buffers FDA9/10
 // to MAB9/10; the sheet straps MAB15..11=11011 and DMARD low. Both buffer
 // groups are enabled while OIBDIR is low. FPGA tri-state ownership is the
 // `main.v` mux `!OIBDIR ? {1'b0,6'b011011,FDA[10:1]}`. CPU RAM uses only
@@ -363,97 +310,13 @@ ttl_74F269 u147(
 
 // check if sprite intersect with current line ?
 // sprite is 16x16
-//
 wire OVER48;
 
-//vmt become VA1,VA2, ... which is use in linecunt  as u175_q
-//so part of the  entry of rom address   it has 16 value so certainly some
-//pixel related value it's the low
-//
-//in sprite we have rom_index[12:0] *64 so {rom_index[12:0], 000000}  13+6 => 19 we have [19:1] so it look ok
-
-//gfx_rom_addr[19:1] <= rom_index[12:0]*19'd64 + (({11'b0, line_number} - {10'b0, y})*19'd2) + ({17'b0, rom_words_index});
-// {rom_index[12:0], 0 0000 0 }  (vmt /va is at the end after vh4 we have only  18:1 on the board as rom is split in two
-
-// the other part we do line_number -y*2 (y is the current pos but we check
-// we're more or less at 16 from current line number  and we multiply by 2 so
-// we shift by 1
-//
-// so it's actually :
-//
-// {rom_index[12:0], 0, line_number-y%16, 0 }
-//
-// the last 0 is determined by rom_words_index so we now if talke first or
-// second so last byte is rom_words_index
-//
-// {rom_index[12:0], 0, line_number-y%16, rom_words_index  }
-// then we have a *32 because before the two rom a consecutive and we need to
-// choose which one here is
-// bin(32)
- // '0b1 0000 0'
- //  so it's the lacking bit
- //  {rom_index[12:0], rom_words_index, line_number-y%16, rom_words_index }
- //  so THIS SG140 IS TO CALCULATE line_number-y%16 and know which pixel the
- //  line intersect !!!!!!!!!!!!!!!!!!!!!!!!!!!!!! solved !
- //wire VH4 = ~hpos[2] ^ OPSREV;
- //wire VH8 = hpos[3] ^ ~hpos[2] ^ OPSREV;
-// {rom_index[12:0], VH8, line_number-y%16, VH4 }
-// {rom_index[12:0], VH8, VTM, VH4 }
-
-// {rom_index[12:0], VH8  VTM[3:0]/VA*  , VA4
-//  174_q[3:0],ADDR,174_Q[3:0]                    VH8,  0000        0
-//  so addr is rom_index
-// 174_Q ==  172_Q[0]     171_q[5:0]
-//  172_Q[0] + ADDR + 171_Q[5:0]
-//  OVD[11]  + addr? + OVD[10:9] OVD[3:0]
-//   add is got by an sg0140 by getting OVD
-//   original code ram-words[2][15], ram_words[1][11:0]
-//   so is OVD ram_words ? OVD is OBJ_DB so is MDA so it's ram_words
-//   it's just not [15] bthe other seems to be partially from ram too OVD ...
-//   but addr is a different part
-//
-//  the other
-//
-//
-//
-//scndma entry is address of second sg0140 data of first
-//so we can see both as a splitted stuff to create
-//what is stored in scndma ram
-
-
-// THIS SG0140 calculate line_number-y%16
-// it let know which line of the 16x16 pixel we want
-// for that we actually need the pixel Y pos
-// and the current line number
-// or the current address as it's buffered ?
-// do we really get aht or is the calcul here more complexe ????
-// in my code to calcualte Y[8:0] I used this code ...
-// y[8:0] <= ram_words[3][8:0] + (ram_words[0][3:0] * 8'd16);
-// so we do
-// {ram_words[0][3:0], 0000} + ram_words[3][8:0] // maybe the low part is only
-// needed ?
-// so ram-words[0] is ND2 and the other part is ND1 ?
-// which make the VPD ? but it lack one bits ... is that over256 or nv256 ?
-// {NV256, ND2[], ND1[] }
-// then we still need to substract current lione number or address ....
-//  does the other sg0140 play a role here ?
-// need to check at which moment we get the line number ... via vpos ?
-// but never pass sei050bu vpos ... so I don't really get how we know
-// our posiution...
-//from hvpos ND2 == offset
-//
-//does that is synchronze to get the line number ?
-//it ocund line itself with the @clk, and vclk, vorigin ? sdts ?
-//then it cound 4 bits to be able to know which line ?
-//and synchronize itself ?
-//maybe all the clocking is only to count line
-
-// Current trace/schematic conclusion: this SG0140 mode has no V counter bus
+// this SG0140 mode has no V counter bus
 // input. It reconstructs the scan line internally from physical VCLK,
 // VORIGIN, NV256 and the list/DMA cadence. Pin 38 receives literal raw H2;
-// its exact internal function remains unrecovered.
 
-sg0140_vcheck u1411_sg0140_vcheck(
+sg0140 #(.MODE(2'b10)) u1411_sg0140_vcheck(
   .clk(clk),
   .rst(rst),
   .VPD(VPD[7:0]), // {ND2[7:4], ND1[3:0]}; ND2[8] is separate INSCRN
@@ -462,7 +325,7 @@ sg0140_vcheck u1411_sg0140_vcheck(
   .SDTS(SDTS),
   .VORIGIN(VORIGIN),
   .OVER256(over256_u141),
-  .OVER48(OVER48),
+  .OVER48_IN(OVER48),
   .VREVD_2(VREVD_2), // vertical-reverse descriptor bit
   .OBJEN_3(OBJEN_3), // active-high eligibility: ~INSCRN & ~OBJEN_2
   .H2(H_POS[1]), // physical pin 38: literal raw H2
@@ -477,14 +340,21 @@ sg0140_vcheck u1411_sg0140_vcheck(
   .ODDWR2(ODDWR2),
   .OIBDIR(OIBDIR),
   .OBUSRQ(OBUSRQ),
-  .VFIND(VFIND)
+  .VFIND_OUT(VFIND),
+
+  // Functional ports of the other modes are not used by U1411.
+  .cen(1'b0), .PIC_A(4'd0), .COL_A(4'd0), .COL_A_EN(1'b0), .MASK_A(1'b0),
+  .PIC_B(4'd0), .COL_B(4'd0), .COL_B_EN(1'b0), .MASK_B(1'b0), .Q(), .ON_A(), .ON_B(),
+  .VFIND_IN(1'b0), .XSDTS(1'b0), .ILD2(1'b0), .V1B(1'b0),
+  .NH2(1'b0), .H2_2(1'b0), .H(5'd0), .OVER48_OUT(), .DMA2_EA(), .DMA2_OA(),
+  .NOOBJ(1'b0), .OVD(5'd0), .HREV(1'b0), .CTLT1(1'b0), .CTLT2(1'b0),
+  .OH(), .ADDR(), .NOOBJ_CT2()
 );
 //74LS244 u1413 22K
 // Sheet 14: VCHECK pin 7 is buffered twice as OIBDIR and OBUSDIR, pin 6 as
 // OBUSRQ, and pin 5 as VFIND; pin 8 is NC. /2OE is grounded.
-// XXX IMPL THAT out goes tothe counter 269
-//assign Y1_4 = (!OE1_n) ? A1_4 : 4'bz;  // Tri-state si OE1_n = 1
-// Correction to the exploratory tuple above: U1413 outputs are
+// assign Y1_4 = (!OE1_n) ? A1_4 : 4'bz;  // Tri-state si OE1_n = 1
+// U1413 outputs are
 // {VFIND, OBUSDIR, OBUSRQ, OIBDIR}; U147 receives RDCLK directly.
 //output
 
@@ -494,12 +364,12 @@ assign OBUSDIR = OIBDIR;
 // SORT48's package receives these literal sheet-14 SEI0050 pins. The custom
 // model now exposes the captured 16..63/two-half physical address protocol;
 // FPGA registered-read compensation remains outside it in SCNDDMA.
-sg0140_sort48 u1412_sg0140_sort48(
+sg0140 #(.MODE(2'b01)) u1412_sg0140_sort48(
   .clk(clk),
   .rst(rst),
   //.cen(),
   .RDCLK(RDCLK),
-  .VFIND(VFIND),
+  .VFIND_IN(VFIND),
   .XSDTS(XSDTS),
   .ILD2(ILD2),
   .NH2(~H_POS[1]),
@@ -508,9 +378,19 @@ sg0140_sort48 u1412_sg0140_sort48(
   .H2_2(H_POS[1]),
   .H(H_POS[8:4]),
 
-  .OVER48(OVER48), //Active high
+  .OVER48_OUT(OVER48), //Active high
   .DMA2_EA(DMA2_EA),
-  .DMA2_OA(DMA2_OA)
+  .DMA2_OA(DMA2_OA),
+
+  // Functional ports of the other modes are not used by U1412.
+  .cen(1'b0), .PIC_A(4'd0), .COL_A(4'd0), .COL_A_EN(1'b0), .MASK_A(1'b0),
+  .PIC_B(4'd0), .COL_B(4'd0), .COL_B_EN(1'b0), .MASK_B(1'b0), .Q(), .ON_A(), .ON_B(),
+  .VPD(8'd0), .ODMARQ(1'b0), .OBUSAK(1'b0), .SDTS(1'b0), .VORIGIN(1'b0),
+  .OVER256(1'b0), .OVER48_IN(1'b0), .VREVD_2(1'b0), .OBJEN_3(1'b0),
+  .VCLK(1'b0), .VREV(1'b0), .NV256(1'b0),
+  .VMT(), .EVNWR2(), .ODDWR2(), .OIBDIR(), .OBUSRQ(), .VFIND_OUT(),
+  .NOOBJ(1'b0), .OVD(5'd0), .HREV(1'b0), .CTLT1(1'b0), .CTLT2(1'b0),
+  .OH(), .ADDR(), .NOOBJ_CT2()
 );
 
 endmodule

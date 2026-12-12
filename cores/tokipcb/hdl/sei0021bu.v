@@ -13,16 +13,11 @@
 // prevents the schematic wiring from being confused with V256 again.
 //
 // CPU writes are sampled in the master domain so a physical select pulse
-// cannot disappear between 6 MHz enables.  Owner-observed original-PCB video
-// shows that active-display scroll writes do not split one scanline between
-// the old and new values.  The written fields are therefore pending registers;
-// the horizontal raster-facing copy is published in blanking.
-// The exact internal latch equation is not recovered.  The pin-visible PCB
-// contract places the safe boundary on the N6M edge which advances raw H from
-// 0x087 to 0x088: U518 HBLB has then closed after the last active pixel, and
-// the FPGA still has time to prepare the following line.  Vertical behavior
-// remains immediate because this IC interface has no recovered vertical
-// line-boundary input other than the still-opaque T8H pin.
+// cannot disappear between 6 MHz enables. Original-PCB video shows no
+// mid-scanline split during horizontal scroll writes. The exact publication
+// edge is unrecovered. The FPGA publishes pending horizontal fields on the
+// N6M count from raw H 0x087 to 0x088, as U518 closes HBLB. The current model
+// does not defer vertical writes to that boundary.
 module sei0021bu #(
    parameter PIN39_IS_MSB = 1'b1,
    parameter PIN38_IS_RAW_H128 = 1'b0

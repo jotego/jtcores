@@ -23,9 +23,8 @@ module sei0100bu
   // REVIEW: PCB pin 33 is /SYS RESET; rst is its active-high RTL equivalent.
   input         MUSIC,   //pin 56
   input         MWRLB,   //pin 59
-  input         MRDLB,   //pin 60 ?
-  input   [3:1] MAB,     //pin 56-58
-  // REVIEW: exact MAB pins are MAB1=58, MAB2=57 and MAB3=55; pin 56 is MUSIC.
+  input         MRDLB,   // pin 60
+  input   [3:1] MAB,     // sheet 12: MAB1/MAB2/MAB3 are pins 55/57/58
   input   [7:0] MDB_OUT,     //pin 24-31
   output  [7:0] MDB_IN,     //pin 24-31
   // REVIEW: MDB is one bidirectional PCB bus, split into IN/OUT for FPGA logic.
@@ -37,10 +36,8 @@ module sei0100bu
   input         COIN2, //pin 37
   input         SEI0100_CS_N, //pin 41, PLD23 B0
   input         SWRB, //pin 47
-  input         SEI0100_Z80_DATA_OE_N, //pin 48, PLD23 B1 (bit 3 low ?) >9 == for for CS? (FOR SD IN) addr > 9
-  // REVIEW: renamed from B1; inferred active-low enable for U129 to drive the
-  // Z80 data bus.
-  input   [4:0] SA, //pin 42-46 //32 value + sei0100_cs -> z80_cs value!! (max 4001b  0x1b == 27)
+  input         SEI0100_Z80_DATA_OE_N, // pin 48, PLD23 B1; low on reads with SA3=0
+  input   [4:0] SA, // pins 42-46; register offset within the selected window
 
   //output
   //pin nc 2-18,62
@@ -54,8 +51,7 @@ module sei0100bu
   // REVIEW: SD is the PCB label for the Z80 sound-data bus, split into IN/OUT
   // for FPGA logic.
 
-  output reg    BANK_SELECTED //pin 35 (sa15 on or off for bank ! )
-  //bank_rom_addr <= {bank_selected, SA[14:0]}
+  output reg    BANK_SELECTED // pin 35; selects the bank EPROM's A15
 );
 
 wire main_write = ~MUSIC && ~MWRLB;
@@ -63,22 +59,13 @@ wire main_read  = ~MUSIC && ~MRDLB;
 wire sub_write  = ~SEI0100_CS_N && ~SWRB;
 wire sub_read   = ~SEI0100_CS_N && ~SEI0100_Z80_DATA_OE_N;
 
+// A write to 0x4007 takes the bank select from SD0. Pin 35 selects which
+// 32 KiB half of the 64 KiB EPROM appears in the Z80's 0x8000-0xffff window.
 always @(posedge clk) begin
     if (rst)
       BANK_SELECTED <= 1'b0;
-    // REVIEW: the 64 KiB EPROM is exposed as two 32 KiB banks in the Z80
-    // 0x8000-0xffff window; the three original exploratory comments follow.
-    // bank size is 0x10000
-    // z80 address from 0x8000  to 0x10000 is read directly from the rom
-    // z80 address from 0x10000 to 0x18000 is read after switching bank
-    //if (SA[15:0] == 16'h4007) // switch bank usage  //bank_rom_cs? PLD232
-    // XXX B1 ?
     else if (sub_write && SA[4:0] == 5'd7)
       BANK_SELECTED <= SD_OUT[0];
-    //if (SA[15:0] >= 16'h8000 && bank_selected == 1'b0) //bit 15 up or down from SEI 0100bu or JP121 ?
-      //bank_rom_addr[15:0] <= (SA[15:0] - 16'h8000); //0x2000 first bytes
-    //else if (SA[15:0] >= 16'h8000 && bank_selected == 1'b1)
-      //bank_rom_addr[15:0] <= SA[15:0];
 end
 
 //assign CS3812 = ~ym_wr; //XXX ONLY 8 ??  on in one out ? one wqrite one read ?
@@ -96,21 +83,9 @@ reg [7:0] m68k_sound_latch_1;
 reg       main2sub_pending;
 reg       sub2main_pending;
 
-////// Z80 databus input   ///////////////////////
-//
-//  IRQ use z80 interrupt mode 0 :
-//  After interrupt is asserted, the cpu signal it's
-//  ready by putting iorq and m1 high
-//  REVIEW: on a Z80 interrupt-acknowledge cycle /IORQ and /M1 are both low.
-//  it then read on the databus
-//  this data is directly executed by the cpu as an opcode
-//
-//  - ym3821 assert irq and put 0xd7 (rst10) on the bus
-//  REVIEW: ym3821 above is the YM3812.
-//  - 68k main cpu assert irq and put 0xdf (rst18) on the bus
-//
-//  both interrupt are needed to handle sound and coin input
-//
+// In Z80 IM0, /IORQ and /M1 both go low for interrupt acknowledge and the
+// CPU executes the opcode on the data bus. SEI0100 supplies 0xd7 (RST 10h)
+// for the YM3812 request or 0xdf (RST 18h) for the main CPU request.
 reg irq_rst10;
 reg irq_rst18;
 reg irq_service_10;
@@ -240,17 +215,17 @@ reg [7:0] z80_sound_latch_0;
 reg [7:0] z80_sound_latch_1;
 
 //
-always @(posedge clk) begin //XXX speed must be same than 68k din ?
+always @(posedge clk) begin 
   if (rst) begin
     z80_sound_latch_0 <= 8'b0;
     z80_sound_latch_1 <= 8'b0;
   end else begin
     // send z80 data to 68k cpu
     if (sub_write && SA[4:0] == 5'h18)
-      z80_sound_latch_0 <= SD_OUT[7:0]; //xxx put back or use latch + cs ?
+      z80_sound_latch_0 <= SD_OUT[7:0];
 
     if (sub_write && SA[4:0] == 5'h19)
-      z80_sound_latch_1 <= SD_OUT[7:0]; //XXX put back
+      z80_sound_latch_1 <= SD_OUT[7:0];
   end
 end
 
@@ -259,7 +234,7 @@ always @(posedge clk) begin
     COUNTER1 <= 1'b0;
     COUNTER2 <= 1'b0;
   end else if (sub_write && SA[4:0] == 5'h1b) begin
-    // REVIEW: 0x401b controls the two physical coin-meter outputs.
+    // 0x401b controls the two physical coin-meter outputs.
     COUNTER1 <= SD_OUT[0];
     COUNTER2 <= SD_OUT[1];
   end

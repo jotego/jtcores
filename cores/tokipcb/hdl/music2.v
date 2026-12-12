@@ -122,7 +122,7 @@ jtframe_ram #(.AW(11)) u_z80_cpu_ram(
     .cen(CLK_3_6),
     .data(SD_OUT[7:0]),
     .addr(SA[10:0]),  //z80_addr
-    .we(~z80_ram_cs_n & ~SWRB), //PLD23 19
+    .we(~z80_ram_cs_n & ~SWRB), // PLD23 B5/pin 17, qualified by SWRB low
     .q(RAM_SD_OUT[7:0])
 );
 
