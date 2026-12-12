@@ -21,7 +21,12 @@ module jtframe_rpwp_ram #(parameter DW=8, AW=10, SIMFILE="")(
     input      we
 );
 
-(* ramstyle = "m9k" *) reg [DW-1:0] mem[0:(2**AW)-1];
+`ifdef FAMILY_AGILEX5
+(* ramstyle = "m20k" *)
+`else
+(* ramstyle = "m9k" *)
+`endif
+reg [DW-1:0] mem[0:(2**AW)-1];
 
 `ifdef SIMULATION
 integer f, readcnt;
