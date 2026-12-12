@@ -168,6 +168,7 @@ jtopl2 u_ym2(
 
 jt5205 u_pcm(
     .rst    ( rst|pcm_rst),
+    .rst_sys( rst        ),
     .clk    ( clk        ),
     .cen    ( cen_pcm    ),
     .sel    ( 2'b10      ), // 8 kHz VCLK

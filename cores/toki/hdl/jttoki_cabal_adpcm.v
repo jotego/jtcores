@@ -67,6 +67,7 @@ end
 
 jt5205 #(.INTERPOL(0)) u_msm5205(
     .rst    ( msm_rst        ),
+    .rst_sys( rst            ),
     .clk    ( clk            ),
     .cen    ( cen            ),
     .sel    ( 2'b10          ),
