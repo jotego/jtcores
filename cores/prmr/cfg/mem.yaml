@@ -20,7 +20,7 @@ sdram:
   banks:
     - buses:
         - name: main
-          addr_width: 20
+          addr_width: 19
           data_width: 16
           cache_size: 1kB
     - buses:
