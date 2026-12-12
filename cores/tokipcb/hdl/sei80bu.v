@@ -23,13 +23,19 @@ module sei80bu(
 
 ///////// Z80 CLOCK /////////////////////////////
 //
-// Generate 3.579545 MHz clock
-//
-jtframe_cen3p57 u_fmcen(
-    .rst(1'b0),     // The board oscillator free-runs through game reset.
-    .clk(clk),      // 48 MHz
-    .cen_3p57(CLK_3_6),
-    .cen_1p78()
+// Approximate the board's 3.579545 MHz clock from the fixed 48 MHz master.
+// Keep the tested fraction and free-running phase of the retired JTFrame
+// divider: the board's sound crystal does not restart on game reset.
+wire [1:0] snd_cen;
+assign CLK_3_6 = snd_cen[0];
+
+jtframe_frac_cen #(.W(2), .WC(16)) u_fmcen(
+    .rst ( 1'b0       ),
+    .clk ( clk        ),
+    .n   ( 16'd3758   ),
+    .m   ( 16'd50393  ),
+    .cen ( snd_cen    ),
+    .cenb(            )
 );
 
 assign PRCLK1 = oki_cen;

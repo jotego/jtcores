@@ -79,7 +79,6 @@ jtframe:
       - jtframe_z80.yaml
   - from: clocking
     get:
-      - jtframe_cen48.v
       - jtframe_frac_cen.v
   - from: sound
     get:

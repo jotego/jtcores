@@ -24,7 +24,8 @@ module jttoki_game(
     `include "jtframe_game_ports.inc" // see $JTFRAME/hdl/inc/jtframe_game_ports.inc
   );
 
-wire P6M, N6M;
+reg [2:0] video_phase = 3'd0;
+reg P6M, N6M;
 
 // Export the same settled RGB sample apertures as the original JTFrame
 // integration. The display backend consumes these enables. The schematic
@@ -33,24 +34,17 @@ reg [2:0] sample_p = 3'b000;
 reg [2:0] sample_n = 3'b000;
 
 always @(posedge clk) begin
+    // Board 6 MHz phases, separated by four 48 MHz cycles. Keep these
+    // free-running and registered at the original divider's 0/4 counts.
+    video_phase <= video_phase + 3'd1;
+    P6M <= video_phase == 3'd0;
+    N6M <= video_phase == 3'd4;
     sample_p <= {sample_p[1:0], P6M};
     sample_n <= {sample_n[1:0], N6M};
 end
 
 assign pxl_cen  = sample_p[2];
 assign pxl2_cen = sample_p[2] | sample_n[2];
-
-/* verilator lint_off PINMISSING */
-jtframe_cen48 u_cen(
-    .clk(clk),
-    .cen12(),
-    .cen12b(),
-    .cen8(),
-    .cen6(P6M),
-    .cen6b(N6M),
-    .cen3(),
-    .cen1p5()
-);
 
 wire  [8:0] hpos;
 wire  [8:0] vpos;
