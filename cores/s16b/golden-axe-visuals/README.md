@@ -18,6 +18,12 @@ The Enhanced MRA targets `goldnaxe`, the US set 6 with the
 - The vertical camera eases over terrain in stages 3, 5 and 9. The original
   gameplay camera still governs the movement bounds. Foreground, background
   and world sprites follow the filtered camera, and magic keeps its shake.
+- An oval, drawn using the System 16B shadow palette, follows each
+  player and combat enemy, including potion thieves. Its depth follows
+  the ground during jumps.
+- In Turtle Village, off-screen waves skip sprite projection and the video
+  interrupt scans empty sprite entries in groups. The wave animation and
+  the order of visible sprites follow the original game.
 
 Generate the MRA from a configured JTCORES shell.
 

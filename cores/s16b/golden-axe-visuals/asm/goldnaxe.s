@@ -741,4 +741,378 @@ stock_arrow_y:
 
     .org 0x1fe,0xff
 service_checksum_balance:
-    .word 0x862d
+    .word 0x9c52
+
+
+    .equ update_actors, 0x3cc8
+    .equ tile_bank_register, 0x1f2000
+    .equ shadow_count, 0xffffe800
+    .equ shadow_pending, shadow_count+1
+    .equ shadow_vblank_tag, shadow_count+2
+    .equ shadow_positions, shadow_count+4
+    .equ vblank_seen, 0xffffec1c
+    .equ player_one, 0xffffc000
+    .equ player_two, 0xffffc200
+    .equ player_one_active, 0xffffec28
+    .equ player_two_active, 0xffffec29
+    .equ first_enemy, 0xffffc400
+    .equ enemy_stride, 0x100
+    .equ enemy_count, 16
+    .equ fighter_x, 0x2c
+    .equ fighter_depth, 0x30
+    .equ fighter_floor, 0x54
+    .equ fighter_collision, 0x73
+    .equ combat_target, 4
+    .equ thief_update, 0x18014
+    .equ sprite_x_bias, 0xffffecf8
+    .equ foreground_x, 0xffffed20
+    .equ first_sprite_group, 0xffffea00
+    .equ later_sprite_groups, 0xffffea80
+    .equ ordered_sprite_count, 0xffffe602
+    .equ sprites_before_terminator, last_sprite_offset/sprite_entry_size
+    .equ shadow_width, 24
+    .equ shadow_height, 8
+    .equ shadow_pitch, 7
+    .equ shadow_bank, 3
+    .equ shadow_address, 0xff40-shadow_pitch
+    .equ shadow_priority_palette, 0xf000+shadow_bank*0x100+0xbf
+    .equ screen_sprite_origin, 184
+    .equ screen_width, 320
+    .equ screen_height, 224
+
+    .section .shadows,"ax"
+upload_shadows:
+    moveq #0,%d0
+    move.b shadow_count.w,%d0
+    beq.s resume_vblank
+    clr.b shadow_count.w
+    move.w shadow_vblank_tag.w,%d1
+    cmp.w (vblank_count+2).w,%d1
+    bne.s resume_vblank
+    cmpi.w #2+enemy_count,%d0
+    bhi.s resume_vblank
+    subq.w #1,%d0
+    lea shadow_positions.w,%a0
+    move.l #shadow_pitch*0x10000+shadow_address,%d1
+    move.l #shadow_priority_palette*0x10000,%d2
+
+upload_shadow:
+    move.l (%a0)+,(%a2)+
+    move.l %d1,(%a2)+
+    move.l %d2,(%a2)+
+    addq.l #4,%a2
+    dbra %d0,upload_shadow
+
+resume_vblank:
+    lea tile_bank_register.l,%a0
+    rts
+
+    .org 0x60,0xff
+update_actors_and_shadows:
+    st shadow_pending.w
+    jmp update_actors.l
+
+    .org 0x80,0xff
+prepare_shadows_at_vblank_wait:
+    clr.b vblank_seen.w
+    tst.b shadow_pending.w
+    beq.w finish_shadow_wait
+    clr.b shadow_pending.w
+    clr.b shadow_count.w
+    tst.b vblank_seen.w
+    bne.w finish_shadow_wait
+    btst #0,game_flags.w
+    bne.w finish_shadow_wait
+    move.w (vblank_count+2).w,shadow_vblank_tag.w
+    move.w %sr,-(%sp)
+    movem.l %d0-%d7/%a0-%a3,-(%sp)
+    lea shadow_positions.w,%a1
+
+    move.w sprite_x_bias.w,%d4
+    add.w foreground_x.w,%d4
+    addi.w #192-camera_origin-shadow_width/2,%d4
+    move.w sprite_y_bias.w,%d5
+    sub.w foreground_y.w,%d5
+    subi.w #camera_origin+shadow_height/2,%d5
+
+    btst #0,player_one_active.w
+    beq.s second_player_shadow
+    lea player_one.w,%a0
+    bsr.s queue_visible_shadow
+
+second_player_shadow:
+    btst #0,player_two_active.w
+    beq.s enemy_shadows
+    lea player_two.w,%a0
+    bsr.s queue_visible_shadow
+
+enemy_shadows:
+    lea first_enemy.w,%a0
+    moveq #enemy_count-1,%d7
+
+check_enemy_shadow:
+    tst.b vblank_seen.w
+    bne.s restore_shadow_registers
+    move.b actor_flags(%a0),%d0
+    andi.b #0x88,%d0
+    cmpi.b #0x88,%d0
+    bne.s next_enemy_shadow
+    btst #combat_target,fighter_collision(%a0)
+    bne.s enemy_shadow
+    cmpi.l #thief_update,actor_update(%a0)
+    bne.s next_enemy_shadow
+
+enemy_shadow:
+    bsr.s queue_shadow
+
+next_enemy_shadow:
+    lea enemy_stride(%a0),%a0
+    dbra %d7,check_enemy_shadow
+    move.w %a1,%d6
+    subi.w #shadow_positions&0xffff,%d6
+    beq.s restore_shadow_registers
+    lsr.w #2,%d6
+    bsr.s limit_shadow_count
+
+restore_shadow_registers:
+    movem.l (%sp)+,%d0-%d7/%a0-%a3
+    move.w (%sp)+,%ccr
+finish_shadow_wait:
+    rts
+
+queue_visible_shadow:
+    move.b actor_flags(%a0),%d0
+    andi.b #0x88,%d0
+    cmpi.b #0x88,%d0
+    bne.s skip_shadow
+
+queue_shadow:
+    move.w fighter_x(%a0),%d0
+    add.w %d4,%d0
+    cmpi.w #screen_sprite_origin-shadow_width+1,%d0
+    blo.s skip_shadow
+    cmpi.w #screen_sprite_origin+screen_width,%d0
+    bhs.s skip_shadow
+
+    move.w fighter_depth(%a0),%d1
+    subi.w #camera_origin,%d1
+    move.w %d1,%d2
+    asr.w #2,%d2
+    sub.w %d2,%d1
+    add.w fighter_floor(%a0),%d1
+    add.w %d5,%d1
+    cmpi.w #screen_height-shadow_height,%d1
+    bhi.s skip_shadow
+
+    move.w %d1,%d2
+    addq.w #shadow_height,%d2
+    lsl.w #8,%d2
+    or.w %d1,%d2
+    move.w %d2,(%a1)+
+    move.w %d0,(%a1)+
+
+skip_shadow:
+    rts
+
+limit_shadow_count:
+    move.w ordered_sprite_count.w,%d3
+    addq.w #1,%d3
+    moveq #-1,%d2
+    lea first_sprite_group.w,%a3
+    moveq #15,%d7
+    bsr.s count_sprites
+    lea later_sprite_groups.w,%a3
+    moveq #95,%d7
+    bsr.s count_sprites
+
+    moveq #sprites_before_terminator,%d0
+    sub.w %d3,%d0
+    bls.s shadow_count_ready
+    cmp.w %d0,%d6
+    bls.s publish_shadow_count
+    move.w %d0,%d6
+
+publish_shadow_count:
+    move.b %d6,shadow_count.w
+shadow_count_ready:
+    rts
+
+count_sprites:
+    tst.b vblank_seen.w
+    bne.s abandon_shadow_count
+    cmp.l (%a3)+,%d2
+    beq.s next_sprite_group_word
+    move.l -4(%a3),%d0
+    moveq #3,%d1
+
+check_sprite_group_entry:
+    tst.b %d0
+    bmi.s next_sprite_group_entry
+    addq.w #1,%d3
+
+next_sprite_group_entry:
+    lsr.l #8,%d0
+    dbra %d1,check_sprite_group_entry
+
+next_sprite_group_word:
+    dbra %d7,count_sprites
+    rts
+
+abandon_shadow_count:
+    move.w #sprites_before_terminator,%d3
+    rts
+
+
+    .equ wave_scroll_stop, 0x25e0
+    .equ wave_wait_animation, 0xce4e
+    .equ sea_phase, 0xffffed48
+    .equ wave_scroll, 0xffffed32
+    .equ camera_scroll, 0xffffed3c
+    .equ normal_coordinates, 0xbd2e
+    .equ continue_waves, 0xb334
+    .equ hide_sprite, 0x443c
+    .equ project_sprite, 0x4458
+
+    .section .village_waves,"ax"
+update_waiting_waves:
+    cmpi.b #1,area.w
+    bne.w update_waves
+    cmpi.w #village_waves_start,wave_scroll.w
+    bhs.w update_waves
+    cmpi.w #wave_scroll_stop,camera_scroll.w
+    bhs.w update_waves
+    cmpi.l #wave_wait_animation,0x28(%a6)
+    bne.w update_waves
+    tst.w 0x2c(%a6)
+    bne.w update_waves
+    tst.b 0x23(%a6)
+    bne.w update_waves
+    move.b 0x0c(%a6),%d0
+    andi.b #0xa0,%d0
+    bne.s update_waves
+    move.w sprite_x_bias.w,%d0
+    add.w foreground_x.w,%d0
+    addi.w #192-0x1000,%d0
+    cmpi.w #-64,%d0
+    bgt.s update_waves
+
+    clr.w 0x10(%a6)
+    clr.w 0x1c(%a6)
+    move.w 0x30(%a6),%d0
+    move.w %d0,0x14(%a6)
+    move.w %d0,0x1e(%a6)
+    move.w 0x34(%a6),%d0
+    move.w %d0,0x20(%a6)
+    move.w sea_phase.w,%d1
+    add.w %d1,%d1
+    add.w %d1,%d0
+    move.w %d0,0x18(%a6)
+    subq.b #1,0x24(%a6)
+    bne.s keep_wave_delay
+    move.b #2,0x24(%a6)
+keep_wave_delay:
+    andi.b #0xfc,(%a6)
+    ori.b #2,(%a6)
+    clr.w 0x2e(%a6)
+    clr.w 0x36(%a6)
+    move.w #1,0x06(%a6)
+    bra.w clear_wave_sprite
+
+update_waves:
+    jsr normal_coordinates.l
+    jmp continue_waves.l
+
+    .org 0x100,0xff
+project_visible_waves:
+    move.w 0x06(%a6),%d0
+    cmpi.w #1,%d0
+    beq.s test_wave_bounds
+    subi.w #0x1e6,%d0
+    cmpi.w #2,%d0
+    bhi.s draw_wave_sprite
+test_wave_bounds:
+    move.w 0x10(%a6),%d0
+    add.w sprite_x_bias.w,%d0
+    add.w foreground_x.w,%d0
+    addi.w #192-0x1000,%d0
+    cmpi.w #185-30,%d0
+    blt.s clear_wave_sprite
+    cmpi.w #512+30,%d0
+    blt.s draw_wave_sprite
+clear_wave_sprite:
+    jmp hide_sprite.l
+draw_wave_sprite:
+    jmp project_sprite.l
+
+
+    .equ native_clear, 0x39e8
+    .equ sprite_group_words, 64
+    .equ sprite_table_longs, 128
+
+    .macro copy_sprite_entry
+    moveq #0,%d0
+    move.b (%a0)+,%d0
+    bmi.s .Lempty\@
+    lsl.w #4,%d0
+    lea (%a1,%d0.w),%a3
+    move.l (%a3)+,(%a2)+
+    move.l (%a3)+,(%a2)+
+    move.l (%a3)+,(%a2)+
+    addq.l #4,%a2
+.Lempty\@:
+    .endm
+
+    .section .village_sprites,"ax"
+copy_sprite_group:
+    cmpi.b #1,area.w
+    bne.w finish_native_group
+    cmpi.w #sprite_group_words-1,%d1
+    bne.w finish_native_group
+    move.l %d2,-(%sp)
+    .rept 3
+    copy_sprite_entry
+    .endr
+    moveq #sprite_group_words/4-2,%d2
+
+next_group_word:
+    cmpi.l #-1,(%a0)
+    bne.s copy_group_word
+    addq.l #4,%a0
+    dbra %d2,next_group_word
+    moveq #0,%d0
+    move.b #-1,%d0
+    bra.s finish_group
+
+copy_group_word:
+    .rept 4
+    copy_sprite_entry
+    .endr
+    dbra %d2,next_group_word
+
+finish_group:
+    movem.l (%sp)+,%d2
+    move.w #-1,%d1
+    rts
+
+copy_native_group:
+    copy_sprite_entry
+finish_native_group:
+    dbra %d1,copy_native_group
+    rts
+
+    .org 0x100,0xff
+clear_sprite_tables:
+    lea first_sprite_group.w,%a0
+    cmpi.b #1,area.w
+    beq.s clear_both_tables
+    jmp native_clear.l
+
+clear_both_tables:
+    moveq #-1,%d0
+    move.w #sprite_table_longs/8-1,%d1
+clear_table_block:
+    .rept 8
+    move.l %d0,(%a0)+
+    .endr
+    dbra %d1,clear_table_block
+    rts
