@@ -80,6 +80,7 @@ jtmzone_main u_main(
 jtmzone_snd u_snd(
     .rst             ( rst24                                ),
     .clk             ( clk24                                ),
+    .ay_cen          ( ay_cen                               ),
     .rom_addr        ( snd_addr                             ),
     .rom_cs          ( snd_cs                               ),
     .rom_data        ( snd_data                             ),

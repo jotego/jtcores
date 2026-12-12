@@ -280,6 +280,8 @@ end
 jtcps1_sound u_sound(
     .rst            ( rst_snd[3]    ),
     .clk            ( clk48         ),
+    .cen_fm         ( cen_fm        ),
+    .cen_fm2        ( cen_fm2       ),
 
     .dip_fxlevel    ( dip_fxlevel   ),
     // Interface with main CPU

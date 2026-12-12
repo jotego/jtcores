@@ -15,6 +15,9 @@ clocks:
       outputs:
         - cpu4
         - cen_nc
+    - freq: 1789772
+      outputs:
+        - ay_cen
 
 audio:
   # Common gain normalization leaves headroom for all four sources.

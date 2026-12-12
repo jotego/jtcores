@@ -5,6 +5,8 @@
 module jtmikie_snd(
     input               rst,
     input               clk,
+    input               psg1_cen,
+    input               psg2_cen,
     // ROM
     output      [13:0]  rom_addr,
     output reg          rom_cs,
@@ -27,7 +29,6 @@ localparam CNTW=14;
 reg  [ 7:0] psg_data, din;
 wire [ 7:0] ram_dout, dout;
 wire        irq_ack, int_n;
-wire        psg1_cen, psg2_cen;
 reg         ram_cs;
 wire        mreq_n, rfsh_n, iorq_n, m1_n;
 wire [15:0] A;
@@ -47,13 +48,6 @@ assign psg2_rcen = rc_en[1:0]==1 ? 4'b0010 :
                    rc_en[1:0]==2 ? 4'b0100 :
                    rc_en[1:0]==3 ? 4'b1000 : 4'b0001;
 assign st_dout   = { 4'd0, rc_en };
-
-jtframe_cen3p57 u_cen3p57(
-    .rst      ( rst      ),
-    .clk      ( clk      ),
-    .cen_3p57 ( psg1_cen ),
-    .cen_1p78 ( psg2_cen )
-);
 
 
 always @(posedge clk, posedge rst) begin

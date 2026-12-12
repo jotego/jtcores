@@ -1,6 +1,11 @@
 include:
   - { core: cps1, file: sdram.yaml }
   - { core: cps15, file: audio.yaml }
+clocks:
+  clk48:
+    - freq: 8M
+      outputs:
+        - cen8
 download:
   prom: [ firmware, scorecode ]
 bram:

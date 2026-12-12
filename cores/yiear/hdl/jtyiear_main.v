@@ -9,6 +9,7 @@ module jtyiear_main(
     output              cpu_cen,    // Q clock
     input               ti1_cen,
     input               ti2_cen,
+    input               vlm_cen,
     // ROM
     output      [15:0]  rom_addr,
     output reg          rom_cs,
@@ -68,7 +69,7 @@ wire        VMA;
 
 // VLM5030 sound
 reg         vlm_bsy_cs;
-wire        vlm_bsy, vlm_cen;
+wire        vlm_bsy;
 reg         vlm_data_cs, vlm_cont,
             vlm_st, vlm_rst, vlm_sel;
 reg   [7:0] vlm_data;
@@ -231,13 +232,6 @@ jtframe_sys6809 #(.RAM_AW(0)) u_cpu(
     .ram_dout   (           ),
     .cpu_dout   ( cpu_dout  ),
     .cpu_din    ( cpu_din   )
-);
-
-jtframe_cen3p57 #(.CLK24(1)) u_vlmcen(
-    .rst        ( rst       ),
-    .clk        ( clk       ),
-    .cen_3p57   ( vlm_cen   ),
-    .cen_1p78   (           )
 );
 
 wire [2:0] pcm_nc;

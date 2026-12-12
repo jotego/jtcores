@@ -20,33 +20,11 @@ wire        rd, cpu_cen;
 wire        char_busy;
 wire [ 2:0] scr1_pal, scr2_pal;
 
-wire cen12, cen8, cen6, cen3, cen1p5;
-
 wire char_on, scr1_on, scr2_on, obj_on;
 
 // PROMs
 localparam PROM_IRQ = 0;
 reg  [11:0] prom;
-
-jtframe_cen48 u_cen(
-    .clk    ( clk       ),
-    .cen12  ( cen12     ),
-    .cen6   ( cen6      ),
-    .cen3   ( cen3      ),
-    .cen1p5 ( cen1p5    ),
-    // unused:
-    .cen16  (           ),
-    .cen8   ( cen8      ),
-    .cen4   (           ),
-    .cen4_12(           ),
-    .cen3q  (           ),
-    .cen16b (           ),
-    .cen12b (           ),
-    .cen6b  (           ),
-    .cen3b  (           ),
-    .cen3qb (           ),
-    .cen1p5b(           )
-);
 
 always @(*) begin
     prom = 0;

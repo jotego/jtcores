@@ -5,6 +5,7 @@
 module jtmzone_snd_dev(
     input              rst,
     input              clk,
+    input              ay_cen,
     input              LVBL,
     input      [ 8:0]  hdump,
     input              intsnd,
@@ -46,7 +47,7 @@ wire [ 7:0]  ay_iob, ay_oa;
 wire [ 7:0]  ay_a8, ay_b8, ay_c8;
 wire [ 7:0]  dac_status;
 wire [ 1:0]  cpu_cen_v, dac_cen_v;
-wire         cpu_cen, ay_cen, dac_cen, irq_rst, snmi_n;
+wire         cpu_cen, dac_cen, irq_rst, snmi_n;
 wire         wdog_reset_n, snmi_set_n;
 wire         shared_busy, cpu_rom_cs;
 wire         ay_wr_addr, ay_wr_data;
@@ -125,13 +126,6 @@ jtframe_frac_cen #(.W(2),.WC(8)) u_cpu_cen(
     .m               ( 8'd8                                 ),
     .cen             ( cpu_cen_v                            ),
     .cenb            (                                      )
-);
-
-jtframe_cen3p57 #(.CLK24(1)) u_ay_cen(
-    .rst             ( rst                                  ),
-    .clk             ( clk                                  ),
-    .cen_3p57        (                                      ),
-    .cen_1p78        ( ay_cen                               )
 );
 
 `ifndef NOSOUND

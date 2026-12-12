@@ -42,9 +42,6 @@ jtframe:
       - jtframe_dual_ram.v
       - jtframe_dual_ram16.v
       - jtframe_ram.v
-  - from: clocking
-    get:
-      - jtframe_cen48.v
 jteeprom:
   - get:
     - jt9346_16b8b.v

@@ -143,8 +143,8 @@ The core migration records list which local CPU, audio and timer enable generato
 remain in use, along with target-specific pixel rates and phase notes:
 [pixel CE migration notes](../../../doc/pixel-ce-migration.md). Matching nominal
 rates do not guarantee edge-for-edge phase equivalence with a former local
-divider. For example, in the measured 48 MHz `jtframe_cen48` comparison the
-legacy 6 MHz enable first asserts at sampled cycle 1 while the compared
+divider. For example, in the measured 48 MHz comparison of the retired
+`jtframe_cen48`, the legacy 6 MHz enable first asserts at sampled cycle 1 while the compared
 fractional 6 MHz sequence first asserts at cycle 4; both then repeat every 8
 cycles, with a 3-cycle phase offset. Migrated cores retain ordinary enables
 where their consumers depend on that cadence, and video/timer consumers that

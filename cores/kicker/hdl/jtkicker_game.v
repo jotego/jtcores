@@ -89,6 +89,7 @@ end
     .dipsw_c        ( dipsw_c       ),
     // Sound
 `ifdef PCM
+    .vlm_cen        ( vlm_cen       ),
     .pcm_addr       ( pcm_addr      ),
     .pcm_data       ( pcm_data      ),
     .pcm_ok         ( pcm_ok        ),

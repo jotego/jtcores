@@ -2,6 +2,13 @@ include:
   - file: audio.yaml
 params:
   - { name: SND_OFFSET, value: "(`SND_START-`JTFRAME_BA1_START)>>1" }
+clocks:
+  clk48:
+    - freq: 6M
+      outputs:
+        - cen6
+        - cen3
+        - cen1p5
 sdram:
   banks:
     - buses:

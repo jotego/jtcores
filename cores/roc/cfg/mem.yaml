@@ -9,6 +9,9 @@ clocks:
       outputs:
         - cpu4
         - cen_nc
+    - freq: 1789772
+      outputs:
+        - psg_cen
 audio:
   rsum: 20k
   # this board has a lot of options for the switches
