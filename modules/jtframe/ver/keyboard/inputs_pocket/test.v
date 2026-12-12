@@ -26,7 +26,7 @@ initial begin
 end
 
 jtframe_inputs #(.BUTTONS(2)) uut(
-    .rst(rst), .clk(clk), .vs(1'b0), .lever_hold(1'b0), .cab_active(1'b0), .cab_inputs(21'b0),
+    .rst(rst), .clk(clk), .vs(1'b0), .lever_hold(1'b0), .gun_single(1'b0), .cab_active(1'b0), .cab_inputs(21'b0),
     .joy_aux_en(joy_aux_en), .board_joy1(board_joy1), .board_coin(board_coin),
     .key_service(1'b0), .key_test(1'b0), .ioctl_lock(1'b0),
     .game_test(game_test), .game_service(game_service)

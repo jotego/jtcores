@@ -9,6 +9,7 @@ $JTFRAME/hdl/debug/jtframe_debug_keys.v
 $JTFRAME/hdl/keyboard/jtframe_paddle.v
 $JTFRAME/hdl/keyboard/jtframe_mouse.v
 $JTFRAME/hdl/lightgun/jtframe_lightgun.v
+$JTFRAME/hdl/lightgun/jtframe_lightgun_single.v
 $JTFRAME/hdl/lightgun/jtframe_lightgun_mux.v
 $JTFRAME/hdl/lightgun/jtframe_lightgun_scaler.v
 $JTFRAME/hdl/lightgun/jtframe_lightgun_joyemu.v

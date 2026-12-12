@@ -91,11 +91,11 @@ always @(posedge clk) begin
     end else begin
         // The hps_addr[0]==1'b0 condition is needed in case JTFRAME_MR_FASTIO is enabled
         // as it always creates two write events and the second would delete the data of the first
-        if (hps_wr && hps_index==IDX_MOD) case (hps_addr[1:0])
+        if (hps_wr && hps_index=={2'd0,IDX_MOD}) case (hps_addr[1:0])
 `ifdef JTFRAME_CRT480I
-            0: core_mod       <= {12'd0,hps_dout[6:0]};
+            0: core_mod       <= {11'd0,hps_dout[7:0]};
 `else
-            0: core_mod       <= {11'd0,hps_dout[6:0]};
+            0: core_mod       <= {10'd0,hps_dout[7:0]};
 `endif
             1: game_vol       <= hps_dout;
 `ifdef JTFRAME_CRT480I
@@ -105,7 +105,7 @@ always @(posedge clk) begin
 `endif
         endcase
 `ifdef JTFRAME_CRT480I
-        mod_dwn <= hps_download && hps_index==IDX_MOD;
+        mod_dwn <= hps_download && hps_index=={2'd0,IDX_MOD};
         if( mod_dwn && !hps_download ) core_mod_ok <= 1; // all mod bytes are in
 `endif
     end
@@ -127,7 +127,7 @@ reg  [ 7:0] dsw[4];
 `endif
 
 always @(posedge clk) begin
-    if (hps_wr && (hps_index==IDX_DIPSW) && !hps_addr[24:2])
+    if (hps_wr && (hps_index==IDX_DIPSW) && ~|hps_addr[24:2])
         dsw[hps_addr[1:0]] <= hps_dout;
 end
 
@@ -141,7 +141,7 @@ always @(posedge clk) begin
         cheat_flags[1] <= 0;
         cheat_flags[0] <= 0;
     end else begin
-        if (hps_wr && (hps_index==IDX_CHEAT_STATUS) && !hps_addr[24:2])
+        if (hps_wr && (hps_index==IDX_CHEAT_STATUS) && ~|hps_addr[24:2])
             cheat_flags[hps_addr[1:0]] <= hps_dout;
     end
 end
@@ -291,19 +291,19 @@ always @(posedge clk, posedge rst) begin
         dump_we  <= 0;
         dump_ser <= 64'd0;
         st       <= 2'd0;
-        timeout  <= 5'd0;
+        timeout  <= 6'd0;
     end else begin
         if( tx_start ) begin
             tx_done <= 0;
             st      <= 2'd0;
-            timeout <= 5'd0;
+            timeout <= 6'd0;
         end else
         if( !tx_done ) begin
             if( st==1 && dump_cnt[2:0]==3'd0 ) begin
                 dump_ser <= dump_data;
             end
             dump_we <= st==2'd2;
-            timeout <= st==2'd2 ? 5'd0 : (timeout+1'd1);
+            timeout <= st==2'd2 ? 6'd0 : (timeout+1'd1);
             case( st )
                 default: st <= st+1'd1;
                 3: if( prog_rdy || (&timeout) ) begin

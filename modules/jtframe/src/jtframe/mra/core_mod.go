@@ -16,6 +16,7 @@ const (
 	COREMOD_LIGHTGUN_BIT = 1
 	COREMOD_VFRAME_BIT   = 3
 	COREMOD_HFRAME_BIT   = 5
+	COREMOD_GUN1P_BIT    = 7
 	COREMOD_VOLUME_BIT   = 8
 	COREMOD_DIAL_BIT     = 16
 	COREMOD_CRT480I_BIT  = 18
@@ -28,6 +29,7 @@ const (
 	COREMOD_VFRAME_MASK  = uint(3) << COREMOD_VFRAME_BIT
 	COREMOD_HFRAME_MASK  = uint(3) << COREMOD_HFRAME_BIT
 	COREMOD_LIGHTGUN     = 1 << COREMOD_LIGHTGUN_BIT
+	COREMOD_GUN1P        = 1 << COREMOD_GUN1P_BIT
 	COREMOD_UNITY_VOLUME = 0x80
 	COREMOD_8PXL_FRAME   = 1
 	COREMOD_16PXL_FRAME  = 3
@@ -71,6 +73,7 @@ func (mod coreMOD) describe_encoding() string {
 	is_dial := (mod.coremod & COREMOD_DIAL_ENABLE) != 0
 	is_dial_rev := (mod.coremod & COREMOD_DIAL_REVERSE) != 0
 	is_gun := (mod.coremod & COREMOD_LIGHTGUN) != 0
+	is_gun1p := (mod.coremod & COREMOD_GUN1P) != 0
 	has_hframe := (mod.coremod & COREMOD_HFRAME_MASK) != 0
 	has_vframe := (mod.coremod & COREMOD_VFRAME_MASK) != 0
 	if is_vertical {
@@ -81,6 +84,9 @@ func (mod coreMOD) describe_encoding() string {
 	}
 	if is_gun {
 		sb.WriteString("Light gun ")
+	}
+	if is_gun1p {
+		sb.WriteString("for one player. ")
 	}
 	if is_dial {
 		sb.WriteString("Dial controller")
@@ -152,6 +158,9 @@ func (mod *coreMOD) encode_gun(machine *MachineXML) {
 	for _, control := range machine.Input.Control {
 		if control.Type == "lightgun" {
 			mod.coremod |= COREMOD_LIGHTGUN
+			if machine.Input.Players == 1 {
+				mod.coremod |= COREMOD_GUN1P
+			}
 			return
 		}
 	}
