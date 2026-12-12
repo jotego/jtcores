@@ -117,7 +117,8 @@ localparam [ 9:0] V_BLANK_END_DFLT  = 10'h015;
 localparam [ 9:0] V_SCREEN_END_DFLT = 10'h0f5;
 localparam [ 9:0] V_TOTAL_END_DFLT  = 10'h106;
 localparam [ 2:0] PXL_DIV_DFLT      = 3'd3;
-localparam [ 9:0] CPS1_V_BLANK_END  = 10'd14;
+localparam        DMA_MINCLK        = `JTFRAME_MCLK / 10_000;
+localparam [ 9:0] SS_V_BLANK_END    = 10'd14;
 
 wire [ 7:0] ppu_addr, ppu_din, ppu_dump;
 wire [ 1:0] ppu_flip;
@@ -134,7 +135,6 @@ wire [ 9:0] gscr0x, gscr0y, gscr1x, gscr1y, gscr2x, gscr2y, gscr3x, gscr3y,
             h_sync_width, h_blank_end, h_screen_end, h_total_end,
             v_sync_end, v_blank_end, v_screen_end, v_total_end,
             hdump, vdump;
-wire [ 8:0] cps1_hdump, cps1_vdump;
 wire [ 6:0] tmap0_lscr_base, tmap0_tile_base, tmap1_lscr_base, tmap1_tile_base,
             tmap2_lscr_base, tmap2_tile_base, tmap3_lscr_base, tmap3_tile_base;
 wire [ 5:0] tmap0_ctrl, tmap1_ctrl, tmap2_ctrl, tmap3_ctrl;
@@ -145,8 +145,8 @@ wire        scan_busy;
 wire [16:0] ss_pxl, scene_pxl;
 wire [14:0] scene_rgb;
 wire [15:0] sprdma;
-wire        cps1_hb, cps1_vb;
-wire        cps1_lhbl_mix;
+wire        lhbl_mix;
+wire [ 8:0] vcnt;
 wire        sprdma_enable,
             sprdma_go,
             sprdma_go_dma,
@@ -181,16 +181,12 @@ assign sprdma_go_dma = sprdma_flush_pending & cpuba0_flush_done;
 assign sprdma_busy   = sprdma_flush_pending | sprdma_dma_busy;
 assign pxl_cen       = std_cen;
 assign pxl2_cen      = std2_cen;
-assign lhbl          = ~cps1_hb;
-assign lvbl          = ~cps1_vb;
 // temporary work around for colmix to prevent the first pixel after lhbl
 // from being lost
-assign cps1_lhbl_mix = cps1_hdump >= 9'd64 && cps1_hdump < 9'd448;
-assign hdump         = { 1'b0, cps1_hdump };
-assign vdump         = { 1'b0, cps1_vdump };
+assign lhbl_mix = hdump >= 10'd64 && hdump < 10'd448;
 
 // frame buffer
-assign game_hdump   = { 1'b0, hdump[8:0] };
+assign game_hdump   = hdump;
 
 function [8:0] zoom(input [7:0] scale); begin
     zoom = scale >= 8'h80 ? 9'h1ff : { scale[6:0], 2'b00 };
@@ -283,7 +279,9 @@ jtframe_16bit_reg #(.SIMFILE("dmast.bin")) u_16reg(
 `endif
 
 /* verilator tracing_on */
-jtcps3_paldma u_paldma(
+jtcps3_paldma #(
+    .MINCLK     ( DMA_MINCLK      )
+) u_paldma(
     .rst        ( rst             ),
     .clk        ( clk             ),
     .src        ( paldma_src      ),
@@ -304,7 +302,8 @@ jtcps3_paldma u_paldma(
 );
 /* verilator tracing_on */
 jtcps3_chardma #(
-    .DMA_XOR_K  ( 2'd0 )
+    .DMA_XOR_K  ( 2'd0       ),
+    .MINCLK     ( DMA_MINCLK )
 ) u_chardma(
     .rst            ( rst            ),
     .clk            ( clk            ),
@@ -458,23 +457,35 @@ end
 
 wire [9:0] eff_vb_end   = mmr_ok  ? v_blank_end   : V_BLANK_END_DFLT,
            eff_vcnt_end = mmr_ok  ? v_screen_end  : V_SCREEN_END_DFLT;
-jtcps1_timing u_timing(
-    .clk            ( clk               ),
-    .cen8           ( pxl_cen           ),
+assign vdump = { 1'b0, vcnt };
 
-    .vdump          ( cps1_vdump        ),
-    .hdump          ( cps1_hdump        ),
-    .vrender1       (                   ),
-    .vrender        ( game_vrender      ),
-    .line_inc       (                   ),
-    .line_start     (                   ),
-    .frame_start    (                   ),
-    .HS             ( hs                ),
-    .VS             ( vs                ),
-    .VB             ( cps1_vb           ),
-    .preVB          (                   ),
-    .HB             ( cps1_hb           ),
-    .debug_bus      ( debug_bus         )
+jtframe_vtimer #(
+    .HW         ( 10        ),
+    .HCNT_END   ( 10'd545   ),
+    .HB_END     ( 10'd64    ),
+    .HB_START   ( 10'd448   ),
+    .HS_START   ( 10'd499   ),
+    .HS_END     ( 10'd539   ),
+    .H_VB       ( 10'd498   ),
+    .H_VSYNC    ( 10'd499   ),
+    .VCNT_END   ( 9'd263    ),
+    .VB_END     ( 9'd15     ),
+    .VB_START   ( 9'd239    ),
+    .VS_START   ( 9'd253    ),
+    .VS_END     ( 9'd256    )
+) u_vtimer(
+    .clk        ( clk          ),
+    .pxl_cen    ( pxl_cen      ),
+    .vdump      ( vcnt         ),
+    .vrender    ( game_vrender ),
+    .vrender1   (              ),
+    .H          ( hdump        ),
+    .Hinit      (              ),
+    .Vinit      (              ),
+    .LHBL       ( lhbl         ),
+    .LVBL       ( lvbl         ),
+    .HS         ( hs           ),
+    .VS         ( vs           )
 );
 
 jtcps3_ss u_ss(
@@ -487,7 +498,7 @@ jtcps3_ss u_ss(
     .hdump       ( hdump        ),
     .vdump       ( vdump        ),
     .h_blank_end ( |h_blank_end ? h_blank_end : H_BLANK_END_DFLT ),
-    .v_blank_end ( CPS1_V_BLANK_END ),
+    .v_blank_end ( SS_V_BLANK_END ),
     .ss_vscroll  ( ss_vscroll   ),
     .ss_pal_base ( ss_pal_base  ),
     .ss_flip     ( ss_flip      ),
@@ -580,7 +591,7 @@ jtcps3_colmix u_colmix(
     .rst         ( rst          ),
     .clk         ( clk          ),
     .pxl_cen     ( pxl_cen      ),
-    .lhbl        ( cps1_lhbl_mix ),
+    .lhbl        ( lhbl_mix ),
     .lvbl        ( lvbl         ),
 
     .ss_pxl      ( ss_pxl       ),

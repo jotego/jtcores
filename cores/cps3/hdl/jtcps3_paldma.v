@@ -2,7 +2,9 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  * Date: 24-4-2026 */
 
-module jtcps3_paldma(
+module jtcps3_paldma #(
+    parameter MINCLK = 10300
+)(
     input               rst,
     input               clk,
 
@@ -35,6 +37,7 @@ localparam [1:0] ST_IDLE  = 2'd0,
                  ST_DONE  = 2'd3;
 reg  [ 1:0] state;
 reg         go_l, ok_l;
+reg  [13:0] min_cnt;
 reg  [24:0] src_base, src_pos;
 reg  [16:0] dst_base, dst_pos;
 reg  [16:0] dma_len;
@@ -92,7 +95,9 @@ always @(posedge clk) begin
         dst_we     <= 2'd0;
         busy       <= 1'b0;
         done       <= 1'b0;
+        min_cnt    <= 14'd0;
     end else begin
+        if( min_cnt!=0 ) min_cnt <= min_cnt - 14'd1;
         go_l   <= go;
         ok_l   <= src_ok;
         src_rd <= 1'b0;
@@ -103,8 +108,10 @@ always @(posedge clk) begin
             ST_IDLE: begin
                 busy <= 1'b0;
                 if( go_l ) begin
+                    min_cnt <= MINCLK[13:0];
+                    busy    <= 1'b1;
                     if( {len_hi, len} == 17'd0 ) begin
-                        done <= 1'b1;
+                        state <= ST_DONE;
                     end else begin
                         // CPS3 stores palette DMA sources in the contiguous
                         // m_user5 gfx stream. jtcps3_game maps that logical
@@ -115,7 +122,6 @@ always @(posedge clk) begin
                         fade_l   <= fade;
                         src_pos  <= 25'd0;
                         dst_pos  <= 17'd0;
-                        busy     <= 1'b1;
                         state    <= ST_READ;
                     end
                 end
@@ -144,7 +150,7 @@ always @(posedge clk) begin
                 end
             end
 
-            ST_DONE: begin
+            ST_DONE: if( min_cnt==0 ) begin
                 busy  <= 1'b0;
                 done  <= 1'b1;
                 state <= ST_IDLE;

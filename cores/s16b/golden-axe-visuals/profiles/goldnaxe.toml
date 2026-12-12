@@ -1,0 +1,21 @@
+program_size = 0x80000
+stock_sha256 = "2fd4ee4ec18b654cbec0569998432edbbd11ad549289c70c3fd99aacbd4a9f4c"
+
+sections = [
+    {name = ".camp", address = 0x39600, limit = 0x200},
+    {name = ".text", address = 0x39800, limit = 0x200},
+    {name = ".water", address = 0x39a00, limit = 0x200},
+    {name = ".sparkles", address = 0x3a000, limit = 0x200},
+    {name = ".camera", address = 0x3a200, limit = 0x200},
+    {name = ".sunset_data", address = 0x3a400, limit = 0x900},
+]
+
+words = [
+    {address = 0x190e, values = [0x4eb9, 0x0003, 0x9600]},
+    {address = 0x3010, values = [0x4eb9, 0x0003, 0x9630, 0x4e71]},
+    {address = 0x3084, values = [0x4eb9, 0x0003, 0x9640, 0x4e71, 0x4e71]},
+    {address = 0x3108, values = [0x4eb9, 0x0003, 0x9a00, 0x4e71]},
+    {address = 0x35bc, values = [0x4eb9, 0x0003, 0x9800]},
+    {address = 0x3e04, values = [0x4eb9, 0x0003, 0xa200, 0x4e71]},
+    {address = 0xc3ea, values = [0x4eb9, 0x0003, 0xa300, 0x4e71]},
+]

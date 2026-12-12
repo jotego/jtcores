@@ -37,6 +37,8 @@ module jtcps3_linebuf(
 wire        wr_en, rd_en, pxl_pre;
 wire [ 9:0] wr_addr;
 wire [16:0] wr_data;
+localparam [3:0] PXL_PRE = `JTFRAME_HSIZE_DIV - 2;
+
 reg         line, ln_trig, clr_we, clring, pal_rding, wait_ln, pal_start;
 reg  [ 2:0] rd_vld;
 reg  [ 3:0] pxl_cnt;
@@ -45,7 +47,7 @@ reg  [ 9:0] rd_addr=0, rd_addr0, rd_addr1, rd_addr2, last;
 assign wr_en    = obj_wr_en | scr_wr_en;
 assign wr_addr  = obj_busy ? obj_addr : scr_addr;
 assign wr_data  = obj_busy ? obj_pxl  : scr_pxl;
-assign pxl_pre  = pxl_cnt == 4'd12;
+assign pxl_pre  = pxl_cnt == PXL_PRE;
 assign rd_en    = pal_rding & ~pxl_pre;
 
 assign ln_data = { 1'b0, scene_rgb };

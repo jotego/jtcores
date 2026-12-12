@@ -10,6 +10,8 @@ localparam [22:0] CHAR_DST = 23'h1000,
 localparam [25:0] CHAR_SRC = 26'h0012340,
                   PAL_SRC  = 26'h0200000;
 
+localparam   MINCLK = 6000;
+
 reg         rst=1, clk=0, char_go=0, pal_go=0, cpu_rd=0;
 reg  [25:2] cpu_addr=0;
 wire        pal_rd, pal_ok, char_rd, char_ok, cpu_ok, gfx_rd, gfx_ok;
@@ -75,7 +77,7 @@ jtcps3_gfxbus uut(
     .gfx_ok     ( gfx_ok    )
 );
 
-jtcps3_paldma u_paldma(
+jtcps3_paldma #(.MINCLK(MINCLK)) u_paldma(
     .rst        ( rst       ),
     .clk        ( clk       ),
     .src        ( (PAL_SRC>>1) + 32'h20_0000 ),
@@ -95,7 +97,7 @@ jtcps3_paldma u_paldma(
     .done       ( pal_done  )
 );
 
-jtcps3_chardma #(.DMA_XOR_K(2'd0)) u_chardma(
+jtcps3_chardma #(.DMA_XOR_K(2'd0),.MINCLK(MINCLK)) u_chardma(
     .rst            ( rst       ),
     .clk            ( clk       ),
     .chardma_src_lo ( 16'd0     ),
@@ -128,11 +130,19 @@ always @(posedge clk) begin
 end
 
 reg  [15:0] pal[0:1023];
-integer     pal_dones=0, char_dones=0;
+integer     pal_dones=0, char_dones=0, pal_len=0, char_len=0;
 always @(posedge clk) begin
     if( dst_we==2'b11 ) pal[dst_addr[10:1]] <= dst_din;
-    if( pal_done  ) pal_dones  = pal_dones+1;
-    if( char_done ) char_dones = char_dones+1;
+    pal_len  = pal_go  ? 0 : pal_len +1;
+    char_len = char_go ? 0 : char_len+1;
+    if( pal_done  ) begin
+        pal_dones = pal_dones+1;
+        assert_msg( pal_len >= MINCLK, "Palette DMA ended too soon" );
+    end
+    if( char_done ) begin
+        char_dones = char_dones+1;
+        assert_msg( char_len >= MINCLK, "Character DMA ended too soon" );
+    end
 end
 
 task clear;

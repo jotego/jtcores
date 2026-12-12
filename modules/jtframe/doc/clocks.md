@@ -94,6 +94,7 @@ jtframe_pll6000 |             |   48/96         | 8 and 6 MHz   | Most JT cores.
 jtframe_pll6048 | 12.09600    |   48.384        | 6.048         | JTBOMBJACK
 jtframe_pll6144 | 18.43200    |   49.152        | 6.144         | JTKICKER, JTTWIN16, JTFROUND, JTSHOUSE, JTTWIN16, JTVIGIL
 jtframe_pll6293 | 25.1748     |   50.3496       | 6.2937        | JTS16, JTOUTRUN, JTSHANON
+jtframe_pll6443 | 42.95454    |   51.543/103.086| 8.5905        | JTCPS3 (MiSTer only)
 jtframe_pll6671 | 26.68600    |   ~53.37        | ~6.67         | JTRASTAN
 
 These final frequencies have a slight error with respect to the PCB. jtframe_pll5000 is exact on all targets: clk=40MHz, clk24=20MHz, clk48=40MHz and clk96=80MHz (80MHz clk with **JTFRAME_SDRAM96**). jtframe_pll6048 is exact on the 27MHz targets (MiST, SiDi, SiDi128, Pocket); MiSTer's 50MHz input gives 48.3796MHz (-90ppm). For 6.144 and 6.2937MHz, it could be solved by adding one more PLL stage for an external clock of 27MHz. For 6.671MHz, there is no fractional solution in two stages for either a 27 or a 50MHz input clock.
