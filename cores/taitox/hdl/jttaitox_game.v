@@ -31,7 +31,8 @@ wire        cpu_rnw, cpu_cen, flip,
 
 wire        cchip, ym2151, vram_busy;
 `ifndef RAM_IN_SDRAM
-wire        ram_cs, ram_ok = 1'b1;   // work RAM is in BRAM: never busy
+wire        ram_cs, ram_ok;
+assign ram_ok = 1'b1;                // work RAM is in BRAM: never busy
 `endif
 
 assign debug_view = st_video;
