@@ -1,0 +1,17 @@
+# SPDX-FileCopyrightText: 2026 Andrea Bogazzi
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Date: 12-12-2026
+
+angelk:
+  - get: [ "*.v" ]
+jtframe:
+  - from: cpu
+    get: [ jtframe_z80.yaml ]
+  - from: video
+    get: [ jtframe_vtimer.v, jtframe_obj.yaml ]
+  - from: video/tilemap
+    get: [ jtframe_scroll.v, jtframe_scroll_offset.v, jtframe_tilemap.v ]
+jt8255:
+  - get: [ jt8255.v ]
+jt12:
+  - get: [ jt12_rst.v, jt03.yaml ]

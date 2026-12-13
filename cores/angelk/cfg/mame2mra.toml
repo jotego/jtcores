@@ -1,0 +1,37 @@
+# SPDX-FileCopyrightText: 2026 Andrea Bogazzi
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Date: 12-12-2026
+
+[global]
+author=["Andrea Bogazzi"]
+overrule=[{ rotate=270 }]
+
+[parse]
+sourcefile=["angelkds.cpp"]
+
+[parse.mustbe]
+machines=["angelkds"]
+
+[buttons]
+names=[{ names="Right Up,Right Down,Right Left,Right Right", map="XBYA" }]
+
+[dipsw]
+bitcnt=24
+offset=[{ name="I40", value=0 }, { name="I41", value=8 }, { name="I80", value=16 }]
+rename=[{ name="Bonus Life", to="Bonus (10k)", values=["", "10/20/50", "5/10/20/50", "2/5/10/20/50"] }]
+
+[ROM]
+regions=[
+    { name="maincpu", width=8 },
+    { name="banked_roms", width=8 },
+    { name="audiocpu", width=8, start="JTFRAME_BA1_START" },
+    { name="chars", width=8, start="CHAR_START" },
+    { name="bgtiles_top", width=8, start="JTFRAME_BA2_START" },
+    { name="bgtiles_bottom", skip=true },
+    { name="sprites", start="JTFRAME_BA3_START", width=16, parts=[
+        { name="epr-11448.h7", crc="05dab626", length=0x8000, map="01" },
+        { name="epr-11447.f7", crc="b3afc5b3", length=0x8000, map="10" },
+    ] },
+    { name="proms", skip=true },
+]
+order=["maincpu", "banked_roms", "audiocpu", "chars", "bgtiles_top", "sprites"]

@@ -15289,6 +15289,151 @@
 		</port>
 		<driver status="good" emulation="good" savestate="unsupported"/>
 	</machine>
+	<machine name="angelkds" sourcefile="sega/angelkds.cpp">
+		<description>Angel Kids (Japan)</description>
+		<year>1988</year>
+		<manufacturer>Sega / Nasco?</manufacturer>
+		<rom name="epr-11428.c10" size="32768" crc="90daacd2" sha1="7e50ad1cbed0c1e6bad04ef1611cad25538c905f" region="maincpu" offset="0"/>
+		<rom name="epr-11424.c1" size="32768" crc="b55997f6" sha1="7ed746becac1851f39591f1fdbeff64aa97d6206" region="banked_roms" offset="0"/>
+		<rom name="epr-11425.c2" size="32768" crc="299359de" sha1="f531dd3bfe6f64e9e043cb4f85d5657455241dc7" region="banked_roms" offset="8000"/>
+		<rom name="epr-11426.c3" size="32768" crc="5fad8bd3" sha1="4d865342eb10dcfb779eee4ac1e159bb9ec140cb" region="banked_roms" offset="10000"/>
+		<rom name="epr-11427.c4" size="32768" crc="ef920c74" sha1="81c0fbe4ace5441e4cd99ba423e0190cc541da31" region="banked_roms" offset="18000"/>
+		<rom name="epr-11429.d4" size="32768" crc="0ca50a66" sha1="cccb081b447419138b1ebd309e7f291e392a44d5" region="audiocpu" offset="0"/>
+		<rom name="epr-11446" size="32768" crc="45052470" sha1="c2312a9f814d6dbe42aa465147a04a2bd9b2aa1b" region="chars" offset="0"/>
+		<rom name="epr-11447.f7" size="32768" crc="b3afc5b3" sha1="376d527f60e9044f18d19a5535bca77606efbd4c" region="sprites" offset="8000"/>
+		<rom name="epr-11448.h7" size="32768" crc="05dab626" sha1="73feaca6e23c673a7d8c9e972714b20bd8f2d51e" region="sprites" offset="0"/>
+		<rom name="epr-11437" size="32768" crc="a520b628" sha1="2b51f59e760e740e5e6b06dad61bbc23fc84a72b" region="bgtiles_top" offset="0"/>
+		<rom name="epr-11436" size="32768" crc="469ab216" sha1="8223f072a6f9135ff84841c95410368bcea073d8" region="bgtiles_top" offset="8000"/>
+		<rom name="epr-11435" size="32768" crc="b0f8c245" sha1="882e27eaceac46c397fdae8427a082caa7d6b7dc" region="bgtiles_top" offset="10000"/>
+		<rom name="epr-11434" size="32768" crc="cbde81f5" sha1="5d5b8e709c9dd09a45dfced6f3d4a9c52500da6b" region="bgtiles_top" offset="18000"/>
+		<rom name="epr-11433" size="32768" crc="b63fa414" sha1="25adcafd7e17ab0be0fed2ec44245124febd74b3" region="bgtiles_top" offset="20000"/>
+		<rom name="epr-11432" size="32768" crc="00dc747b" sha1="041b73aa48b45162af33b5f416ccc0c0dbbd995b" region="bgtiles_top" offset="28000"/>
+		<rom name="epr-11431" size="32768" crc="ac2025af" sha1="2aba145df3ccdb1a7f0fec524bd2de3f9aab4161" region="bgtiles_top" offset="30000"/>
+		<rom name="epr-11430" size="32768" crc="d640f89e" sha1="38fb67bcb2a3d1ad614fc62e42f22a66bc757137" region="bgtiles_top" offset="38000"/>
+		<rom name="epr-11445" size="32768" crc="a520b628" sha1="2b51f59e760e740e5e6b06dad61bbc23fc84a72b" region="bgtiles_bottom" offset="0"/>
+		<rom name="epr-11444" size="32768" crc="469ab216" sha1="8223f072a6f9135ff84841c95410368bcea073d8" region="bgtiles_bottom" offset="8000"/>
+		<rom name="epr-11443" size="32768" crc="b0f8c245" sha1="882e27eaceac46c397fdae8427a082caa7d6b7dc" region="bgtiles_bottom" offset="10000"/>
+		<rom name="epr-11442" size="32768" crc="cbde81f5" sha1="5d5b8e709c9dd09a45dfced6f3d4a9c52500da6b" region="bgtiles_bottom" offset="18000"/>
+		<rom name="epr-11441" size="32768" crc="b63fa414" sha1="25adcafd7e17ab0be0fed2ec44245124febd74b3" region="bgtiles_bottom" offset="20000"/>
+		<rom name="epr-11440" size="32768" crc="00dc747b" sha1="041b73aa48b45162af33b5f416ccc0c0dbbd995b" region="bgtiles_bottom" offset="28000"/>
+		<rom name="epr-11439" size="32768" crc="ac2025af" sha1="2aba145df3ccdb1a7f0fec524bd2de3f9aab4161" region="bgtiles_bottom" offset="30000"/>
+		<rom name="epr-11438" size="32768" crc="d640f89e" sha1="38fb67bcb2a3d1ad614fc62e42f22a66bc757137" region="bgtiles_bottom" offset="38000"/>
+		<rom name="63s081n.u5" size="32" crc="36b98627" sha1="d2d54d92d1d47e7cc85104989ee421ce5d80a42a" region="proms" offset="0"/>
+		<device_ref name="z80"/>
+		<device_ref name="z80"/>
+		<device_ref name="i8255"/>
+		<device_ref name="i8255"/>
+		<device_ref name="screen"/>
+		<device_ref name="gfxdecode"/>
+		<device_ref name="palette"/>
+		<device_ref name="speaker"/>
+		<device_ref name="ym2203"/>
+		<device_ref name="ym2203"/>
+		<chip type="cpu" tag="maincpu" name="Zilog Z80" clock="6000000"/>
+		<chip type="cpu" tag="audiocpu" name="Zilog Z80" clock="4000000"/>
+		<chip type="audio" tag="mono" name="Speaker"/>
+		<chip type="audio" tag="ym1" name="YM2203 OPN" clock="4000000"/>
+		<chip type="audio" tag="ym2" name="YM2203 OPN" clock="4000000"/>
+		<display tag="screen" type="raster" rotate="90" width="256" height="240" refresh="60.000000" />
+		<sound channels="1"/>
+		<input players="2" coins="2">
+			<control type="doublejoy" player="1" ways="8" ways2="8"/>
+			<control type="doublejoy" player="2" ways="8" ways2="8"/>
+		</input>
+		<dipswitch name="Coin B" tag="I40" mask="15">
+			<diplocation name="SW1" number="5"/>
+			<diplocation name="SW1" number="6"/>
+			<diplocation name="SW1" number="7"/>
+			<diplocation name="SW1" number="8"/>
+			<dipvalue name="4 Coins/1 Credit" value="7"/>
+			<dipvalue name="3 Coins/1 Credit" value="8"/>
+			<dipvalue name="2 Coins/1 Credit" value="9"/>
+			<dipvalue name="2 Coins/1 Credit" value="6"/>
+			<dipvalue name="2 Coins/1 Credit" value="5"/>
+			<dipvalue name="2 Coins/1 Credit" value="4"/>
+			<dipvalue name="1 Coin/1 Credit" value="15" default="yes"/>
+			<dipvalue name="1 Coin/1 Credit" value="3"/>
+			<dipvalue name="1 Coin/1 Credit" value="2"/>
+			<dipvalue name="1 Coin/1 Credit" value="1"/>
+			<dipvalue name="1 Coin/2 Credits" value="14"/>
+			<dipvalue name="1 Coin/3 Credits" value="13"/>
+			<dipvalue name="1 Coin/4 Credits" value="12"/>
+			<dipvalue name="1 Coin/5 Credits" value="11"/>
+			<dipvalue name="1 Coin/6 Credits" value="10"/>
+			<dipvalue name="Free Play" value="0"/>
+		</dipswitch>
+		<dipswitch name="Coin A" tag="I40" mask="240">
+			<diplocation name="SW1" number="1"/>
+			<diplocation name="SW1" number="2"/>
+			<diplocation name="SW1" number="3"/>
+			<diplocation name="SW1" number="4"/>
+			<dipvalue name="4 Coins/1 Credit" value="112"/>
+			<dipvalue name="3 Coins/1 Credit" value="128"/>
+			<dipvalue name="2 Coins/1 Credit" value="144"/>
+			<dipvalue name="2 Coins/1 Credit" value="96"/>
+			<dipvalue name="2 Coins/1 Credit" value="80"/>
+			<dipvalue name="2 Coins/1 Credit" value="64"/>
+			<dipvalue name="1 Coin/1 Credit" value="240" default="yes"/>
+			<dipvalue name="1 Coin/1 Credit" value="48"/>
+			<dipvalue name="1 Coin/1 Credit" value="32"/>
+			<dipvalue name="1 Coin/1 Credit" value="16"/>
+			<dipvalue name="1 Coin/2 Credits" value="224"/>
+			<dipvalue name="1 Coin/3 Credits" value="208"/>
+			<dipvalue name="1 Coin/4 Credits" value="192"/>
+			<dipvalue name="1 Coin/5 Credits" value="176"/>
+			<dipvalue name="1 Coin/6 Credits" value="160"/>
+			<dipvalue name="Free Play" value="0"/>
+		</dipswitch>
+		<dipswitch name="Cabinet" tag="I41" mask="1">
+			<diplocation name="SW2" number="1"/>
+			<dipvalue name="Upright" value="0" default="yes"/>
+			<dipvalue name="Cocktail" value="1"/>
+		</dipswitch>
+		<dipswitch name="High Score Characters" tag="I41" mask="2">
+			<diplocation name="SW2" number="2"/>
+			<dipvalue name="3" value="0" default="yes"/>
+			<dipvalue name="10" value="2"/>
+		</dipswitch>
+		<dipswitch name="Bonus Life" tag="I41" mask="12">
+			<diplocation name="SW2" number="3"/>
+			<diplocation name="SW2" number="4"/>
+			<dipvalue name="20k, 50k, 100k, 200k and 500k" value="12"/>
+			<dipvalue name="50k, 100k, 200k and 500k" value="8" default="yes"/>
+			<dipvalue name="100k, 200k and 500k" value="4"/>
+			<dipvalue name="None" value="0"/>
+		</dipswitch>
+		<dipswitch name="Lives" tag="I41" mask="48">
+			<diplocation name="SW2" number="5"/>
+			<diplocation name="SW2" number="6"/>
+			<dipvalue name="3" value="48" default="yes"/>
+			<dipvalue name="4" value="32"/>
+			<dipvalue name="5" value="16"/>
+			<dipvalue name="99 (Cheat)" value="0"/>
+		</dipswitch>
+		<dipswitch name="Difficulty" tag="I41" mask="192">
+			<diplocation name="SW2" number="7"/>
+			<diplocation name="SW2" number="8"/>
+			<dipvalue name="Very Easy" value="192" default="yes"/>
+			<dipvalue name="Easy" value="64"/>
+			<dipvalue name="Hard" value="128"/>
+			<dipvalue name="Very Hard" value="0"/>
+		</dipswitch>
+		<dipswitch name="Service Mode" tag="I80" mask="128">
+			<dipvalue name="Off" value="128" default="yes"/>
+			<dipvalue name="On" value="0"/>
+		</dipswitch>
+		<port tag=":I40">
+		</port>
+		<port tag=":I41">
+		</port>
+		<port tag=":I80">
+		</port>
+		<port tag=":I81">
+		</port>
+		<port tag=":I82">
+		</port>
+		<driver status="good" emulation="good" savestate="supported"/>
+	</machine>
 	<machine name="apache3" sourcefile="tatsumi/apache3.cpp">
 		<description>Apache 3 (rev F)</description>
 		<year>1988</year>

@@ -1,0 +1,15 @@
+# SPDX-FileCopyrightText: 2026 Andrea Bogazzi
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Date: 12-12-2026
+
+- name: video
+  size: 8
+  dw: 8
+  read_only: true
+  regs:
+    - { name: bg0_bank,   dw: 5, at: "0[4:0]" }
+    - { name: bg0_scroll, dw: 8, at: "1" }
+    - { name: bg1_bank,   dw: 5, at: "2[4:0]" }
+    - { name: bg1_scroll, dw: 8, at: "3" }
+    - { name: text_bank,  dw: 2, at: "4[1:0]" }
+    - { name: layer_ctrl, dw: 8, at: "5" }

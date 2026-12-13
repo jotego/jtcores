@@ -1,0 +1,59 @@
+# SPDX-FileCopyrightText: 2026 Andrea Bogazzi
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Date: 12-12-2026
+
+params:
+  - { name: CHAR_OFFSET, value: "(`CHAR_START-`JTFRAME_BA1_START)>>1" }
+
+clocks:
+  clk:
+    - { freq: 6M, outputs: [ cen_main ] }
+    - { freq: 4M, outputs: [ cen_sound ] }
+
+audio:
+  channels:
+    - { name: psg0, module: jt03_psg, rsum: 39k }
+    - { name: psg1, module: jt03_psg, rsum: 39k }
+    - { name: fm0, module: jt03_fm, rsum: 56k }
+    - { name: fm1, module: jt03_fm, rsum: 56k }
+
+sdram:
+  banks:
+    - buses:
+        - { name: main, addr_width: 18, data_width: 8 }
+    - buses:
+        - { name: snd, addr_width: 15, data_width: 8 }
+        - { name: text, addr_width: 15, data_width: 32, offset: CHAR_OFFSET }
+    - buses:
+        - { name: bg0, addr_width: 18, data_width: 32 }
+        - { name: bg1, addr_width: 18, data_width: 32 }
+    - buses:
+        - { name: obj, addr_width: 16, data_width: 32 }
+
+bram:
+  - { name: workram, size: 8kB, data_width: 8, rw: true }
+  - { name: sndram, size: 2kB, data_width: 8, rw: true }
+  - name: vram
+    size: 4kB
+    data_width: 8
+    rw: true
+    simfile: {}
+    dual_port: { name: vfetch }
+  - name: sprram
+    size: 256B
+    data_width: 8
+    rw: true
+    simfile: {}
+    dual_port: { name: sfetch }
+  - name: palram
+    size: 256B
+    data_width: 8
+    rw: true
+    simfile: {}
+    dual_port: { name: pfetch, addr: pal_index }
+  - name: palext
+    size: 256B
+    data_width: 8
+    rw: true
+    simfile: {}
+    dual_port: { name: pextfetch, addr: pal_index }

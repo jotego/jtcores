@@ -4,6 +4,7 @@ This branch includes extra arcade cores that are not present in the repository's
 
 | Core | MAME sets | Game titles |
 | --- | --- | --- |
+| `angelk` | `angelkds` | Angel Kids (Japan) |
 | `apach3` | `apache3` | Apache 3 |
 | `chkpop` | `chaknpop` | Chack'n Pop |
 | `cninja` | `cninja` | Caveman Ninja |
