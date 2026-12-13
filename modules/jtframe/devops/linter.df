@@ -8,7 +8,7 @@ RUN git clone --branch v5.050 --depth 1 https://github.com/verilator/verilator.g
 RUN cd /tmp/verilator; autoconf; ./configure --prefix=/usr/local/verilator
 RUN cd /tmp/verilator; make -j $((`nproc`*4/5)) && make install; echo Done
 RUN rm -rf /tmp/verilator
-RUN apt install --yes gettext
+RUN apt install --yes gettext parallel
 
 # Do not set VERILATOR_ROOT with binary package installs of Verilator.
 # Verilator 5.050 expects this variable unset for installed trees.
