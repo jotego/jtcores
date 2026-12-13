@@ -81,6 +81,8 @@ jtmzone_snd u_snd(
     .rst             ( rst24                                ),
     .clk             ( clk24                                ),
     .ay_cen          ( ay_cen                               ),
+    .cpu_cen         ( snd_cpu_cen                          ),
+    .dac_cen         ( dac_cen                              ),
     .rom_addr        ( snd_addr                             ),
     .rom_cs          ( snd_cs                               ),
     .rom_data        ( snd_data                             ),

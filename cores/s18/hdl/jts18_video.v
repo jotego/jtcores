@@ -12,6 +12,7 @@ module jts18_video #(
     // pixel clock enable at 48 MHz
     input              pxl2_48cen,
     input              pxl_48cen,
+    input              cen20,
 
     // video configuration
     input              flip,
@@ -230,6 +231,7 @@ jts18_vdp u_vdp(
     // S16 video
     .pxl2_48cen ( pxl2_48cen),
     .pxl_48cen  ( pxl_48cen ),
+    .cen20      ( cen20     ),
     .HS         ( scr_hs    ),
     .VS         ( scr_vs    ),
     .LHBL       ( scr_lhbl  ),

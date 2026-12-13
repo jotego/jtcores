@@ -7,3 +7,7 @@ clocks:
       outputs:
         - cen_fm
         - cen_fm2
+    - mul: 1
+      div: 48
+      outputs:
+        - cen_oki

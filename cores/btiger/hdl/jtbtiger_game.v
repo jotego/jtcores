@@ -121,6 +121,7 @@ jtbtiger_mcu u_mcu(
     .rst        (  rst24      ),
     .clk        (  clk24      ),
     .clk_rom    (  clk        ),
+    .cen        (  mcu_cen    ),
     .LVBL       ( LVBL        ),
     .mcu_dout   (  mcu_dout   ),
     .mcu_din    (  mcu_din    ),

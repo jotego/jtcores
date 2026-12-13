@@ -15,6 +15,11 @@ clocks:
         - cen6
         - cen3
         - cen1p5
+  clk24:
+    - mul: 1
+      div: 3
+      outputs:
+        - mcu
 download:
   post_addr: true
   post_data: true

@@ -59,71 +59,23 @@ With GX400_ADJUSTED_PLL:
 module jtnemsis_gx400_cen(
     input  rst,
     input  clk,     // 48 MHz
-    input  vsync60,
+    input  cen_6,
 
-    output cen_12,
-    output cen_6,
     output cen_6b,
-    output clk6,
-    output cen_9,
-    output cen_3p5,
-    output cen_1p7,
-    output audio_div_cen
+    output clk6
 );
 
-wire       cen9_unused;
-wire [1:0] cpu_cen_bus;
-wire [1:0] video_cen_bus;
-wire [9:0] m_video;
-wire [6:0] audio_cens;
 reg  [2:0] clk6_holder = 3'b0;
-
-assign m_video = vsync60 ? 10'd131 : 10'd128;
 
 assign clk6          = ~(clk6_holder > 3'd4);
 assign cen_6b        = clk6_holder == 3'd4;
-assign cen_3p5       = audio_cens[0];
-assign cen_1p7       = audio_cens[1];
-assign audio_div_cen = audio_cens[6];
-assign {cen9_unused, cen_9} = cpu_cen_bus;
-assign {cen_6, cen_12} = video_cen_bus;
 
 always @(posedge clk) begin
-    if (cen_6) begin
+    if (rst || cen_6) begin
         clk6_holder <= 3'b0;
     end else begin
         clk6_holder <= clk6_holder + 3'b1;
     end
 end
-
-// CPU clock enable: 9.000 MHz at 48 MHz input or 9.216 MHz at 49.152 MHz.
-jtframe_frac_cen u_cpucen(
-    .rst   (rst),
-    .clk   (clk),
-    .n     (10'd24),
-    .m     (10'd128),
-    .cen   (cpu_cen_bus),
-    .cenb  ()
-);
-
-// Pixel and HDMI clock enables.
-jtframe_frac_cen u_videocen(
-    .rst   (rst),
-    .clk   (clk),
-    .n     (10'd32),
-    .m     (m_video),
-    .cen   (video_cen_bus),
-    .cenb  ()
-);
-
-// Audio enables: 3.5795 MHz, then divide-by-two stages through 111.86 kHz.
-jtframe_frac_cen #(.W(7), .WC(12)) u_audiocen(
-    .rst   (rst),
-    .clk   (clk),
-    .n     (12'd67),
-    .m     (12'd920),
-    .cen   (audio_cens),
-    .cenb  ()
-);
 
 endmodule
