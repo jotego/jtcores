@@ -50,7 +50,7 @@ module jtyiear_main(
     // Sound
     output     [15:0]   pcm_addr,
     input      [ 7:0]   pcm_data,
-    input               pcm_ok,
+    output              pcm_cs,
 
     output signed [ 9:0] vlm,
     output signed [10:0] ti1
@@ -240,7 +240,8 @@ wire       vlm_ceng, vlm_me_b;
 assign vlm_mux = vlm_sel ? vlm_data :
                ~vlm_me_b ? pcm_data : 8'hff;
 assign pcm_addr[15:13]=0;
-assign vlm_ceng = vlm_cen & ( vlm_me_b | pcm_ok );
+assign vlm_ceng = vlm_cen & ~rst;
+assign pcm_cs   = ~vlm_me_b;
 
 vlm5030_gl u_vlm(
     .i_rst   ( vlm_rst      ),

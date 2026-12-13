@@ -22,6 +22,9 @@ clocks:
       outputs:
         - snd
         - psg
+    - freq: 3579545
+      gate: [ pcm ]
+      outputs: [ vlm ]
 download:
   post_data: true
 sdram:
@@ -44,7 +47,6 @@ sdram:
           addr_width: 16
           data_width: 8
           offset: PCM_OFFSET
-          cs: "1'b1"
         -
           name: snd
           addr_width: 14

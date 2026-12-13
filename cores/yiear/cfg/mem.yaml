@@ -10,6 +10,7 @@ clocks:
         - ti1
         - ti2
     - freq: 3579545
+      gate: [ pcm ]
       outputs:
         - vlm_cen
 audio:

@@ -27,7 +27,6 @@ wire        is_scr, is_obj;
 assign { dipsw_b, dipsw_a } = dipsw[15:0];
 assign dip_flip   = ~flip;
 assign main_pause = dip_pause & ~ioctl_ram;
-assign pcm_cs     = 1;
 
 assign is_scr   = ioctl_addr[21:0] >= SCR_START && ioctl_addr[21:0]<OBJ_START;
 assign is_obj   = ioctl_addr[21:0] >= OBJ_START && ioctl_addr[21:0]<PCM_START;
@@ -91,10 +90,11 @@ jttrack_main u_main(
 );
 
 jttrack_snd u_sound(
-    .rst        ( rst       ),
+    .rst        ( rst24     ),
     .clk        ( clk24     ),
     .snd_cen    ( snd_cen   ),    // 3.5MHz
     .psg_cen    ( psg_cen   ),    // 1.7MHz
+    .vlm_cen    ( vlm_cen   ),
     // ROM
     .rom_addr   ( snd_addr  ),
     .rom_cs     ( snd_cs    ),
@@ -107,7 +107,7 @@ jttrack_snd u_sound(
     // Sound
     .pcm_addr   ( pcm_addr  ),
     .pcm_data   ( pcm_data  ),
-    .pcm_ok     ( pcm_ok    ),
+    .pcm_cs     ( pcm_cs    ),
     // sound output
     .psg        ( psg       ),
     .vlm        ( vlm       ),
