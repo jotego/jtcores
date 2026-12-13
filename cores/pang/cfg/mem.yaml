@@ -1,7 +1,6 @@
 clocks:
   clk24:
-    - mul: 1
-      div: 3
+    - freq: 8M
       outputs:
         - cen8
         - fm

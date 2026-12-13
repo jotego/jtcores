@@ -2,8 +2,7 @@ params:
   - { name: CHAR_OFFSET, value: "(`CHAR_START-`JTFRAME_BA1_START)>>1" }
 clocks:
   clk24:
-    - mul: 1
-      div: 24
+    - freq: 1M
       outputs:
         - mcu
   clk48:

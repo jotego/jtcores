@@ -17,8 +17,7 @@ clocks:
       outputs:
         - cen_fm
         - cen_fm2
-    - mul: 2
-      div: 75
+    - freq: 640k
       outputs:
         - cen_640
 audio:

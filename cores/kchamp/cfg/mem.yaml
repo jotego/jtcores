@@ -1,14 +1,12 @@
 clocks:
   clk24:
-    - mul: 1
-      div: 8
+    - freq: 3M
       outputs:
         - cpu
         - psg
         - cen_nc
         - pcm
-    - mul: 7
-      div: 47
+    - freq: 3579545
       outputs:
         - ntsc
 download:

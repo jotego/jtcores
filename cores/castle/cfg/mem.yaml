@@ -6,8 +6,7 @@ clocks:
       outputs:
         - cen24
         - cen12
-    - mul: 735
-      div: 2464
+    - freq: 14318181
       outputs:
         - cen4_fm
         - cen2_fm

@@ -24,9 +24,7 @@ clocks:
       div: 8
       outputs:
         - snd_cpu
-    # close to 14.31818 MHz / 2 from the 24 MHz sound clock
-    - mul: 7
-      div: 24
+    - freq: 7159090
       outputs:
         - dac
 
