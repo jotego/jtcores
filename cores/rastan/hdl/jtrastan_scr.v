@@ -1,4 +1,5 @@
 /* SPDX-FileCopyrightText: 2026 Jose Tejada Gomez
+ * SPDX-FileCopyrightText: 2026 Andrea Bogazzi
  * SPDX-License-Identifier: GPL-3.0-or-later
  * Date: 2-4-2022 */
 
@@ -65,6 +66,7 @@ module jtrastan_scr(
 );
 
 wire [ 8:0] vdump;
+wire        hinit = hdump == 9'd380;
 wire [15:0] scr0_hpos, scr1_hpos, scr0_vpos, scr1_vpos;
 `ifndef RASTAN_SCRRAM_SDRAM
 wire [15:2] ram0_addr, ram1_addr;
@@ -119,53 +121,59 @@ jtframe_vtimer #(
 );
 
 jtrastan_tilemap u_scr0( // background
-    .rst        ( rst       ),
-    .clk        ( clk       ),
+    .rst         ( rst             ),
+    .clk         ( clk             ),
 
-    .flip       ( flip      ),
-    .hdump      ( hdump     ),
-    .vdump      ( vdump     ),
+    .hinit       ( hinit           ),
+    .line_active ( 1'b1            ),
+    .flip        ( flip            ),
+    .hdump       ( hdump           ),
+    .vdump       ( vdump           ),
 
-    .hpos       ( scr0_hpos[8:0] ),
-    .vpos       ( scr0_vpos[8:0] ),
+    .hpos        ( scr0_hpos[8:0]  ),
+    .vpos        ( scr0_vpos[8:0]  ),
 
-    .ram_addr   ( ram0_addr ),
-    .ram_data   ( ram0_data ),
-    .ram_ok     ( ram0_ok   ),
-    .ram_cs     ( ram0_cs   ),
+    .ram_addr    ( ram0_addr       ),
+    .ram_data    ( ram0_data       ),
+    .ram_ok      ( ram0_ok         ),
+    .ram_cs      ( ram0_cs         ),
 
-    .rom_addr   ( rom0_addr ),
-    .rom_data   ( rom0_data ),
-    .rom_ok     ( rom0_ok   ),
-    .rom_cs     ( rom0_cs   ),
+    .rom_addr    ( rom0_addr       ),
+    .rom_data    ( rom0_data       ),
+    .rom_ok      ( rom0_ok         ),
+    .rom_cs      ( rom0_cs         ),
 
-    .pxl        ( scr0_pxl  ),
-    .debug_bus  ( debug_bus )
+    .pxl         ( scr0_pxl        ),
+    .debug_bus   ( debug_bus       )
 );
 
-jtrastan_tilemap #(1) u_scr1( // foreground
-    .rst        ( rst       ),
-    .clk        ( clk       ),
+jtrastan_tilemap #(
+    .RAM_MSB     ( 1               )
+) u_scr1( // foreground
+    .rst         ( rst             ),
+    .clk         ( clk             ),
 
-    .flip       ( flip      ),
-    .hdump      ( hdump     ),
-    .vdump      ( vdump     ),
+    .hinit       ( hinit           ),
+    .line_active ( 1'b1            ),
+    .flip        ( flip            ),
+    .hdump       ( hdump           ),
+    .vdump       ( vdump           ),
 
-    .hpos       ( scr1_hpos[8:0] ),
-    .vpos       ( scr1_vpos[8:0] ),
+    .hpos        ( scr1_hpos[8:0]  ),
+    .vpos        ( scr1_vpos[8:0]  ),
 
-    .ram_addr   ( ram1_addr ),
-    .ram_data   ( ram1_data ),
-    .ram_ok     ( ram1_ok   ),
-    .ram_cs     ( ram1_cs   ),
+    .ram_addr    ( ram1_addr       ),
+    .ram_data    ( ram1_data       ),
+    .ram_ok      ( ram1_ok         ),
+    .ram_cs      ( ram1_cs         ),
 
-    .rom_addr   ( rom1_addr ),
-    .rom_data   ( rom1_data ),
-    .rom_ok     ( rom1_ok   ),
-    .rom_cs     ( rom1_cs   ),
+    .rom_addr    ( rom1_addr       ),
+    .rom_data    ( rom1_data       ),
+    .rom_ok      ( rom1_ok         ),
+    .rom_cs      ( rom1_cs         ),
 
-    .pxl        ( scr1_pxl  ),
-    .debug_bus  ( debug_bus )
+    .pxl         ( scr1_pxl        ),
+    .debug_bus   ( debug_bus       )
 );
 
 `ifndef RASTAN_SCRRAM_SDRAM
