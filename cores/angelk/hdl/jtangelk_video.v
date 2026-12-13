@@ -24,7 +24,7 @@ module jtangelk_video(
     output        hs, vs, lhbl, lvbl
 );
 
-localparam [8:0] H_TOTAL = 9'd400, H_LAST = H_TOTAL - 9'd1, RENDER_LEAD = 9'd1;
+localparam [8:0] H_TOTAL = 9'd384, H_LAST = H_TOTAL - 9'd1, RENDER_LEAD = 9'd1;
 
 wire [ 8:0] h, v, vrender;
 wire        line_start;
@@ -70,16 +70,16 @@ endfunction
 
 jtframe_vtimer #(
     .V_START  ( 9'd0   ),
-    .VCNT_END ( 9'd255 ),
+    .VCNT_END ( 9'd263 ),
     .VB_START ( 9'd247 ),
     .VB_END   ( 9'd7   ),
-    .VS_START ( 9'd250 ),
-    .VS_END   ( 9'd253 ),
+    .VS_START ( 9'd258 ),
+    .VS_END   ( 9'd261 ),
     .HCNT_END ( H_LAST ),
     .HB_START ( 9'd255 ),
     .HB_END   ( H_LAST ),
-    .HS_START ( 9'd314 ),
-    .HS_END   ( 9'd342 ),
+    .HS_START ( 9'd305 ),
+    .HS_END   ( 9'd333 ),
     .H_VNEXT  ( 9'd255 ),
     .H_VB     ( 9'd255 ),
     .HINIT    ( 9'd256 )
