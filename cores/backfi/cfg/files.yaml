@@ -7,6 +7,7 @@ backfi:
       - jtbackfi_game.v
       - jtbackfi_main.v
       - jtbackfi_video.v
+      - jtbackfi_objrom.v
       - jtbackfi_colmix.v
       - jtbackfi_adc.v
       - jtbackfi_snd.v

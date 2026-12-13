@@ -32,8 +32,7 @@ sdram:
     - buses:
         - { name: pcm, addr_width: 22, data_width: 8 }
     - buses:
-        - { name: objl, addr_width: 22, data_width: 32 }
-        - { name: objr, addr_width: 22, data_width: 32 }
+        - { name: obj, addr_width: 22, data_width: 32, cache_size: 4kB }
 
 bram:
   - name: wram

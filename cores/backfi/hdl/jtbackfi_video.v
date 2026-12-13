@@ -32,52 +32,57 @@ module jtbackfi_video(
     output     [19:2] tile2r_addr,
     input      [31:0] tile2r_data,
     input             tile2r_ok,
-    output            objl_cs,
-    output     [21:2] objl_addr,
-    input      [31:0] objl_data,
-    input             objl_ok,
-    output            objr_cs,
-    output     [21:2] objr_addr,
-    input      [31:0] objr_data,
-    input             objr_ok,
+    output            obj_cs,
+    output     [21:2] obj_addr,
+    input      [31:0] obj_data,
+    input             obj_ok,
     output            LHBL, LVBL, HS, VS,
     output     [ 7:0] red, green, blue
 );
 
-localparam [8:0] HLAST = 9'd447;
-wire [8:0] h, v, vrender;
+localparam [8:0] HLAST = 9'd447, HBLANK_START = 9'd319;
+wire [8:0] h, v, vrender1;
+reg  [8:0] sprite_v;
 wire [8:0] sprite_h = h >= HLAST-9'd1 ? h-(HLAST-9'd1) : h+9'd2;
 wire [1:0] mask = ~dsn;
 wire [15:0] ctrl1, ctrl2, row1, row2, pf1, pf2, pf3, pf4;
 wire [7:0] pf1_pixel, pf2_pixel, pf3_pixel, pf4_pixel;
 wire [11:0] left_sprite, right_sprite;
+wire [21:2] objl_addr, objr_addr;
+wire [31:0] objl_data, objr_data;
+wire        objl_cs, objr_cs, objl_ok, objr_ok;
+
+always @(posedge clk) begin
+    if (rst) sprite_v <= 0;
+    else if (pxl_cen && h==HBLANK_START) sprite_v <= vrender1;
+end
 
 assign cpu_q = control_select[0] ? ctrl1 : control_select[1] ? ctrl2 :
                |row_select[1:0] ? row1 : |row_select[3:2] ? row2 :
                tile_select[0] ? pf1 : tile_select[1] ? pf2 : tile_select[2] ? pf3 : pf4;
 
 jtframe_vtimer #(
-    .VB_START ( 9'd247 ),
-    .VB_END   ( 9'd7   ),
-    .VCNT_END ( 9'd259 ),
-    .VS_START ( 9'd250 ),
-    .HB_START ( 9'd319 ),
-    .HB_END   ( HLAST  ),
-    .HS_START ( 9'd369 ),
-    .HINIT    ( 9'd319 )
+    .VB_START ( 9'd247       ),
+    .VB_END   ( 9'd7         ),
+    .VCNT_END ( 9'd259       ),
+    .VS_START ( 9'd250       ),
+    .HB_START ( HBLANK_START ),
+    .HB_END   ( HLAST        ),
+    .HS_START ( 9'd369       ),
+    .HINIT    ( HBLANK_START )
 ) u_timer(
-    .clk      ( clk     ),
-    .pxl_cen  ( pxl_cen ),
-    .vdump    ( v       ),
-    .vrender  ( vrender ),
-    .vrender1 (         ),
-    .H        ( h       ),
-    .Hinit    (         ),
-    .Vinit    (         ),
-    .LHBL     ( LHBL    ),
-    .LVBL     ( LVBL    ),
-    .HS       ( HS      ),
-    .VS       ( VS      )
+    .clk      ( clk      ),
+    .pxl_cen  ( pxl_cen  ),
+    .vdump    ( v        ),
+    .vrender  (          ),
+    .vrender1 ( vrender1 ),
+    .H        ( h        ),
+    .Hinit    (          ),
+    .Vinit    (          ),
+    .LHBL     ( LHBL     ),
+    .LVBL     ( LVBL     ),
+    .HS       ( HS       ),
+    .VS       ( VS       )
 );
 
 `ifdef SIMSCENE
@@ -353,6 +358,23 @@ jtdeco56_rom #(
     .sdr_ok         ( tile2r_ok            )
 );
 
+jtbackfi_objrom u_objrom(
+    .rst        ( rst       ),
+    .clk        ( clk       ),
+    .left_cs    ( objl_cs   ),
+    .left_addr  ( objl_addr ),
+    .left_data  ( objl_data ),
+    .left_ok    ( objl_ok   ),
+    .right_cs   ( objr_cs   ),
+    .right_addr ( objr_addr ),
+    .right_data ( objr_data ),
+    .right_ok   ( objr_ok   ),
+    .rom_cs     ( obj_cs    ),
+    .rom_addr   ( obj_addr  ),
+    .rom_data   ( obj_data  ),
+    .rom_ok     ( obj_ok    )
+);
+
 jtcninja_decospr #(
     .CODEW       ( 15          ),
     .SPRW        ( 9           ),
@@ -365,10 +387,10 @@ jtcninja_decospr #(
     .pxl_cen       ( pxl_cen       ),
     .flip          ( 1'b1          ),
     .pswap         ( 1'b0          ),
-    .HS            ( HS            ),
+    .HS            ( LHBL          ),
     .LHBL          ( LHBL          ),
     .LVBL          ( LVBL          ),
-    .vrender       ( vrender       ),
+    .vrender       ( sprite_v      ),
     .hdump         ( sprite_h      ),
     .flash_visible ( flash_visible ),
     .oram_addr     ( ramobjl_rd    ),
@@ -392,10 +414,10 @@ jtcninja_decospr #(
     .pxl_cen       ( pxl_cen       ),
     .flip          ( 1'b1          ),
     .pswap         ( 1'b0          ),
-    .HS            ( HS            ),
+    .HS            ( LHBL          ),
     .LHBL          ( LHBL          ),
     .LVBL          ( LVBL          ),
-    .vrender       ( vrender       ),
+    .vrender       ( sprite_v      ),
     .hdump         ( sprite_h      ),
     .flash_visible ( flash_visible ),
     .oram_addr     ( ramobjr_rd    ),

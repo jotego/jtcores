@@ -51,7 +51,7 @@ core=$(cd -- "$setdir/../.." && pwd -P)
 mem_hash=$(shasum -a 256 "$core/cfg/mem.yaml")
 mmr_hash=$(shasum -a 256 "$core/cfg/mmr.yaml")
 shared_mmr_hash=$(shasum -a 256 "$core/../cninja/cfg/mmr.yaml")
-if [[ ${mem_hash%% *} != b64329b1109a82d336b55176a520c7cd376f600b3c4675097e390c11325b6978 ||
+if [[ ${mem_hash%% *} != 3d40e8151323784297d36f4f9484cd6de1fadc015594f87f82a5b3a683149559 ||
       ${mmr_hash%% *} != dbf8b296a749704727b421a82dff6d17feb12d100b739ad7e5731816888568dd ||
       ${shared_mmr_hash%% *} != 2e7469ed885d2e0be7f3c46c5333f778930915ed62edae882d3a47dc22b435d4 ]]; then
     echo "The capture layout changed in cfg/mem.yaml or cfg/mmr.yaml" >&2
