@@ -34,7 +34,7 @@ regions=[
     { name="sprites", setnames=["topspeedu", "fullthrl"], start="JTFRAME_BA3_START", width=64, parts=[
         { name="b14-01", crc="84a56f37", map="00000012" },
         { name="b14-02", crc="6889186b", map="00001200" },
-        { name="b14-03", crc="26a6b2ca", map="00120000" },
+        { name="b14-03", crc="d1ed9e71", map="00120000" },
         { name="b14-04", crc="b63f0519", map="12000000" },
     ] },
     { name="motorcpu", skip=true },

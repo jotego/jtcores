@@ -15,10 +15,11 @@ clocks:
       outputs: [ pcm_cen ]
 
 audio:
+  gain: 0.5
   channels:
     - { name: fm, module: jt51, rsum: 10k }
-    - { name: pcm0, module: jt5205, rsum: 10k, dcrm: true }
-    - { name: pcm1, module: jt5205, rsum: 10k, dcrm: true }
+    - { name: pcm0, module: jt5205, rsum: 10k, dcrm: true, pre: 0.25 }
+    - { name: pcm1, module: jt5205, rsum: 10k, dcrm: true, pre: 0.25 }
 
 sdram:
   banks:
