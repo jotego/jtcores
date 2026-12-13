@@ -3,7 +3,7 @@
  * Date: 12-12-2026 */
 
 module jtangelk_main(
-    input         rst, clk, cen, pause_n, lvbl,
+    input         rst, clk, cen, pause_n, lvbl, spcpostn,
     input  [ 7:0] dip_a, dip_b, cabinet, stick1, stick2,
     output [17:0] rom_addr,
     output        rom_cs,
@@ -41,11 +41,13 @@ wire        mailbox_cs = io_cycle && addr[7:2] == 6'h30;
 wire [ 7:0] ppi0_q, ppi1_q, portc;
 reg         bank_enabled;
 wire [ 3:0] bank = bank_enabled ? portc[3:0] : 4'd0;
+wire        bank_present = spcpostn ? bank < 4'd10 : !bank[3];
+wire [ 7:0] decrypted;
 reg  [ 7:0] din;
 
 assign rom_addr       = fixed_rom ? {3'b0, addr[14:0]} :
-                        18'h08000 + {1'b0, bank[2:0], addr[13:0]};
-assign rom_cs         = mem_cycle && !rd_n && (fixed_rom || (bank_rom && !bank[3]));
+                        18'h08000 + {bank, addr[13:0]};
+assign rom_cs         = mem_cycle && !rd_n && (fixed_rom || (bank_rom && bank_present));
 assign work_we        = work_cs && write;
 assign vram_we        = vram_cs && write;
 assign sprite_we      = sprite_cs && write;
@@ -57,7 +59,7 @@ assign mailbox_we     = mailbox_cs && write;
 always @* begin
     din = 8'hff;
     case (1'b1)
-        rom_cs:           din = rom_data;
+        rom_cs:           din = spcpostn && fixed_rom ? decrypted : rom_data;
         mem_cycle && bank_rom: din = 8'd0;
         work_cs:          din = work_q;
         vram_cs:          din = vram_q;
@@ -95,6 +97,13 @@ always @(posedge clk) begin
         end
     end
 end
+
+jtangelk_3170005 u_decrypt(
+    .addr      ( addr[14:0] ),
+    .opcode    ( ~m1_n      ),
+    .encrypted ( rom_data   ),
+    .decrypted ( decrypted  )
+);
 
 jtframe_z80_romwait #(
     .CLR_INT ( 1 )

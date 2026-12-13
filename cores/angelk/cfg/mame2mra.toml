@@ -10,10 +10,21 @@ overrule=[{ rotate=270 }]
 sourcefile=["angelkds.cpp"]
 
 [parse.mustbe]
-machines=["angelkds"]
+machines=["angelkds","spcpostn"]
+
+[audio]
+volume=[{ setname="angelkds", value=0xc0 }]
 
 [buttons]
-names=[{ names="Right Up,Right Down,Right Left,Right Right", map="XBYA" }]
+names=[
+    { setname="angelkds", names="Right Up,Right Down,Right Left,Right Right", map="XBYA" },
+    { setname="spcpostn", names="Button 1,Button 2" },
+]
+
+[header]
+registers=[
+    { name="spcpostn", pos="0[0]", values=[{ setname="spcpostn", value=1 }] },
+]
 
 [dipsw]
 bitcnt=24
@@ -27,11 +38,19 @@ regions=[
     { name="audiocpu", width=8, start="JTFRAME_BA1_START" },
     { name="chars", width=8, start="CHAR_START" },
     { name="bgtiles_top", width=8, start="JTFRAME_BA2_START" },
+    { setname="spcpostn", name="bgtiles_top", width=8, start="JTFRAME_BA2_START", len=0x30000, fill=0 },
     { name="bgtiles_bottom", skip=true },
-    { name="sprites", start="JTFRAME_BA3_START", width=16, parts=[
+    { setname="spcpostn", name="bgtiles_bottom", start="SPC_BG1_START", parts=[
+        { name="epr-10129.08", crc="a6f21023", length=0x8000 },
+    ] },
+    { setname="angelkds", name="sprites", start="JTFRAME_BA3_START", width=16, parts=[
         { name="epr-11448.h7", crc="05dab626", length=0x8000, map="01" },
         { name="epr-11447.f7", crc="b3afc5b3", length=0x8000, map="10" },
     ] },
+    { setname="spcpostn", name="sprites", start="JTFRAME_BA3_START", width=16, parts=[
+        { name="epr-10135.19", crc="0685c4fa", length=0x8000, map="01" },
+        { name="epr-10134.18", crc="c674ff88", length=0x8000, map="10" },
+    ] },
     { name="proms", skip=true },
 ]
-order=["maincpu", "banked_roms", "audiocpu", "chars", "bgtiles_top", "sprites"]
+order=["maincpu", "banked_roms", "audiocpu", "chars", "bgtiles_top", "bgtiles_bottom", "sprites"]

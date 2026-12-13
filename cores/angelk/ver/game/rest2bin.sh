@@ -4,7 +4,12 @@
 # Date: 13-12-2026
 
 set -euo pipefail
-set_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../angelkds" && pwd)
+setname=${ANGELK_SET:-angelkds}
+case "$setname" in
+    angelkds|spcpostn) ;;
+    *) echo "Unsupported Angel Kids core set: $setname" >&2; exit 2 ;;
+esac
+set_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../$setname" && pwd)
 files=(vram.bin sprram.bin palram.bin palext.bin mmr.bin)
 
 if [[ "${1:-}" == --delete && -z "${ANGELK_SCENE:-}" ]]; then

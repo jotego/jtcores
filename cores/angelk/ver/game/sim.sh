@@ -5,7 +5,15 @@
 set -euo pipefail
 
 root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../../.." && pwd)
-set_dir="$root/cores/angelk/ver/angelkds"
+setname=angelkds
+if [[ "${1:-}" == --set ]]; then
+    case "${2:-}" in
+        angelkds|spcpostn) setname=$2 ;;
+        *) echo 'Expected --set angelkds or --set spcpostn.' >&2; exit 2 ;;
+    esac
+    shift 2
+fi
+set_dir="$root/cores/angelk/ver/$setname"
 mode=boot
 if [[ "${1:-}" == --scene ]]; then
     mode=scene
@@ -18,10 +26,10 @@ if [[ "${1:-}" == --scene ]]; then
             done | sort -n
         )
     fi
-    [[ $# -gt 0 ]] || { echo 'No Angel Kids scenes to replay.' >&2; exit 2; }
+    [[ $# -gt 0 ]] || { echo "No $setname scenes to replay." >&2; exit 2; }
     for frame in "$@"; do
         [[ "$frame" =~ ^[1-9][0-9]*$ && -s "$set_dir/scenes/$frame/dump.bin" &&
-            -s "$set_dir/scenes/$frame/mmr.bin" ]] || { echo "Missing Angel Kids scene: $frame" >&2; exit 2; }
+            -s "$set_dir/scenes/$frame/mmr.bin" ]] || { echo "Missing $setname scene: $frame" >&2; exit 2; }
     done
 else
     frames=${1:-180}
@@ -33,14 +41,18 @@ fi
 export JTROOT="$root" JTFRAME="$root/modules/jtframe" MODULES="$root/modules"
 export CORES="$root/cores" JTBIN="$root/release" RLS="$root/release"
 export ROM="$root/rom" MRA="$root/release/mra"
-if [[ ! -s "$ROM/angelkds.rom" || -n ${MAME_ROMPATH+x} ]]; then
+rom_file="$ROM/$setname.rom"
+current_rom() {
+    [[ -f "$rom_file" && $(wc -c < "$rom_file") -eq $((0x90004)) ]]
+}
+if ! current_rom || [[ -n ${MAME_ROMPATH+x} ]]; then
     rompath=${MAME_ROMPATH:-"$HOME/.mame/roms"}
-    if [[ -z ${MAME_ROMPATH+x} && ! -r "$rompath/angelkds.zip" ]]; then
+    if [[ -z ${MAME_ROMPATH+x} && ! -r "$rompath/$setname.zip" ]]; then
         rompath='/Volumes/home/roms/MAME 0.270 ROMs (split)'
     fi
-    "$JTFRAME/bin/jtframemac" mra angelk --skipPocket --setname angelkds --path "$rompath"
+    "$JTFRAME/bin/jtframemac" mra angelk --skipPocket --setname "$setname" --path "$rompath"
 fi
-[[ -s "$ROM/angelkds.rom" ]] || { printf '%s\n' 'Angel Kids ROM missing. Set MAME_ROMPATH to the archive directory.' >&2; exit 1; }
+current_rom || { printf '%s ROM missing or outdated. Set MAME_ROMPATH to the archive directory.\n' "$setname" >&2; exit 1; }
 
 mkdir -p "$set_dir/bin" "$set_dir/build"
 run_log="$set_dir/build/boot.log"
@@ -55,25 +67,26 @@ export PATH="$PWD/bin:$JTFRAME/bin:$PATH"
 exec 9>build/sim.lock
 flock -n 9 || { echo "An Angel Kids simulation is already running." >&2; exit 1; }
 (cd "$JTFRAME/src/jtframe" && go build -o "$OLDPWD/bin/jtframe" .)
-mode=$1
-shift
+setname=$1
+mode=$2
+shift 2
 if [[ "$mode" == boot ]]; then
     unset ANGELK_SCENE
-    ../game/rest2bin.sh --delete
+    ANGELK_SET="$setname" ../game/rest2bin.sh --delete
     frames=$1
     shift
-    exec jtsim -verilator -mister -setname angelkds -skipROM -load -video "$frames" "$@"
+    exec jtsim -verilator -mister -setname "$setname" -skipROM -load -video "$frames" "$@"
 fi
 
 (cd "$JTFRAME/src/jtutil" && go build -o "$OLDPWD/bin/jtutil" .)
-jtutil sdram angelkds
+jtutil sdram "$setname"
 mkdir -p sim_results
 saved=$(mktemp -d build/replay-state.XXXXXX)
 [[ ! -d frames ]] || mv frames "$saved/"
 [[ ! -f test.wav ]] || mv test.wav "$saved/"
 cleanup() {
     unset ANGELK_SCENE
-    ../game/rest2bin.sh --delete
+    ANGELK_SET="$setname" ../game/rest2bin.sh --delete
     rm -rf frames
     rm -f test.wav
     [[ ! -d "$saved/frames" ]] || mv "$saved/frames" .
@@ -90,12 +103,12 @@ for frame in "$@"; do
     log="$saved/scene.log"
     mkdir -p frames
     if [[ "$first" == 1 ]]; then
-        command=(jtsim -verilator -mister -setname angelkds -skipROM -d NOMAIN -d NOSOUND -video 5)
+        command=(jtsim -verilator -mister -setname "$setname" -skipROM -d NOMAIN -d NOSOUND -video 5)
         first=0
     else
         command=(obj_dir/sim --video-limit -time 2000)
     fi
-    if ! { ../game/rest2bin.sh "$ANGELK_SCENE/dump.bin" && "${command[@]}"; } > "$log" 2>&1; then
+    if ! { ANGELK_SET="$setname" ../game/rest2bin.sh "$ANGELK_SCENE/dump.bin" && "${command[@]}"; } > "$log" 2>&1; then
         failed="build/replay-$frame-failed.log"
         mv "$log" "$failed"
         echo "Scene $frame failed. See $PWD/$failed" >&2
@@ -111,6 +124,6 @@ for frame in "$@"; do
     mv "$image" "sim_results/$frame.png"
     mv "$log" "sim_results/$frame.log"
     rm -rf frames
-    echo "Replayed angelkds scene $frame"
+    echo "Replayed $setname scene $frame"
 done
-' _ "$mode" "$@" 2>&1 | tee "$run_log"
+' _ "$setname" "$mode" "$@" 2>&1 | tee "$run_log"

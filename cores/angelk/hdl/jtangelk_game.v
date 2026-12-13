@@ -14,6 +14,23 @@ wire        mailbox_we;
 wire [ 4:0] bg0_bank, bg1_bank;
 wire [ 7:0] bg0_scroll, bg1_scroll, layer_ctrl;
 wire [ 1:0] text_bank;
+wire        spcpostn;
+
+wire [ 4:0] spc_bg1_bank = bg1_bank >= 5'd24 ? bg1_bank - 5'd24 :
+                          bg1_bank >= 5'd12 ? bg1_bank - 5'd12 : bg1_bank;
+wire [ 4:0] rom_bg0_bank = spcpostn && bg0_bank >= 5'd24 ? bg0_bank - 5'd24 : bg0_bank;
+wire [ 4:0] rom_bg1_bank = spcpostn ?
+                          (spc_bg1_bank < 5'd4 ? {3'b110, spc_bg1_bank[1:0]} : spc_bg1_bank) :
+                          bg1_bank;
+
+jtangelk_header u_header(
+    .clk       ( clk            ),
+    .header    ( header         ),
+    .prog_we   ( prog_we        ),
+    .prog_addr ( prog_addr[2:0] ),
+    .prog_data ( prog_data      ),
+    .spcpostn  ( spcpostn       )
+);
 
 assign workram_addr = cpu_addr[12:0];
 assign vram_addr    = cpu_addr[11:0];
@@ -40,8 +57,13 @@ function [7:0] cabinet_sticks(input [7:0] joy, input [15:0] analog);
 endfunction
 
 wire [7:0] cabinet = {dip_test & dipsw[23], 2'b11, cab_1p[1:0], service, coin[1:0]};
-wire [7:0] stick1  = cabinet_sticks(joystick1, joyana_r1);
-wire [7:0] stick2  = cabinet_sticks(joystick2, joyana_r2);
+
+function [7:0] space_controls(input [5:0] joy);
+    space_controls = {2'b11, joy[5:4], joy[0], joy[1], joy[2], joy[3]};
+endfunction
+
+wire [7:0] stick1 = spcpostn ? space_controls(joystick1[5:0]) : cabinet_sticks(joystick1, joyana_r1);
+wire [7:0] stick2 = spcpostn ? space_controls(joystick2[5:0]) : cabinet_sticks(joystick2, joyana_r2);
 
 `ifdef NOMAIN
 assign {cpu_addr, cpu_data, mailbox_addr, mailbox_we} = 0;
@@ -74,6 +96,7 @@ jtangelk_main u_main(
     .cen            ( cen_main     ),
     .pause_n        ( dip_pause    ),
     .lvbl           ( LVBL         ),
+    .spcpostn       ( spcpostn     ),
     .dip_a          ( dipsw[7:0]   ),
     .dip_b          ( dipsw[15:8]  ),
     .cabinet        ( cabinet      ),
@@ -141,8 +164,8 @@ jtangelk_video u_video(
     .pxl_cen     ( pxl_cen               ),
     .flip        ( ~dip_flip             ),
     .gfx_en      ( gfx_en                ),
-    .bg0_bank    ( bg0_bank              ),
-    .bg1_bank    ( bg1_bank              ),
+    .bg0_bank    ( rom_bg0_bank          ),
+    .bg1_bank    ( rom_bg1_bank          ),
     .bg0_scroll  ( bg0_scroll            ),
     .bg1_scroll  ( bg1_scroll            ),
     .layer_ctrl  ( layer_ctrl            ),

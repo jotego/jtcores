@@ -15434,6 +15434,144 @@
 		</port>
 		<driver status="good" emulation="good" savestate="supported"/>
 	</machine>
+	<machine name="spcpostn" sourcefile="sega/angelkds.cpp">
+		<description>Space Position (Japan)</description>
+		<year>1986</year>
+		<manufacturer>Sega / Nasco</manufacturer>
+		<rom name="epr-10125.c10" size="32768" crc="bffd38c6" sha1="af02907124343ddecd21439d25f1ebb81ef9f51a" region="maincpu" offset="0"/>
+		<rom name="epr-10120.c1" size="32768" crc="d6399f99" sha1="4c7d19a8798e5a10b688bf793ca74f5170fd9b51" region="banked_roms" offset="0"/>
+		<rom name="epr-10121.c2" size="32768" crc="d4861560" sha1="74d28c36a08880abbd3c398cc3e990e8986caccb" region="banked_roms" offset="8000"/>
+		<rom name="epr-10122.c3" size="32768" crc="7a1bff1b" sha1="e1bda8430fd632c1813dd78e0f210a358e1b0d2f" region="banked_roms" offset="10000"/>
+		<rom name="epr-10123.c4" size="32768" crc="6aed2925" sha1="75848c8086c460b72494da2367f592d7d5dcf9f1" region="banked_roms" offset="18000"/>
+		<rom name="epr-10124.c5" size="32768" crc="a1d7ae6b" sha1="ec81fecf63e0515cae2077e2623262227adfdf37" region="banked_roms" offset="20000"/>
+		<rom name="epr-10126.d4" size="32768" crc="ab17f852" sha1="dc0db427ddb4df97bb40dfb6fc65cb9354a6b9ad" region="audiocpu" offset="0"/>
+		<rom name="epr-10133.17" size="32768" crc="642e6609" sha1="2dfb4cc66f89543b55ed2a5b914e2c9304e821ca" region="chars" offset="0"/>
+		<rom name="epr-10134.18" size="32768" crc="c674ff88" sha1="9f240910a1ffb7c9e09d2326de280e6a5dd84565" region="sprites" offset="8000"/>
+		<rom name="epr-10135.19" size="32768" crc="0685c4fa" sha1="6950d9ad9ec13236cf24e83e87adb62aa53af7bb" region="sprites" offset="0"/>
+		<rom name="epr-10130.14" size="32768" crc="b68fcb36" sha1="3943dd550b13f2911d56d8dad675410da79196e6" region="bgtiles_top" offset="10000"/>
+		<rom name="epr-10131.15" size="32768" crc="de223817" sha1="1860db0a19c926fcfaabe676cb57fff38c4df8e6" region="bgtiles_top" offset="8000"/>
+		<rom name="epr-10132.16" size="32768" crc="2df8b1bd" sha1="cad8befa3f2c158d2aa74073066ccd2b54e68825" region="bgtiles_top" offset="0"/>
+		<rom name="epr-10127.06" size="32768" crc="b68fcb36" sha1="3943dd550b13f2911d56d8dad675410da79196e6" region="bgtiles_bottom" offset="10000"/>
+		<rom name="epr-10128.07" size="32768" crc="de223817" sha1="1860db0a19c926fcfaabe676cb57fff38c4df8e6" region="bgtiles_bottom" offset="8000"/>
+		<rom name="epr-10129.08" size="32768" crc="a6f21023" sha1="8d573446a2d3d3428409707d0c59b118d1463131" region="bgtiles_bottom" offset="0"/>
+		<rom name="63s081n.u5" size="32" crc="36b98627" sha1="d2d54d92d1d47e7cc85104989ee421ce5d80a42a" region="proms" offset="0"/>
+		<device_ref name="sega_317_0005"/>
+		<device_ref name="z80"/>
+		<device_ref name="i8255"/>
+		<device_ref name="i8255"/>
+		<device_ref name="screen"/>
+		<device_ref name="gfxdecode"/>
+		<device_ref name="palette"/>
+		<device_ref name="speaker"/>
+		<device_ref name="ym2203"/>
+		<device_ref name="ym2203"/>
+		<chip type="cpu" tag="maincpu" name="Sega 317-0005" clock="6000000"/>
+		<chip type="cpu" tag="audiocpu" name="Zilog Z80" clock="4000000"/>
+		<chip type="audio" tag="mono" name="Speaker"/>
+		<chip type="audio" tag="ym1" name="YM2203 OPN" clock="4000000"/>
+		<chip type="audio" tag="ym2" name="YM2203 OPN" clock="4000000"/>
+		<display tag="screen" type="raster" rotate="90" width="256" height="240" refresh="60.000000" />
+		<sound channels="1"/>
+		<input players="2" coins="2">
+			<control type="joy" player="1" buttons="2" ways="8"/>
+			<control type="joy" player="2" buttons="2" ways="8"/>
+		</input>
+		<dipswitch name="Coin A" tag="I40" mask="15">
+			<diplocation name="SW1" number="1"/>
+			<diplocation name="SW1" number="2"/>
+			<diplocation name="SW1" number="3"/>
+			<diplocation name="SW1" number="4"/>
+			<dipvalue name="4 Coins/1 Credit" value="2"/>
+			<dipvalue name="3 Coins/1 Credit" value="5"/>
+			<dipvalue name="2 Coins/1 Credit" value="8"/>
+			<dipvalue name="3 Coins/2 Credits" value="4"/>
+			<dipvalue name="4 Coins/3 Credits" value="1"/>
+			<dipvalue name="1 Coin/1 Credit" value="15" default="yes"/>
+			<dipvalue name="3 Coins/4 Credits" value="3"/>
+			<dipvalue name="2 Coins/3 Credits" value="7"/>
+			<dipvalue name="1 Coin/2 Credits" value="14"/>
+			<dipvalue name="2 Coins/5 Credits" value="6"/>
+			<dipvalue name="1 Coin/3 Credits" value="13"/>
+			<dipvalue name="1 Coin/4 Credits" value="12"/>
+			<dipvalue name="1 Coin/5 Credits" value="11"/>
+			<dipvalue name="1 Coin/6 Credits" value="10"/>
+			<dipvalue name="1 Coin/7 Credits" value="9"/>
+			<dipvalue name="Free Play" value="0"/>
+		</dipswitch>
+		<dipswitch name="Coin B" tag="I40" mask="240">
+			<diplocation name="SW1" number="5"/>
+			<diplocation name="SW1" number="6"/>
+			<diplocation name="SW1" number="7"/>
+			<diplocation name="SW1" number="8"/>
+			<dipvalue name="Off" value="0"/>
+			<dipvalue name="4 Coins/1 Credit" value="32"/>
+			<dipvalue name="3 Coins/1 Credit" value="80"/>
+			<dipvalue name="2 Coins/1 Credit" value="128"/>
+			<dipvalue name="3 Coins/2 Credits" value="64"/>
+			<dipvalue name="4 Coins/3 Credits" value="16"/>
+			<dipvalue name="1 Coin/1 Credit" value="240" default="yes"/>
+			<dipvalue name="3 Coins/4 Credits" value="48"/>
+			<dipvalue name="2 Coins/3 Credits" value="112"/>
+			<dipvalue name="1 Coin/2 Credits" value="224"/>
+			<dipvalue name="2 Coins/5 Credits" value="96"/>
+			<dipvalue name="1 Coin/3 Credits" value="208"/>
+			<dipvalue name="1 Coin/4 Credits" value="192"/>
+			<dipvalue name="1 Coin/5 Credits" value="176"/>
+			<dipvalue name="1 Coin/6 Credits" value="160"/>
+			<dipvalue name="1 Coin/7 Credits" value="144"/>
+		</dipswitch>
+		<dipswitch name="Allow Continue" tag="I41" mask="1">
+			<diplocation name="SW2" number="1"/>
+			<dipvalue name="No" value="1" default="yes"/>
+			<dipvalue name="Yes" value="0"/>
+		</dipswitch>
+		<dipswitch name="Obstruction Car" tag="I41" mask="2">
+			<diplocation name="SW2" number="2"/>
+			<dipvalue name="Normal" value="2" default="yes"/>
+			<dipvalue name="Hard" value="0"/>
+		</dipswitch>
+		<dipswitch name="Time Limit" tag="I41" mask="12">
+			<diplocation name="SW2" number="3"/>
+			<diplocation name="SW2" number="4"/>
+			<dipvalue name="1:10" value="0"/>
+			<dipvalue name="1:20" value="4"/>
+			<dipvalue name="1:30" value="8" default="yes"/>
+			<dipvalue name="1:40" value="12"/>
+		</dipswitch>
+		<dipswitch name="Power Down" tag="I41" mask="48">
+			<diplocation name="SW2" number="5"/>
+			<diplocation name="SW2" number="6"/>
+			<dipvalue name="Slow" value="48"/>
+			<dipvalue name="Normal" value="32" default="yes"/>
+			<dipvalue name="Fast" value="16"/>
+			<dipvalue name="Fastest" value="0"/>
+		</dipswitch>
+		<dipswitch name="Demo Sounds" tag="I41" mask="64">
+			<diplocation name="SW2" number="7"/>
+			<dipvalue name="Off" value="64"/>
+			<dipvalue name="On" value="0" default="yes"/>
+		</dipswitch>
+		<dipswitch name="Unused" tag="I41" mask="128">
+			<diplocation name="SW2" number="8"/>
+			<dipvalue name="Off" value="128" default="yes"/>
+			<dipvalue name="On" value="0"/>
+		</dipswitch>
+		<dipswitch name="Service Mode" tag="I80" mask="128">
+			<dipvalue name="Off" value="128" default="yes"/>
+			<dipvalue name="On" value="0"/>
+		</dipswitch>
+		<port tag=":I40">
+		</port>
+		<port tag=":I41">
+		</port>
+		<port tag=":I80">
+		</port>
+		<port tag=":I81">
+		</port>
+		<port tag=":I82">
+		</port>
+		<driver status="good" emulation="good" savestate="supported"/>
+	</machine>
 	<machine name="apache3" sourcefile="tatsumi/apache3.cpp">
 		<description>Apache 3 (rev F)</description>
 		<year>1988</year>
