@@ -1,0 +1,82 @@
+# SPDX-FileCopyrightText: 2026 Andrea Bogazzi
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Date: 12-12-2026
+
+params:
+  - { name: SND_OFFSET, value: "(`SND_START-`JTFRAME_BA1_START)>>1" }
+  - { name: ADPCM0_OFFSET, value: "(`ADPCM0_START-`JTFRAME_BA1_START)>>1" }
+  - { name: ADPCM1_OFFSET, value: "(`ADPCM1_START-`JTFRAME_BA1_START)>>1" }
+
+clocks:
+  clk:
+    - freq: 4 MHz
+      outputs: [ snd_cen, fm_half_cen ]
+    - freq: 384 kHz
+      outputs: [ pcm_cen ]
+
+audio:
+  channels:
+    - { name: fm, module: jt51, rsum: 10k }
+    - { name: pcm0, module: jt5205, rsum: 10k, dcrm: true }
+    - { name: pcm1, module: jt5205, rsum: 10k, dcrm: true }
+
+sdram:
+  banks:
+    - buses:
+        - { name: main, addr_width: 20, data_width: 16 }
+    - buses:
+        - { name: sub, addr_width: 17, data_width: 16 }
+        - { name: snd, addr_width: 17, data_width: 8, offset: SND_OFFSET }
+        - { name: adpcm0, addr_width: 16, data_width: 8, offset: ADPCM0_OFFSET }
+        - { name: adpcm1, addr_width: 16, data_width: 8, offset: ADPCM1_OFFSET }
+    - buses:
+        - { name: tile0, addr_width: 18, data_width: 32 }
+        - { name: tile1, addr_width: 18, data_width: 32 }
+        - { name: tilefg, addr_width: 18, data_width: 32 }
+        - { name: tilebg, addr_width: 18, data_width: 32 }
+    - buses:
+        - { name: sprites, addr_width: 21, data_width: 64, cache_size: 1kB }
+
+bram:
+  - name: sharedram
+    size: 64kB
+    data_width: 16
+    rw: true
+    dual_port: { name: subcpu, rw: true }
+  - name: workram
+    size: 64kB
+    data_width: 32
+    rw: true
+    ioctl: { save: true, order: 0 }
+    dual_port: { name: raster }
+  - name: palram
+    size: 16kB
+    data_width: 16
+    rw: true
+    ioctl: { save: true, order: 1 }
+    dual_port: { name: video, addr: palvideo_addr }
+  - name: tile0ram
+    size: 64kB
+    data_width: 32
+    rw: true
+    ioctl: { save: true, order: 2 }
+    dual_port: { name: video, addr: tile0video_addr }
+  - name: tile1ram
+    size: 64kB
+    data_width: 32
+    rw: true
+    ioctl: { save: true, order: 3 }
+    dual_port: { name: video, addr: tile1video_addr }
+  - name: spriteram
+    size: 4kB
+    data_width: 32
+    rw: true
+    ioctl: { save: true, order: 4 }
+    dual_port: { name: video, addr: spritevideo_addr }
+  - name: spritemap
+    size: 64kB
+    data_width: 32
+    rw: true
+    ioctl: { save: true, order: 5 }
+    dual_port: { name: video, addr: spritemap_video_addr }
+  - { name: sndram, size: 4kB, data_width: 8, rw: true }

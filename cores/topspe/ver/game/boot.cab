@@ -1,0 +1,14 @@
+# SPDX-FileCopyrightText: 2026 Andrea Bogazzi
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Date: 12-12-2026
+
+=210
+3 coin
+=230
+4 1p
+=270
+50 b1
+30 b1 right
+30 b1 left
+20 b2
+=440

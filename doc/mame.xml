@@ -91916,6 +91916,159 @@
 		</port>
 		<driver status="good" emulation="good" savestate="unsupported"/>
 	</machine>
+	<machine name="fullthrl" sourcefile="taito/topspeed.cpp" cloneof="topspeed" romof="topspeed">
+		<description>Full Throttle (Japan)</description>
+		<year>1987</year>
+		<manufacturer>Taito Corporation</manufacturer>
+		<rom name="b14-67" size="65536" crc="284c943f" sha1="e4720b138052d9cbf1290aeca8f9dd7fe2cffcc5" region="maincpu" offset="0"/>
+		<rom name="b14-68" size="65536" crc="54cf6196" sha1="0e86a7bf7d43526222160f4cd09f8d29fa9abdc4" region="maincpu" offset="1"/>
+		<rom name="b14-05" size="524288" crc="6557e9d8" sha1="ff528b27fcaef5c181f5f3a56d6a41b935cf07e1" region="maincpu" offset="80000"/>
+		<rom name="b14-69.80" merge="b14-69.80" size="65536" crc="d652e300" sha1="b559bdb564d96da4c656dc7b2c88dae84c4861ae" region="subcpu" offset="0"/>
+		<rom name="b14-71" size="65536" crc="f7081727" sha1="f0ab6ce9975dd7a1fadd439fd3dfd2f1bf88796c" region="subcpu" offset="1"/>
+		<rom name="b14-25.67" merge="b14-25.67" size="65536" crc="9eab28ef" sha1="9a90f2c1881f4664d6d6241f3bc57faeaf150ffc" region="audiocpu" offset="0"/>
+		<rom name="27c256.ic17" merge="27c256.ic17" size="32768" crc="e52dfee1" sha1="6e58e18eb2de3c899b950a4307ea21cd23683657" region="motorcpu" offset="0"/>
+		<rom name="b14-06.52" merge="b14-06.52" size="131072" crc="b4e2536e" sha1="c1960ee25b37b1444ec99082521c4858edcf3484" region="pc080sn" offset="0"/>
+		<rom name="b14-07.54" merge="b14-07.54" size="131072" crc="c6025fff" sha1="439ed85b0160bfd6c06fd42990124a292b2e3c14" region="pc080sn" offset="1"/>
+		<rom name="b14-01" size="524288" crc="84a56f37" sha1="926bcae5bd75a4172de2a2078718b2940c5c1966" region="sprites" offset="0"/>
+		<rom name="b14-02" size="524288" crc="6889186b" sha1="3c38e281e8bf416a401c76ebb2d8ca95d09974b6" region="sprites" offset="2"/>
+		<rom name="b14-03" size="524288" crc="d1ed9e71" sha1="26a6b2ca5bf6d70ad87f5c40c8e94ec542a2ec04" region="sprites" offset="4"/>
+		<rom name="b14-04" size="524288" crc="b63f0519" sha1="e9a6b49effba0cae1ae3536a8584d3efa34ca8c3" region="sprites" offset="6"/>
+		<rom name="b14-30.88" merge="b14-30.88" size="65536" crc="dccb0c7f" sha1="42f0af72f559133b74912a4478e1323062be4b77" region="user1" offset="0"/>
+		<rom name="b14-31.90" merge="b14-31.90" size="8192" crc="5c6b013d" sha1="6d02d4560076213b6fb6fe856143bb533090603e" region="user2" offset="0"/>
+		<rom name="b14-28.103" merge="b14-28.103" size="65536" crc="df11d0ae" sha1="259e1e6cc7ab100bfdb60e3d7a6bb46acb6fe2ea" region="adpcm_0" offset="0"/>
+		<rom name="b14-29.109" merge="b14-29.109" size="65536" crc="7ad983e7" sha1="a3515caf93d6dab86de06ee52d6a13a456507dbe" region="adpcm_1" offset="0"/>
+		<device_ref name="m68000"/>
+		<device_ref name="m68000"/>
+		<device_ref name="z80"/>
+		<device_ref name="z80ctc"/>
+		<device_ref name="z80ctc_channel"/>
+		<device_ref name="z80ctc_channel"/>
+		<device_ref name="z80ctc_channel"/>
+		<device_ref name="z80ctc_channel"/>
+		<device_ref name="pc080sn"/>
+		<device_ref name="pc080sn"/>
+		<device_ref name="pc060ha"/>
+		<device_ref name="tc0040ioc"/>
+		<device_ref name="watchdog"/>
+		<device_ref name="screen"/>
+		<device_ref name="gfxdecode"/>
+		<device_ref name="palette"/>
+		<device_ref name="speaker"/>
+		<device_ref name="ym2151"/>
+		<device_ref name="msm5205"/>
+		<device_ref name="msm5205"/>
+		<device_ref name="filter_volume"/>
+		<device_ref name="filter_volume"/>
+		<device_ref name="filter_volume"/>
+		<device_ref name="filter_volume"/>
+		<chip type="cpu" tag="maincpu" name="Motorola MC68000" clock="8000000"/>
+		<chip type="cpu" tag="subcpu" name="Motorola MC68000" clock="8000000"/>
+		<chip type="cpu" tag="audiocpu" name="Zilog Z80" clock="4000000"/>
+		<chip type="audio" tag="speaker" name="Speaker"/>
+		<chip type="audio" tag="ymsnd" name="YM2151 OPM" clock="4000000"/>
+		<chip type="audio" tag="msm1" name="OKI MSM5205 ADPCM" clock="384000"/>
+		<chip type="audio" tag="msm2" name="OKI MSM5205 ADPCM" clock="384000"/>
+		<chip type="audio" tag="filter1l" name="Volume Filter"/>
+		<chip type="audio" tag="filter1r" name="Volume Filter"/>
+		<chip type="audio" tag="filter2" name="Volume Filter"/>
+		<chip type="audio" tag="filter3" name="Volume Filter"/>
+		<display tag="screen" type="raster" rotate="0" width="320" height="240" refresh="60.053200" />
+		<sound channels="1"/>
+		<input players="1" coins="2" tilt="yes">
+			<control type="dial" buttons="4" minimum="0" maximum="65535" sensitivity="100" keydelta="2"/>
+			<control type="paddle" minimum="0" maximum="255" sensitivity="100" keydelta="10"/>
+			<control type="pedal" minimum="0" maximum="7" sensitivity="25" keydelta="1"/>
+		</input>
+		<dipswitch name="Cabinet" tag="DSWA" mask="3">
+			<diplocation name="SWA" number="1"/>
+			<diplocation name="SWA" number="2"/>
+			<dipvalue name="Deluxe" value="3" default="yes"/>
+			<dipvalue name="Standard" value="2"/>
+			<dipvalue name="Standard" value="1"/>
+			<dipvalue name="Mini" value="0"/>
+		</dipswitch>
+		<dipswitch name="Service Mode" tag="DSWA" mask="4">
+			<diplocation name="SWA" number="3"/>
+			<dipvalue name="Off" value="4" default="yes"/>
+			<dipvalue name="On" value="0"/>
+		</dipswitch>
+		<dipswitch name="Demo Sounds" tag="DSWA" mask="8">
+			<diplocation name="SWA" number="4"/>
+			<dipvalue name="Off" value="0"/>
+			<dipvalue name="On" value="8" default="yes"/>
+		</dipswitch>
+		<dipswitch name="Coin A" tag="DSWA" mask="48">
+			<diplocation name="SWA" number="5"/>
+			<diplocation name="SWA" number="6"/>
+			<dipvalue name="2 Coins/1 Credit" value="16"/>
+			<dipvalue name="1 Coin/1 Credit" value="48" default="yes"/>
+			<dipvalue name="2 Coins/3 Credits" value="0"/>
+			<dipvalue name="1 Coin/2 Credits" value="32"/>
+		</dipswitch>
+		<dipswitch name="Coin B" tag="DSWA" mask="192">
+			<diplocation name="SWA" number="7"/>
+			<diplocation name="SWA" number="8"/>
+			<dipvalue name="2 Coins/1 Credit" value="64"/>
+			<dipvalue name="1 Coin/1 Credit" value="192" default="yes"/>
+			<dipvalue name="2 Coins/3 Credits" value="0"/>
+			<dipvalue name="1 Coin/2 Credits" value="128"/>
+		</dipswitch>
+		<dipswitch name="Difficulty" tag="DSWB" mask="3">
+			<diplocation name="SWB" number="1"/>
+			<diplocation name="SWB" number="2"/>
+			<dipvalue name="Easy" value="2"/>
+			<dipvalue name="Medium" value="3" default="yes"/>
+			<dipvalue name="Hard" value="1"/>
+			<dipvalue name="Hardest" value="0"/>
+		</dipswitch>
+		<dipswitch name="Initial Time" tag="DSWB" mask="12">
+			<diplocation name="SWB" number="3"/>
+			<diplocation name="SWB" number="4"/>
+			<dipvalue name="40 seconds" value="0"/>
+			<dipvalue name="50 seconds" value="4"/>
+			<dipvalue name="60 seconds" value="12" default="yes"/>
+			<dipvalue name="70 seconds" value="8"/>
+		</dipswitch>
+		<dipswitch name="Nitros" tag="DSWB" mask="48">
+			<diplocation name="SWB" number="5"/>
+			<diplocation name="SWB" number="6"/>
+			<dipvalue name="2" value="32"/>
+			<dipvalue name="3" value="48" default="yes"/>
+			<dipvalue name="4" value="16"/>
+			<dipvalue name="5" value="0"/>
+		</dipswitch>
+		<dipswitch name="Allow Continue" tag="DSWB" mask="64">
+			<diplocation name="SWB" number="7"/>
+			<dipvalue name="No" value="64" default="yes"/>
+			<dipvalue name="Yes" value="0"/>
+		</dipswitch>
+		<dipswitch name="Continue Price" tag="DSWB" mask="128">
+			<diplocation name="SWB" number="8"/>
+			<dipvalue name="Same as Start" value="128" default="yes"/>
+			<dipvalue name="Half of Start" value="0"/>
+		</dipswitch>
+		<port tag=":BRAKE">
+			<analog mask="7"/>
+		</port>
+		<port tag=":DSWA">
+		</port>
+		<port tag=":DSWB">
+		</port>
+		<port tag=":GAS">
+			<analog mask="7"/>
+		</port>
+		<port tag=":IN0">
+		</port>
+		<port tag=":IN1">
+		</port>
+		<port tag=":IN2">
+		</port>
+		<port tag=":STEER">
+			<analog mask="65535"/>
+			<analog mask="255"/>
+		</port>
+		<driver status="good" emulation="good" savestate="supported"/>
+	</machine>
 	<machine name="gaiden" sourcefile="tecmo/gaiden.cpp" cloneof="shadoww" romof="shadoww">
 		<description>Ninja Gaiden (US)</description>
 		<year>1988</year>
@@ -259633,6 +259786,327 @@
 		<port tag=":DSW">
 		</port>
 		<port tag=":INPUTS">
+		</port>
+		<driver status="good" emulation="good" savestate="supported"/>
+	</machine>
+	<machine name="topspeed" sourcefile="taito/topspeed.cpp">
+		<description>Top Speed (World, rev 1)</description>
+		<year>1987</year>
+		<manufacturer>Taito Corporation Japan</manufacturer>
+		<rom name="b14-67-1.9" size="65536" crc="23f17616" sha1="653ab6537f2e5898a77060c82b776852ab1f2b51" region="maincpu" offset="0"/>
+		<rom name="b14-68-1.11" size="65536" crc="835659d9" sha1="e99967f795c3c6e14bad7a66315640ca5db43c72" region="maincpu" offset="1"/>
+		<rom name="b14-54.24" size="131072" crc="172924d5" sha1="4a963f2e816f4b1c5acc6d38e99a68d3baeee8c6" region="maincpu" offset="80000"/>
+		<rom name="b14-52.26" size="131072" crc="e1b5b2a1" sha1="8e2b992dcd5dc2317594c0187a22767aa626edee" region="maincpu" offset="80001"/>
+		<rom name="b14-55.23" size="131072" crc="a1f15499" sha1="72f99108713773782fc72aae5a3f6e9e2a1e347c" region="maincpu" offset="c0000"/>
+		<rom name="b14-53.25" size="131072" crc="04a04f5f" sha1="09c15c33967bb141cc504b70d01c154bedb7fa33" region="maincpu" offset="c0001"/>
+		<rom name="b14-69.80" size="65536" crc="d652e300" sha1="b559bdb564d96da4c656dc7b2c88dae84c4861ae" region="subcpu" offset="0"/>
+		<rom name="b14-70.81" size="65536" crc="b720592b" sha1="13298b498a198dcc1a56e533d106545dd77e1bbc" region="subcpu" offset="1"/>
+		<rom name="b14-25.67" size="65536" crc="9eab28ef" sha1="9a90f2c1881f4664d6d6241f3bc57faeaf150ffc" region="audiocpu" offset="0"/>
+		<rom name="27c256.ic17" size="32768" crc="e52dfee1" sha1="6e58e18eb2de3c899b950a4307ea21cd23683657" region="motorcpu" offset="0"/>
+		<rom name="b14-06.52" size="131072" crc="b4e2536e" sha1="c1960ee25b37b1444ec99082521c4858edcf3484" region="pc080sn" offset="0"/>
+		<rom name="b14-07.54" size="131072" crc="c6025fff" sha1="439ed85b0160bfd6c06fd42990124a292b2e3c14" region="pc080sn" offset="1"/>
+		<rom name="b14-48.16" size="131072" crc="30c7f265" sha1="3e52e2aabf2c456d0b57d9414f99bd942bafc887" region="sprites" offset="7"/>
+		<rom name="b14-49.12" size="131072" crc="32ba4265" sha1="f468243d923726b7eff78d9bc55a3a092f211a24" region="sprites" offset="100007"/>
+		<rom name="b14-50.8" size="131072" crc="ec1ef311" sha1="4cfa06aec9535f2044b763b071f73d23ca8ba354" region="sprites" offset="6"/>
+		<rom name="b14-51.4" size="131072" crc="35041c5f" sha1="71602267736396516366a8abf535db82acaa1c23" region="sprites" offset="100006"/>
+		<rom name="b14-44.15" size="131072" crc="9f6c030e" sha1="bb278fdcc29530685aa2e76da0712195f6ab0f5f" region="sprites" offset="5"/>
+		<rom name="b14-45.11" size="131072" crc="63e4ce03" sha1="92e3f45754676dd15691e48c0d37490c1a3ec328" region="sprites" offset="100005"/>
+		<rom name="b14-46.7" size="131072" crc="d489adf2" sha1="9f77916594d5ed05b79d7e8d8f534eb39f65edae" region="sprites" offset="4"/>
+		<rom name="b14-47.3" size="131072" crc="b3a1f75b" sha1="050dd3313b5392d131c5a62c544260b83af0b8ab" region="sprites" offset="100004"/>
+		<rom name="b14-40.14" size="131072" crc="fa2a3cb3" sha1="1e102ae6e916fda046a154b89056a18b724d51a3" region="sprites" offset="3"/>
+		<rom name="b14-41.10" size="131072" crc="09455a14" sha1="dc703e1f9c4f16e330796e9945799e1038ce503b" region="sprites" offset="100003"/>
+		<rom name="b14-42.6" size="131072" crc="ab51f53c" sha1="0ed9a2e607b0bd2b43b47e3ed29b00a8d8a09f25" region="sprites" offset="2"/>
+		<rom name="b14-43.2" size="131072" crc="1e6d2b38" sha1="453cd818a6cd8b238c72cc880c811227609767b8" region="sprites" offset="100002"/>
+		<rom name="b14-36.13" size="131072" crc="20a7c1b8" sha1="053c6b733a5c33b9259dfc754ce30a880905bb11" region="sprites" offset="1"/>
+		<rom name="b14-37.9" size="131072" crc="801b703b" sha1="dfbe276bd484815a7e69589eb56d54bc6e12e301" region="sprites" offset="100001"/>
+		<rom name="b14-38.5" size="131072" crc="de0c213e" sha1="1313b2051e906d22edb55f4d45d3a424b31ca2a2" region="sprites" offset="0"/>
+		<rom name="b14-39.1" size="131072" crc="798c28c5" sha1="d2a8b9f84b3760f3800c5760ecee7ddcbafa6d6e" region="sprites" offset="100000"/>
+		<rom name="b14-30.88" size="65536" crc="dccb0c7f" sha1="42f0af72f559133b74912a4478e1323062be4b77" region="user1" offset="0"/>
+		<rom name="b14-31.90" size="8192" crc="5c6b013d" sha1="6d02d4560076213b6fb6fe856143bb533090603e" region="user2" offset="0"/>
+		<rom name="b14-28.103" size="65536" crc="df11d0ae" sha1="259e1e6cc7ab100bfdb60e3d7a6bb46acb6fe2ea" region="adpcm_0" offset="0"/>
+		<rom name="b14-29.109" size="65536" crc="7ad983e7" sha1="a3515caf93d6dab86de06ee52d6a13a456507dbe" region="adpcm_1" offset="0"/>
+		<device_ref name="m68000"/>
+		<device_ref name="m68000"/>
+		<device_ref name="z80"/>
+		<device_ref name="z80ctc"/>
+		<device_ref name="z80ctc_channel"/>
+		<device_ref name="z80ctc_channel"/>
+		<device_ref name="z80ctc_channel"/>
+		<device_ref name="z80ctc_channel"/>
+		<device_ref name="pc080sn"/>
+		<device_ref name="pc080sn"/>
+		<device_ref name="pc060ha"/>
+		<device_ref name="tc0040ioc"/>
+		<device_ref name="watchdog"/>
+		<device_ref name="screen"/>
+		<device_ref name="gfxdecode"/>
+		<device_ref name="palette"/>
+		<device_ref name="speaker"/>
+		<device_ref name="ym2151"/>
+		<device_ref name="msm5205"/>
+		<device_ref name="msm5205"/>
+		<device_ref name="filter_volume"/>
+		<device_ref name="filter_volume"/>
+		<device_ref name="filter_volume"/>
+		<device_ref name="filter_volume"/>
+		<chip type="cpu" tag="maincpu" name="Motorola MC68000" clock="8000000"/>
+		<chip type="cpu" tag="subcpu" name="Motorola MC68000" clock="8000000"/>
+		<chip type="cpu" tag="audiocpu" name="Zilog Z80" clock="4000000"/>
+		<chip type="audio" tag="speaker" name="Speaker"/>
+		<chip type="audio" tag="ymsnd" name="YM2151 OPM" clock="4000000"/>
+		<chip type="audio" tag="msm1" name="OKI MSM5205 ADPCM" clock="384000"/>
+		<chip type="audio" tag="msm2" name="OKI MSM5205 ADPCM" clock="384000"/>
+		<chip type="audio" tag="filter1l" name="Volume Filter"/>
+		<chip type="audio" tag="filter1r" name="Volume Filter"/>
+		<chip type="audio" tag="filter2" name="Volume Filter"/>
+		<chip type="audio" tag="filter3" name="Volume Filter"/>
+		<display tag="screen" type="raster" rotate="0" width="320" height="240" refresh="60.053200" />
+		<sound channels="1"/>
+		<input players="1" coins="2" tilt="yes">
+			<control type="dial" buttons="4" minimum="0" maximum="65535" sensitivity="100" keydelta="2"/>
+			<control type="paddle" minimum="0" maximum="255" sensitivity="100" keydelta="10"/>
+			<control type="pedal" minimum="0" maximum="7" sensitivity="25" keydelta="1"/>
+		</input>
+		<dipswitch name="Cabinet" tag="DSWA" mask="3">
+			<diplocation name="SWA" number="1"/>
+			<diplocation name="SWA" number="2"/>
+			<dipvalue name="Deluxe" value="3" default="yes"/>
+			<dipvalue name="Standard" value="2"/>
+			<dipvalue name="Standard" value="1"/>
+			<dipvalue name="Mini" value="0"/>
+		</dipswitch>
+		<dipswitch name="Service Mode" tag="DSWA" mask="4">
+			<diplocation name="SWA" number="3"/>
+			<dipvalue name="Off" value="4" default="yes"/>
+			<dipvalue name="On" value="0"/>
+		</dipswitch>
+		<dipswitch name="Demo Sounds" tag="DSWA" mask="8">
+			<diplocation name="SWA" number="4"/>
+			<dipvalue name="Off" value="0"/>
+			<dipvalue name="On" value="8" default="yes"/>
+		</dipswitch>
+		<dipswitch name="Coin A" tag="DSWA" mask="48">
+			<diplocation name="SWA" number="5"/>
+			<diplocation name="SWA" number="6"/>
+			<dipvalue name="4 Coins/1 Credit" value="0"/>
+			<dipvalue name="3 Coins/1 Credit" value="16"/>
+			<dipvalue name="2 Coins/1 Credit" value="32"/>
+			<dipvalue name="1 Coin/1 Credit" value="48" default="yes"/>
+		</dipswitch>
+		<dipswitch name="Coin B" tag="DSWA" mask="192">
+			<diplocation name="SWA" number="7"/>
+			<diplocation name="SWA" number="8"/>
+			<dipvalue name="1 Coin/2 Credits" value="192" default="yes"/>
+			<dipvalue name="1 Coin/3 Credits" value="128"/>
+			<dipvalue name="1 Coin/4 Credits" value="64"/>
+			<dipvalue name="1 Coin/6 Credits" value="0"/>
+		</dipswitch>
+		<dipswitch name="Difficulty" tag="DSWB" mask="3">
+			<diplocation name="SWB" number="1"/>
+			<diplocation name="SWB" number="2"/>
+			<dipvalue name="Easy" value="2"/>
+			<dipvalue name="Medium" value="3" default="yes"/>
+			<dipvalue name="Hard" value="1"/>
+			<dipvalue name="Hardest" value="0"/>
+		</dipswitch>
+		<dipswitch name="Initial Time" tag="DSWB" mask="12">
+			<diplocation name="SWB" number="3"/>
+			<diplocation name="SWB" number="4"/>
+			<dipvalue name="40 seconds" value="0"/>
+			<dipvalue name="50 seconds" value="4"/>
+			<dipvalue name="60 seconds" value="12" default="yes"/>
+			<dipvalue name="70 seconds" value="8"/>
+		</dipswitch>
+		<dipswitch name="Nitros" tag="DSWB" mask="48">
+			<diplocation name="SWB" number="5"/>
+			<diplocation name="SWB" number="6"/>
+			<dipvalue name="2" value="32"/>
+			<dipvalue name="3" value="48" default="yes"/>
+			<dipvalue name="4" value="16"/>
+			<dipvalue name="5" value="0"/>
+		</dipswitch>
+		<dipswitch name="Allow Continue" tag="DSWB" mask="64">
+			<diplocation name="SWB" number="7"/>
+			<dipvalue name="No" value="64" default="yes"/>
+			<dipvalue name="Yes" value="0"/>
+		</dipswitch>
+		<dipswitch name="Continue Price" tag="DSWB" mask="128">
+			<diplocation name="SWB" number="8"/>
+			<dipvalue name="Same as Start" value="128" default="yes"/>
+			<dipvalue name="Half of Start" value="0"/>
+		</dipswitch>
+		<port tag=":BRAKE">
+			<analog mask="7"/>
+		</port>
+		<port tag=":DSWA">
+		</port>
+		<port tag=":DSWB">
+		</port>
+		<port tag=":GAS">
+			<analog mask="7"/>
+		</port>
+		<port tag=":IN0">
+		</port>
+		<port tag=":IN1">
+		</port>
+		<port tag=":IN2">
+		</port>
+		<port tag=":STEER">
+			<analog mask="65535"/>
+			<analog mask="255"/>
+		</port>
+		<driver status="good" emulation="good" savestate="supported"/>
+	</machine>
+	<machine name="topspeedu" sourcefile="taito/topspeed.cpp" cloneof="topspeed" romof="topspeed">
+		<description>Top Speed (US)</description>
+		<year>1987</year>
+		<manufacturer>Taito America Corporation (Romstar license)</manufacturer>
+		<rom name="b14-23" size="65536" crc="dd0307fd" sha1="63218a707c78b3c785d1741dabdc511a76f12af1" region="maincpu" offset="0"/>
+		<rom name="b14-24" size="65536" crc="acdf08d4" sha1="506d48d27fc26684a3f884919665cf65a1b3062f" region="maincpu" offset="1"/>
+		<rom name="b14-05" size="524288" crc="6557e9d8" sha1="ff528b27fcaef5c181f5f3a56d6a41b935cf07e1" region="maincpu" offset="80000"/>
+		<rom name="b14-26" size="65536" crc="659dc872" sha1="0a168122fe6324510c830e21a56eace9c8a2c189" region="subcpu" offset="0"/>
+		<rom name="b14-56" size="65536" crc="d165cf1b" sha1="bfbb8699c5671d3841d4057678ef4085c1927684" region="subcpu" offset="1"/>
+		<rom name="b14-25.67" merge="b14-25.67" size="65536" crc="9eab28ef" sha1="9a90f2c1881f4664d6d6241f3bc57faeaf150ffc" region="audiocpu" offset="0"/>
+		<rom name="27c256.ic17" merge="27c256.ic17" size="32768" crc="e52dfee1" sha1="6e58e18eb2de3c899b950a4307ea21cd23683657" region="motorcpu" offset="0"/>
+		<rom name="b14-06.52" merge="b14-06.52" size="131072" crc="b4e2536e" sha1="c1960ee25b37b1444ec99082521c4858edcf3484" region="pc080sn" offset="0"/>
+		<rom name="b14-07.54" merge="b14-07.54" size="131072" crc="c6025fff" sha1="439ed85b0160bfd6c06fd42990124a292b2e3c14" region="pc080sn" offset="1"/>
+		<rom name="b14-01" size="524288" crc="84a56f37" sha1="926bcae5bd75a4172de2a2078718b2940c5c1966" region="sprites" offset="0"/>
+		<rom name="b14-02" size="524288" crc="6889186b" sha1="3c38e281e8bf416a401c76ebb2d8ca95d09974b6" region="sprites" offset="2"/>
+		<rom name="b14-03" size="524288" crc="d1ed9e71" sha1="26a6b2ca5bf6d70ad87f5c40c8e94ec542a2ec04" region="sprites" offset="4"/>
+		<rom name="b14-04" size="524288" crc="b63f0519" sha1="e9a6b49effba0cae1ae3536a8584d3efa34ca8c3" region="sprites" offset="6"/>
+		<rom name="b14-30.88" merge="b14-30.88" size="65536" crc="dccb0c7f" sha1="42f0af72f559133b74912a4478e1323062be4b77" region="user1" offset="0"/>
+		<rom name="b14-31.90" merge="b14-31.90" size="8192" crc="5c6b013d" sha1="6d02d4560076213b6fb6fe856143bb533090603e" region="user2" offset="0"/>
+		<rom name="b14-28.103" merge="b14-28.103" size="65536" crc="df11d0ae" sha1="259e1e6cc7ab100bfdb60e3d7a6bb46acb6fe2ea" region="adpcm_0" offset="0"/>
+		<rom name="b14-29.109" merge="b14-29.109" size="65536" crc="7ad983e7" sha1="a3515caf93d6dab86de06ee52d6a13a456507dbe" region="adpcm_1" offset="0"/>
+		<device_ref name="m68000"/>
+		<device_ref name="m68000"/>
+		<device_ref name="z80"/>
+		<device_ref name="z80ctc"/>
+		<device_ref name="z80ctc_channel"/>
+		<device_ref name="z80ctc_channel"/>
+		<device_ref name="z80ctc_channel"/>
+		<device_ref name="z80ctc_channel"/>
+		<device_ref name="pc080sn"/>
+		<device_ref name="pc080sn"/>
+		<device_ref name="pc060ha"/>
+		<device_ref name="tc0040ioc"/>
+		<device_ref name="watchdog"/>
+		<device_ref name="screen"/>
+		<device_ref name="gfxdecode"/>
+		<device_ref name="palette"/>
+		<device_ref name="speaker"/>
+		<device_ref name="ym2151"/>
+		<device_ref name="msm5205"/>
+		<device_ref name="msm5205"/>
+		<device_ref name="filter_volume"/>
+		<device_ref name="filter_volume"/>
+		<device_ref name="filter_volume"/>
+		<device_ref name="filter_volume"/>
+		<chip type="cpu" tag="maincpu" name="Motorola MC68000" clock="8000000"/>
+		<chip type="cpu" tag="subcpu" name="Motorola MC68000" clock="8000000"/>
+		<chip type="cpu" tag="audiocpu" name="Zilog Z80" clock="4000000"/>
+		<chip type="audio" tag="speaker" name="Speaker"/>
+		<chip type="audio" tag="ymsnd" name="YM2151 OPM" clock="4000000"/>
+		<chip type="audio" tag="msm1" name="OKI MSM5205 ADPCM" clock="384000"/>
+		<chip type="audio" tag="msm2" name="OKI MSM5205 ADPCM" clock="384000"/>
+		<chip type="audio" tag="filter1l" name="Volume Filter"/>
+		<chip type="audio" tag="filter1r" name="Volume Filter"/>
+		<chip type="audio" tag="filter2" name="Volume Filter"/>
+		<chip type="audio" tag="filter3" name="Volume Filter"/>
+		<display tag="screen" type="raster" rotate="0" width="320" height="240" refresh="60.053200" />
+		<sound channels="1"/>
+		<input players="1" coins="2" tilt="yes">
+			<control type="dial" buttons="4" minimum="0" maximum="65535" sensitivity="100" keydelta="2"/>
+			<control type="paddle" minimum="0" maximum="255" sensitivity="100" keydelta="10"/>
+			<control type="pedal" minimum="0" maximum="7" sensitivity="25" keydelta="1"/>
+		</input>
+		<dipswitch name="Cabinet" tag="DSWA" mask="3">
+			<diplocation name="SWA" number="1"/>
+			<diplocation name="SWA" number="2"/>
+			<dipvalue name="Deluxe" value="3" default="yes"/>
+			<dipvalue name="Standard" value="2"/>
+			<dipvalue name="Standard" value="1"/>
+			<dipvalue name="Mini" value="0"/>
+		</dipswitch>
+		<dipswitch name="Service Mode" tag="DSWA" mask="4">
+			<diplocation name="SWA" number="3"/>
+			<dipvalue name="Off" value="4" default="yes"/>
+			<dipvalue name="On" value="0"/>
+		</dipswitch>
+		<dipswitch name="Demo Sounds" tag="DSWA" mask="8">
+			<diplocation name="SWA" number="4"/>
+			<dipvalue name="Off" value="0"/>
+			<dipvalue name="On" value="8" default="yes"/>
+		</dipswitch>
+		<dipswitch name="Coin A" tag="DSWA" mask="48">
+			<diplocation name="SWA" number="5"/>
+			<diplocation name="SWA" number="6"/>
+			<dipvalue name="2 Coins/1 Credit" value="16"/>
+			<dipvalue name="1 Coin/1 Credit" value="48" default="yes"/>
+			<dipvalue name="2 Coins/3 Credits" value="0"/>
+			<dipvalue name="1 Coin/2 Credits" value="32"/>
+		</dipswitch>
+		<dipswitch name="Coin B" tag="DSWA" mask="192">
+			<diplocation name="SWA" number="7"/>
+			<diplocation name="SWA" number="8"/>
+			<dipvalue name="2 Coins/1 Credit" value="64"/>
+			<dipvalue name="1 Coin/1 Credit" value="192" default="yes"/>
+			<dipvalue name="2 Coins/3 Credits" value="0"/>
+			<dipvalue name="1 Coin/2 Credits" value="128"/>
+		</dipswitch>
+		<dipswitch name="Difficulty" tag="DSWB" mask="3">
+			<diplocation name="SWB" number="1"/>
+			<diplocation name="SWB" number="2"/>
+			<dipvalue name="Easy" value="2"/>
+			<dipvalue name="Medium" value="3" default="yes"/>
+			<dipvalue name="Hard" value="1"/>
+			<dipvalue name="Hardest" value="0"/>
+		</dipswitch>
+		<dipswitch name="Initial Time" tag="DSWB" mask="12">
+			<diplocation name="SWB" number="3"/>
+			<diplocation name="SWB" number="4"/>
+			<dipvalue name="40 seconds" value="0"/>
+			<dipvalue name="50 seconds" value="4"/>
+			<dipvalue name="60 seconds" value="12" default="yes"/>
+			<dipvalue name="70 seconds" value="8"/>
+		</dipswitch>
+		<dipswitch name="Nitros" tag="DSWB" mask="48">
+			<diplocation name="SWB" number="5"/>
+			<diplocation name="SWB" number="6"/>
+			<dipvalue name="2" value="32"/>
+			<dipvalue name="3" value="48" default="yes"/>
+			<dipvalue name="4" value="16"/>
+			<dipvalue name="5" value="0"/>
+		</dipswitch>
+		<dipswitch name="Allow Continue" tag="DSWB" mask="64">
+			<diplocation name="SWB" number="7"/>
+			<dipvalue name="No" value="64" default="yes"/>
+			<dipvalue name="Yes" value="0"/>
+		</dipswitch>
+		<dipswitch name="Continue Price" tag="DSWB" mask="128">
+			<diplocation name="SWB" number="8"/>
+			<dipvalue name="Same as Start" value="128" default="yes"/>
+			<dipvalue name="Half of Start" value="0"/>
+		</dipswitch>
+		<port tag=":BRAKE">
+			<analog mask="7"/>
+		</port>
+		<port tag=":DSWA">
+		</port>
+		<port tag=":DSWB">
+		</port>
+		<port tag=":GAS">
+			<analog mask="7"/>
+		</port>
+		<port tag=":IN0">
+		</port>
+		<port tag=":IN1">
+		</port>
+		<port tag=":IN2">
+		</port>
+		<port tag=":STEER">
+			<analog mask="65535"/>
+			<analog mask="255"/>
 		</port>
 		<driver status="good" emulation="good" savestate="supported"/>
 	</machine>

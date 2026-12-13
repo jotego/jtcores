@@ -1,0 +1,21 @@
+# SPDX-FileCopyrightText: 2026 Andrea Bogazzi
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Date: 12-12-2026
+
+topspe:
+  - get: [ "*.v" ]
+rastan:
+  - get: [ jtrastan_pc060.v, jtrastan_tilemap.v ]
+ttnose:
+  - get: [ jtttnose_controls.v ]
+jtframe:
+  - from: cpu
+    get: [ jtframe_m68k.yaml, jtframe_z80.yaml ]
+  - from: clocking
+    get: [ jtframe_sync.v ]
+  - from: ram
+    get: [ jtframe_ram_rdmux.v, jtframe_obj_buffer.v ]
+  - from: video
+    get: [ jtframe_vtimer.v ]
+jt51:
+jt5205:

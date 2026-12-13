@@ -1,0 +1,45 @@
+# SPDX-FileCopyrightText: 2026 Andrea Bogazzi
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Date: 12-12-2026
+
+[global]
+author=["Andrea Bogazzi"]
+
+[parse]
+sourcefile=["topspeed.cpp"]
+main_setnames=["topspeed"]
+
+[parse.mustbe]
+machines=["topspeed"]
+
+[buttons]
+names=[{ names="Accelerate,Brake,Nitro,Shifter" }]
+
+[dipsw]
+bitcnt=16
+offset=[{ name="DSWA", value=0 }, { name="DSWB", value=8 }]
+rename=[{ name="Continue Price", values=["Same as Start", "Half Price"], to="Continue Cost" }]
+
+[ROM]
+regions=[
+    { name="maincpu", width=16, reverse=true, len=0x100000, fill=0, overrules=[
+        { names=["b14-05"], reverse=false },
+    ] },
+    { name="subcpu", start="JTFRAME_BA1_START", width=16, reverse=true },
+    { name="audiocpu", start="SND_START", len=0x20000, fill=0 },
+    { name="adpcm_0", start="ADPCM0_START" },
+    { name="adpcm_1", start="ADPCM1_START" },
+    { name="pc080sn", start="JTFRAME_BA2_START", width=16 },
+    { name="sprites", start="JTFRAME_BA3_START", width=64 },
+    { name="sprites", setnames=["topspeedu", "fullthrl"], start="JTFRAME_BA3_START", width=64, parts=[
+        { name="b14-01", crc="84a56f37", map="00000012" },
+        { name="b14-02", crc="6889186b", map="00001200" },
+        { name="b14-03", crc="26a6b2ca", map="00120000" },
+        { name="b14-04", crc="b63f0519", map="12000000" },
+    ] },
+    { name="motorcpu", skip=true },
+    { name="user1", skip=true },
+    { name="user2", skip=true },
+]
+order=["maincpu", "subcpu", "audiocpu", "adpcm_0", "adpcm_1", "pc080sn", "sprites"]
+blanks=[{ region="maincpu", setnames=["topspeedu", "fullthrl"], offset=0x20000, len=0x60000 }]

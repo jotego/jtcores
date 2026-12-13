@@ -1,0 +1,19 @@
+# SPDX-FileCopyrightText: 2026 Andrea Bogazzi
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Date: 12-12-2026
+
+- name: pc080sn
+  size: 32
+  dw: 16
+  read_only: true
+  regs:
+    - { name: chip0_x0, dw: 9, at: "1[0],0" }
+    - { name: chip0_x1, dw: 9, at: "3[0],2" }
+    - { name: chip0_y0, dw: 9, at: "5[0],4" }
+    - { name: chip0_y1, dw: 9, at: "7[0],6" }
+    - { name: chip0_flip, dw: 1, at: "8[0]" }
+    - { name: chip1_x0, dw: 9, at: "17[0],16" }
+    - { name: chip1_x1, dw: 9, at: "19[0],18" }
+    - { name: chip1_y0, dw: 9, at: "21[0],20" }
+    - { name: chip1_y1, dw: 9, at: "23[0],22" }
+    - { name: chip1_flip, dw: 1, at: "24[0]" }

@@ -42,6 +42,7 @@ This branch includes extra arcade cores that are not present in the repository's
 | `tmblpp` | `supbtime` | Super Burger Time |
 | `tmblpp` | `chinatwn` | China Town |
 | `toobin` | `toobin` | Toobin' |
+| `topspe` | `topspeed`, `topspeedu`, `fullthrl` | Top Speed / Full Throttle |
 | `ttnose` | `tail2nos` | Tail to Nose: Great Championship / Super Formula |
 | `wrpwrp` | `warpwarp` | Warp & Warp |
 | `wrpwrp` | `bombbee` | Bomb Bee |

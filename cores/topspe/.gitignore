@@ -1,0 +1,15 @@
+/status.md
+!/ver/.gitkeep
+!/ver/game/rest2bin.sh
+!/ver/game/scenesim.sh
+!/ver/topspeed/mamedump.sh
+!/ver/topspeed/mamedump.lua
+!/ver/hdl/road_bram/.simunit
+!/ver/hdl/road_bram/gather.f
+!/ver/hdl/road_bram/test.v
+!/ver/hdl/adpcm/.simunit
+!/ver/hdl/adpcm/gather.f
+!/ver/hdl/adpcm/test.v
+!/ver/hdl/ioc/.simunit
+!/ver/hdl/ioc/gather.f
+!/ver/hdl/ioc/test.v
