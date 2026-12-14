@@ -7,6 +7,7 @@ backfi:
       - jtbackfi_game.v
       - jtbackfi_main.v
       - jtbackfi_video.v
+      - jtbackfi_objsnap.v
       - jtbackfi_objrom.v
       - jtbackfi_colmix.v
       - jtbackfi_adc.v
@@ -55,7 +56,7 @@ cninja:
 jtframe:
   - get: [ jtframe_edge.v ]
   - from: ram
-    get: [ jtframe_ram.v, jtframe_dual_ram.v, jtframe_dual_ram16.v, jtframe_obj_buffer.v ]
+    get: [ jtframe_ram.v, jtframe_dual_ram.v, jtframe_dual_ram16.v, jtframe_rpwp_ram.v, jtframe_obj_buffer.v ]
   - from: video
     get: [ jtframe_vtimer.v, jtframe_blank.v ]
 

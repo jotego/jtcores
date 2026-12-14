@@ -40,6 +40,8 @@ wire   pal_sel           = valid && addr[23:13] == 11'hb0;
 wire   work_sel          = valid && addr[23:15] == 9'h2e;
 wire   objl_sel          = valid && addr[23:13] == 11'hc2;
 wire   objr_sel          = valid && addr[23:13] == 11'hc6;
+wire   objl_latch        = cpu_wr && addr[31:2] == 30'h60004;
+wire   objr_latch        = cpu_wr && addr[31:2] == 30'h62004;
 wire   in0_sel           = valid && addr[23:2] == 22'h64000;
 wire   in1_sel           = valid && addr[23:2] == 22'h65000;
 wire   ee_sel            = valid && addr[23:2] == 22'h69000;
@@ -235,6 +237,8 @@ jtbackfi_video u_video(
     .prio_r         ( right_pri      ),
     .pal_rd         ( pal_addr       ),
     .pal_data       ( pal_dout       ),
+    .objl_latch     ( objl_latch     ),
+    .objr_latch     ( objr_latch     ),
     .ramobjl_rd     ( ramobjl_addr   ),
     .ramobjr_rd     ( ramobjr_addr   ),
     .ramobjl_q      ( ramobjl_dout   ),

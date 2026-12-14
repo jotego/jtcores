@@ -14,6 +14,7 @@ module jtbackfi_video(
     input      [31:0] prio_l, prio_r,
     output     [10:0] pal_rd,
     input      [15:0] pal_data,
+    input             objl_latch, objr_latch,
     output     [10:0] ramobjl_rd, ramobjr_rd,
     input      [15:0] ramobjl_q, ramobjr_q,
     output            tile1l_cs,
@@ -41,6 +42,7 @@ module jtbackfi_video(
 );
 
 localparam [8:0] HLAST = 9'd447, HBLANK_START = 9'd319;
+localparam [8:0] VB_START = 9'd247, VB_END = 9'd7;
 wire [8:0] h, v, vrender1;
 reg  [8:0] sprite_v;
 reg        right_active, lvbl_l, sprite_frame;
@@ -50,6 +52,10 @@ wire [1:0] mask = ~dsn;
 wire [15:0] ctrl1, ctrl2, row1, row2, pf1, pf2, pf3, pf4;
 wire [7:0] pf1_pixel, pf2_pixel, pf3_pixel, pf4_pixel;
 wire [11:0] left_sprite, right_sprite;
+wire [10:0] left_scan, right_scan;
+wire [47:0] left_entry, right_entry;
+wire        left_valid, right_valid;
+wire        sprite_publish = pxl_cen && h==HBLANK_START && (vrender1<=VB_END+9'd1 || vrender1>VB_START);
 wire [21:2] objl_addr, objr_addr;
 wire [31:0] objl_data, objr_data;
 wire        objl_cs, objr_cs, objl_ok, objr_ok;
@@ -74,8 +80,8 @@ assign cpu_q = control_select[0] ? ctrl1 : control_select[1] ? ctrl2 :
                tile_select[0] ? pf1 : tile_select[1] ? pf2 : tile_select[2] ? pf3 : pf4;
 
 jtframe_vtimer #(
-    .VB_START ( 9'd247       ),
-    .VB_END   ( 9'd7         ),
+    .VB_START ( VB_START     ),
+    .VB_END   ( VB_END       ),
     .VCNT_END ( 9'd259       ),
     .VS_START ( 9'd250       ),
     .HB_START ( HBLANK_START ),
@@ -101,6 +107,7 @@ jtframe_vtimer #(
 localparam PF1_SIM="tile1l.bin", PF2_SIM="tile1r.bin", PF3_SIM="tile2l.bin", PF4_SIM="tile2r.bin",
            RS1_SIM="rows1.bin", RS2_SIM="rows2.bin", CTRL_SIM="rest.bin";
 wire flash_visible;
+wire latch_left = 1'b1, latch_right = 1'b1;
 jtbackfi_scene_mmr #(
     .SEEK ( 40 )
 ) u_scene(
@@ -120,6 +127,7 @@ jtbackfi_scene_mmr #(
 `else
 localparam PF1_SIM="", PF2_SIM="", PF3_SIM="", PF4_SIM="", RS1_SIM="", RS2_SIM="", CTRL_SIM="";
 wire flash_visible = sprite_frame;
+wire latch_left = objl_latch, latch_right = objr_latch;
 `endif
 
 wire        tile1l_request, tile1l_ready;
@@ -389,32 +397,28 @@ jtbackfi_objrom u_objrom(
     .rom_ok     ( obj_ok    )
 );
 
-jtcninja_decospr #(
-    .CODEW         ( 15     ),
-    .SPRW          ( 9      ),
-    .LASTSPR       ( 511    ),
-    .FIXED_FLASH   ( 1      ),
-    .LINE_DEADLINE ( 1      ),
-    .XVIS_END      ( 9'd321 )
-) u_sprites_left(
-    .rst           ( rst || !render_en[0] ),
-    .clk           ( clk                  ),
-    .pxl_cen       ( pxl_cen              ),
-    .flip          ( 1'b1                 ),
-    .pswap         ( 1'b0                 ),
-    .HS            ( LHBL                 ),
-    .LHBL          ( LHBL                 ),
-    .LVBL          ( LVBL                 ),
-    .vrender       ( sprite_v             ),
-    .hdump         ( sprite_h             ),
-    .flash_visible ( flash_visible        ),
-    .oram_addr     ( ramobjl_rd           ),
-    .oram_dout     ( ramobjl_q            ),
-    .rom_cs        ( objl_cs              ),
-    .rom_addr      ( objl_addr            ),
-    .rom_data      ( objl_data            ),
-    .rom_ok        ( objl_ok              ),
-    .pxl           ( left_sprite          )
+jtbackfi_objsnap u_snap_left(
+    .clk         ( clk             ),
+    .rst         ( rst             ),
+    .latch       ( latch_left      ),
+    .publish     ( sprite_publish  ),
+    .live_addr   ( ramobjl_rd      ),
+    .live_data   ( ramobjl_q       ),
+    .render_slot ( left_scan[10:2] ),
+    .render_data ( left_entry      ),
+    .valid       ( left_valid      )
+);
+
+jtbackfi_objsnap u_snap_right(
+    .clk         ( clk              ),
+    .rst         ( rst              ),
+    .latch       ( latch_right      ),
+    .publish     ( sprite_publish   ),
+    .live_addr   ( ramobjr_rd       ),
+    .live_data   ( ramobjr_q        ),
+    .render_slot ( right_scan[10:2] ),
+    .render_data ( right_entry      ),
+    .valid       ( right_valid      )
 );
 
 jtcninja_decospr #(
@@ -423,26 +427,56 @@ jtcninja_decospr #(
     .LASTSPR       ( 511    ),
     .FIXED_FLASH   ( 1      ),
     .LINE_DEADLINE ( 1      ),
+    .PACKED_ORAM   ( 1      ),
+    .XVIS_END      ( 9'd321 )
+) u_sprites_left(
+    .rst           ( rst || !render_en[0] || !left_valid ),
+    .clk           ( clk                                 ),
+    .pxl_cen       ( pxl_cen                             ),
+    .flip          ( 1'b1                                ),
+    .pswap         ( 1'b0                                ),
+    .HS            ( LHBL                                ),
+    .LHBL          ( LHBL                                ),
+    .LVBL          ( LVBL                                ),
+    .vrender       ( sprite_v                            ),
+    .hdump         ( sprite_h                            ),
+    .flash_visible ( flash_visible                       ),
+    .oram_addr     ( left_scan                           ),
+    .oram_dout     ( left_entry                          ),
+    .rom_cs        ( objl_cs                             ),
+    .rom_addr      ( objl_addr                           ),
+    .rom_data      ( objl_data                           ),
+    .rom_ok        ( objl_ok                             ),
+    .pxl           ( left_sprite                         )
+);
+
+jtcninja_decospr #(
+    .CODEW         ( 15     ),
+    .SPRW          ( 9      ),
+    .LASTSPR       ( 511    ),
+    .FIXED_FLASH   ( 1      ),
+    .LINE_DEADLINE ( 1      ),
+    .PACKED_ORAM   ( 1      ),
     .XVIS_END      ( 9'd321 )
 ) u_sprites_right(
-    .rst           ( rst || !render_en[1] ),
-    .clk           ( clk                  ),
-    .pxl_cen       ( pxl_cen              ),
-    .flip          ( 1'b1                 ),
-    .pswap         ( 1'b0                 ),
-    .HS            ( LHBL                 ),
-    .LHBL          ( LHBL                 ),
-    .LVBL          ( LVBL                 ),
-    .vrender       ( sprite_v             ),
-    .hdump         ( sprite_h             ),
-    .flash_visible ( flash_visible        ),
-    .oram_addr     ( ramobjr_rd           ),
-    .oram_dout     ( ramobjr_q            ),
-    .rom_cs        ( objr_cs              ),
-    .rom_addr      ( objr_addr            ),
-    .rom_data      ( objr_data            ),
-    .rom_ok        ( objr_ok              ),
-    .pxl           ( right_sprite         )
+    .rst           ( rst || !render_en[1] || !right_valid ),
+    .clk           ( clk                                  ),
+    .pxl_cen       ( pxl_cen                              ),
+    .flip          ( 1'b1                                 ),
+    .pswap         ( 1'b0                                 ),
+    .HS            ( LHBL                                 ),
+    .LHBL          ( LHBL                                 ),
+    .LVBL          ( LVBL                                 ),
+    .vrender       ( sprite_v                             ),
+    .hdump         ( sprite_h                             ),
+    .flash_visible ( flash_visible                        ),
+    .oram_addr     ( right_scan                           ),
+    .oram_dout     ( right_entry                          ),
+    .rom_cs        ( objr_cs                              ),
+    .rom_addr      ( objr_addr                            ),
+    .rom_data      ( objr_data                            ),
+    .rom_ok        ( objr_ok                              ),
+    .pxl           ( right_sprite                         )
 );
 
 jtbackfi_colmix u_mix(

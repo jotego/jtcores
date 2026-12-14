@@ -34,7 +34,8 @@ module jtcninja_decospr #(
     parameter FIXED_FLASH = 0,
     parameter [8:0] XVIS_END = 9'd255,
     parameter BOOTLEG = 0,
-    parameter LINE_DEADLINE = 0
+    parameter LINE_DEADLINE = 0,
+    parameter PACKED_ORAM = 0
 )(
     input             rst,
     input             clk,
@@ -51,7 +52,7 @@ module jtcninja_decospr #(
 
     // sprite RAM read port (2^SPRW slots x 4 words)
     output reg [SPRW+1:0] oram_addr,
-    input      [15:0] oram_dout,
+    input [(PACKED_ORAM ? 48 : 16)-1:0] oram_dout,
 
     // sprite ROM
     output reg        rom_cs,
@@ -69,8 +70,7 @@ localparam FW   = 3;    // FIFO depth = 8 candidates
 // ---------- parse: scan the 256 sprites, find those on this line ----------
 // Two-stage pipeline: the word issued at edge T is read back at edge T+2
 // (jtframe_dual_ram registers the read), so the word index and slot number ride
-// a matching 2-stage delay. Words 0,1,2 of a slot go out back to back whether
-// the slot lands on this line or not - a flat 3 clocks per slot.
+// a matching 2-stage delay. The serial port takes three reads per slot.
 reg  [SPRW+1:0] scan_addr;          // {slot[SPRW-1:0], word[1:0]}
 reg  [ 1:0] wsel1, wsel2;
 reg         iss1, iss2;             // issue valid, delayed alongside
@@ -84,20 +84,34 @@ reg  [CODEW-1:0] id;                // full sprite code
 reg         sentinel, list_end;
 
 wire        hs_neg    = HSl & ~HS;
-wire        last_word = scan_addr=={LASTSPR[SPRW-1:0],2'd2};      // slot LASTSPR, word 2
+wire        last_word = scan_addr=={LASTSPR[SPRW-1:0],PACKED_ORAM ? 2'd0 : 2'd2};
+wire [15:0] attr_word, x_word;
+wire [CODEW-1:0] sprite_id;
 
-wire [ 8:0] ypos = 9'd256 - oram_dout[8:0];     // bottom (exclusive)
+generate
+    if( PACKED_ORAM ) begin : g_packed
+        assign attr_word = BOOTLEG ? oram_dout[31:16] : oram_dout[15:0];
+        assign sprite_id = BOOTLEG ? oram_dout[0+:CODEW] : oram_dout[16+:CODEW];
+        assign x_word    = oram_dout[47:32];
+    end else begin : g_serial
+        assign attr_word = oram_dout;
+        assign sprite_id = id;
+        assign x_word    = oram_dout;
+    end
+endgenerate
+
+wire [ 8:0] ypos = 9'd256 - attr_word[8:0];     // bottom (exclusive)
 reg  [ 8:0] vrf, top;
 reg         inzone;
-wire        [ 8:0] bootleg_height = 9'd16 << oram_dout[10:9];
-wire        [ 8:0] bootleg_y = oram_dout[8:0] - bootleg_height + 9'd20;
+wire        [ 8:0] bootleg_height = 9'd16 << attr_word[10:9];
+wire        [ 8:0] bootleg_y = attr_word[8:0] - bootleg_height + 9'd20;
 wire signed [ 9:0] bootleg_top = 10'sd256 - $signed(bootleg_y) - $signed({1'b0, bootleg_height});
 wire signed [ 9:0] bootleg_row = $signed({1'b0, vrf}) - bootleg_top;
 
 // vertical zone test (word0 in oram_dout while wsel2==0)
 always @* begin
     vrf  = flip ? 9'd255-vrender : vrender;
-    case( oram_dout[10:9] )
+    case( attr_word[10:9] )
         0: top = ypos - 9'h10;
         1: top = ypos - 9'h20;
         2: top = ypos - 9'h40;
@@ -106,28 +120,40 @@ always @* begin
     inzone = !( (vrf < top && !top[8]) || vrf >= ypos || ypos < 8 || (top[8] && ypos[8]) );
 end
 
+wire [1:0] sprite_size   = PACKED_ORAM ? attr_word[10:9] : vsize;
+wire [8:0] row           = BOOTLEG ? bootleg_row[8:0] : vrf - top;
+wire [8:0] sprite_row    = PACKED_ORAM ? row : veff;
+wire       sprite_vflip  = PACKED_ORAM ? attr_word[14] : vflip;
+wire       sprite_hflip  = PACKED_ORAM ? attr_word[13] : hflip;
+wire       sprite_epri   = PACKED_ORAM ? !BOOTLEG && attr_word[15] : epri_r;
+wire       sprite_wide   = PACKED_ORAM ? !BOOTLEG && attr_word[11] : wide_r;
+wire       sprite_flash  = PACKED_ORAM ? attr_word[12] : flash_r;
+wire       row_hit       = BOOTLEG ? !bootleg_row[9] && row < bootleg_height : inzone;
+wire       sprite_hit    = PACKED_ORAM ? row_hit : hit;
+wire       end_marker    = BOOTLEG && attr_word==16'h0180 && !list_end;
+
 // effective 16x16 tile id for this scanline's row within a multi-tile sprite
 reg  [CODEW-1:0] id_eff;
-wire [ 2:0] tile_mask = (3'd1 << vsize) - 3'd1;
-wire [ 2:0] tile_step = veff[6:4] ^ (vflip ? tile_mask : 3'd0);
+wire [ 2:0] tile_mask = (3'd1 << sprite_size) - 3'd1;
+wire [ 2:0] tile_step = sprite_row[6:4] ^ (sprite_vflip ? tile_mask : 3'd0);
 always @* begin
-    id_eff = id;
-    case( vsize )
-        1: id_eff = { id[CODEW-1:1],     vflip^veff[4]    };
-        2: id_eff = { id[CODEW-1:2], {2{vflip}}^veff[5:4] };
-        3: id_eff = { id[CODEW-1:3], {3{vflip}}^veff[6:4] };
+    id_eff = sprite_id;
+    case( sprite_size )
+        1: id_eff = { sprite_id[CODEW-1:1],     sprite_vflip^sprite_row[4]    };
+        2: id_eff = { sprite_id[CODEW-1:2], {2{sprite_vflip}}^sprite_row[5:4] };
+        3: id_eff = { sprite_id[CODEW-1:3], {3{sprite_vflip}}^sprite_row[6:4] };
         default:;
     endcase
-    if( BOOTLEG ) id_eff = id + {{(CODEW-3){1'b0}}, tile_step};
+    if( BOOTLEG ) id_eff = sprite_id + {{(CODEW-3){1'b0}}, tile_step};
 end
 
-// word2 fields, combinational (only sampled while wsel2==2)
-wire [ 8:0] xpos_w = XBASE - oram_dout[8:0];
-wire [ 4:0] pal_w  = oram_dout[13:9];
-wire [ 1:0] pri_w  = oram_dout[15:14];
+// word2 fields
+wire [ 8:0] xpos_w = XBASE - x_word[8:0];
+wire [ 4:0] pal_w  = x_word[13:9];
+wire [ 1:0] pri_w  = x_word[15:14];
 wire [ 8:0] x_min  = flip ? XFLIP_BASE-XVIS_END-9'd15 : -9'd15;
-wire [ 8:0] x_max  = wide_r ? (flip ? XFLIP_BASE+9'd16 : XVIS_END+9'd16)
-                           : (flip ? XFLIP_BASE       : XVIS_END);
+wire [ 8:0] x_max  = sprite_wide ? (flip ? XFLIP_BASE+9'd16 : XVIS_END+9'd16)
+                                : (flip ? XFLIP_BASE       : XVIS_END);
 wire        x_low  = xpos_w>=x_min;
 wire        x_high = xpos_w<=x_max;
 wire        x_hit  = x_min>x_max ? x_low | x_high : x_low & x_high;
@@ -140,15 +166,15 @@ reg             prefetch, discard_fetch;
 wire            fifo_empty = wptr==rptr;
 wire            fifo_full  = wptr[FW-1:0]==rptr[FW-1:0] && wptr[FW]!=rptr[FW];
 wire [RECW-1:0] fifo_out   = fifo[rptr[FW-1:0]];
-wire [RECW-1:0] rec_in     = { xpos_w, id_eff, veff[3:0]^{4{vflip}}, hflip,
-                               pal_w, pri_w, epri_r, wide_r, vsize };
-wire            push       = iss2 & ~hs_neg & wsel2==2'd2 & hit & x_hit &
-                             (!BOOTLEG || (!list_end && id!=0)) &
-                             (~flash_r | (FIXED_FLASH ? flash_visible : frame));
+wire [RECW-1:0] rec_in     = { xpos_w, id_eff, sprite_row[3:0]^{4{sprite_vflip}}, sprite_hflip,
+                               pal_w, pri_w, sprite_epri, sprite_wide, sprite_size };
+wire            push       = iss2 & ~hs_neg & (PACKED_ORAM || wsel2==2'd2) & sprite_hit & x_hit &
+                             (!BOOTLEG || (!list_end && sprite_id!=0)) &
+                             (~sprite_flash | (FIXED_FLASH ? flash_visible : frame));
 wire            pop        = ~fifo_empty & ~draw_busy & ~hs_neg & ~discard_fetch;
-// A full FIFO stalls the issue: the address holds and a bubble goes into the
-// delay pipe, so the words already in flight still land in step.
-wire            stall      = fifo_full;
+// Each packed read in flight may consume a FIFO entry.
+wire [FW:0]     reserved   = wptr - rptr + {{FW{1'b0}},iss1} + {{FW{1'b0}},iss2};
+wire            stall      = PACKED_ORAM ? reserved >= {1'b1,{FW{1'b0}}} : fifo_full;
 // record fields, unpacked
 wire [ 8:0] f_xpos  = fifo_out[RECW-1:RECW-9];
 wire [CODEW-1:0] f_tile = fifo_out[CODEW+15:16];
@@ -175,29 +201,33 @@ always @(posedge clk, posedge rst) begin
         end else begin
             if( issuing && !stall ) begin
                 oram_addr <= scan_addr;
-                scan_addr <= scan_addr[1:0]==2'd2 ? { scan_addr[SPRW+1:2]+1'b1, 2'd0 }
-                                                  : scan_addr + 1'd1;
+                scan_addr <= PACKED_ORAM || scan_addr[1:0]==2'd2 ? { scan_addr[SPRW+1:2]+1'b1, 2'd0 }
+                                                                 : scan_addr + 1'd1;
                 if( last_word ) issuing <= 0;
             end
             wsel1 <= scan_addr[1:0]; iss1 <= issuing & ~stall;
             wsel2 <= wsel1;          iss2 <= iss1;
             // consume: the word issued two edges ago is on oram_dout now
-            if( iss2 ) begin
+            if( iss2 && !PACKED_ORAM ) begin
                 if( wsel2==(BOOTLEG ? 2'd1 : 2'd0) ) begin
-                    { vflip, hflip } <= oram_dout[14:13];
-                    epri_r  <= !BOOTLEG && oram_dout[15];
-                    vsize   <= oram_dout[10:9];
-                    wide_r  <= !BOOTLEG && oram_dout[11];
-                    flash_r <= oram_dout[12];
-                    veff    <= BOOTLEG ? bootleg_row[8:0] : vrf - top;
-                    hit     <= BOOTLEG ? !bootleg_row[9] && bootleg_row[8:0] < bootleg_height : inzone;
-                    if( BOOTLEG && oram_dout==16'h0180 && !list_end ) sentinel <= 1;
+                    { vflip, hflip } <= attr_word[14:13];
+                    epri_r  <= !BOOTLEG && attr_word[15];
+                    vsize   <= attr_word[10:9];
+                    wide_r  <= !BOOTLEG && attr_word[11];
+                    flash_r <= attr_word[12];
+                    veff    <= row;
+                    hit     <= row_hit;
+                    if( end_marker ) sentinel <= 1;
                 end
                 if( wsel2==(BOOTLEG ? 2'd0 : 2'd1) ) id <= oram_dout[CODEW-1:0];
                 if( BOOTLEG && wsel2==2'd2 && sentinel ) begin
                     list_end <= 1;
                     issuing  <= 0;
                 end
+            end
+            if( iss2 && PACKED_ORAM && end_marker ) begin
+                list_end <= 1;
+                issuing  <= 0;
             end
             if( push ) begin
                 fifo[wptr[FW-1:0]] <= rec_in;
