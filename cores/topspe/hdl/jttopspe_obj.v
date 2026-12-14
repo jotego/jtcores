@@ -177,7 +177,7 @@ always @(posedge clk) begin
                     state <= tile_x[0] ? MAP_ADDR : MAP_TILE;
                 end
             end
-            DRAIN: if (rom_ok) state <= IDLE;
+            DRAIN: if (rom_ok) state <= render_y >= 9'd16 && render_y <= 9'd255 ? DESC_ADDR : IDLE;
             default: state <= IDLE;
         endcase
     end

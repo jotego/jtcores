@@ -206,28 +206,21 @@ jtrastan_video u_video(
     .palram_addr( palram_addr ),
     .palram_video_data( palram_video_data ),
 `ifdef RASTAN_SCRRAM_SDRAM
-    .ram0_addr  ( scr0ram_addr  ),
-    .ram0_data  ( scr0ram_data  ),
-    .ram0_ok    ( scr0ram_ok    ),
-    .ram0_cs    ( scr0ram_cs    ),
-    .ram1_addr  ( scr1ram_addr  ),
-    .ram1_data  ( scr1ram_data  ),
-    .ram1_ok    ( scr1ram_ok    ),
-    .ram1_cs    ( scr1ram_cs    ),
+    .ram_addr   ( scr0ram_addr  ),
+    .ram_data   ( scr0ram_data  ),
+    .ram_ok     ( scr0ram_ok    ),
+    .ram_cs     ( scr0ram_cs    ),
 `else
     .ram_addr   ( vram_vid_addr ),
     .ram_data   ( scrram_dout   ),
+    .ram_ok     ( 1'b1          ),
+    .ram_cs     (               ),
 `endif
 
     .rom0_addr  ( scr0rom_addr ),
     .rom0_data  ( scr0rom_data ),
     .rom0_cs    ( scr0rom_cs   ),
     .rom0_ok    ( scr0rom_ok   ),
-
-    .rom1_addr  ( scr1rom_addr ),
-    .rom1_data  ( scr1rom_data ),
-    .rom1_cs    ( scr1rom_cs   ),
-    .rom1_ok    ( scr1rom_ok   ),
 
     .orom_addr  ( orom_addr    ),
     .orom_data  ( orom_data    ),

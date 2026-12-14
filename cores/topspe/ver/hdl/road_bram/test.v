@@ -21,32 +21,29 @@ wire [31:0] work_din, work_dout, raster_data;
 wire [ 3:0] work_we;
 
 wire [15:2] tile0ram_addr, tile1ram_addr;
-wire [17:2] tile0_addr, tile1_addr, tilefg_addr, tilebg_addr;
-wire        tile0_cs, tile1_cs, tilefg_cs, tilebg_cs, LHBL, LVBL;
+wire [17:2] tile0_addr, tile1_addr;
+wire        tile0_cs, tile1_cs, LHBL, LVBL;
 reg  [31:0] tile0ram_data, tile1ram_data;
 reg  [ 2:0] tile0_ready = 0;
 reg  [ 4:0] tile1_ready = 0;
-reg  [ 5:0] tilefg_ready = 0;
-reg  [ 3:0] tilebg_ready = 0;
 wire [11:2] desc_addr;
 wire [15:2] map_addr;
 wire [20:3] obj_addr;
 wire        obj_cs;
 reg  [31:0] desc_data, map_data;
 reg  [ 4:0] obj_ready = 0;
+reg         hold_obj = 0;
 reg  [63:0] obj_data;
 wire [13:1] palette_addr;
 wire [ 4:0] red, green, blue;
 reg  [ 1:0] chip_flip = 0;
-reg  [31:0] fg_data;
+reg  [31:0] tile0_data, tile1_data;
 integer entry;
 
 always @(posedge clk) begin
     divider <= divider + 3'd1;
     tile0_ready <= {tile0_ready[1:0], tile0_cs};
     tile1_ready <= {tile1_ready[3:0], tile1_cs};
-    tilefg_ready <= {tilefg_ready[4:0], tilefg_cs};
-    tilebg_ready <= {tilebg_ready[2:0], tilebg_cs};
     obj_ready    <= {obj_ready[3:0], obj_cs};
     case (tile0ram_addr)
         14'h1005: tile0ram_data <= 32'h0001_0000;
@@ -81,11 +78,17 @@ always @(posedge clk) begin
 end
 
 always @* begin
-    case (tilefg_addr[17:5])
-        13'd3: fg_data = 32'h0000_3000;
-        13'd5: fg_data = tilefg_addr[4:2] == 3'd0 ? 32'h0000_00a0 : 32'd0;
-        13'd6: fg_data = tilefg_addr[4:2] == 3'd6 ? 32'h0000_00b0 : 32'd0;
-        default: fg_data = 0;
+    case (tile0_addr[17:5])
+        13'd1: tile0_data = 32'h6705_1240;
+        13'd3: tile0_data = 32'h0000_3000;
+        13'd5: tile0_data = tile0_addr[4:2] == 3'd0 ? 32'h0000_00a0 : 32'd0;
+        13'd6: tile0_data = tile0_addr[4:2] == 3'd6 ? 32'h0000_00b0 : 32'd0;
+        default: tile0_data = 0;
+    endcase
+    case (tile1_addr[17:5])
+        13'd2: tile1_data = 32'h4404_4444;
+        13'd4: tile1_data = chip_flip[0] ? {8{1'b0,tile1_addr[4:2]}} : 32'd0;
+        default: tile1_data = 0;
     endcase
     case (obj_addr[20:6])
         15'd1: obj_data = 64'h0000_0000_0000_00ff;
@@ -142,22 +145,14 @@ jttopspe_video u_video(
     .tile0ram_data ( tile0ram_data                                      ),
     .tile0_addr    ( tile0_addr                                         ),
     .tile0_cs      ( tile0_cs                                           ),
-    .tile0_data    ( tile0_addr[17:5] == 13'd1 ? 32'h6705_1240 : 32'd0  ),
+    .tile0_data    ( tile0_data                                         ),
     .tile0_ok      ( tile0_ready[2]                                     ),
     .tile1ram_addr ( tile1ram_addr                                      ),
     .tile1ram_data ( tile1ram_data                                      ),
     .tile1_addr    ( tile1_addr                                         ),
     .tile1_cs      ( tile1_cs                                           ),
-    .tile1_data    ( tile1_addr[17:5] == 13'd2 ? 32'h4404_4444 : 32'd0  ),
+    .tile1_data    ( tile1_data                                         ),
     .tile1_ok      ( tile1_ready[4]                                     ),
-    .tilefg_addr   ( tilefg_addr                                        ),
-    .tilefg_cs     ( tilefg_cs                                          ),
-    .tilefg_data   ( fg_data                                            ),
-    .tilefg_ok     ( tilefg_ready[5]                                    ),
-    .tilebg_addr   ( tilebg_addr                                        ),
-    .tilebg_cs     ( tilebg_cs                                          ),
-    .tilebg_data   ( chip_flip[0] ? {8{1'b0,tilebg_addr[4:2]}} : 32'd0  ),
-    .tilebg_ok     ( tilebg_ready[3] && tilebg_addr[17:5] == 13'd4      ),
     .desc_addr     ( desc_addr                                         ),
     .desc_data     ( desc_data                                         ),
     .map_addr      ( map_addr                                          ),
@@ -165,7 +160,7 @@ jttopspe_video u_video(
     .obj_addr      ( obj_addr                                          ),
     .obj_cs        ( obj_cs                                            ),
     .obj_data      ( obj_data                                          ),
-    .obj_ok        ( obj_ready[4]                                      ),
+    .obj_ok        ( obj_ready[4] && !hold_obj                         ),
     .HS            (                                                    ),
     .VS            (                                                    ),
     .LHBL          ( LHBL                                               ),
@@ -294,8 +289,13 @@ initial begin
     repeat (3) @(negedge clk);
     if (palette_addr !== 13'h1303) $fatal(1, "Foreground lost its row scroll or palette bit 8");
     chip_flip = 2'b01;
+    wait (u_video.u_vtimer.vdump == 9'd20 && obj_cs);
+    @(negedge clk);
+    hold_obj = 1;
     wait (u_video.u_vtimer.vdump == 9'd21 && u_video.hdump == 0);
     repeat (3) @(negedge clk);
+    if (!obj_cs) $fatal(1, "Pending sprite request was dropped");
+    hold_obj = 0;
     if (u_video.bg_pixel !== 13'h403) $fatal(1, "Second chip lost layer 1 row/column scroll");
     wait (u_video.hdump == 9'd8);
     repeat (3) @(negedge clk);
@@ -306,6 +306,9 @@ initial begin
     wait (u_video.hdump == 9'd319);
     repeat (3) @(negedge clk);
     if (u_video.fg_pixel !== 13'h155a) $fatal(1, "Flipped odd column, code mask or tile flip mismatch");
+    wait (u_video.u_vtimer.vdump == 9'd22 && u_video.hdump == 9'd12);
+    repeat (6) @(negedge clk);
+    if (u_video.obj_pixel[11:0] !== 12'h058) $fatal(1, "Late sprite read lost the next line");
     $display("PASS");
     $finish;
 end

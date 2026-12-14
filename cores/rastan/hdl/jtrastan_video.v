@@ -34,29 +34,15 @@ module jtrastan_video(
     output   [11:1] palram_addr,
     input    [15:0] palram_video_data,
 
-`ifdef RASTAN_SCRRAM_SDRAM
-    output   [15:2] ram0_addr,
-    input    [31:0] ram0_data,
-    input           ram0_ok,
-    output          ram0_cs,
-    output   [15:2] ram1_addr,
-    input    [31:0] ram1_data,
-    input           ram1_ok,
-    output          ram1_cs,
-`else
     output   [15:2] ram_addr,
     input    [31:0] ram_data,
-`endif
+    input           ram_ok,
+    output          ram_cs,
 
     output   [19:2] rom0_addr,
     input    [31:0] rom0_data,
     input           rom0_ok,
     output          rom0_cs,
-
-    output   [19:2] rom1_addr,
-    input    [31:0] rom1_data,
-    input           rom1_ok,
-    output          rom1_cs,
 
     output   [19:2] orom_addr,
     input    [31:0] orom_data,
@@ -76,14 +62,12 @@ wire        preLHBL, preLVBL;
 wire [10:0] scr1_pxl, scr0_pxl;
 wire [ 7:0] obj_pxl;
 wire [ 8:0] hdump, vrender;
-wire [31:0] scr0rom_data, scr1rom_data, objrom_data;
+wire [31:0] scr0rom_data, objrom_data;
 
 // Operation Wolf graphics ROMs use ROM_LOAD16_WORD_SWAP, whereas Rastan's
 // paired byte ROMs already arrive in the native renderer order.
 assign scr0rom_data = opwolf ? {rom0_data[23:16],rom0_data[31:24],
                                 rom0_data[ 7: 0],rom0_data[15: 8]} : rom0_data;
-assign scr1rom_data = opwolf ? {rom1_data[23:16],rom1_data[31:24],
-                                rom1_data[ 7: 0],rom1_data[15: 8]} : rom1_data;
 assign objrom_data  = opwolf ? {orom_data[23:16],orom_data[31:24],
                                 orom_data[ 7: 0],orom_data[15: 8]} : orom_data;
 
@@ -111,29 +95,15 @@ jtrastan_scr u_scr(
     .ioctl_addr ( ioctl_addr ),
     .ioctl_din  ( ioctl_din  ),
 
-`ifdef RASTAN_SCRRAM_SDRAM
-    .ram0_addr  ( ram0_addr ),
-    .ram0_data  ( ram0_data ),
-    .ram0_ok    ( ram0_ok   ),
-    .ram0_cs    ( ram0_cs   ),
-    .ram1_addr  ( ram1_addr ),
-    .ram1_data  ( ram1_data ),
-    .ram1_ok    ( ram1_ok   ),
-    .ram1_cs    ( ram1_cs   ),
-`else
-    .ram_addr   ( ram_addr  ),
-    .ram_data   ( ram_data  ),
-`endif
+    .ram_addr   ( ram_addr     ),
+    .ram_data   ( ram_data     ),
+    .ram_ok     ( ram_ok       ),
+    .ram_cs     ( ram_cs       ),
 
     .rom0_addr  ( rom0_addr ),
     .rom0_data  ( scr0rom_data ),
     .rom0_ok    ( rom0_ok   ),
     .rom0_cs    ( rom0_cs   ),
-
-    .rom1_addr  ( rom1_addr ),
-    .rom1_data  ( scr1rom_data ),
-    .rom1_ok    ( rom1_ok   ),
-    .rom1_cs    ( rom1_cs   ),
 
     .scr1_pxl   ( scr1_pxl  ),
     .scr0_pxl   ( scr0_pxl  ),

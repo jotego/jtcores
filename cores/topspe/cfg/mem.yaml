@@ -33,8 +33,6 @@ sdram:
     - buses:
         - { name: tile0, addr_width: 18, data_width: 32 }
         - { name: tile1, addr_width: 18, data_width: 32 }
-        - { name: tilefg, addr_width: 18, data_width: 32 }
-        - { name: tilebg, addr_width: 18, data_width: 32 }
     - buses:
         - { name: sprites, addr_width: 21, data_width: 64, cache_size: 1kB }
 

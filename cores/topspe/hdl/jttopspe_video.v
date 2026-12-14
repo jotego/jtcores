@@ -29,11 +29,6 @@ module jttopspe_video(
     input      [31:0] tile1_data,
     input             tile1_ok,
 
-    output     [17:2] tilefg_addr, tilebg_addr,
-    output            tilefg_cs, tilebg_cs,
-    input      [31:0] tilefg_data, tilebg_data,
-    input             tilefg_ok, tilebg_ok,
-
     output     [11:2] desc_addr,
     input      [31:0] desc_data,
     output     [15:2] map_addr,
@@ -51,14 +46,12 @@ localparam [8:0] HEND = 9'd423;
 
 wire [ 8:0] hdump, vrender, draw_line;
 wire [ 7:0] raster_index = vrender[7:0] - 8'd2;
-wire [ 8:0] tile_row = draw_line - 9'd8;
-wire        tile_active = draw_line >= 9'd16 && draw_line <= 9'd255;
+wire [ 8:0] tile_row = vrender - 9'd8;
+wire        tile_active = vrender >= 9'd16 && vrender <= 9'd255;
 wire [12:0] road0_pixel, road1_pixel, fg_pixel, bg_pixel, obj_pixel;
-wire [15:2] road0_vaddr, road1_vaddr, fg_vaddr, bg_vaddr;
-wire [31:0] road0_vdata, road1_vdata, fg_vdata, bg_vdata;
-wire        road0_vcs, road1_vcs, fg_vcs, bg_vcs;
-wire        road0_vok, road1_vok, fg_vok, bg_vok;
 wire [ 4:0] mix_r, mix_g, mix_b;
+wire        tile_init = pxl_cen && hdump == 9'd319;
+wire        pxl_start = pxl_cen && hdump == HEND-9'd8;
 wire        line_cen = pxl_cen && hdump == HEND;
 reg  [31:0] road_color;
 
@@ -98,146 +91,60 @@ jtframe_vtimer #(
     .VS       ( VS        )
 );
 
-jtframe_ram_rdmux #(
-    .AW ( 14 ),
-    .DW ( 32 )
-) u_chip0_vram(
-    .clk    ( clk           ),
-    .addr   ( tile0ram_addr ),
-    .data   ( tile0ram_data ),
-    .addr_a ( road0_vaddr   ),
-    .addr_b ( fg_vaddr      ),
-    .cs_a   ( road0_vcs     ),
-    .cs_b   ( fg_vcs        ),
-    .douta  ( road0_vdata   ),
-    .doutb  ( fg_vdata      ),
-    .ok_a   ( road0_vok     ),
-    .ok_b   ( fg_vok        )
+pc080sn #(
+    .CODEW ( 13 ),
+    .PALW  ( 9  )
+) u_chip0(
+    .rst          ( rst              ),
+    .clk          ( clk              ),
+    .pxl_cen      ( pxl_cen          ),
+    .hinit        ( tile_init        ),
+    .pxl_start    ( pxl_start        ),
+    .line_active  ( tile_active      ),
+    .flip         ( chip_flip[0]     ),
+    .vdump        ( tile_row         ),
+    .bg_hoff      ( fg_x - 9'd16     ),
+    .bg_voff      ( fg_y             ),
+    .fg_hoff      ( road0_x - 9'd16  ),
+    .fg_voff      ( road0_y          ),
+    .ram_addr     ( tile0ram_addr    ),
+    .ram_data     ( tile0ram_data    ),
+    .ram_cs       (                  ),
+    .ram_ok       ( 1'b1             ),
+    .rom_addr     ( tile0_addr       ),
+    .rom_data     ( tile0_data       ),
+    .rom_cs       ( tile0_cs         ),
+    .rom_ok       ( tile0_ok         ),
+    .bg_pxl       ( fg_pixel         ),
+    .fg_pxl       ( road0_pixel      )
 );
 
-jtframe_ram_rdmux #(
-    .AW ( 14 ),
-    .DW ( 32 )
-) u_chip1_vram(
-    .clk    ( clk           ),
-    .addr   ( tile1ram_addr ),
-    .data   ( tile1ram_data ),
-    .addr_a ( road1_vaddr   ),
-    .addr_b ( bg_vaddr      ),
-    .cs_a   ( road1_vcs     ),
-    .cs_b   ( bg_vcs        ),
-    .douta  ( road1_vdata   ),
-    .doutb  ( bg_vdata      ),
-    .ok_a   ( road1_vok     ),
-    .ok_b   ( bg_vok        )
-);
-
-jtrastan_tilemap #(
-    .RAM_MSB ( 1    ),
-    .CODEW   ( 13   ),
-    .PALW    ( 9    ),
-    .SCROLL  ( 1'b1 )
-) u_road0(
-    .rst         ( rst              ),
-    .clk         ( clk              ),
-    .hinit       ( line_cen         ),
-    .line_active ( tile_active      ),
-    .flip        ( chip_flip[0]     ),
-    .hdump       ( hdump            ),
-    .vdump       ( tile_row         ),
-    .hpos        ( road0_x - 9'd16  ),
-    .vpos        ( road0_y          ),
-    .ram_addr    ( road0_vaddr      ),
-    .ram_data    ( road0_vdata      ),
-    .ram_ok      ( road0_vok        ),
-    .ram_cs      ( road0_vcs        ),
-    .rom_addr    ( tile0_addr       ),
-    .rom_data    ( tile0_data       ),
-    .rom_ok      ( tile0_ok         ),
-    .rom_cs      ( tile0_cs         ),
-    .debug_bus   ( 8'd0             ),
-    .pxl         ( road0_pixel      )
-);
-
-jtrastan_tilemap #(
-    .RAM_MSB ( 0    ),
-    .CODEW   ( 13   ),
-    .PALW    ( 9    ),
-    .SCROLL  ( 1'b1 )
-) u_road1(
-    .rst         ( rst              ),
-    .clk         ( clk              ),
-    .hinit       ( line_cen         ),
-    .line_active ( tile_active      ),
-    .flip        ( chip_flip[1]     ),
-    .hdump       ( hdump            ),
-    .vdump       ( tile_row         ),
-    .hpos        ( road1_x - 9'd16  ),
-    .vpos        ( road1_y          ),
-    .ram_addr    ( road1_vaddr      ),
-    .ram_data    ( road1_vdata      ),
-    .ram_ok      ( road1_vok        ),
-    .ram_cs      ( road1_vcs        ),
-    .rom_addr    ( tile1_addr       ),
-    .rom_data    ( tile1_data       ),
-    .rom_ok      ( tile1_ok         ),
-    .rom_cs      ( tile1_cs         ),
-    .debug_bus   ( 8'd0             ),
-    .pxl         ( road1_pixel      )
-);
-
-jtrastan_tilemap #(
-    .RAM_MSB ( 0    ),
-    .CODEW   ( 13   ),
-    .PALW    ( 9    ),
-    .SCROLL  ( 1'b1 )
-) u_fg(
-    .rst         ( rst              ),
-    .clk         ( clk              ),
-    .hinit       ( line_cen         ),
-    .line_active ( tile_active      ),
-    .flip        ( chip_flip[0]     ),
-    .hdump       ( hdump            ),
-    .vdump       ( tile_row         ),
-    .hpos        ( fg_x - 9'd16     ),
-    .vpos        ( fg_y             ),
-    .ram_addr    ( fg_vaddr         ),
-    .ram_data    ( fg_vdata         ),
-    .ram_ok      ( fg_vok           ),
-    .ram_cs      ( fg_vcs           ),
-    .rom_addr    ( tilefg_addr      ),
-    .rom_data    ( tilefg_data      ),
-    .rom_ok      ( tilefg_ok        ),
-    .rom_cs      ( tilefg_cs        ),
-    .debug_bus   ( 8'd0             ),
-    .pxl         ( fg_pixel         )
-);
-
-jtrastan_tilemap #(
-    .RAM_MSB ( 1    ),
-    .CODEW   ( 13   ),
-    .PALW    ( 9    ),
-    .SCROLL  ( 1'b1 )
-) u_bg(
-    .rst         ( rst              ),
-    .clk         ( clk              ),
-    .hinit       ( line_cen         ),
-    .line_active ( tile_active      ),
-    .flip        ( chip_flip[1]     ),
-    .hdump       ( hdump            ),
-    .vdump       ( tile_row         ),
-    .hpos        ( bg_x - 9'd16     ),
-    .vpos        ( bg_y             ),
-    .ram_addr    ( bg_vaddr         ),
-    .ram_data    ( bg_vdata         ),
-    .ram_ok      ( bg_vok           ),
-    .ram_cs      ( bg_vcs           ),
-    .rom_addr    ( tilebg_addr      ),
-    .rom_data    ( tilebg_data      ),
-    .rom_ok      ( tilebg_ok        ),
-    .rom_cs      ( tilebg_cs        ),
-    .debug_bus   ( 8'd0             ),
-    .pxl         ( bg_pixel         )
+pc080sn #(
+    .CODEW ( 13 ),
+    .PALW  ( 9  )
+) u_chip1(
+    .rst          ( rst              ),
+    .clk          ( clk              ),
+    .pxl_cen      ( pxl_cen          ),
+    .hinit        ( tile_init        ),
+    .pxl_start    ( pxl_start        ),
+    .line_active  ( tile_active      ),
+    .flip         ( chip_flip[1]     ),
+    .vdump        ( tile_row         ),
+    .bg_hoff      ( road1_x - 9'd16  ),
+    .bg_voff      ( road1_y          ),
+    .fg_hoff      ( bg_x - 9'd16     ),
+    .fg_voff      ( bg_y             ),
+    .ram_addr     ( tile1ram_addr    ),
+    .ram_data     ( tile1ram_data    ),
+    .ram_cs       (                  ),
+    .ram_ok       ( 1'b1             ),
+    .rom_addr     ( tile1_addr       ),
+    .rom_data     ( tile1_data       ),
+    .rom_cs       ( tile1_cs         ),
+    .rom_ok       ( tile1_ok         ),
+    .bg_pxl       ( road1_pixel      ),
+    .fg_pxl       ( bg_pixel         )
 );
 
 jttopspe_obj u_obj(
