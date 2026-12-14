@@ -33,7 +33,8 @@ module jtcninja_decospr #(
     parameter [8:0] XFLIP_BASE = 9'd256,
     parameter FIXED_FLASH = 0,
     parameter [8:0] XVIS_END = 9'd255,
-    parameter BOOTLEG = 0
+    parameter BOOTLEG = 0,
+    parameter LINE_DEADLINE = 0
 )(
     input             rst,
     input             clk,
@@ -318,6 +319,12 @@ always @(posedge clk, posedge rst) begin
             end else begin
                 draw_busy <= 0;
             end
+        end
+        if( LINE_DEADLINE && hs_neg ) begin
+            draw_busy     <= 0;
+            buf_we        <= 0;
+            rom_cs        <= rom_cs && !rom_ready;
+            discard_fetch <= rom_cs && !rom_ready;
         end
     end
 end

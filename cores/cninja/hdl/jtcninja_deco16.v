@@ -12,6 +12,7 @@ module jtcninja_deco16 #(
     input              line_start,
     input              reverse_x,
     input              en,
+    input              render_en,
     input              pswap,
     input              tile16,
 
@@ -40,8 +41,8 @@ reg [ 4:0] attr;
 reg [31:0] gfx;
 reg        fresh, rom_good;
 
-assign want_row = st==ROW;
-assign want_col = st==COLUMN && !rom_cs;
+assign want_row = render_en && st==ROW;
+assign want_col = render_en && st==COLUMN && !rom_cs;
 
 wire [6:0] next_col = src_x[9:3] + (reverse_x ? 7'd127 : 7'd1);
 
@@ -53,7 +54,7 @@ wire        fifo_empty = wptr==rptr;
 wire [36:0] fifo_out   = fifo[rptr[FW-1:0]];
 wire        rom_ready  = rom_cs && fresh && rom_good && rom_ok;
 wire        empty_word = st==GFXW && rom_ready && rom_data==0;
-wire        push_col   = !line_start && !fifo_full && (st==PUSH || empty_word);
+wire        push_col   = render_en && !line_start && !fifo_full && (st==PUSH || empty_word);
 
 always @(posedge clk, posedge rst) begin
     if( rst ) begin
@@ -66,10 +67,10 @@ always @(posedge clk, posedge rst) begin
             rom_cs <= 0;
             fresh  <= 0;
         end
-        if( line_start ) begin
+        if( !render_en || line_start ) begin
             colcnt <= 0;
             wptr   <= 0;
-            st     <= en ? ROW : IDLE;
+            st     <= en && render_en ? ROW : IDLE;
         end else case( st )
         IDLE: ;
         ROW: if( slot ) st <= ROW_WAIT;
@@ -123,13 +124,13 @@ wire p2 = plane2[bsel];
 wire p3 = plane3[bsel];
 wire [3:0] draw_pxl = pswap ? { p1, p0, p3, p2 } : { p3, p2, p1, p0 };
 
-assign pxl = (en & cur_vld) ? { ccolour, draw_pxl } : 8'd0;
+assign pxl = (en & render_en & cur_vld) ? { ccolour, draw_pxl } : 8'd0;
 
 always @(posedge clk, posedge rst) begin
     if( rst ) begin
         rptr<=0; cur_vld<=0; cactive<=0; pcnt<=0; cgfx<=0; ccolour<=0; ctfx<=0;
     end else begin
-        if( line_start ) begin
+        if( !render_en || line_start ) begin
             rptr <= 0; cur_vld <= 0; cactive <= 0;
         end else begin
             if( line_top ) begin

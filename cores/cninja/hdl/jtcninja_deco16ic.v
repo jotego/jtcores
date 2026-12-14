@@ -38,6 +38,7 @@ module jtcninja_deco16ic #(
     input             rst,
     input             clk,
     input             pxl_cen,
+    input      [ 1:0] render_en,
     input             hs,
     input      [ 8:0] vdump,
     input      [ 8:0] hdump,
@@ -154,16 +155,16 @@ jtframe_dual_ram16 #(
     .ENDIAN  ( ENDIAN   ),
     .SIMFILE ( SIMFILE1 )
 ) u_pf1(
-    .clk0  ( clk                 ),
-    .addr0 ( cpu_addr            ),
-    .data0 ( cpu_dout            ),
-    .we0   ( pf1_we              ),
-    .q0    ( pf1_dout            ),
-    .clk1  ( clk                 ),
-    .addr1 ( tile_addr[PFAW-1:0] ),
-    .data1 ( 16'd0               ),
-    .we1   ( 2'b0                ),
-    .q1    ( pf1_vq              )
+    .clk0  ( clk                                               ),
+    .addr0 ( cpu_addr                                          ),
+    .data0 ( cpu_dout                                          ),
+    .we0   ( pf1_we                                            ),
+    .q0    ( pf1_dout                                          ),
+    .clk1  ( clk                                               ),
+    .addr1 ( render_en[0] ? tile_addr[PFAW-1:0] : {PFAW{1'b0}} ),
+    .data1 ( 16'd0                                             ),
+    .we1   ( 2'b0                                              ),
+    .q1    ( pf1_vq                                            )
 );
 
 jtframe_dual_ram16 #(
@@ -171,16 +172,16 @@ jtframe_dual_ram16 #(
     .ENDIAN  ( ENDIAN   ),
     .SIMFILE ( SIMFILE2 )
 ) u_pf2(
-    .clk0  ( clk                 ),
-    .addr0 ( cpu_addr            ),
-    .data0 ( cpu_dout            ),
-    .we0   ( pf2_we              ),
-    .q0    ( pf2_dout            ),
-    .clk1  ( clk                 ),
-    .addr1 ( tile_addr[PFAW-1:0] ),
-    .data1 ( 16'd0               ),
-    .we1   ( 2'b0                ),
-    .q1    ( pf2_vq              )
+    .clk0  ( clk                                               ),
+    .addr0 ( cpu_addr                                          ),
+    .data0 ( cpu_dout                                          ),
+    .we0   ( pf2_we                                            ),
+    .q0    ( pf2_dout                                          ),
+    .clk1  ( clk                                               ),
+    .addr1 ( render_en[1] ? tile_addr[PFAW-1:0] : {PFAW{1'b0}} ),
+    .data1 ( 16'd0                                             ),
+    .we1   ( 2'b0                                              ),
+    .q1    ( pf2_vq                                            )
 );
 
 wire [RSAW:0] rs_rda;
@@ -300,6 +301,7 @@ jtcninja_deco16 #(
     .line_start ( line_start             ),
     .reverse_x  ( reverse_x              ),
     .en         ( pf1_enabled            ),
+    .render_en  ( render_en[0]           ),
     .pswap      ( pf1_pswap              ),
     .tile16     ( ~pf1_ctrl1[7]          ),
     .slot       ( ~slot                  ),
@@ -330,6 +332,7 @@ jtcninja_deco16 #(
     .line_start ( line_start             ),
     .reverse_x  ( reverse_x              ),
     .en         ( pf2_enabled            ),
+    .render_en  ( render_en[1]           ),
     .pswap      ( pf2_pswap              ),
     .tile16     ( ~pf2_ctrl1[7]          ),
     .slot       ( slot                   ),

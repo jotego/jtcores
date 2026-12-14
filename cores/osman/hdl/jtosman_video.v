@@ -103,6 +103,7 @@ jtcninja_deco16ic #(
     .rst            ( rst                           ),
     .clk            ( clk                           ),
     .pxl_cen        ( pxl_cen                       ),
+    .render_en      ( 2'b11                          ),
     .hs             ( HS                            ),
     .vdump          ( vdump                         ),
     .hdump          ( hdump                         ),
