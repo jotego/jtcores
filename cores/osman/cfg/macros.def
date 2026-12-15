@@ -45,7 +45,7 @@ JTFRAME_BA3_START=0x580000
 [mister]
 # SDRAM phase shift: hardware-only (the verilator SDRAM model breaks with it,
 # garbage ARM opcodes). Required on MiSTer or the core does not boot — like cps3.
-JTFRAME_180SHIFT
+JTFRAME_PLL7000_SDRAM_90
 JTFRAME_ARX=4
 JTFRAME_ARY=3
 

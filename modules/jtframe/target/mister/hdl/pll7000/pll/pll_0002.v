@@ -38,7 +38,11 @@ module  pll_0002(
 		.phase_shift0("0 ps"),
 		.duty_cycle0(50),
 		.output_clock_frequency1("56.000000 MHz"),
+`ifdef JTFRAME_PLL7000_SDRAM_90
+		.phase_shift1("4464 ps"),
+`else
 		.phase_shift1("2232 ps"),
+`endif
 		.duty_cycle1(50),
 		.output_clock_frequency2("28.000000 MHz"),
 		.phase_shift2("0 ps"),
