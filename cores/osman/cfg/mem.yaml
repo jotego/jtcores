@@ -30,7 +30,6 @@ audio:
       data_width: 16
       stereo: true
       rsum: 20k
-      rout: 100k
       vpp: 1.0
 
 # Board RAMs live here (never instantiated in core HDL); only chip-internal state
