@@ -1,0 +1,162 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Model only the MMCM outputs needed by this test. No timing model.
+`timescale 1ns/1ps
+module BUFG(input wire I, output wire O);
+assign O = I;
+endmodule
+
+module MMCME2_BASE #(
+    parameter real CLKIN1_PERIOD=0, CLKFBOUT_MULT_F=0, CLKOUT0_DIVIDE_F=0, CLKOUT5_PHASE=0,
+    parameter DIVCLK_DIVIDE=1, CLKOUT1_DIVIDE=1, CLKOUT2_DIVIDE=1,
+              CLKOUT3_DIVIDE=1, CLKOUT4_DIVIDE=1, CLKOUT5_DIVIDE=1
+)(
+    input wire CLKIN1, CLKFBIN, RST, PWRDWN,
+    output wire LOCKED, CLKFBOUT, CLKOUT1, CLKOUT2, CLKOUT3, CLKOUT5,
+    output reg CLKOUT0=0, CLKOUT4=0
+);
+assign LOCKED = 1;
+assign CLKOUT1 = CLKIN1;
+assign #(CLKOUT5_PHASE/360.0*20.832) CLKOUT5 = CLKIN1;
+always #5.208 CLKOUT0 = ~CLKOUT0;
+always #20.832 CLKOUT4 = ~CLKOUT4;
+endmodule
+
+module gng_tb #(parameter real ACCESS_NS=5.4);
+reg clk=0, reset=1, enable=0, wr=0, request=0;
+reg [31:0] addr, data;
+wire [31:0] result;
+wire done, busy, ok, err, cs, ras, cas, we, oe;
+wire [15:0] dq;
+wire [1:0] dqm, bank;
+wire [12:0] a;
+wire [15:0] bus = oe ? dq : 16'hzzzz;
+mt48lc16m16a2 #(.mem_sizes(65535), .tAC(ACCESS_NS)) dram(
+    .Clk(dut.sdram_clock), .Cke(dut.sdram_cke), .Dq(bus), .Addr(a),
+    .Ba(bank), .Cs_n(cs), .Ras_n(ras), .Cas_n(cas), .We_n(we),
+    .Dqm(dqm), .downloading(dut.ioctl_rom), .VS(1'b0), .frame_cnt(0)
+);
+always #10.416 clk = ~clk;
+jtframe_gamebub dut(
+    .clock(clk), .clocks_clockIn50M(clk), .reset(reset),
+    .host_mem_enable(enable), .host_mem_write(wr), .host_mem_address(addr),
+    .host_mem_dataWrite(data), .host_mem_done(done), .host_mem_dataRead(result),
+    .host_commandHost_request(request), .host_commandHost_busy(busy),
+    .host_commandHost_done(ok), .host_commandHost_error(err),
+    .sdram_dataIn(bus), .sdram_dataOut(dq), .sdram_dataDir(oe),
+    .sdram_cs(cs), .sdram_ras(ras), .sdram_cas(cas), .sdram_we(we),
+    .sdram_dqm(dqm), .sdram_address(a), .sdram_bank(bank),
+    .input_buttons_a(1'b1), .input_buttons_b(1'b0),
+    .input_buttons_up(1'b0), .input_buttons_down(1'b0),
+    .input_buttons_left(1'b0), .input_buttons_right(1'b1),
+    .input_buttons_select(1'b1), .input_buttons_start(1'b0)
+);
+
+task automatic access_mem(input bit write, input [31:0] address, value);
+    @(negedge clk);
+    enable = 1; wr = write; addr = address; data = value;
+    do @(negedge clk); while (!done);
+    enable = 0;
+    if (!write && result !== value) $fatal(1,"Read %h expected %h",result,value);
+endtask
+
+localparam CMD = 32'hf0000000;
+task automatic command(input [15:0] op, input bit expect_error);
+    access_mem(1, CMD, op);
+    @(negedge clk);
+    request = 1;
+    @(negedge clk);
+    if (!busy) $fatal(1,"Missing busy");
+    wait(ok || err);
+    repeat (3) @(negedge clk);
+    if (busy || err !== expect_error || ok === expect_error) $fatal(1,"Command %h failed",op);
+    request = 0;
+    @(negedge clk);
+    if (ok || err) $fatal(1,"Command acknowledgement stuck");
+endtask
+
+integer writes=0, bytes_seen=0;
+reg [1:0] expected_bank;
+reg [31:0] expected_word;
+reg [25:0] expected_addr;
+wire [7:0] expected_byte = expected_word[writes%4*8 +: 8];
+
+always @(negedge clk) if (!reset && dut.ioctl_rom) begin
+    if (dut.ioctl_wr) begin
+        if (dut.ioctl_addr !== expected_addr + bytes_seen%4) $fatal(1,"IOCTL address");
+        bytes_seen = bytes_seen + 1;
+    end
+    if (oe !== ({cs,ras,cas,we} == 4'b0100)) $fatal(1,"DQ direction");
+    if (oe) begin
+        if (bank !== expected_bank || dq !== {2{expected_byte}} ||
+            dqm !== (writes%2 ? 2'b01 : 2'b10))
+            $fatal(1,"Write %d bank=%d dq=%h dqm=%b",writes,bank,dq,dqm);
+        writes = writes+1;
+    end
+end
+
+task automatic rom(input [25:0] offset, input [1:0] ba, input [31:0] word);
+    integer old;
+    old = writes;
+    expected_addr = offset; expected_word = word; expected_bank = ba;
+    access_mem(1,32'h10000000 + offset,word);
+    if (writes != old+4 || bytes_seen != writes || dut.prog_we)
+        $fatal(1,"Early ack, %d writes %d IOCTL bytes",writes,bytes_seen);
+endtask
+
+initial begin
+    // GNG relies on FPGA power-up values for its raster counters.
+    dut.u_game.u_game.u_timer.H = 128;
+    dut.u_game.u_game.u_timer.V = 250;
+    repeat (10) @(negedge clk);
+    reset = 0;
+    command(0,0); access_mem(0,CMD,1);
+    wait(!dut.init);
+    command(0,0); access_mem(0,CMD,2);
+    command('hffff,1);
+    access_mem(1,CMD+4,0);
+    command('h300,0);
+    rom(0,0,32'h12345678);
+    rom('h14000,1,32'h9abcdef0);
+    rom('h20000,2,32'h76543210);
+    rom('h40000,3,32'hfedcba98);
+    command('h301,0);
+    if (dut.ioctl_rom || !dut.game_rst) $fatal(1,"Unexpected early start");
+    command('h102,0);
+    command(0,0); access_mem(0,CMD,3);
+    force dut.u_game.main_addr = 0;
+    force dut.u_game.main_cs = 1;
+    command('h100,0);
+    wait(dut.u_game.main_ok === 1'b1);
+    @(negedge clk);
+    if (dut.u_game.main_data !== 8'h78)
+        $fatal(1,"Readback %h, memory %h",dut.u_game.main_data,dram.Bank0[0]);
+    release dut.u_game.main_cs;
+    release dut.u_game.main_addr;
+    command(0,0); access_mem(0,CMD,4);
+    if (dut.game_rst || dut.game_joy1[5:0] !== 6'b101110 || dut.game_coin !== 4'b1110)
+        $fatal(1,"Reset or input mapping");
+
+    if ($test$plusargs("frame")) begin : check_frame
+        integer lines, pixels;
+        lines = 0;
+        pixels = 0;
+        @(negedge dut.video_vblank);
+        while (!dut.video_vblank) begin
+            @(negedge clk);
+            if (dut.video_dataEnable) pixels = pixels + 1;
+            if (dut.video_hblank && pixels != 0) begin
+                if (pixels != 256) $fatal(1,"Line %d has %d pixels",lines,pixels);
+                lines = lines+1;
+                pixels = 0;
+            end
+        end
+        if (lines != 224) $fatal(1,"Frame has %d lines",lines);
+        $display("PASS GNG active video 256 x 224");
+    end
+    command('h101,0);
+    if (!dut.game_rst || dut.video_dataEnable || dut.audio_left !== 0) $fatal(1,"Halt");
+    $display("PASS Game Bub GNG host, reset, controls and %0d SDRAM writes",writes);
+    $finish;
+end
+initial #35000000 $fatal(1,"Timeout");
+endmodule

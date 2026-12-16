@@ -82,7 +82,13 @@ module jtframe_sdram64 #(
     // that can be joined together thru an OR operation at a
     // higher level. This makes it possible to short the pins
     // of the SDRAM, as done in the MiSTer 128MB module
+`ifdef JTFRAME_SDRAM_SPLIT
+    input       [15:0]  sdram_dq_in,
+    output reg  [15:0]  sdram_dq_out,
+    output reg          sdram_dq_oe,
+`else
     inout       [15:0]  sdram_dq,       // SDRAM Data bus 16 Bits
+`endif
     `ifdef VERILATOR // sdram_dq is used as input-only in Verilator sims
     output reg  [15:0]  sdram_din,      // Data to be stored in SDRAM
     `endif
@@ -180,7 +186,11 @@ assign mask_mux = prog_en ? prog_dsn :
     end
 `endif
 
-`ifndef VERILATOR
+`ifdef JTFRAME_SDRAM_SPLIT
+wire [15:0] sdram_dq = sdram_dq_in;
+`elsif VERILATOR
+// The simulator drives sdram_dq.
+`else
 reg  [15:0] dq_pad;
 assign sdram_dq = dq_pad;
 `endif
@@ -216,10 +226,13 @@ always @(posedge clk) begin
 
     wr_l <= wr_aux & ~ba_rdy;
 
-`ifndef VERILATOR
-    dq_pad <= wr_cycle ? (prog_en ? prog_din : din) : 16'hzzzz;
-`else
+`ifdef JTFRAME_SDRAM_SPLIT
+    sdram_dq_oe  <= wr_cycle;
+    sdram_dq_out <= prog_en ? prog_din : din;
+`elsif VERILATOR
     sdram_din <= prog_en ? prog_din : din;
+`else
+    dq_pad <= wr_cycle ? (prog_en ? prog_din : din) : 16'hzzzz;
 `endif
     if( MISTER ) begin
         sdram_a[12:11] <= a_hi;

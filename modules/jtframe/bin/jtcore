@@ -139,6 +139,14 @@ if [[ "$BUILDDIR" != "$PRJPATH/$TARGET" ]]; then
     LOCAL_GEN=--local
 fi
 
+if [[ "$TARGET" = gamebub ]]; then
+    if [[ -n "$MACROS$UNMACROS" || "$PROG" = TRUE || "$SIM" = TRUE || "$SKIP_COMPILE" = TRUE ]]; then
+        echo "Game Bub does not support macro overrides, programming, simulation or --skip" >&2
+        exit 1
+    fi
+    exec python3 "$JTFRAME/target/gamebub/build.py" "$PRJ" "$BUILDDIR" "$JTBIN" "$NOCOPY"
+fi
+
 # Check Quartus path
 case $TARGET in
     mist) # MiST can only be compiled on Quartus 13, which is slower on systems with many CPU cores

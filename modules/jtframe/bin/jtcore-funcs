@@ -238,7 +238,7 @@ build_core_firmware() {
 
 append_signaltap_qsf() {
     local tap_qsf=$PRJPATH/syn/signaltap.qsf
-    if [[ "$SIGNALTAP" != TRUE && ! -v JTFRAME_SIGNALTAP ]]; then
+    if [[ "$SIGNALTAP" != TRUE && -z "${JTFRAME_SIGNALTAP+x}" ]]; then
         return
     fi
     if [ ! -e "$tap_qsf" ]; then

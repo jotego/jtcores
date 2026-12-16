@@ -1,0 +1,8 @@
+jtframe/target/gamebub:
+  - get:
+      - jtframe_gamebub.sv
+      - jtframe_gamebub_host.sv
+      - jtframe_gamebub_pll.sv
+jtframe:
+  - from: clocking
+    get: [ jtframe_rst_sync.v ]
