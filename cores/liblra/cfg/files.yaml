@@ -1,0 +1,15 @@
+# SPDX-FileCopyrightText: 2026 Andrea Bogazzi
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Date: 13-12-2026
+
+liblra:
+  - get: [ "*.v" ]
+jtframe:
+  - from: cpu
+    get: [ jtframe_6809.yaml, jtframe_m68k.yaml ]
+  - from: video
+    get: [ jtframe_vtimer.v, jtframe_blank.v, jtframe_objscan.v, jtframe_draw.v ]
+  - from: ram
+    get: [ jtframe_obj_buffer.v ]
+  - from: video/tilemap
+    get: [ jtframe_tilemap.v ]

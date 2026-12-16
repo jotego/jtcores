@@ -1,0 +1,58 @@
+# SPDX-FileCopyrightText: 2026 Andrea Bogazzi
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Date: 13-12-2026
+
+params:
+  - { name: RAM_OFFSET, value: "22'h004000" }
+  - { name: BG_OFFSET, value: "RAM_OFFSET+22'h020000" }
+  - { name: TILE_OFFSET, value: "(`TILES_START-`JTFRAME_BA2_START)>>1" }
+
+clocks:
+  clk48:
+    - { mul: 1, div: 256, outputs: [wsg8, wsg4, wsg2, wsg] }
+
+audio:
+  channels:
+    - { name: wsg_mix, data_width: 11, unsigned: true, rsum: 1, dcrm: true }
+
+sdram:
+  banks:
+    - buses:
+        - { name: ram, addr_width: 20, data_width: 16, rw: true, offset: RAM_OFFSET }
+        - { name: bitmap, addr_width: 16, data_width: 32, offset: BG_OFFSET }
+        - { name: subrom, addr_width: 15, data_width: 16 }
+    - buses:
+        - { name: sndrom, addr_width: 13, data_width: 8 }
+    - buses:
+        - { name: main, addr_width: 15, data_width: 8 }
+        - { name: tiles, addr_width: 13, data_width: 16, offset: TILE_OFFSET, gfx_sort: hvvv }
+    - buses:
+        - { name: sprites, addr_width: 14, data_width: 32, gfx_sort: vhhvvv }
+
+bram:
+  - name: tx
+    size: 2kB
+    data_width: 16
+    rw: true
+    dual_port: { name: txvid }
+  - name: obj
+    size: 8kB
+    data_width: 8
+    rw: true
+    dual_port: { name: objvid }
+  - name: shared
+    size: 2kB
+    data_width: 8
+    rw: true
+    dual_port: { name: subshare, rw: true }
+  - name: wsg
+    size: 1kB
+    data_width: 8
+    rw: true
+    dual_port: { name: sndwsg, rw: true }
+  - { name: palr, addr_width: 8, data_width: 4, prom: true }
+  - { name: palg, addr_width: 8, data_width: 4, prom: true }
+  - { name: palb, addr_width: 8, data_width: 4, prom: true }
+  - { name: txlut, addr_width: 8, data_width: 4, prom: true }
+  - { name: objlut, addr_width: 9, data_width: 8, prom: true }
+  - { name: wave, addr_width: 8, data_width: 8, prom: true }

@@ -1,0 +1,14 @@
+/status.md
+!/ver/.gitkeep
+!/ver/hdl/bus/.simunit
+!/ver/hdl/bus/gather.f
+!/ver/hdl/bus/test.v
+!/ver/hdl/video/.simunit
+!/ver/hdl/video/gather.f
+!/ver/hdl/video/test.v
+!/ver/hdl/obj/.simunit
+!/ver/hdl/obj/gather.f
+!/ver/hdl/obj/test.v
+!/ver/hdl/snd/.simunit
+!/ver/hdl/snd/gather.f
+!/ver/hdl/snd/test.v

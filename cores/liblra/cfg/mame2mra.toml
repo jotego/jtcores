@@ -1,0 +1,42 @@
+# SPDX-FileCopyrightText: 2026 Andrea Bogazzi
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Date: 13-12-2026
+
+[global]
+author=["Andrea Bogazzi"]
+
+[parse]
+sourcefile=["toypop.cpp"]
+
+[parse.mustbe]
+machines=["liblrabl"]
+
+[parse.debug]
+machines=["liblrabl"]
+
+[buttons]
+names=[{ names="Button" }]
+
+[dipsw]
+bitcnt=24
+rename=[{ name="Bonus Life", to="Bonus x10k", values=[
+    "None", "", "4/12/+12", "", "5/15/30", "4/14/25/40/70/1M",
+    "", "4/12/20", "", "5/15/30/50/70/1M", "", "4/15/+15", "4/12/20/40/60/1M"
+] }]
+offset=[
+    { name="DSW1", value=0 },
+    { name="DSW2", value=8 },
+    { name="SERVICE", value=16 }
+]
+
+[ROM]
+regions=[
+    { name="sub", width=16, reverse=true },
+    { name="soundcpu", start="JTFRAME_BA1_START" },
+    { name="maincpu", start="JTFRAME_BA2_START" },
+    { name="tiles", start="TILES_START" },
+    { name="sprites", start="JTFRAME_BA3_START" },
+    { name="proms", start="JTFRAME_PROM_START" },
+    { name="namco" }
+]
+order=["sub","soundcpu","maincpu","tiles","sprites","proms","namco"]

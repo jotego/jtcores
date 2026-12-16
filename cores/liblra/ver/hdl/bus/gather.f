@@ -1,0 +1,14 @@
+$JTROOT/cores/liblra/hdl/jtliblra_main.v
+$JTROOT/cores/liblra/hdl/jtliblra_io.v
+$JTROOT/cores/liblra/hdl/jtliblra_56xx.v
+$JTROOT/cores/liblra/hdl/jtliblra_58xx.v
+$JTROOT/cores/liblra/hdl/jtliblra_decode.v
+$JTROOT/cores/liblra/hdl/jtliblra_subbus.v
+$JTFRAME/hdl/jtframe_edge.v
+$JTFRAME/hdl/cpu/jtframe_sys6809.v
+$JTFRAME/hdl/cpu/jtframe_z80wait.v
+$JTFRAME/hdl/cpu/mc6809i.v
+$JTFRAME/hdl/cpu/jtframe_hd6309_arith.v
+$JTFRAME/hdl/jtframe_ff.v
+$JTFRAME/hdl/ram/jtframe_dual_ram.v
+$JTROOT/cores/liblra/hdl/jtliblra_ram.v

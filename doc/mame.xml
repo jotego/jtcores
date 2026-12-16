@@ -15434,6 +15434,169 @@
 		</port>
 		<driver status="good" emulation="good" savestate="supported"/>
 	</machine>
+	<machine name="liblrabl" sourcefile="namco/toypop.cpp">
+		<description>Libble Rabble</description>
+		<year>1983</year>
+		<manufacturer>Namco</manufacturer>
+		<rom name="5b.rom" size="16384" crc="da7a93c2" sha1="fe4a02cdab66722eb7b8cf58825f899b1949a6a2" region="maincpu" offset="0"/>
+		<rom name="5c.rom" size="16384" crc="6cae25dc" sha1="de74317a7d5de1865d096c377923a764be5e6879" region="maincpu" offset="4000"/>
+		<rom name="2c.rom" size="8192" crc="7c09e50a" sha1="5f004d60bbb7355e008a9cda137b28bc2192b8ef" region="soundcpu" offset="0"/>
+		<rom name="8c.rom" size="16384" crc="a00cd959" sha1="cc5621103c31cfbc65941615cab391db0f74e6ce" region="sub" offset="0"/>
+		<rom name="10c.rom" size="16384" crc="09ce209b" sha1="2ed46d6592f8227bac8ab54963d9a300706ade47" region="sub" offset="1"/>
+		<rom name="5p.rom" size="8192" crc="3b4937f0" sha1="06d9de576f1c2262c34aeb91054e68c9298af688" region="tiles" offset="0"/>
+		<rom name="9t.rom" size="16384" crc="a88e24ca" sha1="eada133579f19de09255084dcdc386311606a335" region="sprites" offset="0"/>
+		<rom name="lr1-3.1r" size="256" crc="f3ec0d07" sha1="b0aad1fb6df79f202889600f486853995352f9c2" region="proms" offset="0"/>
+		<rom name="lr1-2.1s" size="256" crc="2ae4f702" sha1="838fdca9e91fea4f64a59880ac47c48973bb8fbf" region="proms" offset="100"/>
+		<rom name="lr1-1.1t" size="256" crc="7601f208" sha1="572d070ca387b780030ed5de38a8970b7cc14349" region="proms" offset="200"/>
+		<rom name="lr1-5.5l" size="256" crc="940f5397" sha1="825a7bd78a8a08d30bad2e4890ae6e9ad88b36b8" region="proms" offset="300"/>
+		<rom name="lr1-6.2p" size="512" crc="a6b7f850" sha1="7cfde16dfd5c4d5b876b4fbe4f924f1385932a93" region="proms" offset="400"/>
+		<rom name="lr1-4.3d" size="256" crc="16a9166a" sha1="847cbaf7c88616576c410177e066ae1d792ac0ba" region="namco" offset="0"/>
+		<device_ref name="mc6809e"/>
+		<device_ref name="timer"/>
+		<device_ref name="m68000"/>
+		<device_ref name="mc6809e"/>
+		<device_ref name="namco58"/>
+		<device_ref name="namco56"/>
+		<device_ref name="namco56"/>
+		<device_ref name="screen"/>
+		<device_ref name="gfxdecode"/>
+		<device_ref name="palette"/>
+		<device_ref name="speaker"/>
+		<device_ref name="namco_15xx"/>
+		<chip type="cpu" tag="maincpu" name="Motorola MC6809E" clock="1536000"/>
+		<chip type="cpu" tag="sub" name="Motorola MC68000" clock="6144000"/>
+		<chip type="cpu" tag="soundcpu" name="Motorola MC6809E" clock="1536000"/>
+		<chip type="audio" tag="mono" name="Speaker"/>
+		<chip type="audio" tag="namco" name="Namco 15xx" clock="24000"/>
+		<display tag="screen" type="raster" rotate="0" width="288" height="224" refresh="60.606061" pixclock="6144000" htotal="384" hbend="0" hbstart="288" vtotal="264" vbend="0" vbstart="224" />
+		<sound channels="1"/>
+		<input players="2" coins="2">
+			<control type="doublejoy" player="1" buttons="1" ways="8" ways2="8"/>
+			<control type="doublejoy" player="2" buttons="1" ways="8" ways2="8"/>
+		</input>
+		<dipswitch name="Lives" tag="DSW1" mask="3">
+			<diplocation name="SWA" number="8"/>
+			<diplocation name="SWA" number="7"/>
+			<dipvalue name="1" value="2"/>
+			<dipvalue name="2" value="0"/>
+			<dipvalue name="3" value="3" default="yes"/>
+			<dipvalue name="5" value="1"/>
+		</dipswitch>
+		<dipswitch name="Bonus Life" tag="DSW1" mask="28">
+			<diplocation name="SWA" number="6"/>
+			<diplocation name="SWA" number="5"/>
+			<diplocation name="SWA" number="4"/>
+			<dipvalue name="40k 120k 200k 400k 600k 1M" value="28" default="yes"/>
+			<dipvalue name="40k 140k 250k 400k 700k 1M" value="12"/>
+			<dipvalue name="50k 150k 300k 500k 700k 1M" value="20">
+				<condition tag="DSW1" mask="3" relation="ne" value="1"/>
+			</dipvalue>
+			<dipvalue name="40k 120k and every 120k" value="4">
+				<condition tag="DSW1" mask="3" relation="ne" value="1"/>
+			</dipvalue>
+			<dipvalue name="40k 150k and every 150k" value="24">
+				<condition tag="DSW1" mask="3" relation="ne" value="1"/>
+			</dipvalue>
+			<dipvalue name="50k 150k 300k" value="8">
+				<condition tag="DSW1" mask="3" relation="ne" value="1"/>
+			</dipvalue>
+			<dipvalue name="40k 120k 200k" value="16">
+				<condition tag="DSW1" mask="3" relation="ne" value="1"/>
+			</dipvalue>
+			<dipvalue name="40k 120k" value="20">
+				<condition tag="DSW1" mask="3" relation="eq" value="1"/>
+			</dipvalue>
+			<dipvalue name="50k 150k" value="4">
+				<condition tag="DSW1" mask="3" relation="eq" value="1"/>
+			</dipvalue>
+			<dipvalue name="50k 150k and every 150k" value="24">
+				<condition tag="DSW1" mask="3" relation="eq" value="1"/>
+			</dipvalue>
+			<dipvalue name="60k 200k and every 200k" value="8">
+				<condition tag="DSW1" mask="3" relation="eq" value="1"/>
+			</dipvalue>
+			<dipvalue name="50k" value="16">
+				<condition tag="DSW1" mask="3" relation="eq" value="1"/>
+			</dipvalue>
+			<dipvalue name="None" value="0"/>
+		</dipswitch>
+		<dipswitch name="Coin A" tag="DSW1" mask="224">
+			<diplocation name="SWA" number="3"/>
+			<diplocation name="SWA" number="2"/>
+			<diplocation name="SWA" number="1"/>
+			<dipvalue name="3 Coins/1 Credit" value="128"/>
+			<dipvalue name="2 Coins/1 Credit" value="192"/>
+			<dipvalue name="3 Coins/2 Credits" value="0"/>
+			<dipvalue name="1 Coin/1 Credit" value="224" default="yes"/>
+			<dipvalue name="2 Coins/3 Credits" value="64"/>
+			<dipvalue name="1 Coin/2 Credits" value="96"/>
+			<dipvalue name="1 Coin/3 Credits" value="160"/>
+			<dipvalue name="1 Coin/6 Credits" value="32"/>
+		</dipswitch>
+		<dipswitch name="Freeze" tag="DSW2" mask="1">
+			<diplocation name="SWB" number="8"/>
+			<dipvalue name="Off" value="1" default="yes"/>
+			<dipvalue name="On" value="0"/>
+		</dipswitch>
+		<dipswitch name="Rack Test" tag="DSW2" mask="2">
+			<diplocation name="SWB" number="7"/>
+			<dipvalue name="Off" value="2" default="yes"/>
+			<dipvalue name="On" value="0"/>
+		</dipswitch>
+		<dipswitch name="Demo Sounds" tag="DSW2" mask="4">
+			<diplocation name="SWB" number="6"/>
+			<dipvalue name="Off" value="0"/>
+			<dipvalue name="On" value="4" default="yes"/>
+		</dipswitch>
+		<dipswitch name="Coin B" tag="DSW2" mask="24">
+			<diplocation name="SWB" number="5"/>
+			<diplocation name="SWB" number="4"/>
+			<dipvalue name="2 Coins/1 Credit" value="0"/>
+			<dipvalue name="1 Coin/1 Credit" value="24" default="yes"/>
+			<dipvalue name="1 Coin/5 Credits" value="8"/>
+			<dipvalue name="1 Coin/7 Credits" value="16"/>
+		</dipswitch>
+		<dipswitch name="Practice" tag="DSW2" mask="32">
+			<diplocation name="SWB" number="3"/>
+			<dipvalue name="Off" value="0"/>
+			<dipvalue name="On" value="32" default="yes"/>
+		</dipswitch>
+		<dipswitch name="Difficulty" tag="DSW2" mask="192">
+			<diplocation name="SWB" number="2"/>
+			<diplocation name="SWB" number="1"/>
+			<dipvalue name="A" value="192" default="yes"/>
+			<dipvalue name="B" value="64"/>
+			<dipvalue name="C" value="128"/>
+			<dipvalue name="D" value="0"/>
+		</dipswitch>
+		<dipswitch name="Cabinet" tag="SERVICE" mask="4">
+			<dipvalue name="Upright" value="4" default="yes"/>
+			<dipvalue name="Cocktail" value="0"/>
+		</dipswitch>
+		<dipswitch name="Service Mode" tag="SERVICE" mask="8">
+			<dipvalue name="Off" value="8" default="yes"/>
+			<dipvalue name="On" value="0"/>
+		</dipswitch>
+		<port tag=":BUTTONS">
+		</port>
+		<port tag=":COINS">
+		</port>
+		<port tag=":DSW1">
+		</port>
+		<port tag=":DSW2">
+		</port>
+		<port tag=":P1_LEFT">
+		</port>
+		<port tag=":P1_RIGHT">
+		</port>
+		<port tag=":P2_LEFT">
+		</port>
+		<port tag=":P2_RIGHT">
+		</port>
+		<port tag=":SERVICE">
+		</port>
+		<driver status="good" emulation="good" savestate="unsupported"/>
+	</machine>
 	<machine name="spcpostn" sourcefile="sega/angelkds.cpp">
 		<description>Space Position (Japan)</description>
 		<year>1986</year>
@@ -262951,6 +263114,138 @@
 		<port tag=":SERVICE">
 		</port>
 		<port tag=":UNKNOWN">
+		</port>
+		<driver status="good" emulation="good" savestate="unsupported"/>
+	</machine>
+	<machine name="toypop" sourcefile="namco/toypop.cpp">
+		<description>Toypop</description>
+		<year>1986</year>
+		<manufacturer>Namco</manufacturer>
+		<rom name="tp1-2.5b" size="16384" crc="87469620" sha1="2ee257486c9c044386ac7d0cd4a90583eaeb3e97" region="maincpu" offset="0"/>
+		<rom name="tp1-1.5c" size="16384" crc="dee2fd6e" sha1="b2c12008d6d3e7544ba3c12a52a6abf9181842c8" region="maincpu" offset="4000"/>
+		<rom name="tp1-3.2c" size="8192" crc="5f3bf6e2" sha1="d1b3335661b9b23cb10001416c515b77b5e783e9" region="soundcpu" offset="0"/>
+		<rom name="tp1-4.8c" size="16384" crc="76997db3" sha1="5023a2f20a5f2c9baff130f6832583493c71f883" region="sub" offset="0"/>
+		<rom name="tp1-5.10c" size="16384" crc="37de8786" sha1="710365e34c05d01815844c414518f93234b6160b" region="sub" offset="1"/>
+		<rom name="tp1-7.5p" size="8192" crc="95076f9e" sha1="1e3d32b21f6d46591ec3921aba51f672d64a9023" region="tiles" offset="0"/>
+		<rom name="tp1-6.9t" size="16384" crc="481ffeaf" sha1="c51735ad3a1dbb46ad414408b54554e9223b2219" region="sprites" offset="0"/>
+		<rom name="tp1-3.1r" size="256" crc="cfce2fa5" sha1="b42aa0f34d885389d2650bf7a0531b95703b8a28" region="proms" offset="0"/>
+		<rom name="tp1-2.1s" size="256" crc="aeaf039d" sha1="574560526100d38635aecd71eb73499c4f57d586" region="proms" offset="100"/>
+		<rom name="tp1-1.1t" size="256" crc="08e7cde3" sha1="5261aca6834d635d17f8afaa8e35848930030ba4" region="proms" offset="200"/>
+		<rom name="tp1-4.5l" size="256" crc="74138973" sha1="2e21dbb1b19dd089da52e70fcb0ca91336e004e6" region="proms" offset="300"/>
+		<rom name="tp1-5.2p" size="512" crc="4d77fa5a" sha1="2438910314b23ecafb553230244f3931861ad2da" region="proms" offset="400"/>
+		<rom name="tp1-6.3d" size="256" crc="16a9166a" sha1="847cbaf7c88616576c410177e066ae1d792ac0ba" region="namco" offset="0"/>
+		<device_ref name="mc6809e"/>
+		<device_ref name="timer"/>
+		<device_ref name="m68000"/>
+		<device_ref name="mc6809e"/>
+		<device_ref name="namco58"/>
+		<device_ref name="namco56"/>
+		<device_ref name="namco56"/>
+		<device_ref name="screen"/>
+		<device_ref name="gfxdecode"/>
+		<device_ref name="palette"/>
+		<device_ref name="speaker"/>
+		<device_ref name="namco_15xx"/>
+		<chip type="cpu" tag="maincpu" name="Motorola MC6809E" clock="1536000"/>
+		<chip type="cpu" tag="sub" name="Motorola MC68000" clock="6144000"/>
+		<chip type="cpu" tag="soundcpu" name="Motorola MC6809E" clock="1536000"/>
+		<chip type="audio" tag="mono" name="Speaker"/>
+		<chip type="audio" tag="namco" name="Namco 15xx" clock="24000"/>
+		<display tag="screen" type="raster" rotate="180" width="288" height="224" refresh="60.606061" pixclock="6144000" htotal="384" hbend="0" hbstart="288" vtotal="264" vbend="0" vbstart="224" />
+		<sound channels="1"/>
+		<input players="2" coins="2" service="yes">
+			<control type="joy" player="1" buttons="1" ways="4"/>
+			<control type="joy" player="2" buttons="1" ways="4"/>
+		</input>
+		<dipswitch name="Lives" tag="DSW1" mask="3">
+			<diplocation name="SWA" number="8"/>
+			<diplocation name="SWA" number="7"/>
+			<dipvalue name="1" value="2"/>
+			<dipvalue name="2" value="1"/>
+			<dipvalue name="3" value="3" default="yes"/>
+			<dipvalue name="5" value="0"/>
+		</dipswitch>
+		<dipswitch name="Coin B" tag="DSW1" mask="12">
+			<diplocation name="SWA" number="6"/>
+			<diplocation name="SWA" number="5"/>
+			<dipvalue name="3 Coins/1 Credit" value="0"/>
+			<dipvalue name="2 Coins/1 Credit" value="4"/>
+			<dipvalue name="1 Coin/1 Credit" value="12" default="yes"/>
+			<dipvalue name="1 Coin/2 Credits" value="8"/>
+		</dipswitch>
+		<dipswitch name="Coin A" tag="DSW1" mask="48">
+			<diplocation name="SWA" number="4"/>
+			<diplocation name="SWA" number="3"/>
+			<dipvalue name="3 Coins/1 Credit" value="0"/>
+			<dipvalue name="2 Coins/1 Credit" value="16"/>
+			<dipvalue name="1 Coin/1 Credit" value="48" default="yes"/>
+			<dipvalue name="1 Coin/2 Credits" value="32"/>
+		</dipswitch>
+		<dipswitch name="Flip Screen" tag="DSW1" mask="64">
+			<diplocation name="SWA" number="2"/>
+			<dipvalue name="Off" value="64" default="yes"/>
+			<dipvalue name="On" value="0"/>
+		</dipswitch>
+		<dipswitch name="Service Mode" tag="DSW1" mask="128">
+			<diplocation name="SWA" number="1"/>
+			<dipvalue name="Off" value="128" default="yes"/>
+			<dipvalue name="On" value="0"/>
+		</dipswitch>
+		<dipswitch name="Freeze" tag="DSW2" mask="1">
+			<diplocation name="SWB" number="8"/>
+			<dipvalue name="Off" value="1" default="yes"/>
+			<dipvalue name="On" value="0"/>
+		</dipswitch>
+		<dipswitch name="Level Select" tag="DSW2" mask="2">
+			<diplocation name="SWB" number="7"/>
+			<dipvalue name="Off" value="2" default="yes"/>
+			<dipvalue name="On" value="0"/>
+		</dipswitch>
+		<dipswitch name="2 Players Game" tag="DSW2" mask="4">
+			<diplocation name="SWB" number="6"/>
+			<dipvalue name="1 Credit" value="0"/>
+			<dipvalue name="2 Credits" value="4" default="yes"/>
+		</dipswitch>
+		<dipswitch name="Demo Sounds" tag="DSW2" mask="8">
+			<diplocation name="SWB" number="5"/>
+			<dipvalue name="Off" value="0"/>
+			<dipvalue name="On" value="8" default="yes"/>
+		</dipswitch>
+		<dipswitch name="Entering" tag="DSW2" mask="16">
+			<diplocation name="SWB" number="4"/>
+			<dipvalue name="Off" value="0"/>
+			<dipvalue name="On" value="16" default="yes"/>
+		</dipswitch>
+		<dipswitch name="Difficulty" tag="DSW2" mask="96">
+			<diplocation name="SWB" number="3"/>
+			<diplocation name="SWB" number="2"/>
+			<dipvalue name="Easy" value="64"/>
+			<dipvalue name="Normal" value="96" default="yes"/>
+			<dipvalue name="Hard" value="32"/>
+			<dipvalue name="Very Hard" value="0"/>
+		</dipswitch>
+		<dipswitch name="Bonus Life" tag="DSW2" mask="128">
+			<diplocation name="SWB" number="1"/>
+			<dipvalue name="Every 15000 points" value="128" default="yes"/>
+			<dipvalue name="Every 20000 points" value="0"/>
+		</dipswitch>
+		<port tag=":BUTTONS">
+		</port>
+		<port tag=":COINS">
+		</port>
+		<port tag=":DSW1">
+		</port>
+		<port tag=":DSW2">
+		</port>
+		<port tag=":P1_LEFT">
+		</port>
+		<port tag=":P1_RIGHT">
+		</port>
+		<port tag=":P2_LEFT">
+		</port>
+		<port tag=":P2_RIGHT">
+		</port>
+		<port tag=":SERVICE">
 		</port>
 		<driver status="good" emulation="good" savestate="unsupported"/>
 	</machine>
