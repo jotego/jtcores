@@ -1,0 +1,10 @@
+# SPDX-FileCopyrightText: 2026 Andrea Bogazzi
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Date: 10-12-2026
+
+/doc/full_manual.pdf
+/doc/schematics_only.pdf
+/status.md
+/sch/*.kicad_prl
+/sch/~*.lck
+/sch/*-backups/
