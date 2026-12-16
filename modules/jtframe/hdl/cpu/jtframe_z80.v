@@ -10,7 +10,6 @@
 /* verilator tracing_off */
 `endif
 /* verilator coverage_off */
-// This is a wrapper for jtframe_sysz80_nvram, for volatile RAM
 module jtframe_sysz80(
     input         rst_n,
     input         clk,
@@ -42,17 +41,34 @@ module jtframe_sysz80(
         M1_WAIT  = 0,
         RECOVERY = 1;
 
-    jtframe_sysz80_nvram#(
-        .RAM_AW  ( RAM_AW   ),
-        .CLR_INT ( CLR_INT  ),
-        .M1_WAIT ( M1_WAIT  ),
-        .RECOVERY( RECOVERY )
-    ) u_sysz80_nvram(
+`ifdef SIMULATION
+`ifndef VERILATOR
+always @(negedge rst_n ) begin
+    if( busrq_n === 1'bz ) begin
+        $display("ERROR: assertion failed at %m.\n\tBus request signal is floating");
+        $finish;
+    end
+end
+`endif
+`endif
+
+    wire ram_we = ram_cs & ~wr_n;
+
+    jtframe_ram #(.AW(RAM_AW)) u_ram(
+        .clk    ( clk            ),
+        .cen    ( 1'b1           ),
+        .data   ( cpu_dout       ),
+        .addr   ( A[RAM_AW-1:0]  ),
+        .we     ( ram_we         ),
+        .q      ( ram_dout       )
+    );
+
+    jtframe_z80_romwait #(.RECOVERY(RECOVERY),.CLR_INT(CLR_INT)) u_z80wait(
         .rst_n      ( rst_n     ),
         .clk        ( clk       ),
         .cen        ( cen       ),
         .cpu_cen    ( cpu_cen   ),
-        .int_n      ( int_n     ), // see CLR_INT parameter below
+        .int_n      ( int_n     ),
         .nmi_n      ( nmi_n     ),
         .busrq_n    ( busrq_n   ),
         .m1_n       ( m1_n      ),
@@ -64,16 +80,8 @@ module jtframe_sysz80(
         .halt_n     ( halt_n    ),
         .busak_n    ( busak_n   ),
         .A          ( A         ),
-        .cpu_din    ( cpu_din   ),
-        .cpu_dout   ( cpu_dout  ),
-        .ram_dout   ( ram_dout  ),
-        // NVRAM dump/restoration
-        .prog_addr  (           ),
-        .prog_data  ( 8'd0      ),
-        .prog_din   (           ),
-        .prog_we    ( 1'b0      ),
-        // ROM access
-        .ram_cs     ( ram_cs    ),
+        .din        ( cpu_din   ),
+        .dout       ( cpu_dout  ),
         .rom_cs     ( rom_cs    ),
         .rom_ok     ( rom_ok    )
     );

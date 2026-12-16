@@ -34,12 +34,13 @@ Bit    |  Use                      | Set by
 4      | V. frame bit 1            | mame.xml
 5      | Horizontal frame bit 0    | mame.xml
 6      | H. frame bit 1            | mame.xml
-7      | N/A*                      |
+7      | One-player light gun*     | mame.xml
 15-8   | sound volume              | mame2mra.toml's audio section
 16     | dial input enable         | mame2mra.toml's buttons section
 17     | reverse the dial          | mame2mra.toml's buttons section
 
-* Bits 7 and above are not supported by MiST-family ARC loading.
+* Bits 7 and above are not supported by MiST-family ARC loading. See
+[inputs.md](inputs.md#one-player-light-gun-games) for bit 7.
 
 If JTFRAME_VERTICAL is defined, bit 0 is set during power up. The contents of core_mod can be set by defining a index=1 rom in the MRA file.
 

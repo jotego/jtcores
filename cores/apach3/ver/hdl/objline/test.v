@@ -50,8 +50,8 @@ initial begin
         u_obj.dr_state=0;
         u_obj.fast_pending=0;
         u_obj.rom_owner=0;
-        bank=u_obj.u_buffer.line;
-        for (i=0;i<1024;i=i+1) u_obj.u_buffer.u_line.u_ram.mem[i]=0;
+        bank=u_obj.u_buffer.u_buffer.line;
+        for (i=0;i<1024;i=i+1) u_obj.u_buffer.u_buffer.u_line.u_ram.mem[i]=0;
         u_obj.color_valid=2'b10;
         u_obj.color_x1=0;
         repeat (6) tick();
@@ -84,8 +84,8 @@ initial begin
             if (!rom_cs || rom_addr!=18'h12345) $fatal(1,"ROM request cancelled before boundary");
         end
         if (!overflow) $fatal(1,"missing deadline indicator");
-        if (u_obj.u_buffer.u_line.u_ram.mem[bank*512+0] !== 9'h135) $fatal(1,"completed pixel lost");
-        if (u_obj.u_buffer.u_line.u_ram.mem[bank*512+37] !== 9'h135) $fatal(1,"pipeline tail lost phase=%0d",scenario);
+        if (u_obj.u_buffer.u_buffer.u_line.u_ram.mem[bank*512+0] !== 9'h135) $fatal(1,"completed pixel lost");
+        if (u_obj.u_buffer.u_buffer.u_line.u_ram.mem[bank*512+37] !== 9'h135) $fatal(1,"pipeline tail lost phase=%0d",scenario);
         h=398; pxl_cen=1; tick(); pxl_cen=0;
         repeat (2) tick();
         if (pxl[8:0] !== 9'h135) $fatal(1,"first pixel lost at early swap: %h",pxl);
@@ -103,7 +103,7 @@ initial begin
         repeat (6) tick();
         if (rom_cs || u_obj.launch_pending) $fatal(1,"new line failed to restart");
         for (i=0;i<512;i=i+1)
-            if (u_obj.u_buffer.u_line.u_ram.mem[(1-bank)*512+i] !== 0) $fatal(1,"new buffer contaminated at %0d",i);
+            if (u_obj.u_buffer.u_buffer.u_line.u_ram.mem[(1-bank)*512+i] !== 0) $fatal(1,"new buffer contaminated at %0d",i);
         h=317; pxl_cen=1; tick(); pxl_cen=0;
         repeat (2) tick();
         if (pxl[8:0] !== 9'h135) $fatal(1,"last pixel lost at early swap: %h",pxl);

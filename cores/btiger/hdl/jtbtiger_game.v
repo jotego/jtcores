@@ -16,8 +16,7 @@ wire [ 7:0] mcu_din, mcu_dout, cpu_dout, char_dout, scr_dout, snd_latch, main_ra
 wire [ 4:0] prom;
 wire [ 1:0] scr_bank;
 wire        mcu_wr, mcu_rd, preLHBL, preLVBL, sres_b,
-            cen12, cen6, cen3, cen1p5, cenfm,
-            cen8, RnW, blue_cs, redgreen_cs, CHRON, SCRON, OBJON,
+            RnW, blue_cs, redgreen_cs, CHRON, SCRON, OBJON,
             OKOUT, blcnten, bus_req, bus_ack, LHBL_obj, LVBL_obj,
             rd, cpu_cen, char_busy, scr_busy, mcuover,
             scr_layout, HINIT, char_cs, flip, scr_cs;
@@ -35,25 +34,6 @@ assign prom[3] = prom_we &&  mcuover && ioctl_addr[10:8]==3;
 assign prom[4] = prom_we && !mcuover;
 /* verilator tracing_off */
 always @(posedge clk) pause <= ~dip_pause;
-
-/* verilator lint_off PINMISSING */
-jtframe_cen48 u_cen(
-    .clk    ( clk       ),
-    .cen12  ( cen12     ),
-    .cen12b (           ),
-    .cen8   ( cen8      ),
-    .cen6   ( cen6      ),
-    .cen6b  (           ),
-    .cen3   ( cen3      ),
-    .cen1p5 ( cen1p5    )
-);
-
-jtframe_cen3p57 u_cen3p57(
-    .rst      ( rst       ),
-    .clk      ( clk       ),
-    .cen_3p57 ( cenfm     ),
-    .cen_1p78 (           )     // unused
-);/* verilator lint_on PINMISSING */
 
 jtgng_timer u_timer(
     .clk       ( clk      ),
@@ -141,6 +121,7 @@ jtbtiger_mcu u_mcu(
     .rst        (  rst24      ),
     .clk        (  clk24      ),
     .clk_rom    (  clk        ),
+    .cen        (  mcu_cen    ),
     .LVBL       ( LVBL        ),
     .mcu_dout   (  mcu_dout   ),
     .mcu_din    (  mcu_din    ),

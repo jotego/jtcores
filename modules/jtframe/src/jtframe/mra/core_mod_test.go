@@ -4,6 +4,7 @@
 package mra
 
 import (
+	"encoding/xml"
 	"testing"
 
 	"jotego/jtframe/macros"
@@ -188,5 +189,44 @@ func Test_check_parts_consistency(t *testing.T) {
 	reg.Parts[0].Length = 0x1000
 	if e := reg.check_parts_consistency(); e == nil {
 		t.Error("The region should be deemed invalid")
+	}
+}
+
+func Test_one_player_lightgun_bit(t *testing.T) {
+	tests := []struct {
+		name  string
+		input string
+		want  uint
+	}{
+		{"one player gun", `<input players="1"><control type="lightgun" buttons="2"/></input>`, COREMOD_LIGHTGUN | COREMOD_GUN1P},
+		{"three player guns", `<input players="3"><control type="lightgun" player="1" buttons="2"/></input>`, COREMOD_LIGHTGUN},
+		{"one player joystick", `<input players="1"><control type="joy" buttons="2"/></input>`, 0},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			var machine MachineXML
+			if e := xml.Unmarshal([]byte("<machine>"+test.input+"</machine>"), &machine); e != nil {
+				t.Fatal(e)
+			}
+			var mod coreMOD
+			mod.encode_gun(&machine)
+			if mod.coremod != test.want {
+				t.Errorf("wrong core MOD value. Got %02X, want %02X", mod.coremod, test.want)
+			}
+		})
+	}
+}
+
+func Test_one_player_lightgun_description(t *testing.T) {
+	mod := coreMOD{coremod: COREMOD_LIGHTGUN | COREMOD_GUN1P}
+	if got := mod.describe_encoding(); got != "Light gun for one player." {
+		t.Errorf("wrong description: %q", got)
+	}
+}
+
+func Test_one_player_lightgun_mra_bytes(t *testing.T) {
+	mod := coreMOD{coremod: COREMOD_LIGHTGUN | COREMOD_GUN1P | COREMOD_UNITY_VOLUME<<COREMOD_VOLUME_BIT}
+	if got := mod.hex_string(); got != "82 80" {
+		t.Errorf("wrong MRA bytes: %q", got)
 	}
 }

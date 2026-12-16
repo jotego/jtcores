@@ -567,10 +567,15 @@ jtframe_edge u_vbl(
     .q      ( vbl_irq   )
 );
 
+reg  dma_late;
+wire dma_end = |dma_done | dma_late;
+
+always @(posedge clk) dma_late <= dma_end & dma_clr & ~rst;
+
 jtframe_edge u_dma(
     .rst    ( rst       ),
     .clk    ( clk       ),
-    .edgeof ( |dma_done ),
+    .edgeof ( dma_end & ~dma_clr ),
     .clr    ( dma_clr   ),
     .q      ( dma_irq   )
 );

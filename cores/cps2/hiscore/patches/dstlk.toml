@@ -7,41 +7,12 @@ binary_sha256 = "29fc05e96872626ac6671348e0265404505c399111b92dd27406329591fbf90
 [[ROM.patches]]
 setname = "dstlk"
 altversion = "High Scores"
-offset = 0x708
-data = "21 EB EC D9 07 A4"
-
-[[ROM.patches]]
-setname = "dstlk"
-altversion = "High Scores"
-offset = 0x2AEEC
-data = "24 61"
-
-[[ROM.patches]]
-setname = "dstlk"
-altversion = "High Scores"
-offset = 0x2AF38
-data = "86 67"
-
-[[ROM.patches]]
-setname = "dstlk"
-altversion = "High Scores"
-offset = 0x2AF5E
-data = "DA AC"
-
-[[ROM.patches]]
-setname = "dstlk"
-altversion = "High Scores"
-offset = 0x2AF82
-data = "18 1C"
-
-[[ROM.patches]]
-setname = "dstlk"
-altversion = "High Scores"
-offset = 0x2B024
-data = "26 25 ?? ?? 67 1F"
-
-[[ROM.patches]]
-setname = "dstlk"
-altversion = "High Scores"
-offset = 0x3284A
-data = "1D 4F E8 46 04 EF"
+hunks = [
+    { offset = 0x708, data = "21 EB EC D9 07 A4" },
+    { offset = 0x2AEEC, data = "24 61" },
+    { offset = 0x2AF38, data = "86 67" },
+    { offset = 0x2AF5E, data = "DA AC" },
+    { offset = 0x2AF82, data = "18 1C" },
+    { offset = 0x2B024, data = "26 25 ?? ?? 67 1F" },
+    { offset = 0x3284A, data = "1D 4F E8 46 04 EF" },
+]

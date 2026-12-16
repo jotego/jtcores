@@ -84,11 +84,11 @@ initial begin
     u_obj.loaded=1; u_obj.state=0; u_obj.drawing=1;
     u_obj.frame_valid=1; u_obj.frame_ready=1; u_obj.object_index=0;
     u_obj.object_count=0; u_obj.shadow_count=0; u_obj.separate_lists=1;
-    bank=u_obj.u_buffer.line;
-    for (i=0;i<1024;i=i+1) u_obj.u_buffer.u_line.u_ram.mem[i]=0;
+    bank=u_obj.u_buffer.u_buffer.line;
+    for (i=0;i<1024;i=i+1) u_obj.u_buffer.u_buffer.u_line.u_ram.mem[i]=0;
     for (i=0;i<512;i=i+1) begin
-        u_obj.u_buffer.genblk1.u_shadow0.u_ram.mem[i]=0;
-        u_obj.u_buffer.genblk1.u_shadow1.u_ram.mem[i]=0;
+        u_obj.u_buffer.u_buffer.gen_shadow.u_shadow0.u_ram.u_ram.mem[i]=0;
+        u_obj.u_buffer.u_buffer.gen_shadow.u_shadow1.u_ram.u_ram.mem[i]=0;
     end
     for (j=0;j<8;j=j+1) begin
         for (k=0;k<16;k=k+1) begin
@@ -130,9 +130,7 @@ initial begin
         u_obj.source_y=(60'sd4<<<40)+(60'sd1<<<39)+(job*3)*(60'sd1<<<40);
         u_obj.step_x=60'sd5<<<37; u_obj.step_y=60'sd1<<<38;
         for (j=0;j<64;j=j+1) begin
-            u_obj.u_pipe.left_ram[j]=0;
-            u_obj.u_pipe.right_ram[j]=(j%5+1)*8;
-            u_obj.u_pipe.base_ram[j]=j*173+300;
+            u_obj.u_pipe.u_desc.mem[j]={12'd0,13'((j%5+1)*8),18'(j*173+300)};
         end
         @(negedge clk);
         while (u_obj.state!=0 || u_obj.pipe_busy || u_obj.color_valid!=0 || u_obj.write_enable) begin
@@ -142,10 +140,10 @@ initial begin
         repeat (8) @(negedge clk);
     end
     for (i=0;i<320;i=i+1) begin
-        if (u_obj.u_buffer.u_line.u_ram.mem[bank*512+i]!==colors[i])
-            $fatal(1,"priority color x=%0d got=%h expected=%h",i,u_obj.u_buffer.u_line.u_ram.mem[bank*512+i],colors[i]);
+        if (u_obj.u_buffer.u_buffer.u_line.u_ram.mem[bank*512+i]!==colors[i])
+            $fatal(1,"priority color x=%0d got=%h expected=%h",i,u_obj.u_buffer.u_buffer.u_line.u_ram.mem[bank*512+i],colors[i]);
         if (colors[i]==0) begin
-            if ((bank ? u_obj.u_buffer.genblk1.u_shadow0.u_ram.mem[i] : u_obj.u_buffer.genblk1.u_shadow1.u_ram.mem[i])!==shadows[i])
+            if ((bank ? u_obj.u_buffer.u_buffer.gen_shadow.u_shadow0.u_ram.u_ram.mem[i] : u_obj.u_buffer.u_buffer.gen_shadow.u_shadow1.u_ram.u_ram.mem[i])!==shadows[i])
                 $fatal(1,"priority shadow x=%0d",i);
             if (shadows[i]) expected_shades=expected_shades+1;
         end

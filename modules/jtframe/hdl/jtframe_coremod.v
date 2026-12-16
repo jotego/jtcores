@@ -10,6 +10,7 @@ module jtframe_coremod(
                  dipflip_xor,
                  dial_raw_en,
                  dial_reverse,
+                 gun_single,
     output [ 1:0] hblack_frame,
                   vblack_frame
 );
@@ -21,5 +22,6 @@ assign vblack_frame = core_mod[4:3];
 assign hblack_frame = core_mod[6:5];
 assign dial_raw_en  = core_mod[16];
 assign dial_reverse = core_mod[17];
+assign gun_single   = core_mod[7];
 
 endmodule

@@ -215,7 +215,6 @@ jtddrbl_sound u_sound(
     .VS          ( VS         ),        // sound-IRQ counter reset (NVSYNC)
     .vlm_addr    ( vlm_addr   ),
     .vlm_data    ( vlm_data   ),
-    .vlm_ok      ( vlm_ok     ),
     .fm_snd      ( fm         ),
     .psga        ( psga       ),
     .psgb        ( psgb       ),

@@ -17,6 +17,9 @@ clocks:
       outputs:
         - cen_fm
         - cen_fm2
+    - freq: 640k
+      outputs:
+        - cen_640
 audio:
   channels:
     - { name: fm, module: jt51, rsum: 2k, rc: [{r: rout, c: 3.3n}, {r: 666, c: 33n }]}

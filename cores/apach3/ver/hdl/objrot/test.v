@@ -110,9 +110,7 @@ initial begin
     u_obj.source_y=(60'sd4<<<40)+(60'sd1<<<39);
     u_obj.step_x=60'sd5<<<37; u_obj.step_y=60'sd1<<<38;
     for (j=0;j<64;j=j+1) begin
-        u_obj.u_pipe.left_ram[j]=0;
-        u_obj.u_pipe.right_ram[j]=(j%5+1)*8;
-        u_obj.u_pipe.base_ram[j]=j*173+300;
+        u_obj.u_pipe.u_desc.mem[j]={12'd0,13'((j%5+1)*8),18'(j*173+300)};
     end
     @(negedge clk);
     while (u_obj.state!=0 || u_obj.pipe_busy || u_obj.color_valid!=0 || u_obj.write_enable) begin

@@ -236,21 +236,17 @@ assign vram_cpu_din  = din;
 assign vram_cpu_we   = (tile_cs | spriteram_cs) & NRD & cpu_cen;
 
 // ---- Internal scratch / ZRAM (NOT external on the schematic) ---------
-jtframe_dual_ram #(.DW(8),.AW(5)) u_ram(
-    .clk0(clk), .data0(din), .addr0(A[4:0]), .we0(ram_cs & NRD), .q0(ram_Dout),
-    .clk1(clk), .data1(8'd0),.addr1(5'd0),   .we1(1'b0),         .q1()
+jtframe_ram #(.DW(8),.AW(5)) u_ram(
+    .clk(clk), .cen(1'b1), .data(din), .addr(A[4:0]), .we(ram_cs & NRD), .q(ram_Dout)
 );
-jtframe_dual_ram #(.DW(8),.AW(5)) u_zram0(
-    .clk0(clk), .data0(din), .addr0(A[4:0]), .we0(zram0_cs & NRD), .q0(zram0_Dout),
-    .clk1(clk), .data1(8'd0),.addr1(5'd0),   .we1(1'b0),          .q1()
+jtframe_ram #(.DW(8),.AW(5)) u_zram0(
+    .clk(clk), .cen(1'b1), .data(din), .addr(A[4:0]), .we(zram0_cs & NRD), .q(zram0_Dout)
 );
-jtframe_dual_ram #(.DW(8),.AW(5)) u_zram1(
-    .clk0(clk), .data0(din), .addr0(A[4:0]), .we0(zram1_cs & NRD), .q0(zram1_Dout),
-    .clk1(clk), .data1(8'd0),.addr1(5'd0),   .we1(1'b0),          .q1()
+jtframe_ram #(.DW(8),.AW(5)) u_zram1(
+    .clk(clk), .cen(1'b1), .data(din), .addr(A[4:0]), .we(zram1_cs & NRD), .q(zram1_Dout)
 );
-jtframe_dual_ram #(.DW(8),.AW(7)) u_zram2(
-    .clk0(clk), .data0(din), .addr0(A[6:0]), .we0(zram2_cs & NRD), .q0(zram2_Dout),
-    .clk1(clk), .data1(8'd0),.addr1(7'd0),   .we1(1'b0),          .q1()
+jtframe_ram #(.DW(8),.AW(7)) u_zram2(
+    .clk(clk), .cen(1'b1), .data(din), .addr(A[6:0]), .we(zram2_cs & NRD), .q(zram2_Dout)
 );
 
 // CPU read mux (NRD=0 => read)

@@ -1,0 +1,14 @@
+capture 300
+# the RAM check takes 3500 frames and only reads START between 256-byte
+# pages: hold it until the check is skipped
+380
+150 1p
+370
+10 coin
+90
+10 1p
+loop
+	6 b1
+	14
+repeat 64
+=2300

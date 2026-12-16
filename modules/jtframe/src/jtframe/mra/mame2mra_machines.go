@@ -31,6 +31,11 @@ func (args *Args) dump_setnames(parsed_machines []ParsedMachine, parent_names ma
 			}
 			bad_macros := d.validate_core_macros()
 			all_errors = common.JoinErrors(all_errors, bad_macros)
+			if slices.ContainsFunc(args.mra_cfg.ROM.Patches, func(patch ROMPatch) bool {
+				return patch.shared && patch.Match(d.machine) != 0
+			}) {
+				args.replace_patches(d)
+			}
 			if args.PrintNames {
 				fmt.Println(d.machine.Description)
 			}
@@ -88,13 +93,8 @@ func (args *Args) dump_alt_versions(d ParsedMachine, parent_names map[string]str
 				args.stale_patch_mras[setname] = true
 				continue
 			}
-		} else if rom != nil {
-			for _, child := range rom.GetChildren() {
-				if child.GetName() == "patch" {
-					rom.RmNode(child)
-				}
-			}
-			make_patches(rom, d.machine, args.mra_cfg, &alt_args)
+		} else {
+			alt_args.replace_patches(variant)
 		}
 		if rom != nil {
 			source.configure_variant(variant.mra_xml, rom)
@@ -110,6 +110,20 @@ func (args *Args) dump_alt_versions(d ParsedMachine, parent_names map[string]str
 		}
 	}
 	return all_errors
+}
+
+// Update the original patch nodes after generated assets have been loaded.
+func (args *Args) replace_patches(d ParsedMachine) {
+	rom := rom_by_index(d.mra_xml, "0")
+	if rom == nil {
+		return
+	}
+	for _, child := range slices.Clone(rom.GetChildren()) {
+		if child.GetName() == "patch" {
+			rom.RmNode(child)
+		}
+	}
+	make_patches(rom, d.machine, args.mra_cfg, args)
 }
 
 func (cfg Mame2MRA) has_variant_regions(setname, altversion string) bool {

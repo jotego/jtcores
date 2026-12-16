@@ -10,8 +10,11 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
+
+	"jotego/jtframe/xmlnode"
 )
 
 func Test_get_altdir_name(t *testing.T) {
@@ -25,12 +28,7 @@ func Test_get_altdir_name(t *testing.T) {
 func Test_collect_alt_versions(t *testing.T) {
 	machine := &MachineXML{Name: "gng"}
 	cfg := Mame2MRA{}
-	cfg.ROM.Patches = []struct {
-		Selectable
-		Altversion string
-		Offset     int
-		Data       string
-	}{
+	cfg.ROM.Patches = []ROMPatch{
 		{Setname: "gng", Altversion: "color", Offset: 0x10, Data: "AA"},
 		{Setname: "gng", Altversion: "color", Offset: 0x20, Data: "BB"},
 		{Setname: "gng", Altversion: "boss", Offset: 0x30, Data: "CC"},
@@ -39,6 +37,36 @@ func Test_collect_alt_versions(t *testing.T) {
 	versions := collect_alt_versions(machine, cfg)
 	if len(versions) != 2 || versions[0] != "color" || versions[1] != "boss" {
 		t.Fatalf("unexpected altversions: %#v", versions)
+	}
+}
+
+func Test_shared_rom_patches(t *testing.T) {
+	cfg := Mame2MRA{}
+	cfg.ROM.Patches = []ROMPatch{
+		{Setname: "gng", Data: "11", shared: true},
+		{Setname: "gng", Data: "22"},
+		{Setname: "gng", Data: "33", Altversion: "hack"},
+		{Setname: "other", Data: "44", shared: true},
+	}
+	for alt, want := range map[string][]string{
+		"":     {"11", "22"},
+		"hack": {"11", "33"},
+	} {
+		t.Run(alt, func(t *testing.T) {
+			node := xmlnode.MakeNode("misterromdescription")
+			rom := node.AddNode("rom").AddAttr("index", "0")
+			rom.AddNode("patch", "stale")
+			rom.AddNode("patch", "also stale")
+			args := Args{cur_alt_version: alt, mra_cfg: cfg}
+			args.replace_patches(ParsedMachine{machine: &MachineXML{Name: "gng"}, mra_xml: &node})
+			var got []string
+			for _, patch := range rom.FindAll("patch") {
+				got = append(got, patch.GetText())
+			}
+			if !slices.Equal(got, want) {
+				t.Fatalf("patches %v, want %v", got, want)
+			}
+		})
 	}
 }
 

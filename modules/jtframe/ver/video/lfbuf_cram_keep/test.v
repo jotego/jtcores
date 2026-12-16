@@ -99,6 +99,7 @@ jtframe_lfbuf_ctrl #(
     .fb_keep    ( fb_keep   ),
     .vrender    ( vrender   ),
     .ln_v       ( req_v     ),
+    .ln_last    ( {HW{1'b1}} ),
     .frame      ( frame     ),
     .fb_blank   ( fb_blank  ),
     .fb_addr    ( fb_addr   ),

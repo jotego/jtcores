@@ -61,6 +61,7 @@ jtframe_inputs #(.BUTTONS(3)) uut(
     .vs           ( vs        ),
     .lvbl         ( 1'b0      ),
     .lever_hold   ( hold      ),
+    .gun_single   ( 1'b0      ),
     .cab_active   ( 1'b0      ),
     .cab_inputs   ( 21'd0     ),
     .joy_aux_en   ( 1'b1      ),

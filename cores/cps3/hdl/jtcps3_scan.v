@@ -30,38 +30,43 @@ module jtcps3_scan #(
     input       [ 3:0]  gfx_en
 );
 
-localparam ST_IDLE      = 4'd0,
-           ST_FETCH0    = 4'd1,
-           ST_FETCH1    = 4'd2,
-           ST_FETCH2    = 4'd3,
-           ST_FETCH3    = 4'd4,
-           ST_WAIT_DRAW = 4'd5,
-           ST_LINE_DONE = 4'd6,
-           ST_FETCH1_WAIT = 4'd7,
-           ST_FETCH2_WAIT = 4'd8,
-           ST_FETCH2_DECIDE = 4'd9;
+localparam ST_IDLE      = 3'd0,
+           ST_SCAN      = 3'd1,
+           ST_W0_REQ    = 3'd2,
+           ST_W0_WAIT   = 3'd3,
+           ST_W0        = 3'd4,
+           ST_WAIT_DRAW = 3'd5,
+           ST_LINE_DONE = 3'd6;
 
 localparam INVALID_Y  = 2'd0,
            IS_TILEMAP = 2'd0;
 
 reg        ln_vs_l;
-reg [ 3:0] st;
-reg [12:2] entry_addr;
-reg [12:2] nx_entry_addr;
-reg [31:0] cmd_w0, cmd_w1, cmd_w2;
-reg [ 7:0] entry_height;
+reg [ 2:0] st;
 reg [ 8:0] last_line_l;
-reg        tilemap_sel, entry_tilemap, entry_invalid, entry_visible, entry_draw_en;
+reg [31:0] cmd_w0;
+reg [ 9:0] entry;
+reg        word1;
+reg        tag0_ok, tag1_ok, tag2_ok,
+           tag0_w1, tag1_w1, tag2_w1;
+reg [ 8:0] tag0_entry, tag1_entry, tag2_entry;
+reg        chk_ok, chk_visible, chk_tilemap;
+reg [ 8:0] chk_entry;
+reg [31:0] data_w2, chk_w1, chk_w2;
+reg        data_tilemap;
+reg [ 7:0] data_height;
 
-wire       draw_busy, is_lutover;
-wire [9:0] entry_num;
+wire       chk_hit, rd_ok, pipe_busy;
+wire       draw_busy;
 wire       scr_en, obj_en;
 wire [8:0] visible_lines, zoom_lines, last_line;
 wire [17:0] zoom_line_prod, zoom_line_ceil;
 
-assign draw_busy    = obj_busy | scr_busy;
-assign entry_num    = { 1'b0, entry_addr[12:4] };
-assign is_lutover   = entry_num >= objlim;
+assign draw_busy    = obj_busy | scr_busy | obj_draw | scr_draw;
+assign rd_ok        = word1 || entry < objlim;
+assign pipe_busy    = tag0_ok | tag1_ok | tag2_ok | chk_ok;
+assign chk_hit      = chk_ok && chk_visible && chk_w2[3:2] != INVALID_Y &&
+                      (chk_tilemap ? scr_en : obj_en);
 assign scr_en       = gfx_en[1];
 assign obj_en       = gfx_en[3];
 assign visible_lines= vcnt_end[8:0] - vb_end[8:0];
@@ -107,25 +112,14 @@ begin
 end
 endfunction
 
-task start_line;
+task restart_scan(input [9:0] first);
 begin
-    entry_addr <= 11'd0;
-    scn_vaddr  <= 11'd2;
-    busy       <= 1'b1;
-    st         <= ST_FETCH0;
-end
-endtask
-
-task advance_entry;
-begin
-    nx_entry_addr = entry_addr + 11'd4;
-    if( nx_entry_addr == 11'd0 ) begin
-        st <= ST_LINE_DONE;
-    end else begin
-        entry_addr <= nx_entry_addr;
-        scn_vaddr  <= nx_entry_addr + 11'd2;
-        st         <= ST_FETCH0;
-    end
+    entry   <= first;
+    word1   <= 1'b0;
+    tag0_ok <= 1'b0;
+    tag1_ok <= 1'b0;
+    tag2_ok <= 1'b0;
+    chk_ok  <= 1'b0;
 end
 endtask
 
@@ -272,110 +266,104 @@ always @(posedge clk) begin
         line_done    <= 1'b0;
         busy         <= 1'b0;
         st           <= ST_IDLE;
-        entry_addr   <= 11'd0;
-        nx_entry_addr<= 11'd0;
+        entry        <= 10'd0;
+        word1        <= 1'b0;
+        { tag0_ok, tag1_ok, tag2_ok, chk_ok } <= 4'd0;
+        { tag0_w1, tag1_w1, tag2_w1 }         <= 3'd0;
+        { tag0_entry, tag1_entry, tag2_entry, chk_entry } <= 36'd0;
+        chk_visible  <= 1'b0;
+        chk_tilemap  <= 1'b0;
+        data_w2      <= 32'd0;
+        data_tilemap <= 1'b0;
+        data_height  <= 8'd0;
+        chk_w1       <= 32'd0;
+        chk_w2       <= 32'd0;
         cmd_w0       <= 32'd0;
-        cmd_w1       <= 32'd0;
-        cmd_w2       <= 32'd0;
-        entry_height <= 8'd0;
         last_line_l  <= 9'd0;
-        tilemap_sel  <= 1'b0;
-        entry_tilemap <= 1'b0;
-        entry_invalid <= 1'b0;
-        entry_visible <= 1'b0;
-        entry_draw_en <= 1'b0;
     end else begin
         obj_draw  <= 1'b0;
         scr_draw  <= 1'b0;
         line_done <= 1'b0;
 
+        tag0_ok <= 1'b0;
+        { tag2_ok, tag2_w1, tag2_entry } <= { tag1_ok, tag1_w1, tag1_entry };
+        { tag1_ok, tag1_w1, tag1_entry } <= { tag0_ok, tag0_w1, tag0_entry };
+        chk_ok  <= tag2_ok & tag2_w1;
+        if( tag2_ok && !tag2_w1 ) begin
+            data_w2      <= scn_vdata;
+            data_tilemap <= scn_vdata[1:0] == IS_TILEMAP;
+            data_height  <= { 1'b0, scn_vdata[30:24] } + 8'd1;
+        end
+        if( tag2_ok &&  tag2_w1 ) begin
+            chk_entry   <= tag2_entry;
+            chk_w1      <= scn_vdata;
+            chk_w2      <= data_w2;
+            chk_tilemap <= data_tilemap;
+            chk_visible <= data_tilemap ? check_tilemap_visible(scan_v, scn_vdata[9:0], data_height) :
+                                          check_sprite_visible (scan_v, scn_vdata[9:0], data_height);
+        end
+
         case( st )
             ST_IDLE: begin
                 busy    <= 1'b0;
                 ln_vs_l <= ln_vs;
-                scn_vaddr <= 0;
                 if( ln_vs && !ln_vs_l ) begin
-                    busy   <= 1'b1;
-                    scan_v <= 9'd0;
+                    busy        <= 1'b1;
+                    scan_v      <= 9'd0;
                     last_line_l <= last_line;
-                    start_line();
+                    restart_scan(10'd0);
+                    st          <= ST_SCAN;
                 end
             end
 
-            ST_FETCH0: begin
-                if( is_lutover ) begin
+            ST_SCAN: begin
+                if( rd_ok ) begin
+                    scn_vaddr  <= { entry[8:0], word1 ? 2'd1 : 2'd2 };
+                    tag0_ok    <= 1'b1;
+                    tag0_w1    <= word1;
+                    tag0_entry <= entry[8:0];
+                    word1      <= ~word1;
+                    if( word1 ) entry <= entry + 10'd1;
+                end
+                if( chk_hit ) begin
+                    scn_vaddr <= { chk_entry, 2'd0 };
+                    restart_scan( { 1'b0, chk_entry } + 10'd1 );
+                    st        <= ST_W0_REQ;
+                end else if( !rd_ok && !pipe_busy ) begin
                     st <= ST_LINE_DONE;
-                end else begin
-                    st        <= ST_FETCH1_WAIT;
-                    scn_vaddr <= entry_addr + 11'd1;
                 end
             end
 
-            ST_FETCH1_WAIT: begin
-                st <= ST_FETCH1;
-            end
+            ST_W0_REQ:  st <= ST_W0_WAIT;
+            ST_W0_WAIT: st <= ST_W0;
 
-            ST_FETCH1: begin
-                cmd_w2        <= scn_vdata;
-                entry_tilemap <= scn_vdata[1:0] == IS_TILEMAP;
-                entry_invalid <= scn_vdata[3:2] == INVALID_Y;
-                entry_height  <= { 1'b0, scn_vdata[30:24] } + 8'd1;
-                scn_vaddr     <= entry_addr;
-                st            <= ST_FETCH2_WAIT;
-            end
-
-            ST_FETCH2_WAIT: begin
-                st <= ST_FETCH2;
-            end
-
-            ST_FETCH2: begin
-                cmd_w1        <= scn_vdata;
-                tilemap_sel   <= entry_tilemap;
-                entry_draw_en <= entry_tilemap ? scr_en : obj_en;
-                entry_visible <= entry_tilemap ? check_tilemap_visible(scan_v, scn_vdata[9:0], entry_height) :
-                                                 check_sprite_visible (scan_v, scn_vdata[9:0], entry_height);
-                st            <= ST_FETCH2_DECIDE;
-            end
-
-            ST_FETCH2_DECIDE: begin
-                if( entry_invalid ) begin
-                    advance_entry();
-                end else if( !entry_draw_en ) begin
-                    advance_entry();
-                end else if( entry_visible ) begin
-                    st <= ST_FETCH3;
-                end else begin
-                    advance_entry();
-                end
-            end
-
-            ST_FETCH3: begin
+            ST_W0: begin
                 cmd_w0 <= scn_vdata;
                 if( draw_busy ) begin
                     st <= ST_WAIT_DRAW;
                 end else begin
-                    cmd      <= { cmd_w2, cmd_w1, scn_vdata };
-                    scr_draw <=  tilemap_sel & scr_en;
-                    obj_draw <= ~tilemap_sel & obj_en;
-                    advance_entry();
+                    cmd      <= { chk_w2, chk_w1, scn_vdata };
+                    scr_draw <=  chk_tilemap;
+                    obj_draw <= ~chk_tilemap;
+                    st       <= ST_SCAN;
                 end
             end
 
             ST_WAIT_DRAW: if( !draw_busy ) begin
-                cmd      <= { cmd_w2, cmd_w1, cmd_w0 };
-                scr_draw <=  tilemap_sel & scr_en;
-                obj_draw <= ~tilemap_sel & obj_en;
-                advance_entry();
+                cmd      <= { chk_w2, chk_w1, cmd_w0 };
+                scr_draw <=  chk_tilemap;
+                obj_draw <= ~chk_tilemap;
+                st       <= ST_SCAN;
             end
 
             ST_LINE_DONE: if( !draw_busy && !xfer_busy ) begin
                 line_done <= 1'b1;
                 if( scan_v == last_line_l ) begin
-                    scn_vaddr <= 0;
                     st        <= ST_IDLE;
                 end else begin
                     scan_v <= scan_v + 9'd1;
-                    start_line();
+                    restart_scan(10'd0);
+                    st     <= ST_SCAN;
                 end
             end
 

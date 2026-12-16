@@ -7,41 +7,12 @@ binary_sha256 = "c75014d6d4b17c52b0a77a641914a07c4ac9b6ab63390eecb274f2a04ade3b0
 [[ROM.patches]]
 setname = "vsav"
 altversion = "High Scores"
-offset = 0x10C6
-data = "B4 E3 7B 90 06 4F"
-
-[[ROM.patches]]
-setname = "vsav"
-altversion = "High Scores"
-offset = 0x216C
-data = "CB ED"
-
-[[ROM.patches]]
-setname = "vsav"
-altversion = "High Scores"
-offset = 0x221E
-data = "01 57"
-
-[[ROM.patches]]
-setname = "vsav"
-altversion = "High Scores"
-offset = 0x2248
-data = "E4 FA"
-
-[[ROM.patches]]
-setname = "vsav"
-altversion = "High Scores"
-offset = 0x2268
-data = "43 EF"
-
-[[ROM.patches]]
-setname = "vsav"
-altversion = "High Scores"
-offset = 0x2302
-data = "2B BA ?? ?? 8A 48"
-
-[[ROM.patches]]
-setname = "vsav"
-altversion = "High Scores"
-offset = 0x1495A
-data = "7C 4D AF 44 E5 46"
+hunks = [
+    { offset = 0x10C6, data = "B4 E3 7B 90 06 4F" },
+    { offset = 0x216C, data = "CB ED" },
+    { offset = 0x221E, data = "01 57" },
+    { offset = 0x2248, data = "E4 FA" },
+    { offset = 0x2268, data = "43 EF" },
+    { offset = 0x2302, data = "2B BA ?? ?? 8A 48" },
+    { offset = 0x1495A, data = "7C 4D AF 44 E5 46" },
+]

@@ -169,6 +169,7 @@ jtopl2 u_opl(
 
 jt5205 #(.INTERPOL(0)) u_decod(
     .rst    ( pcm_rst   ),
+    .rst_sys( rst       ),
     .clk    ( clk       ),
     .cen    ( cen_oki   ),
     .sel    ({oki_s,1'b0}),

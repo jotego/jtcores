@@ -5,6 +5,9 @@
 module jtcps1_sound(
     input                rst,
     input                clk,
+    input                cen_fm,
+    input                cen_fm2,
+    input                cen_oki,
 
     input         [ 1:0] dip_fxlevel,
     // Interface with main CPU
@@ -40,7 +43,7 @@ wire        [ 7:0] ram_dout, dout, oki_dout, fm_dout;
 wire        [15:0] A;
 reg                fm_cs, latch0_cs, latch1_cs, ram_cs, oki_cs, oki7_cs, bank_cs,
                    oki7, bank, latch_cs, dev_cs, mem_cs, rom_ok_l;
-wire               cen_fm, cen_fm2, cen_oki, nc, cpu_cen, io_cs,
+wire               cpu_cen, io_cs,
                    iorq_n, m1_n, rfsh_n,
                    mreq_n, int_n, WRn, oki_wrn, rd_n, wr_n, RAM_we;
 
@@ -62,22 +65,6 @@ always @(posedge clk) begin
     pcm_mul <= oki_pre * $signed({1'b0,fxgain});
     pcm     <= pcm_mul[21:8];
 end
-
-jtframe_cen3p57 u_fmcen(
-    .rst        (  rst       ),
-    .clk        (  clk       ),       // 48 MHz
-    .cen_3p57   (  cen_fm    ),
-    .cen_1p78   (  cen_fm2   )
-);
-
-jtframe_frac_cen u_okicen(
-    .rst        (  rst              ),
-    .clk        (  clk              ),
-    .n          ( 10'd1             ),
-    .m          ( 10'd48            ),
-    .cen        ( { nc, cen_oki }   ),
-    .cenb       (                   )
-);
 
 always @(posedge clk) begin
     if ( rst ) begin

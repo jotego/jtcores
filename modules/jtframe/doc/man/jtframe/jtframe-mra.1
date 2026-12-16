@@ -138,6 +138,11 @@ Skip machines marked as debug-only in the TOML.
 Regenerate the patch TOML files and binaries of
 \fB[[ROM.patch_sources]]\fR
 from assembly and the local MAME ZIP files.
+The \fBcps2\fR format adds an encrypted program patch and a separate
+score-code region. The \fBm68k\fR format applies in-ROM code and word
+edits to a little-endian 68000 program. Paths in
+\fBprofiles\fR, \fBassembly\fR, and \fBpatches\fR are relative to the
+core's MRA configuration.
 .TP
 .BI "\-\-path " dir
 Set the path to MAME zip files.

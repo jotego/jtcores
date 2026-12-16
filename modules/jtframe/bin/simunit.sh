@@ -160,9 +160,11 @@ run_simulation() {
 	if [[ $macro != *JTFRAME_MCLK* ]]; then
 		macro="$macro -D JTFRAME_MCLK=48000000"
 	fi
+	local vtimer=$JTFRAME/hdl/video/jtframe_vtimer.v
+	if grep -q jtframe_vtimer.v $GATHER; then vtimer=; fi
 	iverilog -g2012 `find -name "*.v"` `find -name "*.sv"` \
 		-I$JTFRAME/ver/inc \
-		$JTFRAME/hdl/{video/jtframe_vtimer.v,ver/jtframe_test_clocks.v} \
+		$vtimer $JTFRAME/hdl/ver/jtframe_test_clocks.v \
 		-f$GATHER -s test -o sim -D SIMULATION $macro
 	sim -lxt | tee sim.log
 }

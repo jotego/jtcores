@@ -13,7 +13,6 @@ cps1:
     - jtcps1_obj_line.v
     - jtcps1_stars.v
     - jtcps1_gfx_mappers.v
-    - jtcps1_cpucen.v
     - jtcps1_dma.v
     - jtcps1_eeprom.v
     - jtcps1_ram.v
@@ -42,9 +41,6 @@ jtframe:
       - jtframe_dual_ram.v
       - jtframe_dual_ram16.v
       - jtframe_ram.v
-  - from: clocking
-    get:
-      - jtframe_cen48.v
 jteeprom:
   - get:
     - jt9346_16b8b.v

@@ -159,6 +159,7 @@ u_sound(
 `ifdef COMSC
     .cen_fm     ( cen3          ),
     .cen_fm2    ( cen1p5        ),
+    .cen_640    ( cen_640       ),
     .fm         ( fm            ),
     .psga       ( psga          ),
     .psgb       ( psgb          ),

@@ -42,28 +42,13 @@ wire [31:0] main_charram_din, main_charram_data;
 wire [ 3:0] main_charram_dsn;
 wire        main_gfxflash_rd, main_gfxflash_ok;
 wire [25:2] main_gfxflash_addr;
-wire        video_gfxdma_rd, video_gfxdma_ok;
-wire [25:2] video_gfxdma_addr;
+wire        zipchar_rd, zipchar_ok, palrd_rd, palrd_ok;
+wire [25:2] zipchar_addr, palrd_addr, gfxdma_user5_addr;
 wire        dma_tiles_rd, dma_tiles_we, dma_tiles_ok;
 wire [22:2] dma_tiles_addr;
 wire [31:0] dma_tiles_din, dma_tiles_data;
 wire [ 3:0] dma_tiles_dsn;
 reg         chardma_flush_pending;
-
-localparam [1:0] GFXDMA_NONE  = 2'd0,
-                 GFXDMA_CPU   = 2'd1,
-                 GFXDMA_VIDEO = 2'd2;
-
-reg  [1:0] gfxdma_owner;
-wire       main_gfxflash_req = main_gfxflash_rd;
-wire       video_gfxdma_req  = video_gfxdma_rd;
-wire       gfxdma_idle       = gfxdma_owner == GFXDMA_NONE && !gfxdma_ok;
-wire [1:0] gfxdma_idle_owner = main_gfxflash_req ? GFXDMA_CPU :
-                               video_gfxdma_req  ? GFXDMA_VIDEO : GFXDMA_NONE;
-wire [1:0] gfxdma_active_owner = gfxdma_owner != GFXDMA_NONE ? gfxdma_owner :
-                                 gfxdma_idle ? gfxdma_idle_owner : GFXDMA_NONE;
-wire [25:2] gfxdma_user5_addr = gfxdma_active_owner == GFXDMA_CPU   ? main_gfxflash_addr :
-                               gfxdma_active_owner == GFXDMA_VIDEO ? video_gfxdma_addr : 24'd0;
 
 assign ioctl_din  = 8'd0;
 assign mute       = ~dip_pause;
@@ -82,14 +67,10 @@ assign pal_din     = paldma_busy ? paldma_din  : cpu_pal_din_l;
 assign pal_we      = paldma_busy ? paldma_we   : cpu_pal_we_l;
 
 assign cram_data   = { 16'd0, pal_dout };
-assign gfxdma_rd   = gfxdma_active_owner == GFXDMA_CPU   ? main_gfxflash_rd  :
-                     gfxdma_active_owner == GFXDMA_VIDEO ? video_gfxdma_rd   : 1'b0;
 // Physical map: SIMM3–5 occupy 16–64 MiB, SIMM2 occupies 64–80 MiB,
 // and SIMM6 follows at 80–96 MiB. All requesters use contiguous m_user5.
 assign gfxdma_addr = 25'h0400000 + { 1'b0, gfxdma_user5_addr } +
                      (gfxdma_user5_addr[25:22] >= 4'd12 ? 25'h0400000 : 25'd0);
-assign main_gfxflash_ok = gfxdma_owner == GFXDMA_CPU   && gfxdma_ok;
-assign video_gfxdma_ok  = gfxdma_owner == GFXDMA_VIDEO && gfxdma_ok;
 // gfxdma write port — read-only in practice, tied inactive
 assign gfxdma_we      = 1'b0;
 assign gfxdma_din     = 32'd0;
@@ -107,18 +88,6 @@ always @(posedge clk) begin
         cpu_pal_addr_l <= main_addr[17:1];
         cpu_pal_din_l  <= cpu_dout[15:0];
         cpu_pal_we_l   <= cpu_pal_we;
-    end
-end
-
-always @(posedge clk) begin
-    if (rst) begin
-        gfxdma_owner <= GFXDMA_NONE;
-    end else begin
-        if (gfxdma_owner == GFXDMA_NONE && !gfxdma_ok) begin
-            gfxdma_owner <= gfxdma_idle_owner;
-        end else if (gfxdma_ok) begin
-            gfxdma_owner <= GFXDMA_NONE;
-        end
     end
 end
 
@@ -312,9 +281,6 @@ jtcps3_video u_video(
     .cpuba0_flush   ( cpuba0_flush  ),
     .cpuba0_flushing( cpuba0_flushing ),
     .cpuba0_flush_done( cpuba0_flush_done ),
-    .gfxdma_flush   ( gfxdma_flush   ),
-    .gfxdma_flushing( gfxdma_flushing ),
-    .gfxdma_flush_done( gfxdma_flush_done ),
     .scene_dout     ( scene_dout    ),
     .scene_din      ( scene_din     ),
     .scene_addr     ( scene_addr    ),
@@ -327,10 +293,13 @@ jtcps3_video u_video(
     .tiles_addr     ( tiles_addr    ),
     .tiles_data     ( tiles_data    ),
     .tiles_ok       ( tiles_ok      ),
-    .gfxdma_rd      ( video_gfxdma_rd   ),
-    .gfxdma_addr    ( video_gfxdma_addr ),
+    .zipchar_rd     ( zipchar_rd    ),
+    .zipchar_addr   ( zipchar_addr  ),
+    .zipchar_ok     ( zipchar_ok    ),
+    .palrd_rd       ( palrd_rd      ),
+    .palrd_addr     ( palrd_addr    ),
+    .palrd_ok       ( palrd_ok      ),
     .gfxdma_data    ( gfxdma_data   ),
-    .gfxdma_ok      ( video_gfxdma_ok   ),
     .tiles_wr_rd    ( dma_tiles_rd  ),
     .tiles_wr_addr  ( dma_tiles_addr),
     .tiles_wr_we    ( dma_tiles_we  ),
@@ -385,6 +354,23 @@ end
     `include "cpu_test_sprdma_observer.vh"
 `endif
 `endif
+
+jtcps3_gfxbus u_gfxbus(
+    .rst            ( rst               ),
+    .clk            ( clk               ),
+    .cpu_rd         ( main_gfxflash_rd  ),
+    .cpu_addr       ( main_gfxflash_addr),
+    .cpu_ok         ( main_gfxflash_ok  ),
+    .pal_rd         ( palrd_rd          ),
+    .pal_addr       ( palrd_addr        ),
+    .pal_ok         ( palrd_ok          ),
+    .char_rd        ( zipchar_rd        ),
+    .char_addr      ( zipchar_addr      ),
+    .char_ok        ( zipchar_ok        ),
+    .gfx_rd         ( gfxdma_rd         ),
+    .gfx_addr       ( gfxdma_user5_addr ),
+    .gfx_ok         ( gfxdma_ok         )
+);
 
 jtcps3_busmux u_busmux(
     .rst                ( rst               ),

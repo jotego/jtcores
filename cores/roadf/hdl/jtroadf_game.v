@@ -40,7 +40,6 @@ reg         is_hyper=0;
 assign debug_view = { 3'd0, is_hyper, 1'd0, st_snd[2:0] };
 assign is_scr   = ioctl_addr[21:0] >= SCR_START && ioctl_addr[21:0]<OBJ_START;
 assign is_obj   = ioctl_addr[21:0] >= OBJ_START && ioctl_addr[21:0]<PCM_START;
-assign pcm_cs   = 1;
 
 always @(*) begin
     post_data = prog_data;
@@ -108,10 +107,11 @@ jtroadf_main u_main(
 );
 
 jtsbaskt_snd u_sound(
-    .rst        ( rst       ),
+    .rst        ( rst24     ),
     .clk        ( clk24     ),
     .snd_cen    ( snd_cen   ),    // 3.5MHz
     .psg_cen    ( psg_cen   ),    // 1.7MHz
+    .vlm_cen    ( vlm_cen   ),
     // ROM
     .rom_addr   ( snd_addr  ),
     .rom_cs     ( snd_cs    ),
@@ -124,7 +124,7 @@ jtsbaskt_snd u_sound(
     // Sound
     .pcm_addr   ( pcm_addr  ),
     .pcm_data   ( pcm_data  ),
-    .pcm_ok     ( pcm_ok    ),
+    .pcm_cs     ( pcm_cs    ),
     // sound output
     .psg        ( psg       ),
     .vlm        ( vlm       ),

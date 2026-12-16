@@ -54,6 +54,7 @@ assign sorted = ~{
 };
 
 jtframe_blink u_blink(
+    .rst   ( rst    ),
     .clk   ( clk    ),
     .en    ( 1'b1   ),
     .vs    (~lvbl   ),

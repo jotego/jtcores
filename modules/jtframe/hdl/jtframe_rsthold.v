@@ -9,7 +9,10 @@ module jtframe_rsthold(
     output reg rst_h,
     input      rst24,
     input      clk24,
-    output reg rst24_h
+    output reg rst24_h,
+    input      rst96,
+    input      clk96,
+    output reg rst96_h
 `ifdef JTFRAME_CLK48 ,
     input      rst48,
     input      clk48,
@@ -26,6 +29,13 @@ always @(posedge clk24) begin
     hold24  <= hold;
     rst24_h <= rst24 || hold24;
 end
+
+reg hold96;
+always @(posedge clk96) begin
+    hold96  <= hold;
+    rst96_h <= rst96 || hold96;
+end
+
 `ifdef JTFRAME_CLK48
 reg hold48;
 always @(posedge clk48) begin

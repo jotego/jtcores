@@ -7,41 +7,12 @@ binary_sha256 = "826e1bb6dd0629396343a207f5c7700d0783e099f044630961f5b743622abf6
 [[ROM.patches]]
 setname = "jyangoku"
 altversion = "High Scores"
-offset = 0x101A
-data = "D6 78 81 E5 AB 43"
-
-[[ROM.patches]]
-setname = "jyangoku"
-altversion = "High Scores"
-offset = 0x2186
-data = "55 29"
-
-[[ROM.patches]]
-setname = "jyangoku"
-altversion = "High Scores"
-offset = 0x2238
-data = "12 47"
-
-[[ROM.patches]]
-setname = "jyangoku"
-altversion = "High Scores"
-offset = 0x2262
-data = "CC F2"
-
-[[ROM.patches]]
-setname = "jyangoku"
-altversion = "High Scores"
-offset = 0x2282
-data = "01 6D"
-
-[[ROM.patches]]
-setname = "jyangoku"
-altversion = "High Scores"
-offset = 0x231C
-data = "C9 39 ?? ?? 4B E3"
-
-[[ROM.patches]]
-setname = "jyangoku"
-altversion = "High Scores"
-offset = 0x1D308
-data = "3C F6 ?? 43 A8 A8"
+hunks = [
+    { offset = 0x101A, data = "D6 78 81 E5 AB 43" },
+    { offset = 0x2186, data = "55 29" },
+    { offset = 0x2238, data = "12 47" },
+    { offset = 0x2262, data = "CC F2" },
+    { offset = 0x2282, data = "01 6D" },
+    { offset = 0x231C, data = "C9 39 ?? ?? 4B E3" },
+    { offset = 0x1D308, data = "3C F6 ?? 43 A8 A8" },
+]

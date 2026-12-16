@@ -366,3 +366,25 @@ data = [
     { setname="sdibl5",     offset=0x18, data="12" },
     { setname="sdibl6",     offset=0x18, data="12" }
 ]
+
+[[ROM.patches]]
+setname = "goldnaxe"
+altversion = "Enhanced"
+offset = 0x2bfe80
+data = """
+    00 00 11 00 11 11 11 11 00 11 00 00 0F 00
+    01 00 11 11 11 11 11 11 11 11 00 10 0F 00
+    11 01 11 11 11 11 11 11 11 11 10 11 0F 00
+    11 11 11 11 11 11 11 11 11 11 11 11 0F 00
+    11 11 11 11 11 11 11 11 11 11 11 11 0F 00
+    11 01 11 11 11 11 11 11 11 11 10 11 0F 00
+    01 00 11 11 11 11 11 11 11 11 00 10 0F 00
+    00 00 11 00 11 11 11 11 00 11 00 00 0F 00
+"""
+
+[[ROM.patch_sources]]
+format = "m68k"
+profiles = "../golden-axe-visuals/profiles"
+assembly = "../golden-axe-visuals/asm"
+patches = "../golden-axe-visuals/patches"
+altversion = "Enhanced"

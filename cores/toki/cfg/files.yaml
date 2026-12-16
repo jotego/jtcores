@@ -25,9 +25,6 @@ jtframe:
       - jtframe_virq.v
       - jtframe_m68k.yaml
       - jtframe_z80.yaml
-  - from: clocking
-    get:
-      - jtframe_cen48.v
   - from: video
     get:
       - jtframe_credits.v

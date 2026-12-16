@@ -99,14 +99,19 @@ wire [16:0]       scr_wr_pxl, obj_wr_pxl, linebuf_dout;
 wire              scr_wr_en;
 wire [ 9:0]       scr_addr;
 wire [17:0]       render_width_prod, render_width_round;
-wire [ 9:0]       render_width;
+reg  [ 9:0]       render_width;
+reg               ln_vs_l;
 
 assign tiles_rd   = obj_tiles_rd | scr_tiles_rd;
 assign tiles_addr = obj_tiles_rd ? obj_tiles_addr : scr_tiles_addr;
 assign render_width_prod  = { 1'b0, h_step, 8'd0 } +
                             { 2'b00, h_step, 7'd0 };
 assign render_width_round = render_width_prod + 18'd255;
-assign render_width       = 10'd64 + render_width_round[17:8];
+
+always @(posedge clk) begin
+    ln_vs_l <= ln_vs;
+    if( rst || (ln_vs && !ln_vs_l) ) render_width <= 10'd66 + render_width_round[17:8];
+end
 
 jtcps3_scan #(
     .CMDW( CMDW )
@@ -143,6 +148,7 @@ jtcps3_obj #(
     .draw        ( obj_draw       ),
     .cmd         ( cmd            ),
     .draw_v      ( scan_v         ),
+    .draw_width  ( render_width   ),
     .busy        ( obj_busy       ),
     .done        ( obj_done       ),
     .tiles_rd    ( obj_tiles_rd   ),
@@ -204,6 +210,7 @@ jtcps3_linebuf u_linebuf(
     .rst         ( rst            ),
     .clk         ( clk            ),
     .pxl_cen     ( pxl_cen        ),
+    .width       ( render_width   ),
 
     .ln_hs       ( ln_hs          ),
     .ln_vs       ( ln_vs          ),

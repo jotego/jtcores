@@ -1,6 +1,18 @@
 include:
   - core: kicker
 game: kicker
+clocks:
+  clk24:
+    - mul: 1
+      div: 4
+      outputs:
+        - cpu4
+        - ti1
+        - ti2
+    - freq: 3579545
+      gate: [ pcm ]
+      outputs:
+        - vlm_cen
 audio:
   rsum: 1k
   channels:

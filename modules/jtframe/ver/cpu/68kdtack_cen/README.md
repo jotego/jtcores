@@ -48,6 +48,15 @@ the test asserts `bus_legit`, then `bus_ack`, and checks that:
 - debt neither increases nor decreases while either exclusion applies;
 - debt drains after the exclusions end.
 
+## Long stall
+
+The cps2 spf2t boot fills its work RAM in SDRAM while the Z80 also reads it,
+and the debt grew beyond the old 11-bit counter. An instance with the default
+width runs at 16 MHz and gets a memory stall that withholds more than 2047
+phases. The overflow check must not fire, the CPU enables must stay held, and
+after the stall every withheld phase is replayed: delivered phases equal the
+no-wait reference.
+
 ## Wait-state qualification
 
 `waitn` is the number of 68000 wait states (whole CPU clocks) for the transfer.

@@ -110,6 +110,7 @@ jtframe_lfbuf_ddr_ctrl #(
     .fb_keep            ( fb_keep            ),
     .vrender            ( vrender            ),
     .ln_v               ( req_v              ),
+    .ln_last            ( {HW{1'b1}}         ),
     .vs                 ( vs                 ),
     .frame              ( frame              ),
     .fb_blank           ( fb_blank           ),
@@ -175,7 +176,9 @@ jtframe_lfbuf_line #(
     .scr_we     ( scr_we    )
 );
 
-jtframe_ddr_model u_ddr (
+jtframe_ddr_model #(
+    .BUSY( `ifdef DDR_BUSY 4 `else 0 `endif )
+) u_ddr (
     .clk        ( clk                ),
     .busy       ( ddram_busy         ),
     .burstcnt   ( ddram_burstcnt     ),

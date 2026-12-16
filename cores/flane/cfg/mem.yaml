@@ -10,6 +10,9 @@ clocks:
         - cen6
         - cen3
         - cen1p5
+    - freq: 3579545
+      outputs:
+        - cen_fm
 audio:
   rsum: 12k
   # missing information: just using the same schematic for K007232 as in TMNT

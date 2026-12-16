@@ -1,5 +1,21 @@
 params:
   - { name: CHAR_OFFSET, value: "(`CHAR_START-`JTFRAME_BA1_START)>>1" }
+clocks:
+  clk24:
+    - freq: 1M
+      outputs:
+        - mcu
+  clk48:
+    - freq: 6M
+      outputs:
+        - cen6
+        - cen3
+    - freq: 8M
+      outputs:
+        - cen8
+    - freq: 3579545
+      outputs:
+        - cenfm
 audio:
   # missing information: unknown value for PSG resistors, assuming same filtering as gng
   channels:

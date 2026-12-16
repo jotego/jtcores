@@ -57,6 +57,7 @@ wire irq_st;
 
 jt5205 u_adpcm(
     .rst        ( rst | pcm_rst ),
+    .rst_sys    ( rst           ),
     .clk        ( clk           ),
     .cen        ( cenp384       ),
     .sel        ( 2'b0          ),

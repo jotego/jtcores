@@ -59,7 +59,6 @@ jtframe:
       - jtframe_mixer.v
   - from: clocking
     get:
-      - jtframe_cen48.v
       - jtframe_crossclk_cen.v
       - jtframe_frac_cen.v
 jt12:

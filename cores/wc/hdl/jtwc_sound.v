@@ -3,6 +3,7 @@
  * Date: 26-10-2024 */
 
 module jtwc_sound(
+    input            rst,
     input            rst_n,
     input            clk,
     input            cen_psg,
@@ -190,6 +191,7 @@ jt49_bus u_ay1(
 
 jt5205 #(.INTERPOL(0)) u_pcm(
     .rst    ( ~pcm_en   ),
+    .rst_sys( rst       ),
     .clk    ( clk       ),
     .cen    ( cen_pcm   ),
     .sel    ( 2'b00     ),

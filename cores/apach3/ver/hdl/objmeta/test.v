@@ -68,9 +68,9 @@ initial begin
         if (frame_word[180:176] !== (i<31 ? i+1 : 0)) $fatal(1,"descriptor-page allocation %0d",i);
         if (i<31) begin
             j=(i+1)*64;
-            if (u_obj.u_pipe.left_ram[j]!==0 || u_obj.u_pipe.right_ram[j]!==32 || u_obj.u_pipe.base_ram[j]!==18'h2468)
+            if (u_obj.u_pipe.u_desc.mem[j]!=={12'd0,13'd32,18'h2468})
                 $fatal(1,"even-bank descriptor packing");
-            if (u_obj.u_pipe.left_ram[j+1]!==8 || u_obj.u_pipe.right_ram[j+1]!==48 || u_obj.u_pipe.base_ram[j+1]!==18'hacf0)
+            if (u_obj.u_pipe.u_desc.mem[j+1]!=={12'd8,13'd48,18'hacf0})
                 $fatal(1,"odd-bank descriptor packing");
         end
     end

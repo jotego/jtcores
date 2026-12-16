@@ -2,4 +2,6 @@ $JTROOT/cores/liblra/hdl/jtliblra_obj.v
 $JTFRAME/hdl/video/jtframe_objscan.v
 $JTFRAME/hdl/video/jtframe_draw.v
 $JTFRAME/hdl/ram/jtframe_obj_buffer.v
+$JTFRAME/hdl/ram/jtframe_obj_buffer_rd.v
+$JTFRAME/hdl/ram/jtframe_dualwr_ram.v
 $JTFRAME/hdl/ram/jtframe_dual_ram.v

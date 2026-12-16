@@ -61,7 +61,7 @@ generate
         assign we = hold_rst ? 2'b11 :
                     {2{cpu_cs && !cpu_rnw && cpu_addr[17:16]==bank}} & ~cpu_dsn;
         jtframe_dual_ram16 #(.AW(15)) u_ram(
-            .clk0   ( clk_cpu        ),
+            .clk0   ( clk_gfx        ),
             .addr0  ( ram_addr       ),
             .data0  ( ram_din        ),
             .we0    ( we             ),

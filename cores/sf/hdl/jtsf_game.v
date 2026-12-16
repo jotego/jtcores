@@ -179,6 +179,9 @@ jtsf_main u_main (
 jtsf_sound u_sound (
     .rst            ( snd_rst        ),
     .clk            ( clk            ),
+    .cen_fm         ( cen_fm         ),
+    .cen_fm2        ( cen_fm2        ),
+    .cenp384        ( cenp384        ),
     // Interface with main CPU
     .snd_latch      ( snd_latch      ),
     .snd_nmi_n      ( snd_nmi_n      ),
