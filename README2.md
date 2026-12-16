@@ -6,12 +6,14 @@ This branch includes extra arcade cores that are not present in the repository's
 | --- | --- | --- |
 | `angelk` | `angelkds` | Angel Kids (Japan) |
 | `apach3` | `apache3` | Apache 3 |
+| `backfi` | `backfire`, `backfirea` | Backfire! |
 | `chkpop` | `chaknpop` | Chack'n Pop |
 | `cninja` | `cninja` | Caveman Ninja |
 | `cninja` | `cbuster` | Crude Buster |
 | `cninja` | `darkseal` | Dark Seal |
 | `cninja` | `edrandy` | The Cliffhanger: Edward Randy |
 | `cninja` | `vaportra` | Vapor Trail |
+| `cnnjbt` | `cninjabl` | Caveman Ninja (bootleg) |
 | `crshrc` | `crshrace` | Lethal Crash Race / Bakuretsu Crash Race |
 | `dietgo` | `dietgo`, `dietgoe`, `dietgoea`, `dietgoeb`, `dietgoj`, `dietgou` | Diet Go Go |
 | `f1gpr2` | `f1gp2` | F-1 Grand Prix Part II |
@@ -45,6 +47,7 @@ This branch includes extra arcade cores that are not present in the repository's
 | `toobin` | `toobin` | Toobin' |
 | `topspe` | `topspeed`, `topspeedu`, `fullthrl` | Top Speed / Full Throttle |
 | `ttnose` | `tail2nos` | Tail to Nose: Great Championship / Super Formula |
+| `wizdfi` | `wizdfire`, `wizdfirea`, `wizdfireu`, `darkseal2` | Wizard Fire / Dark Seal 2 |
 | `wrpwrp` | `warpwarp` | Warp & Warp |
 | `wrpwrp` | `bombbee` | Bomb Bee |
 | `wrpwrp` | `cutieq` | Cutie Q |
