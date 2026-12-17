@@ -3,6 +3,11 @@ jtframe/target/gamebub:
       - jtframe_gamebub.sv
       - jtframe_gamebub_host.sv
       - jtframe_gamebub_pll.sv
+  - when: [GAMEBUB_LF_SRAM]
+    get: [jtframe_gamebub_lf.sv]
 jtframe:
+  - from: video
+    when: [GAMEBUB_LF_SRAM]
+    get: [jtframe_lfbuf_line.v]
   - from: clocking
     get: [ jtframe_rst_sync.v ]

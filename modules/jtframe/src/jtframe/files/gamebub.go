@@ -3,6 +3,7 @@
 package files
 
 import (
+	"bytes"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -20,7 +21,7 @@ import (
 func dumpGamebub(core string, files []string) error {
 	color, _ := strconv.Atoi(macros.Get("JTFRAME_COLORW"))
 	mclk := macros.Get("JTFRAME_MCLK")
-	if (mclk != "48000000" && mclk != "50312500") || color < 4 || color > 8 {
+	if (mclk != "48000000" && mclk != "50312500" && mclk != "96022727") || color < 4 || color > 8 {
 		return fmt.Errorf("Game Bub Rev 4 currently requires pll6000 or pll6293 and 4 to 8 bits per color")
 	}
 	for _, key := range []string{"JTFRAME_WIDTH", "JTFRAME_HEIGHT", "JTFRAME_RATE"} {
@@ -32,12 +33,22 @@ func dumpGamebub(core string, files []string) error {
 	if err != nil || limit == 0 || limit > 32<<20 {
 		return fmt.Errorf("GAMEBUB_MAX_ROM must fit in the 32 MiB ROM window")
 	}
+	lf := macros.IsSet("GAMEBUB_LF_SRAM")
+	if lf && (mclk != "96022727" || !macros.IsSet("JTFRAME_LF_BUFFER") ||
+		!macros.IsSet("JTFRAME_LF_FULLV") || macros.IsSet("JTFRAME_LF_ZOOM") ||
+		macros.Get("JTFRAME_LF_HW") != "9" || macros.Get("JTFRAME_LF_VW") != "8" ||
+		macros.Get("JTFRAME_WIDTH") != "416" || macros.Get("JTFRAME_PXLCLK") != "8") {
+		return fmt.Errorf("Game Bub SRAM scanout requires 512x256 pages and 416 active pixels at 12 clocks per pixel")
+	}
 	for _, key := range []string{
 		"JTFRAME_SDRAM_LARGE", "JTFRAME_SDRAM_XL", "JTFRAME_SDRAM_CACHE",
 		"JTFRAME_LF_BUFFER", "JTFRAME_MR_GAME_DDR", "JTFRAME_SRAM",
 		"JTFRAME_SAVEGAME", "JTFRAME_CHEAT", "JTFRAME_GAME_UART",
 		"JTFRAME_PADDLE", "JTFRAME_MOUSE", "JTFRAME_LIGHTGUN", "JTFRAME_SPINNER",
 	} {
+		if key == "JTFRAME_LF_BUFFER" && lf {
+			continue
+		}
 		if macros.IsSet(key) {
 			return fmt.Errorf("Game Bub Rev 4 does not yet support %s", key)
 		}
@@ -80,7 +91,7 @@ func dumpGamebub(core string, files []string) error {
 		common.CorePath(core, "hdl", "*.hex"),
 		common.CorePath(core, "hdl", "*.vh"),
 		common.CorePath(core, "hdl", "*.inc"),
-		"*.hex",
+		"*.hex", "*.uc", "*.vh",
 	} {
 		extra, err := filepath.Glob(pattern)
 		if err != nil {
@@ -93,14 +104,22 @@ func dumpGamebub(core string, files []string) error {
 		files = append(files, "mem_ports.inc")
 	}
 	for _, src := range files {
-		if filepath.Base(src) == "fx68k.sv" {
+		switch filepath.Base(src) {
+		case "fx68k.sv":
 			for _, rom := range []string{"microrom.mem", "nanorom.mem"} {
 				files = append(files, filepath.Join(filepath.Dir(src), rom))
 			}
-			break
+		case "jt539_regram.sv":
+			files = append(files, filepath.Join(filepath.Dir(src), "regseq.hex"))
 		}
 	}
 	for _, src := range files {
+		// Quartus timing files are not input to Vivado. Report each
+		// omission so target constraints can be reviewed explicitly.
+		if filepath.Ext(src) == ".sdc" {
+			fmt.Fprintf(os.Stderr, "Game Bub: skipping Quartus timing file %s (Vivado uses XDC)\n", src)
+			continue
+		}
 		data, err := os.ReadFile(src)
 		if err != nil {
 			return err
@@ -114,13 +133,24 @@ func dumpGamebub(core string, files []string) error {
 			case ".v", ".sv":
 				name = strings.TrimSuffix(name, filepath.Ext(name)) + ".sv"
 				data = append([]byte("`include \"jtframe_defs.svh\"\n"), data...)
-			case ".vhd", ".vhdl", ".inc", ".vh", ".svh", ".hex", ".mem", ".dat", ".xdc":
+			case ".uc":
+				// Vivado project generation recognizes .mem for readmemb.
+				name = strings.TrimSuffix(name, ".uc") + ".mem"
+			case ".vh":
+				data = bytes.ReplaceAll(data, []byte(`.uc"`), []byte(`.mem"`))
+			case ".vhd", ".vhdl", ".inc", ".svh", ".hex", ".mem", ".dat", ".xdc":
 			default:
 				return fmt.Errorf("unsupported Game Bub source %s", src)
 			}
 		}
 		dest := filepath.Join(rtl, name)
 		if common.FileExists(dest) {
+			// FIR coefficients can be generated locally and supplied by JTFRAME.
+			if filepath.Ext(name) == ".hex" {
+				if existing, err := os.ReadFile(dest); err == nil && bytes.Equal(existing, data) {
+					continue
+				}
+			}
 			return fmt.Errorf("duplicate Game Bub source %s", name)
 		}
 		if err = os.WriteFile(dest, data, 0644); err != nil {

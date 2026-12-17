@@ -56,7 +56,7 @@ func Test_mister_regression_can_be_removed_by_core_definition(t *testing.T) {
 		t.Fatal(err)
 	}
 	MakeFromMap(map[string]string{})
-	read_target_macros("mister")
+	read_target_macros("mister", "test")
 	parse_def(core_def, "mister")
 	remove_regression_without_hdmi("mister")
 	if IsSet(JTFRAME_REGRESSION) {

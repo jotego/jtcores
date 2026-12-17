@@ -470,3 +470,52 @@ func TestGamebubRidersDefaults(t *testing.T) {
 		t.Fatalf("expected 128-byte EAC EEPROM: length %d, err %v", len(nv), err)
 	}
 }
+
+func TestGamebubTargetDefaults(t *testing.T) {
+	t.Setenv("JTFRAME_SOURCE_COMMIT", "0123abcd")
+	for _, tc := range []struct {
+		core, clock, limit, dip string
+	}{
+		{"s16b", "50312500", "0x44a020", "0xfffffdff"},
+		{"rungun", "96022727", "0x1140000", "0xffffff8f"},
+	} {
+		t.Run(tc.core, func(t *testing.T) {
+			t.Chdir(t.TempDir())
+			fl := file_list{args: Args{Corename: tc.core, Target: "gamebub", Format: "syn"}}
+			if err := fl.prepare_macros(); err != nil {
+				t.Fatal(err)
+			}
+			for key, expected := range map[string]string{
+				"JTFRAME_MCLK": tc.clock, "GAMEBUB_MAX_ROM": tc.limit, "GAMEBUB_DIP": tc.dip,
+			} {
+				if got := macros.Get(key); got != expected {
+					t.Fatalf("%s = %q, want %q", key, got, expected)
+				}
+			}
+			for name, content := range map[string]string{
+				"mem_ports.inc": "", "jt8051.uc": "0101", "jt8051.vh": `$readmemb("jt8051.uc",rom);`,
+				"jt539_regram.sv": "", "regseq.hex": "ab",
+			} {
+				if err := os.WriteFile(name, []byte(content), 0644); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if err := fl.dump_files([]string{"timing.sdc", "jt539_regram.sv"}); err != nil {
+				t.Fatal(err)
+			}
+			for name, expected := range map[string]string{
+				"rtl/jt8051.mem": "0101", "rtl/jt8051.vh": `$readmemb("jt8051.mem",rom);`, "rtl/regseq.hex": "ab",
+			} {
+				if got, err := os.ReadFile(name); err != nil || string(got) != expected {
+					t.Fatalf("unexpected %s: %q, %v", name, got, err)
+				}
+			}
+			if tc.core == "rungun" {
+				data, err := os.ReadFile("metadata/default.ram")
+				if err != nil || len(data) != 128 || string(data[6:9]) != "EAA" {
+					t.Fatalf("expected EAA EEPROM, got %d bytes, %v", len(data), err)
+				}
+			}
+		})
+	}
+}
