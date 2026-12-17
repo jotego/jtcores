@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Rev 4, pll6000. 50 MHz * 24 = 1200 MHz VCO.
+// Rev 4. All clock outputs come from the same 50 MHz reference.
 module jtframe_gamebub_pll (
     input  wire clocks_clockIn50M,
     output wire clocks_clockOutSystem, clocks_clockOutDisplay, clocks_clockOutSpi,
@@ -8,9 +8,18 @@ module jtframe_gamebub_pll (
 wire feedback, sys, display, spi, aux24, aux96, dram;
 
 MMCME2_BASE #(
-    .CLKIN1_PERIOD(20.0), .CLKFBOUT_MULT_F(24.0), .DIVCLK_DIVIDE(1),
+    .CLKIN1_PERIOD(20.0), .DIVCLK_DIVIDE(1),
+`ifdef JTFRAME_PLL6293
+    // 1006.25 MHz VCO, 50.3125 MHz system, 6.2890625 MHz pixels.
+    .CLKFBOUT_MULT_F(20.125),
+    .CLKOUT0_DIVIDE_F(10.0), .CLKOUT1_DIVIDE(20), .CLKOUT2_DIVIDE(34),
+    .CLKOUT3_DIVIDE(6), .CLKOUT4_DIVIDE(40), .CLKOUT5_DIVIDE(20),
+`else
+    .CLKFBOUT_MULT_F(24.0),
     .CLKOUT0_DIVIDE_F(12.5), .CLKOUT1_DIVIDE(25), .CLKOUT2_DIVIDE(40),
-    .CLKOUT3_DIVIDE(6), .CLKOUT4_DIVIDE(50), .CLKOUT5_DIVIDE(25),
+    // 171.43 MHz gives the SPI FIFO setup margin above the 160 MHz minimum.
+    .CLKOUT3_DIVIDE(7), .CLKOUT4_DIVIDE(50), .CLKOUT5_DIVIDE(25),
+`endif
     .CLKOUT5_PHASE(135.0)
 ) u_mmcm (
     .CLKIN1(clocks_clockIn50M), .CLKFBIN(feedback), .CLKFBOUT(feedback),

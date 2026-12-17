@@ -434,6 +434,9 @@ if [[ "$FAIL" = 0  && "$NOCOPY" = 0 ]]; then
     mkdir -p $(dirname $BINRBF)
     if [ "$TARGET" = gamebub ]; then
         cp "$BUILDDIR"/metadata/{core,files}.json "$BINFOLDER/" || exit 1
+        if [[ -n "$GAMEBUB_NVRAM" ]]; then
+            cp "$BUILDDIR/metadata/default.ram" "$BINFOLDER/" || exit 1
+        fi
     fi
     cp -v "$RBF" "$BINRBF" || exit 1
     if [ ! -z "$JTBIN2SD" ]; then jtbin2sd $JTBIN2SD; fi

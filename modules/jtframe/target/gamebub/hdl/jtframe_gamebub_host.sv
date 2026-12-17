@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// HostV0 and JTFRAME share the system clock. Only file 0 is mapped.
+// HostV0 and JTFRAME share the system clock. File 0 is ROM, optional file 1 restores NVRAM.
 module jtframe_gamebub_host (
     input  wire clk, reset, init, prog_we,
     input  wire host_mem_enable, host_mem_write,
@@ -8,7 +8,7 @@ module jtframe_gamebub_host (
     output reg  host_mem_done,
     input  wire host_commandHost_request,
     output wire host_commandHost_busy, host_commandHost_done, host_commandHost_error,
-    output reg  running, ioctl_rom, ioctl_wr,
+    output reg  running, ioctl_rom, ioctl_ram, ioctl_wr,
     output reg  [25:0] ioctl_addr,
     output wire [7:0] ioctl_dout,
     output reg  [31:0] dipsw
@@ -34,6 +34,7 @@ always @(posedge clk) begin
         configured <= 0;
         running <= 0;
         ioctl_rom <= 0;
+        ioctl_ram <= 0;
         transfer <= 0;
         ioctl_addr <= 0;
         command <= 0;
@@ -64,7 +65,8 @@ always @(posedge clk) begin
                     CMD: command <= host_mem_dataWrite;
                     FILE_ID: arg <= host_mem_dataWrite;
                     DIP: dipsw <= host_mem_dataWrite;
-                    default: if (ioctl_rom && host_mem_address[31:25] == 7'h08) begin
+                    default: if ((ioctl_rom && host_mem_address[31:25] == 7'h08) ||
+                                 (ioctl_ram && host_mem_address[31:25] == 7'h09)) begin
                         host_mem_done <= 0;
                         ioctl_addr <= {1'b0, host_mem_address[24:2], 2'b00};
                         data <= host_mem_dataWrite;
@@ -91,17 +93,22 @@ always @(posedge clk) begin
                 command <= 0;
                 case (command)
                     16'h0000: command <= {29'd0, status};
-                    16'h0100: if (configured && !ioctl_rom) running <= 1;
+                    16'h0100: if (configured && !ioctl_rom && !ioctl_ram) running <= 1;
                               else state <= ERROR;
                     16'h0101: running <= 0;
-                    16'h0102: if (!ioctl_rom) begin
+                    16'h0102: if (!ioctl_rom && !ioctl_ram) begin
                         configured <= 1;
                         running <= 0;
                     end else state <= ERROR;
                     16'h0200: ; // Focus notification
-                    16'h0300: if (arg == 0 && !running && !init) ioctl_rom <= 1;
+                    16'h0300: if (running || init || ioctl_rom || ioctl_ram) state <= ERROR;
+                              else if (arg == 0) ioctl_rom <= 1;
+`ifdef GAMEBUB_NVRAM
+                              else if (arg == 1) ioctl_ram <= 1;
+`endif
                               else state <= ERROR;
                     16'h0301: if (arg == 0 && ioctl_rom) ioctl_rom <= 0;
+                              else if (arg == 1 && ioctl_ram) ioctl_ram <= 0;
                               else state <= ERROR;
                     default: state <= ERROR;
                 endcase

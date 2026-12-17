@@ -6,9 +6,11 @@ import net.gamebub.framework.interface._
 class JTCore extends Module with Core {
   val period = 1.0 / {{.Macros.JTFRAME_RATE}}
   val (minimum, maximum) = ClocksV0.getClockDisplayHz(period)
-  require(30_000_000 >= minimum && 30_000_000 <= maximum)
+  val sysHz = {{.Macros.JTFRAME_MCLK}}
+  val (displayHz, spiHz) = {{if eq .Macros.JTFRAME_MCLK "50312500"}}(29_595_588, 167_708_333){{else}}(30_000_000, 171_428_571){{end}}
+  require(displayHz >= minimum && displayHz <= maximum)
   val io = IO(new Bundle {
-    val clocks = new ClocksV0(48_000_000, 30_000_000, 200_000_000)
+    val clocks = new ClocksV0(sysHz, displayHz, spiHz)
     val video = new VideoV0({{.Macros.JTFRAME_WIDTH}}, {{.Macros.JTFRAME_HEIGHT}}, 4, 4, 4, period)
     val audio = new AudioV0()
     val host = new HostV0()

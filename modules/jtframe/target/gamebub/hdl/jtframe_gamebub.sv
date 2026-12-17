@@ -27,12 +27,21 @@ module jtframe_gamebub (
 
 wire clk24, clk96, rst24, rst96;
 wire clk_rom = clock;
+`ifdef JTFRAME_STATUS
+wire [7:0] st_addr = 0;
+wire [7:0] st_dout;
+`endif
 wire init, running, dwnld_busy, ioctl_rom, ioctl_wr;
 wire [25:0] ioctl_addr;
 wire [7:0] ioctl_dout;
-wire ioctl_ram = 0, ioctl_cart = 0;
+wire ioctl_ram;
+wire ioctl_cart = 0;
+wire [7:0] ioctl_din;
 wire [31:0] dipsw;
 wire game_rst = reset | init | !running | dwnld_busy;
+`ifdef JTFRAME_CLK48
+wire clk48 = clock, rst48 = game_rst;
+`endif
 wire [21:0] ba0_addr, ba1_addr, ba2_addr, ba3_addr, prog_addr;
 wire [3:0] ba_rd, ba_wr, ba_ack, ba_dst, ba_dok, ba_rdy;
 wire [15:0] ba0_din, ba1_din, ba2_din, ba3_din, prog_data, sdram_dout;
@@ -47,10 +56,15 @@ assign host_commandCore_request = 0;
 
 wire [3:0] game_start = {3'b111, ~input_buttons_start};
 wire [3:0] game_coin  = {3'b111, ~input_buttons_select};
-wire [9:0] game_joy1 = ~{input_buttons_r, input_buttons_l, input_buttons_y, input_buttons_x,
+wire [9:0] raw_joy = ~{input_buttons_r, input_buttons_l, input_buttons_y, input_buttons_x,
                          input_buttons_b, input_buttons_a, input_buttons_up, input_buttons_down,
                          input_buttons_left, input_buttons_right};
-wire [9:0] game_joy2 = '1, game_joy3 = '1, game_joy4 = '1;
+wire [9:0] game_joy1, game_joy2, game_joy3, game_joy4;
+wire [9:0] reordered_joy;
+jtframe_joy_reorder u_reorder(
+    .raw1(raw_joy), .raw2(10'h3ff), .raw3(10'h3ff), .raw4(10'h3ff),
+    .joy1(reordered_joy), .joy2(game_joy2), .joy3(game_joy3), .joy4(game_joy4)
+);
 wire [15:0] joyana_l1 = 0, joyana_l2 = 0, joyana_l3 = 0, joyana_l4 = 0;
 wire [15:0] joyana_r1 = 0, joyana_r2 = 0, joyana_r3 = 0, joyana_r4 = 0;
 wire [1:0] dial_x = 0, dial_y = 0, dip_fxlevel = 2;
@@ -65,6 +79,19 @@ wire [3:0] gfx_en = '1;
 wire signed [15:0] snd_left, snd_right;
 wire [`JTFRAME_COLORW-1:0] red, green, blue;
 wire LHBL, LVBL, hs, vs, pxl_cen, pxl2_cen;
+`ifdef JTFRAME_LEVER
+localparam LEVER_BIT = `JTFRAME_LEVER + 3;
+wire gear_n;
+jtframe_lever #(.W(1)) u_lever(
+    .rst(game_rst), .clk(clock), .vs(vs), .hold(1'b0),
+    .btn_n(reordered_joy[LEVER_BIT]), .lever_n(gear_n)
+);
+for (genvar i=0; i<10; i=i+1) begin : gen_joy
+    assign game_joy1[i] = i == LEVER_BIT ? gear_n : reordered_joy[i];
+end
+`else
+assign game_joy1 = reordered_joy;
+`endif
 reg ph24 = 0;
 always @(posedge clk24) ph24 <= ~ph24;
 jtframe_pxlcen u_cen (.clk(clock), .*);
@@ -83,9 +110,9 @@ jtframe_board_sdram #(.SDRAMW(22), .MISTER(0)) u_mem (
     .sdram_ncs(sdram_cs), .*
 );
 
-assign video_data_r = red;
-assign video_data_g = green;
-assign video_data_b = blue;
+assign video_data_r = red[`JTFRAME_COLORW-1 -: 4];
+assign video_data_g = green[`JTFRAME_COLORW-1 -: 4];
+assign video_data_b = blue[`JTFRAME_COLORW-1 -: 4];
 assign video_dataEnable = !game_rst && pxl_cen && LHBL && LVBL;
 assign video_hblank = !LHBL;
 assign video_vblank = game_rst || !LVBL;

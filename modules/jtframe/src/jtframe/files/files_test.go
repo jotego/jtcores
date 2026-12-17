@@ -444,3 +444,29 @@ func TestGamebubSynthesis(t *testing.T) {
 		t.Errorf("unmanaged rtl should be preserved: %v", err)
 	}
 }
+
+func TestGamebubRidersDefaults(t *testing.T) {
+	t.Setenv("JTFRAME_SOURCE_COMMIT", "0123abcd")
+	t.Chdir(t.TempDir())
+	fl := file_list{args: Args{Corename: "riders", Target: "gamebub", Format: "syn"}}
+	if err := fl.prepare_macros(); err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"mem_ports.inc", "fx68k.sv", "microrom.mem", "nanorom.mem"} {
+		if err := os.WriteFile(name, []byte("0\n"), 0644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := fl.dump_files([]string{"fx68k.sv"}); err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"rtl/microrom.mem", "rtl/nanorom.mem"} {
+		if _, err := os.Stat(name); err != nil {
+			t.Fatal(err)
+		}
+	}
+	nv, err := os.ReadFile("metadata/default.ram")
+	if err != nil || len(nv) != 128 || string(nv[0x7a:0x7d]) != "EAC" {
+		t.Fatalf("expected 128-byte EAC EEPROM: length %d, err %v", len(nv), err)
+	}
+}

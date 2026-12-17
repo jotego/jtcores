@@ -12,13 +12,16 @@ import (
 	"jotego/jtframe/cfgstr"
 	"jotego/jtframe/common"
 	"jotego/jtframe/macros"
+	"jotego/jtframe/mra"
 )
 
 // Mill scans rtl/ recursively. Build a fresh tree so sources disabled by a
 // macro or removed from files.yaml cannot leak into subsequent builds.
 func dumpGamebub(core string, files []string) error {
-	if macros.Get("JTFRAME_MCLK") != "48000000" || macros.Get("JTFRAME_COLORW") != "4" {
-		return fmt.Errorf("Game Bub Rev 4 currently requires a 48 MHz game clock and RGB444")
+	color, _ := strconv.Atoi(macros.Get("JTFRAME_COLORW"))
+	mclk := macros.Get("JTFRAME_MCLK")
+	if (mclk != "48000000" && mclk != "50312500") || color < 4 || color > 8 {
+		return fmt.Errorf("Game Bub Rev 4 currently requires pll6000 or pll6293 and 4 to 8 bits per color")
 	}
 	for _, key := range []string{"JTFRAME_WIDTH", "JTFRAME_HEIGHT", "JTFRAME_RATE"} {
 		if macros.Get(key) == "" {
@@ -37,6 +40,22 @@ func dumpGamebub(core string, files []string) error {
 	} {
 		if macros.IsSet(key) {
 			return fmt.Errorf("Game Bub Rev 4 does not yet support %s", key)
+		}
+	}
+	if set := macros.Get("GAMEBUB_NVRAM"); set != "" {
+		cfg, err := mra.ParseTomlFile(core)
+		if err != nil {
+			return err
+		}
+		nv := mra.NvramData(&mra.MachineXML{Name: set}, cfg)
+		if len(nv) == 0 || len(nv)%4 != 0 {
+			return fmt.Errorf("invalid default NVRAM for %s", set)
+		}
+		if err = os.MkdirAll("metadata", 0755); err != nil {
+			return err
+		}
+		if err = os.WriteFile("metadata/default.ram", nv, 0644); err != nil {
+			return err
 		}
 	}
 	work, err := os.MkdirTemp(".", ".jtframe-")
@@ -72,6 +91,14 @@ func dumpGamebub(core string, files []string) error {
 	files = append(files, common.FrameworkPath("hdl", "inc", "jtframe_game_instance.v"))
 	if macros.IsSet("JTFRAME_MEMGEN") {
 		files = append(files, "mem_ports.inc")
+	}
+	for _, src := range files {
+		if filepath.Base(src) == "fx68k.sv" {
+			for _, rom := range []string{"microrom.mem", "nanorom.mem"} {
+				files = append(files, filepath.Join(filepath.Dir(src), rom))
+			}
+			break
+		}
 	}
 	for _, src := range files {
 		data, err := os.ReadFile(src)

@@ -521,6 +521,11 @@ func make_clocks(target string) (mclk int, e error) {
 			}
 		}
 		mclk = freq * 8
+		// Game Bub uses a 50 MHz reference and fractional MMCM feedback.
+		// Set the system clock directly because the pixel rate is not integral.
+		if target == "gamebub" && pll == "JTFRAME_PLL6293" {
+			mclk = 50_312_500 // 50 MHz x 20.125 / 20
+		}
 		Set(pll, "") // define a macro with the PLL name
 	} else {
 		Set("JTFRAME_PLL6000", "")

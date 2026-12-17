@@ -205,6 +205,19 @@ jtframe_dual_nvram #(.AW(11),.SIMFILE("pal_lo.bin")) u_ramhi(
     .q1     ( pal_dout[15:8] )
 );
 
+`ifdef GAMEBUB
+// Vivado cannot infer a dual-write RAM with two permanently disabled
+// write ports here. Both lookups are synchronous and read-only.
+(* rom_style = "distributed" *) reg [7:0] colors [0:511];
+reg [7:0] red_lut, bg_lut;
+initial $readmemh("collut.hex", colors);
+always @(posedge clk) begin
+    red_lut <= colors[{bsel,pal_dout[4:0]}];
+    bg_lut  <= colors[{bsel,pal_dmux}];
+end
+assign r8 = red_lut;
+assign bg8 = bg_lut;
+`else
 jtframe_dual_ram #(.AW(9),.SYNFILE("collut.hex")) u_lut(
     // Port 0
     .clk0   ( clk           ),
@@ -219,5 +232,6 @@ jtframe_dual_ram #(.AW(9),.SYNFILE("collut.hex")) u_lut(
     .we1    ( 1'b0          ),
     .q1     ( bg8           )
 );
+`endif
 
 endmodule

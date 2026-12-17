@@ -50,3 +50,10 @@ NOTMNT2
 [pocket]
 # Needed for glfgreat
 JTFRAME_SRAM
+
+[gamebub]
+GAMEBUB_TITLE=Sunset Riders
+GAMEBUB_MAX_ROM=0x4d0010
+GAMEBUB_NVRAM=ssriders
+NOPSAC
+NOTMNT2
