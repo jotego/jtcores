@@ -20,9 +20,13 @@ source ../../../bin/setprj.sh > /dev/null
 simunit.sh
 ```
 
-In CI, `.github/workflows/simunit.yaml` finds every `.simunit` file and runs
-each folder through `modules/jtframe/devops/xsimunit.sh`, which sets `JTROOT`,
-`JTFRAME`, sources `setprj.sh`, and then calls `simunit.sh --run <folder>`.
+In CI, `.github/workflows/simunit.yaml` runs eight shard jobs in the
+`jotego/linter` image. Each one calls `modules/jtframe/devops/xsimunit-all.sh`,
+which sets `JTROOT` and `JTFRAME`, sources `setprj.sh`, and then calls
+`simunit-all.sh --shard K/8`. The shards are balanced with the run times of
+`$JTFRAME/ver/simunit-times.txt`. GitHub limits a job matrix to 256 entries,
+so the workflow cannot start one job per test. `modules/jtframe/devops/xsimunit.sh`
+runs a single folder in the same image.
 
 ## Required Test Layout
 
@@ -38,7 +42,7 @@ The folder should contain:
 
 1. `test.v` or `test.sv` defining a module named `test`
 2. `gather.f` listing the design files needed by the test
-3. `.simunit` so GitHub Actions includes the folder in the unit-sim matrix
+3. `.simunit` so the CI unit-sim shards include the folder
 
 Optional files:
 
