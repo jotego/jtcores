@@ -460,3 +460,58 @@ compile_quartus() {
     fi
     return 1
 }
+
+gamebub_templates() {
+    local src="$JTFRAME/target/$TARGET" file dest
+    if [[ -n "$SHOWMACROS" ]]; then
+        parse_macros bash
+        exit $?
+    fi
+    if [[ ! -x "$src/framework/mill" ]]; then
+        echo "Initialize the modules/jtframe/target/gamebub/framework submodule before building." >&2
+        return 1
+    fi
+    mkdir -p chisel/src metadata framework || return 1
+    cp "$src/build.mill" "$src/framework/mill" . || return 1
+    cp -R "$src"/framework/* framework/ || return 1
+    for file in JTCore.scala metadata/core.json metadata/files.json; do
+        dest=$file
+        if [[ "$file" = JTCore.scala ]]; then dest=chisel/src/$file; fi
+        jtframe parse "$PRJ" "$src/$file.in" --target="$TARGET" $(macros2def) $(umacros2undef) --output "$dest" || return 1
+    done
+}
+
+compile_gamebub() {
+    local -a runner
+    if command -v vivado >/dev/null; then
+        echo "Using Vivado from PATH"
+        runner=()
+    else
+        echo "Using local Docker image gamebub-vivado:2025.2"
+        runner=(docker run --rm --init --pull=never --platform linux/amd64 --shm-size=1g
+                -v "$PWD:/work" -v gamebub-cache:/root/.cache gamebub-vivado:2025.2)
+    fi
+    if ! "${runner[@]}" ./mill --no-server root.buildCore --target gamebub_rev4 >"$LOG" 2>&1; then
+        grep -m 5 'ERROR:' "$LOG"
+        tail -20 "$LOG"
+        return 1
+    fi
+    if [[ ! -s "$GAMEBUB_PROJECT/JTCore-gamebub_rev4.bit" ]]; then
+        echo "Missing bitstream in $GAMEBUB_PROJECT (see $LOG)" >&2
+        return 1
+    fi
+    printf '%s\n' "$CORENAME" > .jtcore-complete || return 1
+    check_gamebub_timing || FAIL=1
+}
+
+check_gamebub_timing() {
+    local rpt="$GAMEBUB_PROJECT/JTCore-gamebub_rev4.runs/impl_1/top_handheld_timing_summary_routed.rpt"
+    if [[ -s "$rpt" ]]; then
+        grep -m 1 -A2 'WNS(ns)' "$rpt"
+        # Positive slack only covers constrained paths.
+        grep -E 'There are [1-9][0-9]* .*\(HIGH\)' "$rpt" >&2 || true
+        if grep -q 'All user specified timing constraints are met' "$rpt"; then return 0; fi
+    fi
+    echo "Missing or failing Vivado timing report $rpt" >&2
+    [[ -n "$SKIPTIMING" || -n "${JTFRAME_NOSTA+x}" ]]
+}

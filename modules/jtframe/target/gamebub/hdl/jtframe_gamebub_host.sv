@@ -38,7 +38,7 @@ always @(posedge clk) begin
         ioctl_addr <= 0;
         command <= 0;
         arg <= 0;
-        dipsw <= 32'hffff_fbdf;
+        dipsw <= `GAMEBUB_DIP;
         host_mem_dataRead <= 0;
     end else begin
         // Allow the registered IOCTL strobe to propagate through jtframe_dwnld

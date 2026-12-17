@@ -1,6 +1,7 @@
 jtframe:
+  - unless: [ GAMEBUB ]
+    get: [ jtframe_board.v ]
   - get:
-      - jtframe_board.v
       - jtframe_board_sdram.v
       - jtframe_coremod.v
       - jtframe_led.v
@@ -105,6 +106,7 @@ jtframe:
       - jtframe_ioctl_dump.v
   # Cheat system (enabled with JTFRAME_CHEAT)
   - from: cpu
+    unless: [ GAMEBUB ]
     get:
       - pauloblaze.yaml
   - from: cheat

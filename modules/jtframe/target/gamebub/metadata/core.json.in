@@ -1,0 +1,11 @@
+{
+  "min_firmware": "1.1.0",
+  "metadata": {
+    "id": "JTFRAME.{{trimPrefix "JT" .Macros.CORENAME}}",
+    "name": {{default .Macros.CORENAME .Macros.GAMEBUB_TITLE | toJson}},
+    "author": "Jotego"
+  },
+  "bitstreams": [
+    {"target": "gamebub_rev4", "filename": "{{lower .Macros.CORENAME}}.bit"}
+  ]
+}

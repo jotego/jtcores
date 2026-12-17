@@ -173,6 +173,37 @@ EOF
     [[ "$output" != *'publish_mister_build_evidence: command not found'* ]]
     cmp -s "$entry_root/cores/probe/mister/output_files/jtprobe.rbf" "$entry_root/release/mister/jtprobe.rbf"
     echo 'PASS actual jtcore copy path preserves RBF bytes without build-evidence helper'
+    local project=$entry_root/cores/probe/gamebub
+    local build=$project/build/JTCore-gamebub_rev4
+    local impl=$build/JTCore-gamebub_rev4.runs/impl_1
+    local timing=$impl/top_handheld_timing_summary_routed.rpt
+    local package=$entry_root/release/gamebub/cores/JTFRAME.PROBE
+    mkdir -p "$impl" "$project/metadata"
+    echo bitstream > "$build/JTCore-gamebub_rev4.bit"
+    echo core > "$project/metadata/core.json"
+    echo files > "$project/metadata/files.json"
+    (
+        export JTROOT=$entry_root JTFRAME=$entry_root/modules/jtframe CORES=$entry_root/cores
+        export JTCORE_DEFAULT= PATH=$entry_root/stub-bin:$PATH
+        unset JTFRAME_NOSTA
+        cd "$entry_root"
+        if "$jtcore_path" probe -t gamebub --skip > "$LOG" 2>&1; then exit 1; fi
+        grep -q 'No completed Game Bub build' "$LOG"
+        echo JTPROBE > "$project/.jtcore-complete"
+        if "$jtcore_path" probe -t gamebub --skip > "$LOG" 2>&1; then exit 1; fi
+        grep -q 'Vivado timing report' "$LOG"
+        echo 'Timing constraints are not met.' > "$timing"
+        if "$jtcore_path" probe -gamebub --skip > "$LOG" 2>&1; then exit 1; fi
+        echo 'All user specified timing constraints are met.' > "$timing"
+        "$jtcore_path" probe -t gamebub --skip --nocopy > "$LOG"
+        [[ ! -e "$package" ]]
+        "$jtcore_path" probe -t gamebub --skip > "$LOG"
+        cmp "$build/JTCore-gamebub_rev4.bit" "$package/jtprobe.bit"
+        cmp "$project/metadata/core.json" "$package/core.json"
+        cmp "$project/metadata/files.json" "$package/files.json"
+    )
+    echo 'PASS Game Bub timing checks, --skip, --nocopy and release packaging'
+
 }
 
 generate_project() {

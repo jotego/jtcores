@@ -15,6 +15,7 @@ type Args struct {
 	Format   string
 	Target   string
 	AddMacro string // More macros, separated by commas
+	Discard  []string
 }
 
 type FileList struct {

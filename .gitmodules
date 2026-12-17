@@ -50,3 +50,6 @@
 [submodule "modules/tms34010"]
 	path = modules/tms34010
 	url = https://github.com/niknakniknak/TMS34010_sv.git
+[submodule "modules/jtframe/target/gamebub/framework"]
+	path = modules/jtframe/target/gamebub/framework
+	url = https://github.com/gamebub/framework.git

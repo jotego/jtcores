@@ -64,7 +64,7 @@ func (fl *file_list) run() error {
 
 func (fl *file_list) prepare_macros() error {
 	arg_macros := strings.Split(fl.args.AddMacro, ",")
-	return macros.MakeMacros(fl.args.Corename, fl.args.Target, arg_macros...)
+	return macros.MakeMacrosWithout(fl.args.Corename, fl.args.Target, fl.args.Discard, arg_macros...)
 }
 
 func (fl *file_list) collect_target() ([]string, error) {
@@ -453,6 +453,9 @@ func make_ucode(files JTFiles, order []string) error {
 func (fl *file_list) dump_files(filenames []string) error {
 	switch fl.args.Format {
 	case "syn", "qip":
+		if fl.args.Format == "syn" && fl.args.Target == "gamebub" {
+			return dumpGamebub(fl.args.Corename, filenames)
+		}
 		return fl.dump_qip(filenames)
 	case "sim":
 		return dump_sim(filenames)

@@ -1,0 +1,14 @@
+{
+  "files": [
+    {
+      "id": 0,
+      "label": "Arcade ROM",
+      "extensions": ["rom"],
+      "user_selected": true,
+      "read_only": true,
+      "address": "0x10000000",
+      "max_size": "{{.Macros.GAMEBUB_MAX_ROM}}",
+      "max_transfer_speed": 2000
+    }
+  ]
+}

@@ -395,3 +395,52 @@ func Test_broken_files_yaml(t *testing.T) {
 		t.Error("Expected Run to fail for a missing core")
 	}
 }
+
+func TestGamebubSynthesis(t *testing.T) {
+	t.Setenv("JTFRAME_SOURCE_COMMIT", "0123abcd")
+	t.Chdir(t.TempDir())
+	fl := file_list{args: Args{
+		Corename: "gng", Target: "gamebub", Format: "syn",
+		AddMacro: "GAMEBUB_DIP=0x1234,PROBE=1", Discard: []string{"PROBE"},
+	}}
+	if err := fl.prepare_macros(); err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"mem_ports.inc", "first.v", "second.sv", "first.sv"} {
+		if err := os.WriteFile(name, []byte("// test\n"), 0644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := fl.dump_files([]string{"first.v"}); err != nil {
+		t.Fatal(err)
+	}
+	for name, expected := range map[string]string{
+		"rtl/first.sv":                 "`include \"jtframe_defs.svh\"",
+		"rtl/jtframe_defs.svh":         "`define GAMEBUB_DIP 'h1234",
+		"rtl/mem_ports.inc":            "// test",
+		"rtl/jtframe_game_instance.vh": "`GAMETOP",
+	} {
+		data, err := os.ReadFile(name)
+		if err != nil || !strings.Contains(string(data), expected) || strings.Contains(string(data), "`define PROBE ") {
+			t.Errorf("wrong %s, expected %q (%v)", name, expected, err)
+		}
+	}
+	if err := fl.dump_files([]string{"first.v", "first.sv"}); err == nil || !strings.Contains(err.Error(), "duplicate") {
+		t.Fatalf("duplicate RTL: %v", err)
+	}
+	if _, err := os.Stat("rtl/first.sv"); err != nil {
+		t.Fatal("failed generation lost previous output")
+	}
+	if err := fl.dump_files([]string{"second.sv"}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat("rtl/first.sv"); !os.IsNotExist(err) {
+		t.Error("stale source retained")
+	}
+	if err := os.Remove("rtl/jtframe_defs.svh"); err != nil {
+		t.Fatal(err)
+	}
+	if err := fl.dump_files([]string{"first.v"}); err == nil || !strings.Contains(err.Error(), "unmanaged") {
+		t.Errorf("unmanaged rtl should be preserved: %v", err)
+	}
+}
