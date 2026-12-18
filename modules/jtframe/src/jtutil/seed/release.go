@@ -21,7 +21,7 @@ type seed_stats struct {
 	sta       string
 	le        string
 	bram      string
-	free_bram int
+	free_bram float64
 }
 
 func (cfg *seed_config) copy_if_best(job seed_job, slack string) (string, error) {
@@ -40,33 +40,47 @@ func (cfg *seed_config) copy_if_best(job seed_job, slack string) (string, error)
 			return "", nil
 		}
 	}
-	src := cfg.release.source_rbf(job.builddir)
-	if _, e := os.Stat(src); e != nil {
-		return "", fmt.Errorf("missing RBF for seed %d: %w", job.seed, e)
-	}
-	dst := cfg.release.release_rbf()
-	e := copy_file(src, dst)
+	stats, e := cfg.tools.stats(job.builddir)
 	if e != nil {
-		return "", fmt.Errorf("copy RBF for seed %d: %w", job.seed, e)
+		return "", fmt.Errorf("read stats for seed %d: %w", job.seed, e)
 	}
-	e = cfg.write_stats(job)
+	if e := publish_release(job.builddir); e != nil {
+		return "", fmt.Errorf("publish seed %d: %w", job.seed, e)
+	}
+	stats.sta = slack + "ns"
+	stats.core = cfg.release.rbf_name()
+	stats.target = cfg.release.target
+	e = write_seed_stats(cfg.release.stats_file(), stats)
 	if e != nil {
 		return "", fmt.Errorf("write stats for seed %d: %w", job.seed, e)
 	}
 	cfg.best_slack = value
 	cfg.best_valid = true
 	cfg.best_pass = job.pass
-	return fmt.Sprintf(", RBF and stats copied to release"), nil
+	return ", build and stats copied to release", nil
 }
 
-func (cfg *seed_config) write_stats(job seed_job) error {
-	stats, e := read_seed_stats(job.builddir)
-	if e != nil {
-		return e
+// jtcore owns the package layout. Each line maps a build file to its path
+// under release/, so adding a new board does not require another copy rule.
+func publish_release(builddir string) error {
+	root, err := common.Root()
+	if err != nil {
+		return err
 	}
-	stats.core = cfg.release.rbf_name()
-	stats.target = cfg.release.target
-	return write_seed_stats(cfg.release.stats_file(), stats)
+	data, err := os.ReadFile(filepath.Join(builddir, ".jtcore-release"))
+	if err != nil {
+		return err
+	}
+	for _, line := range strings.Split(strings.TrimSuffix(string(data), "\n"), "\n") {
+		src, dst, ok := strings.Cut(line, "\t")
+		if !ok || !filepath.IsLocal(src) || !filepath.IsLocal(dst) {
+			return fmt.Errorf("invalid jtcore release entry %q", line)
+		}
+		if err := copy_file(filepath.Join(builddir, src), filepath.Join(root, "release", dst)); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func read_seed_stats(builddir string) (seed_stats, error) {
@@ -86,23 +100,10 @@ func read_seed_stats(builddir string) (seed_stats, error) {
 	if !ok {
 		return seed_stats{}, fmt.Errorf("cannot find BRAM-block usage in %s", fit)
 	}
-	sta, e := find_seed_report(builddir, ".sta.rpt")
-	if e != nil {
-		return seed_stats{}, e
-	}
-	data, e = os.ReadFile(sta)
-	if e != nil {
-		return seed_stats{}, e
-	}
-	setup := parse_seed_timing(string(data)).setup
-	if setup == "n/a" {
-		return seed_stats{}, fmt.Errorf("cannot find setup slack in %s", sta)
-	}
 	return seed_stats{
-		sta:       setup + "ns",
 		le:        fmt.Sprintf("%d%%", le_percent),
 		bram:      fmt.Sprintf("%d%%", bram_percent),
-		free_bram: bram_total - bram_used,
+		free_bram: float64(bram_total - bram_used),
 	}, nil
 }
 
@@ -154,7 +155,7 @@ func write_seed_stats(fname string, stats seed_stats) error {
 	if e != nil {
 		return e
 	}
-	text := fmt.Sprintf("- core: %s\n  target: %s\n  sta: %s\n  LE: %s\n  BRAM: %s\n  Free-BRAM: %d\n", stats.core, stats.target, stats.sta, stats.le, stats.bram, stats.free_bram)
+	text := fmt.Sprintf("- core: %s\n  target: %s\n  sta: %s\n  LE: %s\n  BRAM: %s\n  Free-BRAM: %g\n", stats.core, stats.target, stats.sta, stats.le, stats.bram, stats.free_bram)
 	return os.WriteFile(fname, []byte(text), 0664)
 }
 
@@ -213,29 +214,6 @@ func (info seed_release) target_from_arg(arg string) (string, bool) {
 	return target, true
 }
 
-func (info seed_release) source_rbf(output string) string {
-	base := output
-	name := info.rbf_name() + ".rbf"
-	if info.is_mister_target() || info.target == "neptuno" {
-		base = filepath.Join(base, "output_files")
-	}
-	if info.target == "pocket" {
-		return filepath.Join(base, name+"_r")
-	}
-	return filepath.Join(base, name)
-}
-
-func (info seed_release) release_rbf() string {
-	root, e := common.Root()
-	if e != nil {
-		return ""
-	}
-	if info.target == "pocket" {
-		return filepath.Join(root, "release", "pocket", "raw", "Cores", "jotego."+info.rbf_name(), info.rbf_name()+".rbf_r")
-	}
-	return filepath.Join(root, "release", info.target, info.rbf_name()+".rbf")
-}
-
 func (info seed_release) stats_file() string {
 	root, e := common.Root()
 	if e != nil {
@@ -249,14 +227,6 @@ func (info seed_release) rbf_name() string {
 		return info.rbf
 	}
 	return "jt" + info.core
-}
-
-func (info seed_release) is_mister_target() bool {
-	switch info.target {
-	case "mister":
-		return true
-	}
-	return false
 }
 
 func copy_file(src, dst string) error {

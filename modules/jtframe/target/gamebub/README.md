@@ -32,6 +32,37 @@ The build log is `log/gamebub/jtgng.log`.
   `--init --shm-size=1g` automatically. On Apple Silicon the default
   container settings stalled after synthesis during testing.
 
+## Compile selected cores
+
+Use the existing **Compile selected cores** workflow with `gamebub` in
+the target list. All targets use the same job, `xjtcore.sh`, MRA generation,
+`jtutil seed`, and log and release uploads. [toolchains.json](../../cfg/toolchains.json)
+specifies the Docker image, report format and optional fixed seed.
+
+The runner needs access to the CI image. To build it locally, follow the
+[installation instructions](../../../../docker/gamebub/README.md) to create
+`gamebub-build:2025.2` and `gamebub-vivado:2025.2`. From the repository
+root, run the following command on a licensed Linux amd64 Docker host.
+
+```sh
+docker buildx build --platform linux/amd64 --build-context jtframe=modules/jtframe \
+  -f modules/jtframe/devops/jtcore25vivado.df -t andreabogazzi/gamebub-open \
+  --load modules/jtframe/devops
+```
+
+The CI image starts from the clean runtime and copies the installed tools
+using [the tested exclusions](../../devops/jtcore25vivado-omit.txt).
+The list is specific to the 2025.2 Artix-7 RTL build. Repeat the file trace
+and test the resulting bitstreams before updating the tool version.
+
+Keep images containing Vivado private and check the applicable AMD license
+before transferring them. For authenticated Docker Hub pulls, set the
+Actions secret `DOCKERHUB_TOKEN` to a **Repo Read-only** access token and
+the repository variable `DOCKERHUB_USERNAME` to its owner's Docker ID.
+The login applies to all targets and is skipped when the variable is unset.
+The workflow defaults to `ubuntu-latest`. To use a runner with preinstalled
+images, set the repository variable `JTCORE_RUNNER` to its label.
+
 ## Build and install
 
 `jtcore` resolves the usual core and target macros, memory, registers and
@@ -67,6 +98,34 @@ jtframe mra outrun --setname outrun --skipPocket
 jtframe mra s16b --setname goldnaxe --skipPocket
 jtframe mra rungun --setname rungun --skipPocket
 ```
+
+## Trace Vivado file use
+
+Set `GAMEBUB_TRACE=1` to run the standard build in the local Docker image
+with Linux inotify monitoring the installed Vivado tree. This also selects
+Docker on hosts with Vivado on PATH. No extra privileges are needed.
+
+```sh
+GAMEBUB_TRACE=1 jtcore s16b -t gamebub
+GAMEBUB_TRACE=1 jtcore rungun -t gamebub
+docker run --rm --pull=never --platform linux/amd64 \
+  -v "$PWD/modules/jtframe/target/gamebub/vivado_trace.py:/trace.py:ro" \
+  -v "$PWD/log/gamebub:/logs" gamebub-vivado:2025.2 \
+  python3 /trace.py --report /opt/Xilinx/2025.2 /logs/usage \
+  /logs/jts16b-vivado /logs/jtrungun-vivado
+```
+
+Each `log/gamebub/<core>-vivado/files.tsv` records the first observed open
+of each regular file, including child processes. A traced rebuild replaces
+that core's trace. The `exit` file records Mill's exit code. Check the
+`jtcore` result separately for timing. Missing watches and queue overflow
+fail tracing. Only combine completed traces from the same image.
+
+The report ranks regular files by size in `usage/opened.tsv` and
+`usage/unopened.tsv`. Sizes exclude directories, symlinks, the base image
+and Docker's compressed copy. Unopened files are candidates for testing.
+The trace misses existence checks, directory listings and untested flows.
+Verify any reduced installation with fresh builds before replacing an image.
 
 ## One core, multiple games
 

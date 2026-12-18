@@ -1,0 +1,26 @@
+# Keep the full installation out of the final image's layers.
+FROM gamebub-vivado:2025.2 AS installed
+FROM gamebub-build:2025.2
+
+RUN apt-get update && apt-get install -y --no-install-recommends xxd gawk \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN curl -fsSL --retry 3 https://go.dev/dl/go1.27.4.linux-amd64.tar.gz -o /tmp/go.tgz \
+    && echo '7226736c2339719cda28fbf3a54d71aa63bcefe376e98cef00034268dab24840  /tmp/go.tgz' | sha256sum -c - \
+    && tar -C /usr/local -xzf /tmp/go.tgz && rm /tmp/go.tgz
+ENV PATH="/usr/local/go/bin:${PATH}"
+
+COPY --from=jtframe src/jtframe/go.mod src/jtframe/go.sum /jtframe/
+COPY --from=jtframe src/jtutil/go.mod src/jtutil/go.sum /jtutil/
+RUN cd /jtframe && go mod download && cd /jtutil && go mod download \
+    && cd / && rm -rf /jtframe /jtutil
+
+WORKDIR /
+ENV LD_PRELOAD=/lib/x86_64-linux-gnu/libudev.so.1
+# These exclusions were tested with 2025.2 and the Artix-7 RTL flow.
+# Match exact paths so similar names and small supporting files are kept.
+RUN --mount=type=bind,from=installed,source=/opt/Xilinx/2025.2,target=/payload \
+    --mount=type=bind,source=jtcore25vivado-omit.txt,target=/omit.txt \
+    bash -eo pipefail -c 'mkdir -p /opt/Xilinx/2025.2 && \
+        tar -C /payload --no-wildcards --anchored -X /omit.txt -cf - . | tar -C /opt/Xilinx/2025.2 -xf -'
+ENTRYPOINT ["bash"]

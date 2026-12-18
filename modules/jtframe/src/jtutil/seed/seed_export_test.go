@@ -55,7 +55,7 @@ func TestSeedExportRequiresPassingOutputOrNOSTAFallback(t *testing.T) {
 		if e := cfg.finish_trials(); e == nil {
 			t.Fatal("all-failed timing trials unexpectedly passed")
 		}
-		if _, e := os.Stat(cfg.release.release_rbf()); !os.IsNotExist(e) {
+		if _, e := os.Stat(filepath.Join(root, "release", "mist", "jt1942.rbf")); !os.IsNotExist(e) {
 			t.Fatalf("failed seed unexpectedly produced a release RBF: %v", e)
 		}
 	})
@@ -102,10 +102,10 @@ func TestSeedExportErrorsOnMissingOrUnwritableRBF(t *testing.T) {
 		root := seed_export_root(t)
 		cfg := seed_export_config(root, false)
 		job := seed_export_job(t, 0, "copy-error", true, "1.000", "0.100", "1.000", true)
-		if e := os.MkdirAll(filepath.Dir(cfg.release.release_rbf()), 0755); e != nil {
+		if e := os.MkdirAll(filepath.Join(root, "release", "mist"), 0755); e != nil {
 			t.Fatal(e)
 		}
-		if e := os.Mkdir(cfg.release.release_rbf(), 0755); e != nil {
+		if e := os.Mkdir(filepath.Join(root, "release", "mist", "jt1942.rbf"), 0755); e != nil {
 			t.Fatal(e)
 		}
 		if _, e := cfg.copy_if_best(job, worst_timing_slacks(job.builddir).setup); e == nil {
@@ -128,6 +128,7 @@ func seed_export_config(root string, nosta bool) *seed_config {
 	return &seed_config{
 		release: seed_release{core: "1942", target: "mist", rbf: "jt1942"},
 		nosta:   nosta,
+		tools:   toolchain{timing: worst_timing_slacks, stats: read_seed_stats},
 	}
 }
 
@@ -135,6 +136,9 @@ func seed_export_job(t *testing.T, seed int, rbf string, pass bool, setup, hold,
 	t.Helper()
 	builddir := filepath.Join(t.TempDir(), fmt.Sprintf("seed-%d", seed))
 	if e := os.MkdirAll(builddir, 0755); e != nil {
+		t.Fatal(e)
+	}
+	if e := os.WriteFile(filepath.Join(builddir, ".jtcore-release"), []byte("jt1942.rbf\tmist/jt1942.rbf\n"), 0600); e != nil {
 		t.Fatal(e)
 	}
 	if write_rbf {
@@ -168,5 +172,21 @@ func seed_export_check_release(t *testing.T, root, want_rbf, want_sta string) {
 	}
 	if !strings.Contains(string(stats), "sta: "+want_sta) {
 		t.Fatalf("release stats %q do not match selected RBF STA %q", stats, want_sta)
+	}
+}
+
+func TestSeedReleaseRequiresRelativePaths(t *testing.T) {
+	seed_export_root(t)
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "test.rbf"), []byte("rbf"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	for _, entry := range []string{"", "test.rbf", "test.rbf\t../escape.rbf", "../outside\tfoo.rbf", "/absolute\tfoo.rbf"} {
+		if err := os.WriteFile(filepath.Join(dir, ".jtcore-release"), []byte(entry), 0600); err != nil {
+			t.Fatal(err)
+		}
+		if err := publish_release(dir); err == nil || !strings.Contains(err.Error(), "invalid jtcore release entry") {
+			t.Fatalf("invalid release entry %q, got %v", entry, err)
+		}
 	}
 }

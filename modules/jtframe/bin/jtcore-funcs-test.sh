@@ -173,6 +173,14 @@ EOF
     [[ "$output" != *'publish_mister_build_evidence: command not found'* ]]
     cmp -s "$entry_root/cores/probe/mister/output_files/jtprobe.rbf" "$entry_root/release/mister/jtprobe.rbf"
     echo 'PASS actual jtcore copy path preserves RBF bytes without build-evidence helper'
+    (
+        export JTROOT=$entry_root JTFRAME=$entry_root/modules/jtframe CORES=$entry_root/cores
+        export JTCORE_DEFAULT= PATH=$entry_root/stub-bin:$PATH
+        local build=$entry_root/cores/probe/mister
+        "$jtcore_path" probe -t mister --skip --nocopy --output "$build" > "$LOG"
+        printf 'output_files/jtprobe.rbf\tmister/jtprobe.rbf\n' | cmp - "$build/.jtcore-release"
+    )
+    echo 'PASS MiSTer seed package uses the direct build layout'
     local project=$entry_root/cores/probe/gamebub
     local build=$project/build/JTCore-gamebub_rev4
     local impl=$build/JTCore-gamebub_rev4.runs/impl_1
@@ -207,6 +215,11 @@ EOF
         echo EEPROM > "$project/metadata/default.ram"
         "$jtcore_path" probe -t gamebub --skip > "$LOG"
         cmp "$project/metadata/default.ram" "$package/default.ram"
+        "$jtcore_path" probe -t gamebub --skip --nocopy --output "$project" > "$LOG"
+        [[ $(wc -l < "$project/.jtcore-release") -eq 4 ]]
+        while IFS=$'\t' read -r src dst; do
+            cmp "$project/$src" "$entry_root/release/$dst"
+        done < "$project/.jtcore-release"
     )
     echo 'PASS Game Bub timing checks, --skip, --nocopy and release packaging'
 

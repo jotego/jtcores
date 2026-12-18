@@ -1,0 +1,5 @@
+{
+  "default": { "image": "jotego/jtcore20", "reports": "sta" },
+  "mist":    { "image": "jotego/jtcore13", "reports": "sta" },
+  "gamebub": { "image": "andreabogazzi/gamebub-open", "reports": "timing_summary_routed", "fixed_seed": 1 }
+}

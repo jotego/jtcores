@@ -421,26 +421,41 @@ if [ $TARGET = pocket ]; then
     RBF=${RBF}_r
 fi
 
-# Copy to JTBIN and SD card
-if [[ "$FAIL" = 0  && "$NOCOPY" = 0 ]]; then
-    announce "Copy to $JTBIN"
-    BINFOLDER=$JTBIN/$TARGET
-    if [ $TARGET = pocket ]; then
-        BINFOLDER=$BINFOLDER/raw/Cores/jotego.$corename
-    elif [ "$TARGET" = gamebub ]; then
-        BINFOLDER="$BINFOLDER/cores/JTFRAME.${CORENAME#JT}"
+# Describe the same package for direct builds and for jtutil seed. In an
+# isolated --nocopy build, save build-relative and release-relative paths
+# so the seed runner can publish the winning trial (including NOSTA).
+BINFOLDER=$TARGET
+if [ "$TARGET" = pocket ]; then
+    BINFOLDER=$BINFOLDER/raw/Cores/jotego.$corename
+elif [ "$TARGET" = gamebub ]; then
+    BINFOLDER="$BINFOLDER/cores/JTFRAME.${CORENAME#JT}"
+fi
+
+release_file() {
+    if [[ "$NOCOPY" = 1 ]]; then
+        printf '%s\t%s\n' "${1#"$BUILDDIR"/}" "$BINFOLDER/$2" >> "$BUILDDIR/.jtcore-release"
+    else
+        cp -v "$1" "$JTBIN/$BINFOLDER/$2"
     fi
-    BINRBF=$BINFOLDER/$corename.$EXT
-    mkdir -p $(dirname $BINRBF)
+}
+
+if [[ "$NOCOPY" = 1 && -n "$OUTPUT_FOLDER" ]] || [[ "$NOCOPY" = 0 && "$FAIL" = 0 ]]; then
+    if [[ "$NOCOPY" = 1 ]]; then
+        : > "$BUILDDIR/.jtcore-release" || exit 1
+    else
+        announce "Copy to $JTBIN"
+        mkdir -p "$JTBIN/$BINFOLDER" || exit 1
+    fi
     if [ "$TARGET" = gamebub ]; then
-        cp "$BUILDDIR"/metadata/{core,files}.json "$BINFOLDER/" || exit 1
+        release_file "$BUILDDIR/metadata/core.json" core.json || exit 1
+        release_file "$BUILDDIR/metadata/files.json" files.json || exit 1
         if grep -Fq '"default.ram"' "$BUILDDIR/metadata/files.json"; then
-            cp "$BUILDDIR/metadata/default.ram" "$BINFOLDER/" || exit 1
+            release_file "$BUILDDIR/metadata/default.ram" default.ram || exit 1
         fi
     fi
-    cp -v "$RBF" "$BINRBF" || exit 1
-    if [ ! -z "$JTBIN2SD" ]; then jtbin2sd $JTBIN2SD; fi
-elif [ ! -z "$VERBOSE" ]; then
+    release_file "$RBF" "$corename.$EXT" || exit 1
+    if [[ "$NOCOPY" = 0 && -n "$JTBIN2SD" ]]; then jtbin2sd "$JTBIN2SD"; fi
+elif [ -n "$VERBOSE" ]; then
     echo "Skipping copy to release"
 fi
 if [ "$TARGET" != gamebub ]; then rm -f "$corename.rbf"; fi

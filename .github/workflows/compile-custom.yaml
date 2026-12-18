@@ -71,7 +71,7 @@ jobs:
 
   compile:
     if: github.repository != 'jotego/jtcores-private'
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.JTCORE_RUNNER || 'ubuntu-latest' }}
     needs:
       - list_targets
     strategy:
@@ -87,28 +87,36 @@ jobs:
         with:
           submodules: 'recursive'
           token: ${{ secrets.PAT || github.token }}
+          persist-credentials: false
+
+      - name: Sign in to Docker Hub
+        if: vars.DOCKERHUB_USERNAME != ''
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          username: ${{ vars.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
 
       - id: compile
+        env:
+          CORE: ${{ matrix.core }}
+          TARGET: ${{ matrix.target }}
+          BETAKEY: ${{ secrets.BETAKEY }}
         run: |
-          docker_image=jotego/jtcore20
-          if [[ "${{ matrix.target }}" == "mist" ]]; then
-            docker_image=jotego/jtcore13
-          fi
+          test -e "cores/$CORE/cfg/macros.def"
+          test -d "modules/jtframe/target/$TARGET"
+          docker_image=$(jq -er --arg target "$TARGET" '(.[$target] // .default).image' modules/jtframe/cfg/toolchains.json)
 
-          test -e "cores/${{ matrix.core }}/cfg/macros.def"
+          docker run --rm --init --shm-size=1g -e BETAKEY --network host -v "$PWD":/jtcores "$docker_image" /jtcores/modules/jtframe/devops/xjtcore.sh "$CORE" "$TARGET"
 
-          docker run -e BETAKEY=${{ secrets.BETAKEY }} --network host -v "$(pwd)":/jtcores "$docker_image" /jtcores/modules/jtframe/devops/xjtcore.sh "${{ matrix.core }}" "${{ matrix.target }}"
-
-      # Ship the build log, including the timing results, for every compile.
-      # jtframe/bin/jtcore writes it to log/<target>/<core>.log inside the
-      # container, which maps to ./log/<target>/<core>.log on the runner via
-      # the $(pwd) -> /jtcores bind mount.
+      # Keep the compiler output and jtcore's timing checks for every trial.
       - id: upload-log
         if: always()
         uses: actions/upload-artifact@v6
         with:
           name: log-${{ matrix.target }}-${{ matrix.core }}
-          path: log
+          path: |
+            log
+            cores/${{ matrix.core }}/seed/${{ matrix.target }}/*/jtcore.log
           retention-days: 7
           if-no-files-found: warn
 
