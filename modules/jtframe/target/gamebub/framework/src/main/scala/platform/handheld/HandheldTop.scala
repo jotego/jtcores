@@ -211,6 +211,8 @@ class HandheldTop[T <: Core](coreFactory: () => T, revision: Revision) extends M
     videoColorDepthR: Int,
     videoColorDepthG: Int,
     videoColorDepthB: Int,
+    singleBuffer: Boolean,
+    framebufferInSram: Boolean,
   ) = core.getInterface("video") match {
     case Some(video: VideoV0) => {
       coreVideo.dataR := video.data.r
@@ -226,6 +228,8 @@ class HandheldTop[T <: Core](coreFactory: () => T, revision: Revision) extends M
         video.colorDepthR,
         video.colorDepthG,
         video.colorDepthB,
+        video.singleBuffer,
+        video.framebufferInSram,
       )
     }
     case Some(x) => throw new CoreException("Unknown 'video': " + x.getClass())
@@ -574,15 +578,15 @@ class HandheldTop[T <: Core](coreFactory: () => T, revision: Revision) extends M
   val hdmiActive = controlDock.docked && !controlDock.useInternalScreen
   io.hdmiEnable := hdmiActive
 
-  // Double buffering
-  val framebuffers = (0 until 2).map(_ =>
-    SRAM(
-      videoWidth * videoHeight, UInt((videoColorDepthR + videoColorDepthG + videoColorDepthB).W),
-      readPortClocks = Seq(io.clock_av), writePortClocks = Seq(), readwritePortClocks = Seq(clock)
-    )
-  )
-  /// Last completed frame
+  val framebuffer = Module(new Framebuffer(
+    videoWidth, videoHeight, videoColorDepthR + videoColorDepthG + videoColorDepthB,
+    single = singleBuffer, external = framebufferInSram,
+  ))
   val regLastFrameComplete = RegInit(0.U(1.W))
+  framebuffer.io.av := io.clock_av
+  framebuffer.io.completed := regLastFrameComplete
+  framebuffer.io.host <> framebufferInterface
+  framebuffer.io.sram.foreach { port => io.sram <> port }
 
   val overlayWidth = revision.overlayWidth
   val overlayHeight = revision.overlayHeight
@@ -612,20 +616,13 @@ class HandheldTop[T <: Core](coreFactory: () => T, revision: Revision) extends M
 
     val audioData = XpmCdcHandshake.continuous(clock, coreAudioData)
 
-    // Buffering the read allows this to be a block ram instead of distributed ram
-    // and an additional output buffer allows Vivado to improve timing.
-    //
-    // Read from the correct framebuffer.
+    // Both displays select a logical page, even with one physical frame.
     val framebufferIndex = Wire(UInt(1.W))
     displayReadingFrame := framebufferIndex
-    val lastFrameComplete = XpmCdcSingle(clock, regLastFrameComplete.asBool).asUInt
-    for (i <- 0 until 2) {
-      framebuffers(i).readPorts(0).enable := framebufferIndex === i.U
-      framebuffers(i).readPorts(0).address := framebufferReadAddress
-    }
-    val framebufferRead = MuxLookup(framebufferIndex, 0.U)(
-      (0 until 2).map(i => i.U -> RegNext(RegNext(framebuffers(i).readPorts(0).data)))
-    ).asTypeOf(ColorRGB(videoColorDepthR, videoColorDepthG, videoColorDepthB))
+    val lastFrameComplete = framebuffer.io.readyFrame
+    framebuffer.io.displayPage := framebufferIndex
+    framebuffer.io.displayAddress := framebufferReadAddress
+    val framebufferRead = framebuffer.io.pixel.asTypeOf(ColorRGB(videoColorDepthR, videoColorDepthG, videoColorDepthB))
 
     // Apply core video filter
     videoFilterIn := framebufferRead
@@ -723,14 +720,15 @@ class HandheldTop[T <: Core](coreFactory: () => T, revision: Revision) extends M
       val videoScale = (screenWidth / videoWidth).min(screenHeight / videoHeight)
       val videoOffsetX = (screenWidth - (videoWidth * videoScale)) / 2
       val videoOffsetY = (screenHeight - (videoHeight * videoScale)) / 2
-      val framebufferReadDelay = 3 /* reading */ + videoFilterLatency
+      val framebufferReadDelay = framebuffer.latency + videoFilterLatency
       framebufferReadAddress :=
         (((videoY - videoOffsetY.U) / videoScale.U) * videoWidth.U) +
           ((videoX - videoOffsetX.U + framebufferReadDelay.U) / videoScale.U)
-      framebufferInBounds := videoX >= videoOffsetX.U &&
-        videoX < (videoOffsetX + (videoWidth * videoScale)).U &&
-        videoY >= videoOffsetY.U &&
-        videoY < (videoOffsetY + (videoHeight * videoScale)).U
+      def inBounds(x: UInt, y: UInt) =
+        x >= videoOffsetX.U && x < (videoOffsetX + videoWidth * videoScale).U &&
+        y >= videoOffsetY.U && y < (videoOffsetY + videoHeight * videoScale).U
+      framebufferInBounds := inBounds(videoX, videoY)
+      framebuffer.io.displayRead := inBounds(videoX + framebufferReadDelay.U, videoY)
 
       // Scale overlay
       val overlayScale = (screenWidth / overlayWidth).min(screenHeight / overlayHeight)
@@ -767,17 +765,17 @@ class HandheldTop[T <: Core](coreFactory: () => T, revision: Revision) extends M
       val videoScale = (screenWidth / videoWidth).min(screenHeight / videoHeight)
       val videoOffsetX = (screenWidth - (videoWidth * videoScale)) / 2 + revision.displayOffsetX
       val videoOffsetY = (screenHeight - (videoHeight * videoScale)) / 2
-      val framebufferReadDelay = 3 /* reading */ + videoFilterLatency
+      val framebufferReadDelay = framebuffer.latency + videoFilterLatency
       val framebufferReadDelayX = if (revision.displayRotate) 0 else framebufferReadDelay
       val framebufferReadDelayY = if (revision.displayRotate) framebufferReadDelay else 0
       framebufferReadAddress :=
         (((dpiY - videoOffsetY.U + framebufferReadDelayY.U) / videoScale.U) * videoWidth.U) +
           ((dpiX - videoOffsetX.U + framebufferReadDelayX.U) / videoScale.U)
-      framebufferInBounds :=
-        dpiX >= videoOffsetX.U &&
-        dpiX < (videoOffsetX + (videoWidth * videoScale)).U &&
-        dpiY >= videoOffsetY.U &&
-        dpiY < (videoOffsetY + (videoHeight * videoScale)).U
+      def inBounds(x: UInt, y: UInt) =
+        x >= videoOffsetX.U && x < (videoOffsetX + videoWidth * videoScale).U &&
+        y >= videoOffsetY.U && y < (videoOffsetY + videoHeight * videoScale).U
+      framebufferInBounds := inBounds(dpiX, dpiY)
+      framebuffer.io.displayRead := inBounds(dpiX + framebufferReadDelayX.U, dpiY + framebufferReadDelayY.U)
 
       // Scale overlay
       val overlayScale = (screenWidth / overlayWidth).min(screenHeight / overlayHeight)
@@ -880,36 +878,6 @@ class HandheldTop[T <: Core](coreFactory: () => T, revision: Revision) extends M
   }
   overlayInterface.done := RegNext(overlayInterface.enable)
 
-  // Framebuffer read via SPI.
-  for (i <- 0 until 2) {
-    framebuffers(i).readwritePorts(0).enable := false.B
-    framebuffers(i).readwritePorts(0).address := DontCare
-    framebuffers(i).readwritePorts(0).isWrite := DontCare
-    framebuffers(i).readwritePorts(0).writeData := DontCare
-  }
-  val framebufferInterfaceRead = framebufferInterface.enable && !framebufferInterface.write
-  when (framebufferInterfaceRead) {
-    val address = (framebufferInterface.address >> log2Ceil(framebufferSpiBits / 8)).asUInt
-    for (i <- 0 until 2) {
-      when (regLastFrameComplete === i.U) {
-        framebuffers(i).readwritePorts(0).enable := true.B
-        framebuffers(i).readwritePorts(0).address := address
-        framebuffers(i).readwritePorts(0).isWrite := false.B
-      }
-    }
-  }
-  framebufferInterface.dataRead := MuxLookup(regLastFrameComplete, 0.U)(
-    (0 until 2).map(i => i.U ->
-      RegNext(framebuffers(i).readwritePorts(0).readData)
-    ))
-  val regFramebufferSpiStage = RegInit(0.U(2.W))
-  when (framebufferInterface.enable && regFramebufferSpiStage =/= 2.U) {
-    regFramebufferSpiStage := regFramebufferSpiStage + 1.U
-  } .otherwise {
-    regFramebufferSpiStage := 0.U
-  }
-  framebufferInterface.done := regFramebufferSpiStage === 2.U
-
   //////////////////////////////////
   // Core Connections
   //////////////////////////////////
@@ -934,7 +902,7 @@ class HandheldTop[T <: Core](coreFactory: () => T, revision: Revision) extends M
     //
     // Latch the decision to drop on the first active pixel so that cores with
     // a very short vblank period still allow the display driver to switch buffers.
-    val frameConflict = revision.displayRotate.B && !hdmiActive &&
+    val frameConflict = !singleBuffer.B && revision.displayRotate.B && !hdmiActive &&
       (framebufferWriteIndex === activeDisplayFrame)
     val dropFrame = Mux(!regFrameStarted, frameConflict, regDropFrame)
     when (!coreVideo.vblank && coreVideo.dataEnable && !regFrameStarted) {
@@ -947,14 +915,10 @@ class HandheldTop[T <: Core](coreFactory: () => T, revision: Revision) extends M
     data.r := coreVideo.dataR
     data.g := coreVideo.dataG
     data.b := coreVideo.dataB
-    for (i <- 0 until 2) {
-      when (coreVideo.dataEnable && i.U === framebufferWriteIndex && !dropFrame) {
-        framebuffers(i).readwritePorts(0).enable := true.B
-        framebuffers(i).readwritePorts(0).address := address
-        framebuffers(i).readwritePorts(0).isWrite := true.B
-        framebuffers(i).readwritePorts(0).writeData := data.asUInt
-      }
-    }
+    framebuffer.io.write := coreVideo.dataEnable && !dropFrame && !(singleBuffer.B && controlFramebufferLock)
+    framebuffer.io.writePage := framebufferWriteIndex
+    framebuffer.io.writeAddress := address
+    framebuffer.io.writePixel := data.asUInt
 
     when (vblankEdge) {
       when (!controlFramebufferLock && !regDropFrame) {

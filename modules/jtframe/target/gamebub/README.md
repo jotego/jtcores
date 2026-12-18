@@ -25,11 +25,14 @@ The target lives in `modules/jtframe/target/gamebub/`. Edit that directory
 for board-specific changes. The contents of `cores/gng/gamebub/` are generated.
 The build log is `log/gamebub/jtgng.log`.
 
+The [framework](framework/) is part of JTCORES. Its upstream base is
+[gamebub/framework at ea5a519](https://github.com/gamebub/framework/tree/ea5a519d1597132caa181773ce7eb85b52085e50).
+Edit the sources here. Each build copies them into the core's build directory.
+The framework and HDMI licenses are included with the sources.
+
 ## One-time setup
 
-* Initialize the pinned [Game Bub framework](https://github.com/gamebub/framework)
-  submodule at `modules/jtframe/target/gamebub/framework` and the core's
-  regular dependencies. GNG uses `modules/jt12` and its nested JT49.
+* Initialize the core's regular dependencies. GNG uses `modules/jt12` and its nested JT49.
   System 16B also needs JT7759 and JT8051. Run and Gun needs JT539.
   A recursive submodule checkout covers these dependencies.
 * The build image includes Go. As in CI, use `--nolinter` when running
@@ -145,17 +148,52 @@ the core and none matches its name.
 The table shows example ROMs. Availability in MRA does not guarantee
 hardware support. The Riders build omits the TMNT2 sprite hardware
 and Golfing Greats PSAC. Out Run uses the unencrypted sitdown/upright
-Rev B set and the core's internal sprite line buffer. The Golden Axe
-set 6 US ROM includes its 8751 dump. Run and Gun EAA uses the MRA
-startup patch. Persistent saves are unavailable.
+Rev B set. The Golden Axe set 6 US ROM includes its 8751 dump.
+Run and Gun EAA uses the MRA startup patch. Persistent saves are unavailable.
 
 GNG outputs 256×224 and System 16B outputs 320×224, both with mono audio
 on both channels. Riders and Out Run output 320×224 with stereo audio.
-Run and Gun uses the 512 KiB external SRAM for two 512×256 pages of
+Out Run and Run and Gun use the external SRAM for two 512×256 pages of
 16-bit pixels. The adapter reads once and writes up to twice per pixel
-period. It samples 360 of the 416 active pixels per line across the full
-width for the 2× handheld scaler. Run and Gun uses RGB333 to leave room for
-game memory. The other cores use RGB444.
+period. For Run and Gun it samples 360 of the 416 active pixels per line
+across the full width for the 2× handheld scaler. Run and Gun uses RGB333
+to leave room for game memory. The other cores use RGB444.
+
+## Display framebuffer
+
+The default keeps the Game Bub framework's two on-chip frames.
+Use the standard `jtcore` switches independently or together.
+
+| Storage | Frames | Example |
+| --- | --- | --- |
+| BRAM | Two | `jtcore gng -t gamebub` |
+| BRAM | One | `jtcore gng -t gamebub -d GAMEBUB_FB_SINGLE` |
+| SRAM | Two | `jtcore gng -t gamebub -d GAMEBUB_FB_SRAM` |
+| SRAM | One | `jtcore gng -t gamebub -d GAMEBUB_FB_SRAM -d GAMEBUB_FB_SINGLE` |
+
+When SRAM is free, start with double buffering in SRAM to save BRAM and
+keep frame swaps. A single buffer can tear on either display, especially
+on the rotated LCD. It saves one frame in the selected memory. Both SRAM
+modes use the same small amount of BRAM for queued writes and a scanline.
+
+The core developer assigns the [Rev 4 SRAM](https://docs.gamebub.net/developing-cores/reference-interfaces/).
+The display controller takes the whole port. Each pixel uses one 16-bit
+word, with up to 131,072 pixels per frame in double mode or 262,144 in
+single mode. Out Run and Run and Gun already use that port for
+`GAMEBUB_LF_SRAM`. Use `GAMEBUB_FB_SINGLE` alone to save BRAM there.
+The build does not arbitrate, check ownership or switch modes.
+
+[JTCore.scala.in](JTCore.scala.in) passes both settings to `VideoV0`.
+[HandheldTop](framework/src/main/scala/platform/handheld/HandheldTop.scala)
+uses them to instantiate the [framebuffer](framework/src/main/scala/platform/handheld/Framebuffer.scala).
+The scaler supplies a source pixel address and a read enable advanced by
+`framebuffer.latency` plus the filter delay. Reads take three display
+clocks in BRAM and four in SRAM.
+The [SRAM controller](hdl/jtframe_gamebub_fb.sv) replays consecutive
+lines with the same starting address from a local row. It drains a
+1,024-entry write FIFO during blanking and repeated lines. Check this
+bandwidth when changing scaling or pixel rates. The video input cannot
+stall when the FIFO fills. The overlay stays on-chip.
 
 ## Clocks
 
@@ -216,6 +254,10 @@ with synthetic data. It checks readback through the main CPU ROM slot
 at three access times and counts active lines and pixels in a frame.
 Omit `FRAME=1` for the shorter checks. The test uses behavioral clocks
 and does not boot a game.
+
+With `GAMEBUB_FB_SRAM` enabled, the same command also checks the display
+controller against a 12 ns SRAM model. It exercises rotated LCD and HDMI
+scanout, concurrent pixel writes, bus turnaround and host reads.
 
 After generating Run and Gun, test the external SRAM adapter with
 

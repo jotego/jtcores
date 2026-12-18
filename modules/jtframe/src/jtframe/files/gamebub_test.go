@@ -12,6 +12,34 @@ import (
 	"jotego/jtframe/macros"
 )
 
+func TestGamebubFramebuffer(t *testing.T) {
+	t.Setenv("JTFRAME_SOURCE_COMMIT", "0123abcd")
+	sram := common.FrameworkPath("target", "gamebub", "hdl", "jtframe_gamebub_fb.sv")
+	for _, tc := range []struct {
+		name, flags string
+		external    bool
+	}{
+		{"double_bram", "", false},
+		{"single_bram", "GAMEBUB_FB_SINGLE", false},
+		{"double_sram", "GAMEBUB_FB_SRAM", true},
+		{"single_sram", "GAMEBUB_FB_SRAM,GAMEBUB_FB_SINGLE", true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			fl := file_list{args: Args{Corename: "gng", Target: "gamebub", Format: "syn", AddMacro: tc.flags}}
+			if err := fl.prepare_macros(); err != nil {
+				t.Fatal(err)
+			}
+			files, err := fl.collect_target()
+			if err != nil {
+				t.Fatal(err)
+			}
+			if slices.Contains(files, sram) != tc.external {
+				t.Errorf("expected SRAM controller enabled = %t", tc.external)
+			}
+		})
+	}
+}
+
 func TestGamebubPLLs(t *testing.T) {
 	t.Setenv("JTFRAME_SOURCE_COMMIT", "0123abcd")
 	target := common.FrameworkPath("target", "gamebub")

@@ -5,6 +5,10 @@ here=$(cd "$(dirname "$0")" && pwd)
 cd "${1:-$JTROOT/cores/gng/gamebub}/rtl"
 sim=$(mktemp)
 trap 'rm -f "$sim"' EXIT
+if [[ -f jtframe_gamebub_fb.sv ]]; then
+    iverilog -g2012 -s fb_tb -o "$sim" jtframe_gamebub_fb.sv "$here/fb_tb.sv"
+    vvp "$sim"
+fi
 if [[ -f jtframe_gamebub_lf.sv ]]; then
     iverilog -g2012 -s lf_tb -o "$sim" jtframe_gamebub_lf.sv jtframe_lfbuf_line.sv \
         jtframe_blank_length.sv jtframe_dual_ram.sv "$here/lf_tb.sv"

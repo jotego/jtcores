@@ -17,6 +17,9 @@ class VideoV0(
   val colorDepthB: Int,
   /// Target frame period, in seconds.
   val framePeriod: Double,
+  /// Framebuffer configuration at elaboration time.
+  val singleBuffer: Boolean = false,
+  val framebufferInSram: Boolean = false,
 ) extends Bundle {
   val data = Output(ColorRGB.apply(colorDepthR, colorDepthG, colorDepthB))
   val dataEnable = Output(Bool())

@@ -467,10 +467,6 @@ gamebub_templates() {
         parse_macros bash
         exit $?
     fi
-    if [[ ! -x "$src/framework/mill" ]]; then
-        echo "Initialize the modules/jtframe/target/gamebub/framework submodule before building." >&2
-        return 1
-    fi
     mkdir -p chisel/src framework || return 1
     cp "$src/build.mill" "$src/framework/mill" . || return 1
     cp -R "$src"/framework/* framework/ || return 1

@@ -13,7 +13,12 @@ class JTCore extends Module with Core {
   require(spiHz > 160_000_000)
   val io = IO(new Bundle {
     val clocks = new ClocksV0(sysHz, displayHz, spiHz)
-    val video = new VideoV0({{if .Macros.GAMEBUB_WIDE}}360{{else}}{{.Macros.JTFRAME_WIDTH}}{{end}}, {{.Macros.JTFRAME_HEIGHT}}, {{if .Macros.GAMEBUB_WIDE}}3, 3, 3{{else}}4, 4, 4{{end}}, period)
+    val video = new VideoV0(
+      {{if .Macros.GAMEBUB_WIDE}}360{{else}}{{.Macros.JTFRAME_WIDTH}}{{end}}, {{.Macros.JTFRAME_HEIGHT}},
+      {{if .Macros.GAMEBUB_WIDE}}3, 3, 3{{else}}4, 4, 4{{end}}, period,
+      singleBuffer = {{if .Macros.GAMEBUB_FB_SINGLE}}true{{else}}false{{end}},
+      framebufferInSram = {{if .Macros.GAMEBUB_FB_SRAM}}true{{else}}false{{end}},
+    )
     val audio = new AudioV0()
     val host = new HostV0()
     val input = new InputBasicV0()
