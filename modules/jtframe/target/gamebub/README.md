@@ -20,17 +20,9 @@ The build log is `log/gamebub/jtgng.log`.
   A recursive submodule checkout covers these dependencies.
 * Use the usual JTFRAME host tools including Go and Verilator. The existing
   `--nolinter` flag is available when running the linter separately.
-* With Vivado on PATH, install Artix-7 support for `xc7a100tcsg324-1`,
-  Python 3.12 or newer, make and curl. The official framework requires
-  Vivado 2023.2 or newer.
-* Without Vivado on PATH, start Docker with the local
-  `gamebub-vivado:2025.2` image installed. The image contains the FPGA
-  tools. JTFRAME generation and lint still run on the host. The build
-  uses Linux amd64, mounts the generated project at `/work`, and caches
-  dependencies in the Docker volume `gamebub-cache`. Mill downloads
-  dependencies on the first run. The Docker invocation includes
-  `--init --shm-size=1g` automatically. On Apple Silicon the default
-  container settings stalled after synthesis during testing.
+* When Vivado is absent from PATH, `jtcore` uses `jq` to select the same
+  image as CI from [toolchains.json](../../cfg/toolchains.json). Docker
+  needs that image locally. Mill caches dependencies in `gamebub-cache`.
 
 ## Compile selected cores
 
@@ -39,24 +31,8 @@ the target list. All targets use the same job, `xjtcore.sh`, MRA generation,
 `jtutil seed`, and log and release uploads. [toolchains.json](../../cfg/toolchains.json)
 specifies the Docker image, report format and optional fixed seed.
 
-The runner needs access to the CI image. To build it locally, follow the
-[installation instructions](../../../../docker/gamebub/README.md) to create
-`gamebub-build:2025.2` and `gamebub-vivado:2025.2`. From the repository
-root, run the following command on a licensed Linux amd64 Docker host.
-
-```sh
-docker buildx build --platform linux/amd64 --build-context jtframe=modules/jtframe \
-  -f modules/jtframe/devops/jtcore25vivado.df -t andreabogazzi/gamebub-open \
-  --load modules/jtframe/devops
-```
-
-The CI image starts from the clean runtime and copies the installed tools
-using [the tested exclusions](../../devops/jtcore25vivado-omit.txt).
-The list is specific to the 2025.2 Artix-7 RTL build. Repeat the file trace
-and test the resulting bitstreams before updating the tool version.
-
-Keep images containing Vivado private and check the applicable AMD license
-before transferring them. For authenticated Docker Hub pulls, set the
+The [image recipe](../../devops/gamebub-open.df) extends `jotego/jtcore-base`.
+Keep the image private. For authenticated Docker Hub pulls, set the
 Actions secret `DOCKERHUB_TOKEN` to a **Repo Read-only** access token and
 the repository variable `DOCKERHUB_USERNAME` to its owner's Docker ID.
 The login applies to all targets and is skipped when the variable is unset.
@@ -110,10 +86,10 @@ Docker on hosts with Vivado on PATH. No extra privileges are needed.
 ```sh
 GAMEBUB_TRACE=1 jtcore s16b -t gamebub
 GAMEBUB_TRACE=1 jtcore rungun -t gamebub
-docker run --rm --pull=never --platform linux/amd64 \
+docker run --rm --pull=never --platform linux/amd64 --entrypoint python3 \
   -v "$PWD/modules/jtframe/target/gamebub/vivado_trace.py:/trace.py:ro" \
-  -v "$PWD/log/gamebub:/logs" gamebub-vivado:2025.2 \
-  python3 /trace.py --report /opt/Xilinx/2025.2 /logs/usage \
+  -v "$PWD/log/gamebub:/logs" andreabogazzi/gamebub-open \
+  /trace.py --report /opt/Xilinx/2025.2 /logs/usage \
   /logs/jts16b-vivado /logs/jtrungun-vivado
 ```
 

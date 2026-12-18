@@ -1,9 +1,0 @@
-Product=Vivado
-Edition=Vivado ML Standard
-Destination=/opt/Xilinx
-Modules=xc7a100t:1,xc7a100tl:0,xc7a100ti:0,Kintex-7 FPGAs:0,Spartan-7 FPGAs:0,Artix UltraScale+ FPGAs:0,Spartan UltraScale+:0,Kintex UltraScale FPGAs:0,Kintex UltraScale+ FPGAs:0,Virtex UltraScale+ FPGAs:0,Virtex UltraScale+ HBM FPGAs:0,Virtex UltraScale+ 58G FPGAs:0,Zynq-7000 All Programmable SoC:0,Zynq UltraScale+ MPSoCs:0,Install devices for Alveo and edge acceleration platforms:0,Install Devices for Kria SOMs and Starter Kits:0,xcv80:0,xcvm1102:0,xcve2002:0,xcve2102:0,xcve2202:0,xcve2302:0,Versal RF Series ES1:0,Vitis Embedded Development:0,Vitis Model Composer(A toolbox for Simulink):0,Vitis Networking P4:0,Power Design Manager (PDM):0,DocNav:0
-InstallOptions=Acquire or Manage a License Key:0
-CreateProgramGroupShortcuts=0
-CreateShortcutsForAllUsers=0
-CreateDesktopShortcuts=0
-CreateFileAssociation=0

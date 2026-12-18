@@ -1,0 +1,15 @@
+FROM jotego/jtcore-base
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    openjdk-21-jdk-headless file unzip zip libasound2t64 libelf1t64 libgomp1 \
+    libncurses6 libnss3 libpixman-1-0 libunwind8 libxi6 libxrender1 libxtst6 \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY --from=xilinx 2025.2/Vivado /opt/Xilinx/2025.2/Vivado
+COPY --from=xilinx 2025.2/data   /opt/Xilinx/2025.2/data
+COPY --from=xilinx 2025.2/tps    /opt/Xilinx/2025.2/tps
+ENV PATH=$PATH:/opt/Xilinx/2025.2/Vivado/bin
+ENV JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64
+ENV LD_PRELOAD=/lib/x86_64-linux-gnu/libudev.so.1
+
+ENTRYPOINT ["bash"]
