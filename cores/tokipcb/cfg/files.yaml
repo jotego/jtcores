@@ -1,0 +1,89 @@
+tokipcb:
+  - get:
+      - jttoki_game.v
+      - main.v
+      - video.v
+      - obj.v
+      - music1.v
+      - hb41.v
+      - music2.v
+      - sei0100bu.v
+      - sei0060bu.v
+      - sei0050bu.v
+      - sei0010bu.v
+      - sei0021bu.v
+      - sg0140.v
+      - sg0140_absel.v
+      - sg0140_ohmax.v
+      - sg0140_vcheck.v
+      - sg0140_sort48.v
+      - sei80bu.v
+      - sis6091.v
+      - 74LS74.v
+      - 74LS138.v
+      - 74LS139.v
+      - 74LS154.v
+      - 74LS161.v
+      - 74LS174.v
+      - 74LS175.v
+      - 74LS273.v
+      - 74F269.v
+      - pld20.v
+      - pld21.v
+      - pld22.v
+      - pld23.v
+      - pld24.v
+      - pld25.v
+      - pld29.v
+      - mdma.v
+      - adrs.v
+      - scrn4.v
+      - scrn_bk.v
+      - clut.v
+      - hvpos.v
+      - objdma.v
+      - scnddma.v
+      - objps.v
+      - linecunt.v
+      - linebuf.v
+      # Following adapter was AI generated :
+      # FPGA storage and timing helpers, not separate PCB ICs.
+      # Background ROM row scheduling (SCRN1/2).
+      - toki_bk_sdram_adapter.v
+      # Common model for the asynchronous-only U654A/U148 flip-flops.
+      - fpga_async_set_clear.v
+      # LINECUNT acknowledged ROM and pair scheduler.
+      - toki_obj_sdram_adapter.v
+      - obj_dual_row_replay.v
+      - obj_desc_pair_fifo.v
+      # Four-word transport shared by the BK schedulers and object row cache.
+      - jtframe_rom_fetch4.v
+      - jtframe_rom_cache4.v
+      # SCRN4 two-ROM-pair cache.
+      - jtframe_rom_pair_cache.v
+      # LINEBUF U181-U184 registered/atomic FIND backend.
+      - sis6091B_atomic.v
+      # SCNDDMA registered BRAM phase adaptation.
+      - obj_secondary_list_bridge.v
+jtframe:
+  - from: ram
+    get:
+      - jtframe_ram.v
+      - jtframe_ram16.v
+  - from: sdram
+    get:
+      - jtframe_dwnld.v
+  - from: cpu
+    get:
+      - jtframe_m68k.yaml
+      - jtframe_z80.yaml
+  - from: clocking
+    get:
+      - jtframe_frac_cen.v
+  - from: sound
+    get:
+      - jtframe_pole.v
+jt6295:
+jtopl:
+  - get:
+    - jtopl2.yaml
