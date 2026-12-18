@@ -58,7 +58,10 @@ Analog controllers are connected via ports:
 ```
 input   [15:0] joyana_l1, joyana_l2, joyana_l3, joyana_l4,
 input   [15:0] joyana_r1, joyana_r2, joyana_r3, joyana_r4,
+input   [15:0] joyana_t1, joyana_t2, joyana_t3, joyana_t4,
 ```
+
+On MiSTer, each `joyana_tN` carries unsigned RT in bits 15–8 and LT in bits 7–0, from 0 (released) to 255. Other targets supply zero.
 
 Analogue sticks uses 2-complement bytes to signal information: right and bottom are possitive (127 is the maximum). Left and top are negative (FFh minimum, 80h maximum)
 

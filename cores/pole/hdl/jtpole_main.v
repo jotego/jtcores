@@ -17,6 +17,7 @@ module jtpole_main(
     input      [ 3:0] cab_1p,
     input      [ 3:0] coin,
     input      [ 1:0] dial_x,       // steering: ST1/ST2 into the 53XX
+    input      [15:0] triggers,
     input      [15:0] joyana_r1,
     input             service,
     input             dip_test,
@@ -228,6 +229,7 @@ jtpole_cus u_cus(
     .service    ( service   ),
     .dip_test   ( dip_test  ),
     .dial_x     ( dial_x    ),
+    .triggers   ( triggers  ),
     .joyana_r1  ( joyana_r1 ),
     .dipsw      ( dipsw     ),
     .coin_cnt   (           ),

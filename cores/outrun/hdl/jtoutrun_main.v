@@ -50,6 +50,7 @@ module jtoutrun_main(
     input       [ 7:0] joystick2,
     input       [15:0] joyana1,
     input       [15:0] joyana1b,
+    input       [15:0] triggers,
     input       [ 1:0] cab_1p,
     input       [ 1:0] coin,
     input              service,
@@ -129,7 +130,7 @@ wire bus_cs    = pal_cs | char_cs | vram_cs | ram_cs | rom_cs | objram_cs | io_c
 wire bus_busy  = |{ rom_cs & ~dec_ok,  vram_cs & ~vram_ok_dly, sub_cs & ~sub_ok };
 wire cpu_rst, cpu_haltn, cpu_asn, cpu_oresetn;
 wire [ 1:0] cpu_dsn;
-reg  [15:0] cpu_din, dacana1, dacana1b;
+reg  [15:0] cpu_din, dacana1, dacana1b, dac_trig;
 wire [15:0] mapper_dout, motor_pos;
 wire [ 2:0] motor_lim;
 wire        none_cs;
@@ -265,7 +266,7 @@ always @(posedge clk, posedge rst) begin
         snd_rstb <= 1;
         mute     <= 0;
     end else begin
-        if( adc_wr ) { dacana1, dacana1b } <= { joyana1, joyana1b };
+        if( adc_wr ) { dacana1, dacana1b, dac_trig } <= { joyana1, joyana1b, triggers };
 `ifdef SHANON // super hang-on
         if( io_cs && !LDSWn ) begin
             case( {A[13:12], A[5]} )
@@ -288,6 +289,16 @@ always @(posedge clk, posedge rst) begin
 `endif
     end
 end
+
+`ifdef MISTER
+wire [7:0] gas_trigger   = dac_trig[15:8];
+wire [7:0] brake_trigger = dac_trig[7:0];
+`else
+wire [7:0] gas_trigger   = dacana1b[7] ? 8'd0 : {dacana1b[6:0], dacana1b[6]};
+wire [7:0] brake_trigger = dacana1[15] ? 8'd0 : {dacana1[14:8], dacana1[14]};
+`endif
+wire gas_button   = !joystick1[4] && (ctrl_type!=1 || dac_trig[15:8]==0);
+wire brake_button = !joystick1[5] && (ctrl_type!=1 || dac_trig[7:0]==0);
 
 always @(*) begin
     ppi_cs   = 0;
@@ -319,21 +330,21 @@ always @(*) begin
                     1: begin
                         case( ctrl_type )
                             0: cab_dout = dacana1b[15] ? ~{dacana1b[14:8], dacana1b[14]} : 8'd0;       // gas pedal dual analog stick
-                            1: cab_dout = dacana1b[ 7] ?  8'd0 : {dacana1b[6:0],   dacana1b[6]};       // gas pedal analog trigger
+                            1: cab_dout = gas_trigger;
                             2: cab_dout = dacana1[ 15] ? ~{dacana1[14:8],   dacana1[14]} : 8'd0;       // gas pedal logitech steering wheel
                             default: cab_dout = 0;
                         endcase
-                        if( !joystick1[4] ) cab_dout = 8'hff;
+                        if( gas_button ) cab_dout = 8'hff;
                     end
                     // Brake ADC
                     2: begin
                         case( ctrl_type )
                             0: cab_dout = dacana1b[15] ?  8'd0 : {dacana1b[14:8], dacana1b[14]};     // brake pedal dual analog stick
-                            1: cab_dout = dacana1[ 15] ?  8'd0 : {dacana1[14:8],   dacana1[14]};     // brake pedal analog trigger
+                            1: cab_dout = brake_trigger;
                             2: cab_dout = dacana1b[15] ? ~{dacana1b[14:8], dacana1b[14]} : 8'd0;     // brake logictech steering wheel
                             default: cab_dout = 0;
                         endcase
-                        if( !joystick1[5] ) cab_dout = 8'hff;
+                        if( brake_button ) cab_dout = 8'hff;
                     end                    default:;
                 endcase
                 adc_wr = !RnW;
@@ -367,21 +378,21 @@ always @(*) begin
                     1: begin
                         case( ctrl_type )
                             0: cab_dout = dacana1b[15] ? ~{dacana1b[14:8], dacana1b[14]} : 8'd0;       // gas pedal dual analog stick
-                            1: cab_dout = dacana1b[ 7] ?  8'd0 : {dacana1b[6:0],   dacana1b[6]};       // gas pedal analog trigger
+                            1: cab_dout = gas_trigger;
                             2: cab_dout = dacana1[ 15] ? ~{dacana1[14:8],   dacana1[14]} : 8'd0;       // gas pedal logitech steering wheel
                             default: cab_dout = 0;
                         endcase
-                        if( !joystick1[4] ) cab_dout = 8'hff;
+                        if( gas_button ) cab_dout = 8'hff;
                     end
                     // Brake ADC
                     2: begin
                         case( ctrl_type )
                             0: cab_dout = dacana1b[15] ?  8'd0 : {dacana1b[14:8], dacana1b[14]};     // brake pedal dual analog stick
-                            1: cab_dout = dacana1[ 15] ?  8'd0 : {dacana1[14:8],   dacana1[14]};     // brake pedal analog trigger
+                            1: cab_dout = brake_trigger;
                             2: cab_dout = dacana1b[15] ? ~{dacana1b[14:8], dacana1b[14]} : 8'd0;     // brake logictech steering wheel
                             default: cab_dout = 0;
                         endcase
-                        if( !joystick1[5] ) cab_dout = 8'hff;
+                        if( brake_button ) cab_dout = 8'hff;
                     end
                     // Motor ADC
                     3: cab_dout = motor_pos[15:8];

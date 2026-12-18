@@ -157,6 +157,12 @@ reg [15:0] words [0:7];
 initial begin
     repeat(4) tick(); rst=0; repeat(4) tick();
 
+    packet_begin(16'h0046); send_byte(3); host_word_pulse(16'hc042); packet_end();
+    packet_begin(16'h0046); send_byte(0); host_word_pulse(16'h127e); packet_end();
+    if ({hps.joystick_rt_analog_0,hps.joystick_lt_analog_0} !== 16'h127e ||
+        {hps.joystick_rt_analog_3,hps.joystick_lt_analog_3} !== 16'hc042)
+        $fatal(1,"independent trigger values or player routing");
+
     // A capture-only reset can interrupt a foreign UIO transaction while
     // the CAB backend remains running. Neither reset-time words nor the tail
     // after reset may be decoded as new CAB commands.

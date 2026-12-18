@@ -35,6 +35,7 @@ module jtpole_cus #(parameter
     input             service,      // active low
     input             dip_test,     // active low
     input      [ 1:0] dial_x,
+    input      [15:0] triggers,
     input      [15:0] joyana_r1,    // Y: up gas, down brake
     input      [23:0] dipsw,        // DSWA 7-0, DSWB 15-8, bit 23 service mode (active low). Bits 22-21 go to the video and sub1
     output     [ 1:0] coin_cnt,     // coin counters: bit 0 CC1 (coin 1), bit 1 CC2. High while counting
@@ -150,6 +151,7 @@ jtpole_pedal u_gas(
     .clk        ( clk       ),
     .lvbl       ( lvbl      ),
     .button     ( joystick1[4] ),
+    .trigger    ( triggers[15:8] ),
     .ana        ( ana_up    ),
     .value      ( gas       )
 );
@@ -159,6 +161,7 @@ jtpole_pedal u_brake(
     .clk        ( clk       ),
     .lvbl       ( lvbl      ),
     .button     ( joystick1[5] ),
+    .trigger    ( triggers[7:0] ),
     .ana        ( ana_down  ),
     .value      ( brake     )
 );
