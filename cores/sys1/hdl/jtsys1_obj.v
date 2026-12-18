@@ -102,6 +102,7 @@ wire [ 3:0] nib;
 wire        hit0, hit1, dhit, phit, ev_now, obj_now, obj_e, st_now, can_cmt, inzone, objend,
             line_end, end_ign, end_late,
             we_pair, edge_dot, we_e, we_o, crow_we;
+reg         xclip;
 
 assign ev_now   = ev_pend && ev_cnt==0;
 assign st_now   = st_pend && st_cnt==0 && credit!=0; // after the H=1C1 sample
@@ -125,7 +126,7 @@ assign phit     = (vld0 && tag0==ptag) || (vld1 && tag1==ptag);
 assign dword    = hit1 ? dat1 : dat0;
 assign dbyte    = dword[ cnt[1:0]*8 +: 8 ];
 assign nib      = (k ^ cnt[15]) ? dbyte[3:0] : dbyte[7:4];
-assign we_pair  = st==DRAW && sub==2 && can_cmt;
+assign we_pair  = st==DRAW && sub==2 && can_cmt && !xclip;
 assign edge_dot = xpos==9'h1ff; // dot 512 does not exist
 // buffer addresses and previous data for the wa_e/wa_o dots
 assign ad_e     = flip ? wa_o : wa_e;
@@ -293,7 +294,7 @@ always @(posedge clk) begin
                     end
                     2: begin
                         ord_addr[3:0] <= 4'h5;
-                        xpos <= { ord_data[0], xpos[7:0] } + (sys1 ? 9'd0 : XOFFSET);
+                        { xclip, xpos } <= { 1'b0, ord_data[0], xpos[7:0] } + { 1'b0, sys1 ? 9'd0 : XOFFSET };
                         bank <= { ord_data[5], ord_data[6], ord_data[7] };
                     end
                     3: begin ord_addr[3:0] <= 4'ha; b4 <= ord_data; end
@@ -359,6 +360,7 @@ always @(posedge clk) begin
                         end else begin
                             // transparent
                             xpos <= xpos + 9'd2;
+                            if( xpos[8:1]==8'hff ) xclip <= 1;
                             k    <= ~k;
                             if( k ) cnt <= cnt[15] ? cnt-16'd1 : cnt+16'd1;
                         end
@@ -371,15 +373,16 @@ always @(posedge clk) begin
                 1: sub <= 2;
                 2: if( cmt ) begin
                     // previous line buffer data are valid now
-                    if( old_we[3:0]!=0 && !edge_dot ) begin
+                    if( old_we[3:0]!=0 && !edge_dot && !xclip ) begin
                         colacc[ old_we[8:4] ] <= 1;
                         any_col <= 1;
                     end
-                    if( old_wo[3:0]!=0 ) begin
+                    if( old_wo[3:0]!=0 && !xclip ) begin
                         colacc[ old_wo[8:4] ] <= 1;
                         any_col <= 1;
                     end
                     xpos <= xpos + 9'd2;
+                    if( xpos[8:1]==8'hff ) xclip <= 1;
                     k    <= ~k;
                     if( k ) cnt <= cnt[15] ? cnt-16'd1 : cnt+16'd1;
                     sub  <= 0;
