@@ -155,9 +155,7 @@ Run and Gun uses the 512 KiB external SRAM for two 512×256 pages of
 16-bit pixels. The adapter reads once and writes up to twice per pixel
 period. It samples 360 of the 416 active pixels per line across the full
 width for the 2× handheld scaler. Run and Gun uses RGB333 to leave room for
-game memory. The other cores use RGB444. `GAMEBUB_TDP18` selects Artix-7
-true dual-port block RAM for small 16-bit memories such as the JT539
-channel registers during synthesis.
+game memory. The other cores use RGB444.
 
 ## Clocks
 
@@ -227,5 +225,3 @@ modules/jtframe/target/gamebub/ver/test.sh "$JTROOT/cores/rungun/gamebub"
 
 This checks write timing and scanout with a synthetic renderer and a
 12 ns SRAM model. It compares all 416×224 active pixels of a frame.
-When `XILINX_VIVADO` is set, the same command also checks both ports
-and byte writes against the installed RAMB18E1 simulation model.

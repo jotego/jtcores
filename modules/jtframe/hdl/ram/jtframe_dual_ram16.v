@@ -68,31 +68,6 @@ endgenerate
 `endif
 
 
-`ifdef GAMEBUB_TDP18
-// Vivado cannot infer both write ports of the small JT539 register file.
-// One 18 Kb true dual-port block has independent byte enables per port.
-`ifdef SYNTHESIS
-localparam USE_TDP18 = AW<=10 && SYNFILE_LO=="" && SYNFILE_HI=="" &&
-                       !(LATCH0_IN || LATCH0_OUT || LATCH1_IN || LATCH1_OUT);
-`else
-localparam USE_TDP18 = 0;
-`endif
-generate if (USE_TDP18) begin : gen_tdp18
-    wire [9:0] a0 = addr0, a1 = addr1;
-    RAMB18E1 #(
-        .RAM_MODE("TDP"), .DOA_REG(0), .DOB_REG(0),
-        .READ_WIDTH_A(18), .WRITE_WIDTH_A(18), .WRITE_MODE_A("WRITE_FIRST"),
-        .READ_WIDTH_B(18), .WRITE_WIDTH_B(18), .WRITE_MODE_B("WRITE_FIRST")
-    ) u_ram (
-        .CLKARDCLK(clk0), .ENARDEN(1'b1), .ADDRARDADDR({a0,4'b0}),
-        .DIADI(data0), .DIPADIP(2'b0), .WEA(we0), .DOADO(q0),
-        .CLKBWRCLK(clk1), .ENBWREN(1'b1), .ADDRBWRADDR({a1,4'b0}),
-        .DIBDI(data1), .DIPBDIP(2'b0), .WEBWE({2'b0,we1}), .DOBDO(q1),
-        .REGCEAREGCE(1'b0), .REGCEB(1'b0), .RSTRAMARSTRAM(1'b0),
-        .RSTRAMB(1'b0), .RSTREGARSTREG(1'b0), .RSTREGB(1'b0)
-    );
-end else begin : gen_bytes
-`endif
 jtframe_dual_ram #(
     .DW        ( 8             ),
     .AW        ( AW            ),
@@ -147,7 +122,4 @@ u_hi(
     .q1         ( q1[15:8]          )
 );
 
-`ifdef GAMEBUB_TDP18
-end endgenerate
-`endif
 endmodule
