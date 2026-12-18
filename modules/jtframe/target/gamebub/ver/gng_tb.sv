@@ -46,6 +46,9 @@ jtframe_gamebub dut(
     .sdram_cs(cs), .sdram_ras(ras), .sdram_cas(cas), .sdram_we(we),
     .sdram_dqm(dqm), .sdram_address(a), .sdram_bank(bank),
     .input_buttons_a(1'b1), .input_buttons_b(1'b0),
+    // Spare action buttons must not alias Start, Coin or Pause on a two-button game.
+    .input_buttons_x(1'b1), .input_buttons_y(1'b0),
+    .input_buttons_l(1'b1), .input_buttons_r(1'b0),
     .input_buttons_up(1'b0), .input_buttons_down(1'b0),
     .input_buttons_left(1'b0), .input_buttons_right(1'b1),
     .input_buttons_select(1'b1), .input_buttons_start(1'b0)
@@ -67,6 +70,7 @@ task automatic command(input [15:0] op, input bit expect_error);
     @(negedge clk);
     if (!busy) $fatal(1,"Missing busy");
     wait(ok || err);
+    if (op == 'h101 && dut.game_rst !== 1'b1) $fatal(1,"Halt acknowledged before reset");
     repeat (3) @(negedge clk);
     if (busy || err !== expect_error || ok === expect_error) $fatal(1,"Command %h failed",op);
     request = 0;
@@ -155,7 +159,8 @@ initial begin
     release dut.u_game.main_cs;
     release dut.u_game.main_addr;
     command(0,0); access_mem(0,CMD,4);
-    if (dut.game_rst || dut.game_joy1[5:0] !== 6'b101110 || dut.game_coin !== 4'b1110)
+    if (dut.game_rst !== 1'b0 || dut.game_joy1[5:0] !== 6'b101110 ||
+        dut.game_coin !== 4'b1110 || dut.game_start !== 4'hf || dut.dip_pause !== 1'b1)
         $fatal(1,"Reset or input mapping");
 
     if ($test$plusargs("frame")) begin : check_frame
@@ -176,7 +181,11 @@ initial begin
         $display("PASS GNG active video 256 x 224");
     end
     command('h101,0);
-    if (!dut.game_rst || dut.video_dataEnable || dut.audio_left !== 0) $fatal(1,"Halt");
+    if (dut.game_rst !== 1'b1 || dut.video_dataEnable !== 1'b0 ||
+        dut.audio_left !== 0 || dut.audio_right !== 0) $fatal(1,"Halt");
+    command('h100,0);
+    repeat (64) @(negedge clk);
+    if (dut.game_rst !== 1'b0) $fatal(1,"Restart after Halt");
     $display("PASS Game Bub GNG host, reset, controls and %0d SDRAM writes",writes);
     $finish;
 end

@@ -65,9 +65,8 @@ on the microSD card for firmware 1.1 or later. Keep all files together.
 Put each assembled `.rom` together with its matching `.dip` and `.RAM`
 files, when generated, in a games folder on the card. Choose the core,
 then choose a ROM. Select inserts a coin and Start starts player one.
-Only the player-one controls are wired. Cores that also expose mouse or
-light-gun inputs receive no mouse events and zero gun coordinates. Use
-joystick games on those boards. Pointing devices are unavailable.
+The handheld supplies player-one buttons only. Games that need a pointing
+device rely on JTFRAME's joystick emulation where enabled.
 
 | Build | Core folder | ROM | Controls |
 | --- | --- | --- | --- |
@@ -191,6 +190,10 @@ The video frame period still comes from `JTFRAME_RATE`. Cores without
 `TestGamebubPLLs` checks source selection in both modes. With Icarus
 Verilog installed it also compares the MMCM parameters to those declarations.
 
+Game Bub uses the shared `jtframe_board` for reset, controls, audio, video
+and SDRAM. `JTFRAME_SDRAM_SPLIT` passes input data, output data and output
+enable separately to SdramV0. The Game Bub framework drives the physical pins.
+
 One 32 MiB chip is enabled through SdramV0. The default SDRAM phase
 is 135 degrees with `JTFRAME_SHIFT=1`. Fast pll6000 uses 130.909 degrees.
 Fast mode samples data on the falling system edge.
@@ -210,7 +213,7 @@ Icarus Verilog installed.
 FRAME=1 modules/jtframe/target/gamebub/ver/test.sh
 ```
 
-This drives the host interface, reset, controls and four SDRAM banks
+This tests the host interface, reset, Halt and restart, controls and four SDRAM banks
 with synthetic data. It checks readback through the main CPU ROM slot
 at three access times and counts active lines and pixels in a frame.
 Omit `FRAME=1` for the shorter checks. The test uses behavioral clocks

@@ -47,18 +47,24 @@ assign clocks_clockOutSystem = clk96;
 assign clocks_clockOutSystem = clk48;
 `endif
 wire clk_rom = clock;
-`ifdef JTFRAME_STATUS
-wire [7:0] st_addr = 0;
-wire [7:0] st_dout;
-`endif
+reg ph24 = 0;
+always @(posedge clk24) ph24 <= ~ph24;
+
+wire [7:0] st_addr, st_dout;
 wire init, running, dwnld_busy, ioctl_rom, ioctl_wr;
 wire [25:0] ioctl_addr;
 wire [7:0] ioctl_dout;
 wire ioctl_ram;
 wire ioctl_cart = 0;
 wire [7:0] ioctl_din;
+`ifndef JTFRAME_IOCTL_RD
+assign ioctl_din = 8'd0;
+`endif
+`ifndef JTFRAME_STATUS
+assign st_dout = 8'd0;
+`endif
 wire [31:0] dipsw;
-wire game_rst = reset | init | !running | dwnld_busy;
+wire game_rst;
 `ifdef JTFRAME_CLK48
 `ifdef JTFRAME_SDRAM96
 wire rst48;
@@ -78,57 +84,30 @@ jtframe_rst_sync u_rst96 (.clk(clk96), .rst(game_rst), .rst_sync(rst96));
 jtframe_gamebub_host u_host (.clk(clock), .*);
 assign host_commandCore_request = 0;
 
-wire [3:0] game_start = {3'b111, ~input_buttons_start};
-wire [3:0] game_coin  = {3'b111, ~input_buttons_select};
-wire [9:0] raw_joy = ~{input_buttons_r, input_buttons_l, input_buttons_y, input_buttons_x,
-                         input_buttons_b, input_buttons_a, input_buttons_up, input_buttons_down,
-                         input_buttons_left, input_buttons_right};
+wire [3:0] game_start, game_coin;
+wire [9:0] buttons = {input_buttons_r, input_buttons_l, input_buttons_y, input_buttons_x,
+                      input_buttons_b, input_buttons_a, input_buttons_up, input_buttons_down,
+                      input_buttons_left, input_buttons_right};
 wire [9:0] game_joy1, game_joy2, game_joy3, game_joy4;
-wire [9:0] reordered_joy;
-jtframe_joy_reorder u_reorder(
-    .raw1(raw_joy), .raw2(10'h3ff), .raw3(10'h3ff), .raw4(10'h3ff),
-    .joy1(reordered_joy), .joy2(game_joy2), .joy3(game_joy3), .joy4(game_joy4)
-);
 wire [15:0] joyana_l1 = 0, joyana_l2 = 0, joyana_l3 = 0, joyana_l4 = 0;
 wire [15:0] joyana_r1 = 0, joyana_r2 = 0, joyana_r3 = 0, joyana_r4 = 0;
-wire [1:0] dial_x = 0, dial_y = 0, dip_fxlevel = 2;
-// InputBasicV0 provides buttons only. Keep optional pointing devices idle.
-`ifdef JTFRAME_MOUSE
-wire [15:0] mouse_1p = 0, mouse_2p = 0;
-wire [1:0] mouse_strobe = 0;
-`endif
-`ifdef JTFRAME_LIGHTGUN
-wire [8:0] gun_1p_x = 0, gun_1p_y = 0, gun_2p_x = 0, gun_2p_y = 0;
-`endif
-wire [31:0] status = 0;
-wire dip_pause = 1, dip_test = 1, game_service = 1, game_tilt = 1;
+wire [1:0] dial_x, dial_y, dip_fxlevel, mouse_strobe;
+wire [15:0] mouse_1p, mouse_2p;
+wire [8:0] gun_1p_x, gun_1p_y, gun_2p_x, gun_2p_y;
+wire [63:0] status = 0;
+wire dip_pause, dip_test, game_service, game_tilt;
 wire dip_flip, sample, snd_peak;
-wire [5:0] snd_en = '1;
-wire [5:0] snd_vu;
-wire [7:0] snd_vol = 8'h7f, debug_bus = 0;
-wire [7:0] debug_view;
-wire [3:0] gfx_en = '1;
-wire signed [15:0] snd_left, snd_right;
+wire [5:0] snd_en, snd_vu;
+wire [7:0] snd_vol, debug_bus, debug_view;
+wire [3:0] gfx_en;
+wire signed [15:0] snd_left, snd_right, board_left, board_right;
+`ifndef JTFRAME_STEREO
+assign snd_right = snd_left;
+`endif
 wire [`JTFRAME_COLORW-1:0] red, green, blue;
 wire LHBL, LVBL, hs, vs, pxl_cen, pxl2_cen;
-`ifdef JTFRAME_LEVER
-localparam LEVER_BIT = `JTFRAME_LEVER + 3;
-wire gear_n;
-jtframe_lever #(.W(1)) u_lever(
-    .rst(game_rst), .clk(clock), .vs(vs), .hold(1'b0),
-    .btn_n(reordered_joy[LEVER_BIT]), .lever_n(gear_n)
-);
-for (genvar i=0; i<10; i=i+1) begin : gen_joy
-    assign game_joy1[i] = i == LEVER_BIT ? gear_n : reordered_joy[i];
-end
-`else
-assign game_joy1 = reordered_joy;
-`endif
-`ifdef JTFRAME_PXLCLK
-reg ph24 = 0;
-always @(posedge clk24) ph24 <= ~ph24;
-jtframe_pxlcen u_cen (.clk(clock), .*);
-`endif
+wire [`JTFRAME_COLORW-1:0] board_r, board_g, board_b;
+wire base_lhbl, base_lvbl;
 
 `ifdef GAMEBUB_LF_SRAM
 wire [8:0] game_hdump, ln_addr;
@@ -136,7 +115,6 @@ wire [7:0] game_vrender, ln_v;
 wire [15:0] ln_pxl, ln_data, ln_dout;
 wire ln_done, ln_hs, ln_vs, ln_lvbl, ln_we, fb_keep;
 jtframe_gamebub_lf u_lf (.clk(clock), .rst(game_rst), .*);
-
 `endif
 `ifdef GAMEBUB_WIDE
 // Fit 416 pixels into the 360-pixel source area of the 2x LCD scaler.
@@ -145,7 +123,7 @@ reg [5:0] x_acc;
 wire [6:0] next_x = x_acc + 7'd45;
 wire keep_pixel = next_x >= 52;
 always @(posedge clock) begin
-    if (game_rst || !LHBL) x_acc <= 26;
+    if (game_rst || !base_lhbl) x_acc <= 26;
     else if (pxl_cen) x_acc <= keep_pixel ? next_x - 7'd52 : next_x;
 end
 `else
@@ -159,30 +137,48 @@ always @(negedge clock) dq_in <= sdram_dataIn;
 wire [15:0] dq_in = sdram_dataIn;
 `endif
 
-jtframe_board_sdram #(.SDRAMW(22), .MISTER(0)) u_mem (
-    .rst(reset), .clk(clock), .clk_dq(clock), .lvbl(LVBL),
-    .prog_en(dwnld_busy), .prog_dsn(prog_mask), .dout(sdram_dout),
-    .burst_addr(22'd0), .burst_ba(2'd0), .burst_rd(1'b0), .burst_wr(1'b0),
-    .burst_din(16'd0), .burst_ack(), .burst_rdy(), .burst_dst(), .burst_dok(),
-    .sdram_dq_in(dq_in), .sdram_dq_out(sdram_dataOut), .sdram_dq_oe(sdram_dataDir),
-    .sdram_a(sdram_address), .sdram_ba(sdram_bank),
-    .sdram_dqml(sdram_dqm[0]), .sdram_dqmh(sdram_dqm[1]),
-    .sdram_nwe(sdram_we), .sdram_ncas(sdram_cas), .sdram_nras(sdram_ras),
-    .sdram_ncs(sdram_cs), .*
+jtframe_board #(
+    // Reserve all six physical buttons. Start and Select have dedicated inputs.
+    .BUTTONS(6), .COLORW(`JTFRAME_COLORW), .MISTER(0),
+    .VIDEO_WIDTH(`JTFRAME_WIDTH), .VIDEO_HEIGHT(`JTFRAME_HEIGHT)
+) u_board (
+    .clk_sys(clock), .clk_dq(clock), .clk_pico(clk24),
+    .pll_locked(clocks_locked && !reset), .rst_req(!running),
+    .rst(), .rst_n(), .game_rst_n(), .sdram_init(init),
+    .core_mod(18'd0), .dipsw(dipsw[23:0]), .osd_shown(1'b0), .led(),
+    .capture_pause(1'b0), .cab_active(1'b0), .cab_inputs(21'd0), .cab_dump_pause(1'b0),
+    .ps2_kbd_clk(1'b1), .ps2_kbd_data(1'b1), .joy_aux_en(1'b0),
+    .board_joystick1({6'd0,buttons}), .board_joystick2(16'd0),
+    .board_joystick3(16'd0), .board_joystick4(16'd0),
+    .board_start({3'd0,input_buttons_start}), .board_coin({3'd0,input_buttons_select}),
+    .game_joystick1(game_joy1), .game_joystick2(game_joy2),
+    .game_joystick3(game_joy3), .game_joystick4(game_joy4),
+    .bd_mouse_dx(9'd0), .bd_mouse_dy(9'd0), .bd_mouse_f(8'd0),
+    .bd_mouse_idx(1'b0), .bd_mouse_st(1'b0), .lightgun_en(),
+    .board_paddle_1(8'd0), .board_paddle_2(8'd0), .game_paddle_1(), .game_paddle_2(),
+    .spinner_1(9'd0), .spinner_2(9'd0), .uart_rx(1'b1), .uart_tx(),
+    .prog_cheat(1'b0), .prog_lock(1'b0), .cheat(32'd0),
+    .ioctl_addr(ioctl_addr[12:0]), .ioctl_merged(), .timestamp(32'd0), .target_info(8'd0),
+    .prog_dsn(prog_mask),
+    .SDRAM_DQ_IN(dq_in), .SDRAM_DQ_OUT(sdram_dataOut), .SDRAM_DQ_OE(sdram_dataDir),
+    .SDRAM_A(sdram_address), .SDRAM_BA(sdram_bank), .SDRAM_CKE(sdram_cke),
+    .SDRAM_DQML(sdram_dqm[0]), .SDRAM_DQMH(sdram_dqm[1]),
+    .SDRAM_nWE(sdram_we), .SDRAM_nCAS(sdram_cas), .SDRAM_nRAS(sdram_ras), .SDRAM_nCS(sdram_cs),
+    .game_vol(8'h7f), .snd_sample(sample), .snd_lin(snd_left), .snd_rin(snd_right),
+    .snd_lout(board_left), .snd_rout(board_right),
+    .vertical(), .black_frame(), .osd_rotate(2'd0), .rotate(), .rot_osdonly(),
+    .hdmi_arx(), .hdmi_ary(), .game_r(red), .game_g(green), .game_b(blue),
+    .base_rgb({board_r,board_g,board_b}), .base_hs(), .base_vs(), .*
 );
 
-assign video_data_r = red[`JTFRAME_COLORW-1 -: COLOR_BITS];
-assign video_data_g = green[`JTFRAME_COLORW-1 -: COLOR_BITS];
-assign video_data_b = blue[`JTFRAME_COLORW-1 -: COLOR_BITS];
+assign video_data_r = board_r[`JTFRAME_COLORW-1 -: COLOR_BITS];
+assign video_data_g = board_g[`JTFRAME_COLORW-1 -: COLOR_BITS];
+assign video_data_b = board_b[`JTFRAME_COLORW-1 -: COLOR_BITS];
 jtframe_gamebub_video #(
     .WIDTH(`ifdef GAMEBUB_WIDE 360 `else `JTFRAME_WIDTH `endif),
     .HEIGHT(`JTFRAME_HEIGHT)
-) u_video_out (.clk(clock), .rst(game_rst), .*);
+) u_video_out (.clk(clock), .rst(game_rst), .LHBL(base_lhbl), .LVBL(base_lvbl), .*);
 
-assign audio_left = game_rst ? 16'sd0 : snd_left;
-`ifdef JTFRAME_STEREO
-assign audio_right = game_rst ? 16'sd0 : snd_right;
-`else
-assign audio_right = audio_left;
-`endif
+assign audio_left  = game_rst ? 16'sd0 : board_left;
+assign audio_right = game_rst ? 16'sd0 : board_right;
 endmodule

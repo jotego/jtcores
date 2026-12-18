@@ -397,6 +397,41 @@ func Test_broken_files_yaml(t *testing.T) {
 	}
 }
 
+func TestBoardSources(t *testing.T) {
+	t.Setenv("JTFRAME_SOURCE_COMMIT", "0123abcd")
+	for _, tc := range []struct {
+		core, target string
+		cheats       bool
+	}{
+		{"gng", "gamebub", false},
+		{"gng", "pocket", false},
+		{"mx5k", "mist", false},
+		{"mx5k", "mister", true},
+	} {
+		t.Run(tc.core+"/"+tc.target, func(t *testing.T) {
+			fl := file_list{args: Args{Corename: tc.core, Target: tc.target, Format: "syn"}}
+			if err := fl.prepare_macros(); err != nil {
+				t.Fatal(err)
+			}
+			files, err := fl.parse_yaml_file(filepath.Join(os.Getenv("JTFRAME"), "cfg", "files.yaml"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			for i, path := range files {
+				files[i] = filepath.Base(path)
+			}
+			if !slices.Contains(files, "jtframe_board.v") {
+				t.Error("missing shared board")
+			}
+			for _, name := range []string{"jtframe_cheat.v", "jtframe_cheat_rom.v", "pauloBlaze.vhd"} {
+				if slices.Contains(files, name) != tc.cheats {
+					t.Errorf("expected %s present = %t", name, tc.cheats)
+				}
+			}
+		})
+	}
+}
+
 func TestGamebubSynthesis(t *testing.T) {
 	t.Setenv("JTFRAME_SOURCE_COMMIT", "0123abcd")
 	t.Chdir(t.TempDir())

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // HostV0 and JTFRAME share the system clock. Files 0/1/2 are ROM, RAM and DIP.
 module jtframe_gamebub_host (
-    input  wire clk, reset, init, prog_we,
+    input  wire clk, reset, init, prog_we, game_rst,
     input  wire host_mem_enable, host_mem_write,
     input  wire [31:0] host_mem_address, host_mem_dataWrite,
     output reg  [31:0] host_mem_dataRead,
@@ -15,6 +15,7 @@ module jtframe_gamebub_host (
 );
 
 localparam CMD = 32'hf0000000, FILE_ID = 32'hf0000004, FILE_SIZE = 32'hf0000008;
+localparam HALT = 32'h0101;
 localparam DIP = 32'h1000, DIP_TEXT = 32'h14000000;
 localparam IDLE = 0, BUSY = 1, DONE = 2, ERROR = 3;
 reg [1:0] state;
@@ -120,14 +121,18 @@ always @(posedge clk) begin
         // Hold the result until the MCU drops request.
         case (state)
             IDLE: if (host_commandHost_request) state <= BUSY;
-            BUSY: if (!transfer && !prog_we) begin
+            // Halt requests reset through jtframe_board. Acknowledge only
+            // after its synchronizer has actually stopped the game.
+            BUSY: if (command == HALT && !game_rst) begin
+                running <= 0;
+            end else if (!transfer && !prog_we) begin
                 state <= DONE;
                 command <= 0;
                 case (command)
                     16'h0000: command <= {29'd0, status};
                     16'h0100: if (configured && !ioctl_rom && !ioctl_ram) running <= 1;
                               else state <= ERROR;
-                    16'h0101: running <= 0;
+                    HALT: running <= 0;
                     16'h0102: if (!loading) begin
                         configured <= 1;
                         running <= 0;
