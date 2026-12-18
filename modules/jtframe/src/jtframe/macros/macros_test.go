@@ -547,7 +547,7 @@ func Test_make_clocks_per_target(t *testing.T) {
 		{"jtframe_pll6048", "mister", 6047453 * 8},
 		{"jtframe_pll6144", "mister", 6143465 * 8},
 		{"jtframe_pll6293", "mister", 6293402 * 8},
-		{"jtframe_pll6293", "gamebub", 50_312_500},
+		{"jtframe_pll6293", "gamebub", 50_347_222},
 		{"jtframe_pll6671", "mister", 6670673 * 8},
 		{"jtframe_pll6048", "mist", 6048000 * 8},
 		{"jtframe_pll6144", "mist", 6144230 * 8},

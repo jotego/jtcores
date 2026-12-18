@@ -466,6 +466,9 @@ func prepare_input_record() {
 }
 
 func make_clocks(target string) (mclk int, e error) {
+	if target == "gamebub" {
+		return make_gamebub_clocks()
+	}
 	// JTFRAME_PLL is defined as the PLL name
 	// in the .def file. This will define that
 	// name as a macro on its own too
@@ -522,20 +525,12 @@ func make_clocks(target string) (mclk int, e error) {
 			}
 		}
 		mclk = freq * 8
-		// Game Bub uses a 50 MHz reference and fractional MMCM feedback.
-		// Set the system clock directly because the pixel rate is not integral.
-		if target == "gamebub" && pll == "JTFRAME_PLL6293" {
-			mclk = 50_312_500 // 50 MHz x 20.125 / 20
-		}
 		Set(pll, "") // define a macro with the PLL name
 	} else {
 		Set("JTFRAME_PLL6000", "")
 	}
 	if IsSet("JTFRAME_SDRAM96") {
 		mclk *= 2
-		if target == "gamebub" && IsSet("JTFRAME_PLL6000") {
-			mclk = 96_022_727 // 50 MHz x 21.125 / 11
-		}
 	}
 	Set("JTFRAME_MCLK", fmt.Sprintf("%d", mclk))
 	return mclk, nil

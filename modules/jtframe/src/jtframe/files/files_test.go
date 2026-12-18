@@ -479,8 +479,10 @@ func TestGamebubTargetDefaults(t *testing.T) {
 	}{
 		{"gng", "48000000", "Ghosts'n Goblins", "0x60000", "0xfffffbdf", false},
 		{"riders", "48000000", "JTRIDERS", "0x710010", "0xffffffff", true},
-		{"outrun", "50312500", "Out Run", "0x29a110", "0xfffff9ff", false},
-		{"s16b", "50312500", "JTS16B", "0x44a120", "0xffffffff", false},
+		{"s18", "48000000", "JTS18", "0x1002020", "0xffffffff", false},
+		{"nemsis", "49147727", "JTNEMSIS", "0x44204", "0xffffffff", false},
+		{"outrun", "50347222", "Out Run", "0x29a110", "0xfffff9ff", false},
+		{"s16b", "50347222", "JTS16B", "0x44a120", "0xffffffff", false},
 		{"rungun", "96022727", "Run and Gun", "0x1140000", "0xffffff8f", true},
 	} {
 		t.Run(tc.core, func(t *testing.T) {

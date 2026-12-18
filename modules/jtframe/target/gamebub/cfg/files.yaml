@@ -3,7 +3,37 @@ jtframe/target/gamebub:
       - jtframe_gamebub.sv
       - jtframe_gamebub_video.sv
       - jtframe_gamebub_host.sv
-      - jtframe_gamebub_pll.sv
+      - jtframe_gamebub_mmcm.sv
+  - when: [ JTFRAME_PLL5000 ]
+    from: pll5000
+    get: [ pll.sv ]
+  - when: [ JTFRAME_PLL6000 ]
+    from: pll6000
+    get: [ pll.sv ]
+  - when: [ JTFRAME_PLL6048 ]
+    from: pll6048
+    get: [ pll.sv ]
+  - when: [ JTFRAME_PLL6125 ]
+    from: pll6125
+    get: [ pll.sv ]
+  - when: [ JTFRAME_PLL6144 ]
+    from: pll6144
+    get: [ pll.sv ]
+  - when: [ JTFRAME_PLL6293 ]
+    from: pll6293
+    get: [ pll.sv ]
+  - when: [ JTFRAME_PLL6443 ]
+    from: pll6443
+    get: [ pll.sv ]
+  - when: [ JTFRAME_PLL6671 ]
+    from: pll6671
+    get: [ pll.sv ]
+  - when: [ JTFRAME_PLL7000 ]
+    from: pll7000
+    get: [ pll.sv ]
+  - when: [ JTFRAME_PLL7159 ]
+    from: pll7159
+    get: [ pll.sv ]
   - when: [GAMEBUB_LF_SRAM]
     get: [jtframe_gamebub_lf.sv]
 jtframe:

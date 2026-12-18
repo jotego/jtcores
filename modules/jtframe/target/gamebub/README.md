@@ -78,7 +78,9 @@ on the microSD card for firmware 1.1 or later. Keep all files together.
 Put each assembled `.rom` together with its matching `.dip` and `.RAM`
 files, when generated, in a games folder on the card. Choose the core,
 then choose a ROM. Select inserts a coin and Start starts player one.
-Only the player-one controls are wired.
+Only the player-one controls are wired. Cores that also expose mouse or
+light-gun inputs receive no mouse events and zero gun coordinates. Use
+joystick games on those boards. Pointing devices are unavailable.
 
 | Build | Core folder | ROM | Controls |
 | --- | --- | --- | --- |
@@ -164,13 +166,6 @@ Rev B set and the core's internal sprite line buffer. The Golden Axe
 set 6 US ROM includes its 8751 dump. Run and Gun EAA uses the MRA
 startup patch. Persistent saves are unavailable.
 
-The 50 MHz reference drives the MMCM. GNG and Riders share a 48 MHz
-system clock, 30 MHz display and 171.429 MHz SPI.
-Out Run and System 16B use the pll6293
-profile with a 50.3125 MHz system clock, 29.596 MHz display and
-167.708 MHz SPI. Run and Gun uses a 96.023 MHz system clock, 29.340 MHz
-display and 176.042 MHz SPI.
-
 GNG outputs 256×224 and System 16B outputs 320×224, both with mono audio
 on both channels. Riders and Out Run output 320×224 with stereo audio.
 Run and Gun uses the 512 KiB external SRAM for two 512×256 pages of
@@ -181,15 +176,46 @@ game memory. The other cores use RGB444. `GAMEBUB_TDP18` selects Artix-7
 true dual-port block RAM for small 16-bit memories such as the JT539
 channel registers during synthesis.
 
-One 32 MiB chip is enabled through SdramV0. The SDRAM clock is shifted
-135 degrees after the system edge with `JTFRAME_SHIFT=1` at 48 and 50.3125 MHz.
-The 96 MHz profile uses a 130.909 degree shift and samples data on the
-falling system edge. External SDRAM and SRAM input and output delays
+## Clocks
+
+[cfg/files.yaml](cfg/files.yaml) selects one fixed `hdl/pllNNNN/pll.sv`
+using the standard `JTFRAME_PLL` macro (default `jtframe_pll6000`).
+Each module supplies the dividers for one [MMCM](hdl/jtframe_gamebub_mmcm.sv)
+driven by the 50 MHz reference. `JTFRAME_SDRAM96` selects the fast system
+clock. The 6000 and 6671 families change VCO settings in fast mode to
+keep the SDRAM divider integral. The other families share a VCO across
+both modes. Each bitstream contains only the selected configuration.
+
+| PLL | Normal system MHz | Fast system MHz |
+| --- | ---: | ---: |
+| [5000](hdl/pll5000/pll.sv) | 40.000000 | 80.000000 |
+| [6000](hdl/pll6000/pll.sv) | 48.000000 | 96.022727 |
+| [6048](hdl/pll6048/pll.sv) | 48.379630 | 96.759259 |
+| [6125](hdl/pll6125/pll.sv) | 48.995536 | 97.991071 |
+| [6144](hdl/pll6144/pll.sv) | 49.147727 | 98.295455 |
+| [6293](hdl/pll6293/pll.sv) | 50.347222 | 100.694444 |
+| [6443](hdl/pll6443/pll.sv) | 51.562500 | 103.125000 |
+| [6671](hdl/pll6671/pll.sv) | 53.365385 | 106.770833 |
+| [7000](hdl/pll7000/pll.sv) | 55.989583 | 111.979167 |
+| [7159](hdl/pll7159/pll.sv) | 57.291667 | 114.583333 |
+
+Keep the [Go clock declarations](../../src/jtframe/macros/gamebub.go)
+in sync with the modules. They provide `JTFRAME_MCLK` for JTFRAME clock
+enables and the system, display and SPI frequencies for `ClocksV0`.
+The video frame period still comes from `JTFRAME_RATE`. Cores without
+`JTFRAME_PXLCLK` supply their own pixel enables.
+`TestGamebubPLLs` checks source selection in both modes. With Icarus
+Verilog installed it also compares the MMCM parameters to those declarations.
+
+One 32 MiB chip is enabled through SdramV0. The default SDRAM phase
+is 135 degrees with `JTFRAME_SHIFT=1`. Fast pll6000 uses 130.909 degrees.
+Fast mode samples data on the falling system edge.
+External SDRAM and SRAM input and output delays
 are not yet constrained. Vivado also reports
 unconstrained pins on the framework's HDMI audio clock. A passing
 timing report leaves external memory and gameplay to verify on hardware.
 Vivado uses XDC. The generator reports omitted Quartus SDC files.
-Cores requiring two chips or other clock families need further work.
+Cores requiring two chips need further work.
 
 ## Simulation
 

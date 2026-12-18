@@ -34,7 +34,18 @@ module jtframe_gamebub #(
     output wire sdram_dataDir
 );
 
-wire clk24, clk96, rst24, rst96;
+wire clk24, clk48, clk96, rst24, rst96;
+pll u_pll (
+    .refclk(clocks_clockIn50M), .locked(clocks_locked),
+    .clk24(clk24), .clk48(clk48), .clk96(clk96),
+    .display(clocks_clockOutDisplay), .spi(clocks_clockOutSpi),
+    .sdram(sdram_clock)
+);
+`ifdef JTFRAME_SDRAM96
+assign clocks_clockOutSystem = clk96;
+`else
+assign clocks_clockOutSystem = clk48;
+`endif
 wire clk_rom = clock;
 `ifdef JTFRAME_STATUS
 wire [7:0] st_addr = 0;
@@ -50,10 +61,10 @@ wire [31:0] dipsw;
 wire game_rst = reset | init | !running | dwnld_busy;
 `ifdef JTFRAME_CLK48
 `ifdef JTFRAME_SDRAM96
-wire clk48, rst48;
+wire rst48;
 jtframe_rst_sync u_rst48 (.clk(clk48), .rst(game_rst), .rst_sync(rst48));
 `else
-wire clk48 = clock, rst48 = game_rst;
+wire rst48 = game_rst;
 `endif
 `endif
 wire [21:0] ba0_addr, ba1_addr, ba2_addr, ba3_addr, prog_addr;
@@ -62,7 +73,6 @@ wire [15:0] ba0_din, ba1_din, ba2_din, ba3_din, prog_data, sdram_dout;
 wire [1:0] ba0_dsn, ba1_dsn, ba2_dsn, ba3_dsn, prog_ba, prog_mask;
 wire prog_we, prog_rd, prog_ack, prog_dst, prog_dok, prog_rdy;
 
-jtframe_gamebub_pll u_pll (.*);
 jtframe_rst_sync u_rst24 (.clk(clk24), .rst(game_rst), .rst_sync(rst24));
 jtframe_rst_sync u_rst96 (.clk(clk96), .rst(game_rst), .rst_sync(rst96));
 jtframe_gamebub_host u_host (.clk(clock), .*);
@@ -82,6 +92,14 @@ jtframe_joy_reorder u_reorder(
 wire [15:0] joyana_l1 = 0, joyana_l2 = 0, joyana_l3 = 0, joyana_l4 = 0;
 wire [15:0] joyana_r1 = 0, joyana_r2 = 0, joyana_r3 = 0, joyana_r4 = 0;
 wire [1:0] dial_x = 0, dial_y = 0, dip_fxlevel = 2;
+// InputBasicV0 provides buttons only. Keep optional pointing devices idle.
+`ifdef JTFRAME_MOUSE
+wire [15:0] mouse_1p = 0, mouse_2p = 0;
+wire [1:0] mouse_strobe = 0;
+`endif
+`ifdef JTFRAME_LIGHTGUN
+wire [8:0] gun_1p_x = 0, gun_1p_y = 0, gun_2p_x = 0, gun_2p_y = 0;
+`endif
 wire [31:0] status = 0;
 wire dip_pause = 1, dip_test = 1, game_service = 1, game_tilt = 1;
 wire dip_flip, sample, snd_peak;
@@ -106,9 +124,11 @@ end
 `else
 assign game_joy1 = reordered_joy;
 `endif
+`ifdef JTFRAME_PXLCLK
 reg ph24 = 0;
 always @(posedge clk24) ph24 <= ~ph24;
 jtframe_pxlcen u_cen (.clk(clock), .*);
+`endif
 
 `ifdef GAMEBUB_LF_SRAM
 wire [8:0] game_hdump, ln_addr;

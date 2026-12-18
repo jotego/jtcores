@@ -23,9 +23,8 @@ import (
 // macro or removed from files.yaml cannot leak into subsequent builds.
 func dumpGamebub(core string, files []string) error {
 	color, _ := strconv.Atoi(macros.Get("JTFRAME_COLORW"))
-	mclk := macros.Get("JTFRAME_MCLK")
-	if (mclk != "48000000" && mclk != "50312500" && mclk != "96022727") || color < 4 || color > 8 {
-		return fmt.Errorf("Game Bub Rev 4 currently requires pll6000 or pll6293 and 4 to 8 bits per color")
+	if color < 4 || color > 8 {
+		return fmt.Errorf("Game Bub Rev 4 requires 4 to 8 bits per color")
 	}
 	for _, key := range []string{"JTFRAME_WIDTH", "JTFRAME_HEIGHT", "JTFRAME_RATE"} {
 		if macros.Get(key) == "" {
@@ -39,8 +38,9 @@ func dumpGamebub(core string, files []string) error {
 	}
 	if lf {
 		full := macros.IsSet("JTFRAME_LF_FULLV")
-		konami := wide && full && mclk == "96022727" && macros.Get("JTFRAME_PXLCLK") == "8"
-		sega := !wide && !full && mclk == "50312500" && macros.Get("JTFRAME_PXLCLK") == "6" && macros.Get("JTFRAME_WIDTH") == "320"
+		fast := macros.IsSet("JTFRAME_SDRAM96")
+		konami := wide && full && fast && macros.IsSet("JTFRAME_PLL6000") && macros.Get("JTFRAME_PXLCLK") == "8"
+		sega := !wide && !full && !fast && macros.IsSet("JTFRAME_PLL6293") && macros.Get("JTFRAME_PXLCLK") == "6" && macros.Get("JTFRAME_WIDTH") == "320"
 		if !macros.IsSet("JTFRAME_LF_BUFFER") || macros.IsSet("JTFRAME_LF_ZOOM") ||
 			macros.Get("JTFRAME_LF_HW") != "9" || macros.Get("JTFRAME_LF_VW") != "8" || !(konami || sega) {
 			return fmt.Errorf("Game Bub SRAM requires 512x256 pages and a supported 8- or 12-clock pixel schedule")
@@ -50,7 +50,7 @@ func dumpGamebub(core string, files []string) error {
 		"JTFRAME_SDRAM_LARGE", "JTFRAME_SDRAM_XL", "JTFRAME_SDRAM_CACHE",
 		"JTFRAME_LF_BUFFER", "JTFRAME_MR_GAME_DDR", "JTFRAME_SRAM",
 		"JTFRAME_SAVEGAME", "JTFRAME_CHEAT", "JTFRAME_GAME_UART",
-		"JTFRAME_PADDLE", "JTFRAME_MOUSE", "JTFRAME_LIGHTGUN", "JTFRAME_SPINNER",
+		"JTFRAME_PADDLE", "JTFRAME_SPINNER",
 	} {
 		if key == "JTFRAME_LF_BUFFER" && lf {
 			continue

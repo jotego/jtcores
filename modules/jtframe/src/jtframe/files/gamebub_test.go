@@ -1,0 +1,67 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+package files
+
+import (
+	"os/exec"
+	"path/filepath"
+	"slices"
+	"testing"
+
+	"jotego/jtframe/common"
+	"jotego/jtframe/macros"
+)
+
+func TestGamebubPLLs(t *testing.T) {
+	t.Setenv("JTFRAME_SOURCE_COMMIT", "0123abcd")
+	target := common.FrameworkPath("target", "gamebub")
+	for _, family := range []string{"5000", "6000", "6048", "6125", "6144", "6293", "6443", "6671", "7000", "7159"} {
+		for _, mode := range []string{"normal", "fast"} {
+			t.Run(family+"/"+mode, func(t *testing.T) {
+				fl := file_list{args: Args{Corename: "gng", Target: "gamebub", Format: "syn",
+					AddMacro: "JTFRAME_PLL=jtframe_pll" + family}}
+				if mode == "fast" {
+					fl.args.AddMacro += ",JTFRAME_SDRAM96"
+				}
+				if err := fl.prepare_macros(); err != nil {
+					t.Fatal(err)
+				}
+				files, err := fl.collect_target()
+				if err != nil {
+					t.Fatal(err)
+				}
+				var plls []string
+				for _, path := range files {
+					if filepath.Base(path) == "pll.sv" {
+						plls = append(plls, path)
+					}
+				}
+				want := filepath.Join(target, "hdl", "pll"+family, "pll.sv")
+				mmcm := filepath.Join(target, "hdl", "jtframe_gamebub_mmcm.sv")
+				if !slices.Equal(plls, []string{want}) || !slices.Contains(files, mmcm) {
+					t.Fatalf("want %s and its MMCM, got %v", want, files)
+				}
+				// Icarus is optional on build hosts. When present, compare the
+				// elaborated primitive parameters with the clocks used by Chisel.
+				if _, err := exec.LookPath("iverilog"); err != nil {
+					return
+				}
+				sim := filepath.Join(t.TempDir(), "pll")
+				args := []string{"-g2012", "-s", "pll_tb", "-o", sim}
+				if mode == "fast" {
+					args = append(args, "-DJTFRAME_SDRAM96")
+				}
+				for _, key := range []string{"JTFRAME_MCLK", "GAMEBUB_DISPLAY_HZ", "GAMEBUB_SPI_HZ"} {
+					args = append(args, "-D"+key+"="+macros.Get(key))
+				}
+				args = append(args, want, mmcm, filepath.Join(target, "ver", "gng_tb.sv"), filepath.Join(target, "ver", "pll_tb.sv"))
+				if out, err := exec.Command("iverilog", args...).CombinedOutput(); err != nil {
+					t.Fatalf("iverilog: %v\n%s", err, out)
+				}
+				if out, err := exec.Command("vvp", sim).CombinedOutput(); err != nil {
+					t.Fatalf("vvp: %v\n%s", err, out)
+				}
+			})
+		}
+	}
+}
