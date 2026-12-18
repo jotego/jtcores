@@ -47,6 +47,8 @@ module analogizer_psx #(parameter MASTER_CLK_FREQ=50_000_000) (
     output reg [31:0] joy1,
 	output reg [15:0] key2,
     output reg [31:0] joy2,
+	output reg        ana1,  // the pad is in analog mode (LED on): joy1 holds its sticks
+	output reg        ana2,
 	//PSX INTERFACE
 
 	input [1:0] i_VIB_SW1,  //  Vibration SW  VIB_SW[0] Small Moter OFF 0:ON  1:
@@ -68,6 +70,10 @@ module analogizer_psx #(parameter MASTER_CLK_FREQ=50_000_000) (
     reg att1r, att2r;
 	//reg [3:0] id1, id2;
 	reg no_gamepad;
+	// The analog button is handled inside the pad: it only changes the device ID of
+	// the next frames. 7x = DualShock analog (red LED), 5x = Dual Analog green mode.
+	// The digital pads (4x) send no stick bytes: rx3..rx6 keep stale values
+	wire rx_ana = RXD_ID[7:4]==4'h7 || RXD_ID[7:4]==4'h5;
 	//reg send_bytes1_stb, send_bytes2_stb;
 
 	always @(posedge i_clk) begin
@@ -94,21 +100,25 @@ module analogizer_psx #(parameter MASTER_CLK_FREQ=50_000_000) (
 			if(no_gamepad) begin //no gamepad detected, default data
 				key1 <= 16'h00;
 				joy1 <= 32'h80808080; //neutral position
+				ana1 <= 1'b0;
 			end else begin
 				//       START    SELECT  R3      L3      R2      L2      R1      L1      Y       X       B       A       LEFT    RIGHT   DOWN    UP
 				key1 <= {~rx1[3], ~rx1[0],~rx1[2],~rx1[1],~rx2[1],~rx2[0],~rx2[3],~rx2[2],~rx2[7],~rx2[4],~rx2[6],~rx2[5],~rx1[5],~rx1[7],~rx1[6],~rx1[4]};
 				//       rstick_y rstick_x lstick_y lstick_x
-				joy1 <= {rx4,rx3,rx6,rx5};
+				joy1 <= rx_ana ? {rx4,rx3,rx6,rx5} : 32'h80808080;
+				ana1 <= rx_ana;
 			end
 		end else if(~att2r & PSX_ATT2) begin //capture when ATT2 becomes idle
 			if(no_gamepad) begin //no gamepad detected, default data
 				key2 <= 16'h00;
 				joy2 <= 32'h80808080; //neutral position
+				ana2 <= 1'b0;
 			end else begin
 				//       START    SELECT  R3      L3      R2      L2      R1      L1      Y       X       B       A       LEFT    RIGHT   DOWN    UP
 				key2 <= {~rx1[3], ~rx1[0],~rx1[2],~rx1[1],~rx2[1],~rx2[0],~rx2[3],~rx2[2],~rx2[7],~rx2[4],~rx2[6],~rx2[5],~rx1[5],~rx1[7],~rx1[6],~rx1[4]};
 				//       rstick_y rstick_x lstick_y lstick_x
-				joy2 <= {rx4,rx3,rx6,rx5};
+				joy2 <= rx_ana ? {rx4,rx3,rx6,rx5} : 32'h80808080;
+				ana2 <= rx_ana;
 			end
 		end
 		// end // else i_rst

@@ -78,6 +78,8 @@ module openFPGA_Pocket_Analogizer_SNAC #(parameter MASTER_CLK_FREQ=50_000_000)
     output reg [31:0] p1_joy_state,
     output reg [15:0] p2_btn_state,
     output reg [31:0] p2_joy_state,
+    output reg        p1_joy_ana,   // p1_joy_state holds real sticks (PSX pad in analog mode)
+    output reg        p2_joy_ana,
     output reg [15:0] p3_btn_state,
     output reg [15:0] p4_btn_state,
     // output reg        busy,
@@ -295,6 +297,7 @@ pcengine_game_controller_multitap #(.MASTER_CLK_FREQ(MASTER_CLK_FREQ)) pcegmutit
 //PSX game controller for 1/2 players
 wire [15:0] psx_key1, psx_key2;
 wire [31:0] psx_joy1, psx_joy2;
+wire        psx_ana1, psx_ana2;
 wire PSX_snac_out1 ;
 wire PSX_snac_out2 ;
 
@@ -308,6 +311,8 @@ analogizer_psx #(.MASTER_CLK_FREQ(MASTER_CLK_FREQ)) psx
     .joy1(psx_joy1),            // P1 STICK
     .key2(psx_key2),            // P2 DPAD
     .joy2(psx_joy2),            // P2 STICK
+    .ana1(psx_ana1),            // P1 pad in analog mode
+    .ana2(psx_ana2),            // P2 pad in analog mode
     .i_VIB_SW1(2'b0),            // PSX RUMBLE (unused)
     .i_VIB_DAT1(8'h0),           // PSX RUMBLE (unused)
     .i_VIB_SW2(2'b0),            // PSX RUMBLE (unused)
@@ -325,6 +330,8 @@ always @(*) begin
     cart_bk0_out = 4'hZ;
     p1_joy_state = 32'h80808080; //analog stick neutral position value
     p2_joy_state = 32'h80808080; //analog stick neutral position value
+    p1_joy_ana   = 1'b0;
+    p2_joy_ana   = 1'b0;
 
     case(game_cont_type)
     GC_DISABLED: begin
@@ -367,6 +374,8 @@ always @(*) begin
         p1_joy_state = psx_joy1;
         p2_btn_state = psx_key2;
         p2_joy_state = psx_joy2;
+        p1_joy_ana   = psx_ana1;
+        p2_joy_ana   = psx_ana2;
         p3_btn_state = 16'h0;
         p4_btn_state = 16'h0;
     end
