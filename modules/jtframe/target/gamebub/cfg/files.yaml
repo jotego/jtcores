@@ -1,6 +1,7 @@
 jtframe/target/gamebub:
   - get:
       - jtframe_gamebub.sv
+      - jtframe_gamebub_video.sv
       - jtframe_gamebub_host.sv
       - jtframe_gamebub_pll.sv
   - when: [GAMEBUB_LF_SRAM]

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Flat ports correspond to the interfaces in JTCore.scala.
 module jtframe_gamebub #(
-    parameter COLOR_BITS = `ifdef GAMEBUB_LF_SRAM 3 `else 4 `endif
+    parameter COLOR_BITS = `ifdef GAMEBUB_WIDE 3 `else 4 `endif
 ) (
     input  wire clock, reset, clocks_clockIn50M,
     output wire clocks_clockOutSystem, clocks_clockOutDisplay, clocks_clockOutSpi, clocks_locked,
@@ -117,6 +117,8 @@ wire [15:0] ln_pxl, ln_data, ln_dout;
 wire ln_done, ln_hs, ln_vs, ln_lvbl, ln_we, fb_keep;
 jtframe_gamebub_lf u_lf (.clk(clock), .rst(game_rst), .*);
 
+`endif
+`ifdef GAMEBUB_WIDE
 // Fit 416 pixels into the 360-pixel source area of the 2x LCD scaler.
 // Retain 45 samples out of every 52, centered on the source pixels.
 reg [5:0] x_acc;
@@ -152,9 +154,11 @@ jtframe_board_sdram #(.SDRAMW(22), .MISTER(0)) u_mem (
 assign video_data_r = red[`JTFRAME_COLORW-1 -: COLOR_BITS];
 assign video_data_g = green[`JTFRAME_COLORW-1 -: COLOR_BITS];
 assign video_data_b = blue[`JTFRAME_COLORW-1 -: COLOR_BITS];
-assign video_dataEnable = !game_rst && pxl_cen && LHBL && LVBL && keep_pixel;
-assign video_hblank = !LHBL;
-assign video_vblank = game_rst || !LVBL;
+jtframe_gamebub_video #(
+    .WIDTH(`ifdef GAMEBUB_WIDE 360 `else `JTFRAME_WIDTH `endif),
+    .HEIGHT(`JTFRAME_HEIGHT)
+) u_video_out (.clk(clock), .rst(game_rst), .*);
+
 assign audio_left = game_rst ? 16'sd0 : snd_left;
 `ifdef JTFRAME_STEREO
 assign audio_right = game_rst ? 16'sd0 : snd_right;

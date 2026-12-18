@@ -34,11 +34,18 @@ func dumpGamebub(core string, files []string) error {
 		return fmt.Errorf("GAMEBUB_MAX_ROM must fit in the 32 MiB ROM window")
 	}
 	lf := macros.IsSet("GAMEBUB_LF_SRAM")
-	if lf && (mclk != "96022727" || !macros.IsSet("JTFRAME_LF_BUFFER") ||
-		!macros.IsSet("JTFRAME_LF_FULLV") || macros.IsSet("JTFRAME_LF_ZOOM") ||
-		macros.Get("JTFRAME_LF_HW") != "9" || macros.Get("JTFRAME_LF_VW") != "8" ||
-		macros.Get("JTFRAME_WIDTH") != "416" || macros.Get("JTFRAME_PXLCLK") != "8") {
-		return fmt.Errorf("Game Bub SRAM scanout requires 512x256 pages and 416 active pixels at 12 clocks per pixel")
+	wide := macros.IsSet("GAMEBUB_WIDE")
+	if wide && (!lf || macros.Get("JTFRAME_WIDTH") != "416") {
+		return fmt.Errorf("Game Bub wide scanout requires a 416-pixel SRAM source")
+	}
+	if lf {
+		full := macros.IsSet("JTFRAME_LF_FULLV")
+		konami := wide && full && mclk == "96022727" && macros.Get("JTFRAME_PXLCLK") == "8"
+		sega := !wide && !full && mclk == "50312500" && macros.Get("JTFRAME_PXLCLK") == "6" && macros.Get("JTFRAME_WIDTH") == "320"
+		if !macros.IsSet("JTFRAME_LF_BUFFER") || macros.IsSet("JTFRAME_LF_ZOOM") ||
+			macros.Get("JTFRAME_LF_HW") != "9" || macros.Get("JTFRAME_LF_VW") != "8" || !(konami || sega) {
+			return fmt.Errorf("Game Bub SRAM requires 512x256 pages and a supported 8- or 12-clock pixel schedule")
+		}
 	}
 	for _, key := range []string{
 		"JTFRAME_SDRAM_LARGE", "JTFRAME_SDRAM_XL", "JTFRAME_SDRAM_CACHE",

@@ -11,7 +11,7 @@ class JTCore extends Module with Core {
   require(displayHz >= minimum && displayHz <= maximum)
   val io = IO(new Bundle {
     val clocks = new ClocksV0(sysHz, displayHz, spiHz)
-    val video = new VideoV0({{if .Macros.GAMEBUB_LF_SRAM}}360{{else}}{{.Macros.JTFRAME_WIDTH}}{{end}}, {{.Macros.JTFRAME_HEIGHT}}, {{if .Macros.GAMEBUB_LF_SRAM}}3, 3, 3{{else}}4, 4, 4{{end}}, period)
+    val video = new VideoV0({{if .Macros.GAMEBUB_WIDE}}360{{else}}{{.Macros.JTFRAME_WIDTH}}{{end}}, {{.Macros.JTFRAME_HEIGHT}}, {{if .Macros.GAMEBUB_WIDE}}3, 3, 3{{else}}4, 4, 4{{end}}, period)
     val audio = new AudioV0()
     val host = new HostV0()
     val input = new InputBasicV0()
