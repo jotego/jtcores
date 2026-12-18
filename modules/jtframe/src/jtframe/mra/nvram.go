@@ -18,10 +18,9 @@ func make_nvram(root *XMLNode, machine *MachineXML, cfg Mame2MRA, corename strin
 		return
 	}
 	add_nvram := cfg.ROM.Nvram.Match(machine) > 0
-	if rawbytes, e := nvram_file(machine, corename); e == nil { // look in cfg folder for matching file
-		rawbytes = nvram_fit(rawbytes, machine, cfg)
+	if rawbytes := nvram_defaults(machine, cfg, corename); rawbytes != nil {
 		root.AddNode("rom").AddAttr("index", "2").AddNode("part").SetText("\n" + hexdump(rawbytes, 16))
-	} else if !nvram_verbatim(root, machine, cfg) { // explicit defaults in the TOML
+	} else {
 		nvram_rom(root, machine, cfg) // get the defaults from MAME
 	}
 	if add_nvram {
@@ -91,14 +90,16 @@ func NvramData(machine *MachineXML, cfg Mame2MRA) []byte {
 	return nvram_bytes(machine, cfg)
 }
 
-func nvram_verbatim(root *XMLNode, machine *MachineXML, cfg Mame2MRA) bool {
-	rawbytes := nvram_bytes(machine, cfg)
-	if rawbytes != nil {
-		rawbytes = nvram_fit(rawbytes, machine, cfg)
-		root.AddNode("rom").AddAttr("index", "2").AddNode("part").SetText("\n" + hexdump(rawbytes, 16))
-		return true
+// A local .nvm takes precedence over explicit defaults in the TOML.
+func nvram_defaults(machine *MachineXML, cfg Mame2MRA, core string) []byte {
+	if cfg.ROM.Nvram.length == 0 {
+		return nil
 	}
-	return false
+	rawbytes, err := nvram_file(machine, core)
+	if err != nil {
+		rawbytes = nvram_bytes(machine, cfg)
+	}
+	return nvram_fit(rawbytes, machine, cfg)
 }
 
 func nvram_rom(root *XMLNode, machine *MachineXML, cfg Mame2MRA) {

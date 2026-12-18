@@ -9,6 +9,9 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"text/template"
+
+	"github.com/Masterminds/sprig/v3"
 
 	"jotego/jtframe/cfgstr"
 	"jotego/jtframe/common"
@@ -28,10 +31,6 @@ func dumpGamebub(core string, files []string) error {
 		if macros.Get(key) == "" {
 			return fmt.Errorf("Game Bub video requires %s", key)
 		}
-	}
-	limit, err := strconv.ParseUint(macros.Get("GAMEBUB_MAX_ROM"), 0, 32)
-	if err != nil || limit == 0 || limit > 32<<20 {
-		return fmt.Errorf("GAMEBUB_MAX_ROM must fit in the 32 MiB ROM window")
 	}
 	lf := macros.IsSet("GAMEBUB_LF_SRAM")
 	wide := macros.IsSet("GAMEBUB_WIDE")
@@ -60,21 +59,8 @@ func dumpGamebub(core string, files []string) error {
 			return fmt.Errorf("Game Bub Rev 4 does not yet support %s", key)
 		}
 	}
-	if set := macros.Get("GAMEBUB_NVRAM"); set != "" {
-		cfg, err := mra.ParseTomlFile(core)
-		if err != nil {
-			return err
-		}
-		nv := mra.NvramData(&mra.MachineXML{Name: set}, cfg)
-		if len(nv) == 0 || len(nv)%4 != 0 {
-			return fmt.Errorf("invalid default NVRAM for %s", set)
-		}
-		if err = os.MkdirAll("metadata", 0755); err != nil {
-			return err
-		}
-		if err = os.WriteFile("metadata/default.ram", nv, 0644); err != nil {
-			return err
-		}
+	if err := writeGamebubMetadata(core); err != nil {
+		return err
 	}
 	work, err := os.MkdirTemp(".", ".jtframe-")
 	if err != nil {
@@ -183,6 +169,64 @@ func dumpGamebub(core string, files []string) error {
 			return fmt.Errorf("%w (restoring generated RTL: %v)", err, restore)
 		}
 		return err
+	}
+	return nil
+}
+
+// A single core package accepts all of its MRA sets. Game Bub resolves
+// each accompanying .dip and .RAM from the ROM selected at load time.
+func writeGamebubMetadata(core string) error {
+	meta, err := mra.ReadCoreROMInfo(core)
+	if err != nil {
+		return fmt.Errorf("Game Bub: %w", err)
+	}
+	if meta.ROMSize <= 0 || meta.ROMSize > 32<<20 {
+		return fmt.Errorf("Game Bub: %s ROM size %#x must fit in the 32 MiB ROM window", core, meta.ROMSize)
+	}
+	if meta.NVRAMSize%4 != 0 || meta.NVRAMSize > 32<<20 {
+		return fmt.Errorf("invalid default NVRAM size for %s", core)
+	}
+	if meta.NVRAMSize != 0 {
+		macros.Set("GAMEBUB_NVRAM", "1")
+	}
+	useDIPFile := !macros.IsSet("GAMEBUB_DIP")
+	if useDIPFile {
+		// If there is no .dip, unconnected switch inputs read high.
+		dips := meta.DIPDefaults
+		if len(dips) > 8 {
+			return fmt.Errorf("DIP defaults for %s exceed 32 bits", core)
+		}
+		dips = strings.Repeat("f", 8-len(dips)) + dips
+		if _, err := strconv.ParseUint(dips, 16, 32); err != nil {
+			return fmt.Errorf("invalid DIP defaults for %s: %w", core, err)
+		}
+		macros.Set("GAMEBUB_DIP", "0x"+dips)
+	}
+	if err := os.MkdirAll("metadata", 0755); err != nil {
+		return err
+	}
+	title, _, _ := strings.Cut(meta.Name, " (")
+	if title == "" {
+		title = macros.Get("CORENAME")
+	}
+	data := struct {
+		mra.CoreROMInfo
+		Core, Title string
+		UseDIPFile  bool
+	}{meta, macros.Get("CORENAME"), title, useDIPFile}
+	for _, name := range []string{"core.json", "files.json"} {
+		path := common.FrameworkPath("target", "gamebub", "metadata", name+".in")
+		t, err := template.New(name + ".in").Funcs(sprig.FuncMap()).ParseFiles(path)
+		if err != nil {
+			return err
+		}
+		var out bytes.Buffer
+		if err := t.Execute(&out, data); err != nil {
+			return err
+		}
+		if err := os.WriteFile(filepath.Join("metadata", name), out.Bytes(), 0644); err != nil {
+			return err
+		}
 	}
 	return nil
 }

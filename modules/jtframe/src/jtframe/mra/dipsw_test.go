@@ -89,3 +89,18 @@ func Test_make_dip_file(t *testing.T) {
 		t.Errorf("Bad file contents.")
 	}
 }
+
+func TestDIPFileWordAlignment(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "sample.dip")
+	for switches, expected := range map[string]string{
+		"8f":          "ff8f",
+		"ff,fd":       "fdff",
+		"ff,f9,ff":    "fffff9ff",
+		"78,56,34,12": "12345678",
+	} {
+		save_dip_file(path, switches)
+		if got, err := os.ReadFile(path); err != nil || string(got) != expected {
+			t.Errorf("%s: got %q, %v, want %q", switches, got, err, expected)
+		}
+	}
+}

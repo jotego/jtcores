@@ -201,6 +201,12 @@ EOF
         cmp "$build/JTCore-gamebub_rev4.bit" "$package/jtprobe.bit"
         cmp "$project/metadata/core.json" "$package/core.json"
         cmp "$project/metadata/files.json" "$package/files.json"
+        [[ ! -e "$package/default.ram" ]]
+        echo '{"files":[{"filename":"default.ram"}]}' > "$project/metadata/files.json"
+        if "$jtcore_path" probe -t gamebub --skip > "$LOG" 2>&1; then exit 1; fi
+        echo EEPROM > "$project/metadata/default.ram"
+        "$jtcore_path" probe -t gamebub --skip > "$LOG"
+        cmp "$project/metadata/default.ram" "$package/default.ram"
     )
     echo 'PASS Game Bub timing checks, --skip, --nocopy and release packaging'
 

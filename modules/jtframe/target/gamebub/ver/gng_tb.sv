@@ -74,6 +74,19 @@ task automatic command(input [15:0] op, input bit expect_error);
     if (ok || err) $fatal(1,"Command acknowledgement stuck");
 endtask
 
+// Only complete little-endian words reach the host over SPI.
+task automatic load_dip(input [31:0] first, second, size, expected, input bit invalid);
+    access_mem(1,CMD+4,2);
+    command('h300,0);
+    command('h102,1);
+    if (size >= 4) access_mem(1,32'h14000000,first);
+    if (size >= 8) access_mem(1,32'h14000004,second);
+    access_mem(1,CMD+8,size);
+    command('h301,invalid);
+    access_mem(0,32'h1000,expected);
+    if (dut.ioctl_rom || dut.ioctl_ram || dut.ioctl_wr) $fatal(1,"DIP reached IOCTL");
+endtask
+
 integer writes=0, bytes_seen=0;
 reg [1:0] expected_bank;
 reg [31:0] expected_word;
@@ -121,6 +134,15 @@ initial begin
     rom('h40000,3,32'hfedcba98);
     command('h301,0);
     if (dut.ioctl_rom || !dut.game_rst) $fatal(1,"Unexpected early start");
+    load_dip("4321","8765",8,32'h12345678,0);
+    load_dip("ffff","ff9f",8,32'hfffff9ff,0);
+    load_dip("ffdf",0,4,32'hfffffdff,0);
+    load_dip("F8ff",0,4,32'hffffff8f,0);
+    load_dip("xxF8",0,2,32'hffffff8f,1);
+    load_dip("9fff","00ff",6,32'hffffff8f,1);
+    load_dip("x003",0,4,32'hffffff8f,1);
+    load_dip("0000",0,3,32'hffffff8f,1);
+    load_dip("fdbf",0,4,32'hfffffbdf,0);
     command('h102,0);
     command(0,0); access_mem(0,CMD,3);
     force dut.u_game.main_addr = 0;

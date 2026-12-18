@@ -44,8 +44,10 @@ and JTAG programming are unavailable for this target.
 
 Copy the corresponding folder from `release/gamebub/cores/` to `/cores/`
 on the microSD card for firmware 1.1 or later. Keep all files together.
-Select the assembled `.rom` separately. Select inserts a coin and Start
-starts player one. Only the player-one controls are wired.
+Put each assembled `.rom` together with its matching `.dip` and `.RAM`
+files, when generated, in a games folder on the card. Choose the core,
+then choose a ROM. Select inserts a coin and Start starts player one.
+Only the player-one controls are wired.
 
 | Build | Core folder | ROM | Controls |
 | --- | --- | --- | --- |
@@ -66,25 +68,42 @@ jtframe mra s16b --setname goldnaxe --skipPocket
 jtframe mra rungun --setname rungun --skipPocket
 ```
 
+## One core, multiple games
+
+A single build serves the games supported by its hardware. The standard
+`jtframe mra` command can generate all sets by omitting `--setname`.
+Game Bub uses [dependent files](https://docs.gamebub.net/developing-cores/reference-metadata/)
+in `files.json` to look up the selected ROM's configuration. For example,
+selecting `goldnaxe.rom` loads `goldnaxe.dip`, and selecting `ssriders.rom`
+loads `SSRIDERS.RAM` on the case-insensitive SD card. Keep the matching
+basename when renaming files. The device reads the assembled files directly.
+The MRA XML stays on the build machine.
+
+* `.dip` holds the switch value as four or eight hexadecimal digits.
+  Regenerate older two- or six-digit files with `jtframe mra` before
+  copying them. The host transfers complete 32-bit words. If absent, the
+  switches use the MRA defaults for the set matching the core name or
+  the sole main set. With neither, all switches start high. An explicit
+  `-d GAMEBUB_DIP=...` fixes the value and disables loading `.dip`.
+* `.RAM` initializes EEPROM. Include it for games such as Sunset Riders
+  and Run and Gun that need it for correct startup. The firmware reads
+  this file once and does not save changes back to it.
+
+`jtframe files syn` derives the supported file sizes from the core's
+`cfg/mame2mra.toml`, resolved macros and MAME XML. It measures the largest
+base ROM layout across the release sets, including padding and headers.
+The bus ranges in `mem.yaml` describe runtime memory and can differ from
+the file size. The menu uses the core name if several main games share
+the core and none matches its name.
+
 ## Current support
 
-Riders targets Sunset Riders (4 Players ver EAC). The package includes
-`default.ram`, the 128-byte EAC EEPROM extracted from the core's existing
-MRA defaults. The firmware loads it automatically at startup. Out Run
-targets the unencrypted sitdown/upright Rev B set and uses the core's
-internal sprite line buffer. Persistent saves are unavailable.
-
-System 16B defaults to Golden Axe (set 6, US). Its 8751 dump is included
-in the assembled ROM. Other System 16B sets can require different DIP
-settings and ROM limits. Run and Gun targets EAA (1993-10-08). Keep its
-128-byte `default.ram` beside the bitstream so the firmware can initialize
-the EEPROM. The core's MRA generator applies the startup patch automatically.
-
-Sections named after cores in `target.def` supply board defaults.
-The `[gamebub]` section of a core's `cfg/macros.def` can set
-`GAMEBUB_TITLE`, `GAMEBUB_DIP` and `GAMEBUB_MAX_ROM`. Defaults are the core
-name, all DIP bits high and 32 MiB respectively. Set `GAMEBUB_NVRAM` to
-a parent set name to package its default RAM image as read-only file 1.
+The table shows example ROMs. Availability in MRA does not guarantee
+hardware support. The Riders build omits the TMNT2 sprite hardware
+and Golfing Greats PSAC. Out Run uses the unencrypted sitdown/upright
+Rev B set and the core's internal sprite line buffer. The Golden Axe
+set 6 US ROM includes its 8751 dump. Run and Gun EAA uses the MRA
+startup patch. Persistent saves are unavailable.
 
 The 50 MHz reference drives the MMCM. GNG and Riders share a 48 MHz
 system clock, 30 MHz display and 171.429 MHz SPI.

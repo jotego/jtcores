@@ -434,7 +434,7 @@ if [[ "$FAIL" = 0  && "$NOCOPY" = 0 ]]; then
     mkdir -p $(dirname $BINRBF)
     if [ "$TARGET" = gamebub ]; then
         cp "$BUILDDIR"/metadata/{core,files}.json "$BINFOLDER/" || exit 1
-        if [[ -n "$GAMEBUB_NVRAM" ]]; then
+        if grep -Fq '"default.ram"' "$BUILDDIR/metadata/files.json"; then
             cp "$BUILDDIR/metadata/default.ram" "$BINFOLDER/" || exit 1
         fi
     fi

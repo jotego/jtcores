@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// HostV0 and JTFRAME share the system clock. File 0 is ROM, optional file 1 restores NVRAM.
+// HostV0 and JTFRAME share the system clock. Files 0/1/2 are ROM, RAM and DIP.
 module jtframe_gamebub_host (
     input  wire clk, reset, init, prog_we,
     input  wire host_mem_enable, host_mem_write,
@@ -14,17 +14,38 @@ module jtframe_gamebub_host (
     output reg  [31:0] dipsw
 );
 
-localparam CMD = 32'hf0000000, FILE_ID = 32'hf0000004, DIP = 32'h1000;
+localparam CMD = 32'hf0000000, FILE_ID = 32'hf0000004, FILE_SIZE = 32'hf0000008;
+localparam DIP = 32'h1000, DIP_TEXT = 32'h14000000;
 localparam IDLE = 0, BUSY = 1, DONE = 2, ERROR = 3;
 reg [1:0] state;
 reg [31:0] command, arg, data;
-reg configured, transfer;
+reg configured, transfer, loading_dip;
+wire loading = ioctl_rom || ioctl_ram || loading_dip;
 reg [1:0] delay_count;
 wire [2:0] status = init ? 3'd1 : !configured ? 3'd2 : running ? 3'd4 : 3'd3;
 assign host_commandHost_busy  = state == BUSY;
 assign host_commandHost_done  = state == DONE;
 assign host_commandHost_error = state == ERROR;
 assign ioctl_dout = data[7:0];
+
+// jtframe mra writes .dip as one or two words of ASCII hex, MSB first.
+// The host sends the first character in bits 7:0. Commit only complete,
+// valid files on FileWriteEnd, when the byte count becomes available.
+function automatic [4:0] hex_digit(input [7:0] ch);
+    if (ch >= "0" && ch <= "9") hex_digit = {1'b1, ch[3:0]};
+    else if ((ch >= "a" && ch <= "f") || (ch >= "A" && ch <= "F"))
+        hex_digit = {1'b1, ch[3:0] + 4'd9};
+    else hex_digit = 0;
+endfunction
+
+wire [4:0] h0 = hex_digit(host_mem_dataWrite[ 7: 0]);
+wire [4:0] h1 = hex_digit(host_mem_dataWrite[15: 8]);
+wire [4:0] h2 = hex_digit(host_mem_dataWrite[23:16]);
+wire [4:0] h3 = hex_digit(host_mem_dataWrite[31:24]);
+wire [15:0] dip_word = {h0[3:0], h1[3:0], h2[3:0], h3[3:0]};
+wire dip_ok = h0[4] & h1[4] & h2[4] & h3[4];
+reg [31:0] dip_value, file_size;
+reg [1:0] dip_valid;
 
 always @(posedge clk) begin
     ioctl_wr <= 0;
@@ -35,6 +56,8 @@ always @(posedge clk) begin
         running <= 0;
         ioctl_rom <= 0;
         ioctl_ram <= 0;
+        loading_dip <= 0;
+        file_size <= 0;
         transfer <= 0;
         ioctl_addr <= 0;
         command <= 0;
@@ -64,7 +87,16 @@ always @(posedge clk) begin
                 case (host_mem_address)
                     CMD: command <= host_mem_dataWrite;
                     FILE_ID: arg <= host_mem_dataWrite;
+                    FILE_SIZE: file_size <= host_mem_dataWrite;
                     DIP: dipsw <= host_mem_dataWrite;
+                    DIP_TEXT: if (loading_dip) begin
+                        dip_value[31:16] <= dip_word;
+                        dip_valid[0] <= dip_ok;
+                    end
+                    DIP_TEXT+4: if (loading_dip) begin
+                        dip_value[15:0] <= dip_word;
+                        dip_valid[1] <= dip_ok;
+                    end
                     default: if ((ioctl_rom && host_mem_address[31:25] == 7'h08) ||
                                  (ioctl_ram && host_mem_address[31:25] == 7'h09)) begin
                         host_mem_done <= 0;
@@ -96,19 +128,32 @@ always @(posedge clk) begin
                     16'h0100: if (configured && !ioctl_rom && !ioctl_ram) running <= 1;
                               else state <= ERROR;
                     16'h0101: running <= 0;
-                    16'h0102: if (!ioctl_rom && !ioctl_ram) begin
+                    16'h0102: if (!loading) begin
                         configured <= 1;
                         running <= 0;
                     end else state <= ERROR;
                     16'h0200: ; // Focus notification
-                    16'h0300: if (running || init || ioctl_rom || ioctl_ram) state <= ERROR;
+                    16'h0300: if (running || init || loading) state <= ERROR;
                               else if (arg == 0) ioctl_rom <= 1;
 `ifdef GAMEBUB_NVRAM
                               else if (arg == 1) ioctl_ram <= 1;
 `endif
+                              else if (arg == 2) begin
+                                  loading_dip <= 1;
+                                  dip_valid <= 0;
+                                  file_size <= 0;
+                              end
                               else state <= ERROR;
                     16'h0301: if (arg == 0 && ioctl_rom) ioctl_rom <= 0;
                               else if (arg == 1 && ioctl_ram) ioctl_ram <= 0;
+                              else if (arg == 2 && loading_dip) begin
+                                  loading_dip <= 0;
+                                  if (file_size == 4 && dip_valid == 2'b01)
+                                      dipsw <= {16'hffff, dip_value[31:16]};
+                                  else if (file_size == 8 && &dip_valid)
+                                      dipsw <= dip_value;
+                                  else state <= ERROR;
+                              end
                               else state <= ERROR;
                     default: state <= ERROR;
                 endcase

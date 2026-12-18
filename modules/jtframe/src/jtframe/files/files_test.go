@@ -4,6 +4,7 @@
 package files
 
 import (
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"slices"
@@ -425,6 +426,9 @@ func TestGamebubSynthesis(t *testing.T) {
 			t.Errorf("wrong %s, expected %q (%v)", name, expected, err)
 		}
 	}
+	if data, err := os.ReadFile("metadata/files.json"); err != nil || strings.Contains(string(data), `"dip"`) {
+		t.Errorf("explicit DIP override must disable the DIP file, got %s, %v", data, err)
+	}
 	if err := fl.dump_files([]string{"first.v", "first.sv"}); err == nil || !strings.Contains(err.Error(), "duplicate") {
 		t.Fatalf("duplicate RTL: %v", err)
 	}
@@ -445,7 +449,7 @@ func TestGamebubSynthesis(t *testing.T) {
 	}
 }
 
-func TestGamebubRidersDefaults(t *testing.T) {
+func TestGamebubRidersSources(t *testing.T) {
 	t.Setenv("JTFRAME_SOURCE_COMMIT", "0123abcd")
 	t.Chdir(t.TempDir())
 	fl := file_list{args: Args{Corename: "riders", Target: "gamebub", Format: "syn"}}
@@ -465,19 +469,19 @@ func TestGamebubRidersDefaults(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	nv, err := os.ReadFile("metadata/default.ram")
-	if err != nil || len(nv) != 128 || string(nv[0x7a:0x7d]) != "EAC" {
-		t.Fatalf("expected 128-byte EAC EEPROM: length %d, err %v", len(nv), err)
-	}
 }
 
 func TestGamebubTargetDefaults(t *testing.T) {
 	t.Setenv("JTFRAME_SOURCE_COMMIT", "0123abcd")
 	for _, tc := range []struct {
-		core, clock, limit, dip string
+		core, clock, title, limit, dip string
+		eeprom                         bool
 	}{
-		{"s16b", "50312500", "0x44a020", "0xfffffdff"},
-		{"rungun", "96022727", "0x1140000", "0xffffff8f"},
+		{"gng", "48000000", "Ghosts'n Goblins", "0x60000", "0xfffffbdf", false},
+		{"riders", "48000000", "JTRIDERS", "0x710010", "0xffffffff", true},
+		{"outrun", "50312500", "Out Run", "0x29a110", "0xfffff9ff", false},
+		{"s16b", "50312500", "JTS16B", "0x44a120", "0xffffffff", false},
+		{"rungun", "96022727", "Run and Gun", "0x1140000", "0xffffff8f", true},
 	} {
 		t.Run(tc.core, func(t *testing.T) {
 			t.Chdir(t.TempDir())
@@ -485,12 +489,8 @@ func TestGamebubTargetDefaults(t *testing.T) {
 			if err := fl.prepare_macros(); err != nil {
 				t.Fatal(err)
 			}
-			for key, expected := range map[string]string{
-				"JTFRAME_MCLK": tc.clock, "GAMEBUB_MAX_ROM": tc.limit, "GAMEBUB_DIP": tc.dip,
-			} {
-				if got := macros.Get(key); got != expected {
-					t.Fatalf("%s = %q, want %q", key, got, expected)
-				}
+			if got := macros.Get("JTFRAME_MCLK"); got != tc.clock {
+				t.Fatalf("JTFRAME_MCLK = %q, want %q", got, tc.clock)
 			}
 			for name, content := range map[string]string{
 				"mem_ports.inc": "", "jt8051.uc": "0101", "jt8051.vh": `$readmemb("jt8051.uc",rom);`,
@@ -510,11 +510,56 @@ func TestGamebubTargetDefaults(t *testing.T) {
 					t.Fatalf("unexpected %s: %q, %v", name, got, err)
 				}
 			}
-			if tc.core == "rungun" {
-				data, err := os.ReadFile("metadata/default.ram")
-				if err != nil || len(data) != 128 || string(data[6:9]) != "EAA" {
-					t.Fatalf("expected EAA EEPROM, got %d bytes, %v", len(data), err)
+			if got := macros.Get("GAMEBUB_DIP"); got != tc.dip {
+				t.Errorf("GAMEBUB_DIP = %q, want %q", got, tc.dip)
+			}
+			var core struct{ Metadata struct{ Name string } }
+			var manifest struct {
+				Files []struct {
+					ID                int
+					Filename, Address string
+					Extensions        []string
+					MaxSize           string `json:"max_size"`
+					Dependent         bool   `json:"dependent_on_0"`
+					ReadOnly          bool   `json:"read_only"`
+					Optional          bool
 				}
+			}
+			for name, out := range map[string]any{"core.json": &core, "files.json": &manifest} {
+				raw, err := os.ReadFile(filepath.Join("metadata", name))
+				if err != nil {
+					t.Fatal(err)
+				}
+				if err := json.Unmarshal(raw, out); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if core.Metadata.Name != tc.title {
+				t.Errorf("title = %q, want %q", core.Metadata.Name, tc.title)
+			}
+			if len(manifest.Files) == 0 || manifest.Files[0].MaxSize != tc.limit {
+				t.Errorf("files = %+v, want ROM limit %s", manifest.Files, tc.limit)
+			}
+			if _, err := os.Stat("metadata/default.ram"); !os.IsNotExist(err) {
+				t.Error("packaged a fixed EEPROM in a shared core")
+			}
+			if macros.IsSet("GAMEBUB_NVRAM") != tc.eeprom {
+				t.Errorf("wrong NVRAM support for %s", tc.core)
+			}
+			want := map[int][3]string{2: {"dip", "0x14000000", "0x8"}}
+			if tc.eeprom {
+				want[1] = [3]string{"RAM", "0x12000000", "0x80"}
+			}
+			if len(manifest.Files) != len(want)+1 {
+				t.Fatalf("unexpected files: %+v", manifest.Files)
+			}
+			for _, file := range manifest.Files[1:] {
+				expected, ok := want[file.ID]
+				if !ok || !file.Dependent || !file.ReadOnly || !file.Optional || file.Filename != "" ||
+					!slices.Equal(file.Extensions, []string{expected[0]}) || file.Address != expected[1] || file.MaxSize != expected[2] {
+					t.Errorf("unexpected dependent file: %+v", file)
+				}
+				delete(want, file.ID)
 			}
 		})
 	}

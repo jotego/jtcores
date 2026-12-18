@@ -462,7 +462,7 @@ compile_quartus() {
 }
 
 gamebub_templates() {
-    local src="$JTFRAME/target/$TARGET" file dest
+    local src="$JTFRAME/target/$TARGET"
     if [[ -n "$SHOWMACROS" ]]; then
         parse_macros bash
         exit $?
@@ -471,14 +471,10 @@ gamebub_templates() {
         echo "Initialize the modules/jtframe/target/gamebub/framework submodule before building." >&2
         return 1
     fi
-    mkdir -p chisel/src metadata framework || return 1
+    mkdir -p chisel/src framework || return 1
     cp "$src/build.mill" "$src/framework/mill" . || return 1
     cp -R "$src"/framework/* framework/ || return 1
-    for file in JTCore.scala metadata/core.json metadata/files.json; do
-        dest=$file
-        if [[ "$file" = JTCore.scala ]]; then dest=chisel/src/$file; fi
-        jtframe parse "$PRJ" "$src/$file.in" --target="$TARGET" $(macros2def) $(umacros2undef) --output "$dest" || return 1
-    done
+    jtframe parse "$PRJ" "$src/JTCore.scala.in" --target="$TARGET" $(macros2def) $(umacros2undef) --output chisel/src/JTCore.scala
 }
 
 compile_gamebub() {

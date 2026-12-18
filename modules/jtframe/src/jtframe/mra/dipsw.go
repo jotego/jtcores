@@ -371,10 +371,19 @@ func get_dipsw_from_mra(root *XMLNode) string {
 }
 
 func save_dip_file(filename, ds string) {
+	os.WriteFile(filename, []byte(dip_file_text(ds)), 0644)
+}
+
+func dip_file_text(ds string) string {
 	parts := strings.Split(ds, ",")
 	reordered := ""
 	for _, part := range slices.Backward(parts) {
 		reordered += part
 	}
-	os.WriteFile(filename, []byte(reordered), 0644)
+	// A 32-bit file transfer needs four ASCII digits per word. Extend
+	// the unused high switches in the same state as make_switches.
+	if len(reordered)%4 == 2 {
+		reordered = "ff" + reordered
+	}
+	return reordered
 }

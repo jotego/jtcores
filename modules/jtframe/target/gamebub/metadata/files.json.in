@@ -8,16 +8,29 @@
       "read_only": true,
       "optional": false,
       "address": "0x10000000",
-      "max_size": "{{.Macros.GAMEBUB_MAX_ROM}}",
+      "max_size": "{{printf "0x%x" .ROMSize}}",
       "max_transfer_speed": 2000
-    }{{if .Macros.GAMEBUB_NVRAM}},
+    }{{if .NVRAMSize}},
     {
       "id": 1,
       "label": "Default EEPROM",
-      "filename": "default.ram",
+      "extensions": ["RAM"],
+      "dependent_on_0": true,
       "read_only": true,
-      "optional": false,
+      "optional": true,
       "address": "0x12000000",
+      "max_size": "{{printf "0x%x" .NVRAMSize}}",
+      "max_transfer_speed": 2000
+    }{{end}}{{if .UseDIPFile}},
+    {
+      "id": 2,
+      "label": "DIP switches",
+      "extensions": ["dip"],
+      "dependent_on_0": true,
+      "read_only": true,
+      "optional": true,
+      "address": "0x14000000",
+      "max_size": "0x8",
       "max_transfer_speed": 2000
     }{{end}}
   ]
