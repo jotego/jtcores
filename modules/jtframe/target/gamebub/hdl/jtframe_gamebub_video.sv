@@ -8,14 +8,16 @@ module jtframe_gamebub_video #(
     input wire clk, rst, pxl_cen, LHBL, LVBL, keep_pixel,
     output wire video_dataEnable, video_hblank, video_vblank
 );
-reg synced, end_frame;
+reg synced=0, end_frame;
 reg [$clog2(WIDTH+1)-1:0] x;
 reg [$clog2(HEIGHT+1)-1:0] y;
 
-assign video_dataEnable = synced && !rst && pxl_cen && LHBL && LVBL &&
+// JTFRAME asserts game reset on the falling edge. Use the registered
+// sync state to give the display RAM write enables a full clock cycle.
+assign video_dataEnable = synced && pxl_cen && LHBL && LVBL &&
                           keep_pixel && x < WIDTH && y < HEIGHT;
-assign video_hblank = !rst && (!LHBL || !LVBL) && x != 0;
-assign video_vblank = rst || !synced || end_frame;
+assign video_hblank = synced && (!LHBL || !LVBL) && x != 0;
+assign video_vblank = !synced || end_frame;
 
 always @(posedge clk) begin
     if (rst) begin

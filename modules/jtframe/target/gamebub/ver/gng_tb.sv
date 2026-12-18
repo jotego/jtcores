@@ -182,6 +182,7 @@ initial begin
     end
     command('h101,0);
     if (dut.game_rst !== 1'b1 || dut.video_dataEnable !== 1'b0 ||
+        dut.video_hblank !== 1'b0 || dut.video_vblank !== 1'b1 ||
         dut.audio_left !== 0 || dut.audio_right !== 0) $fatal(1,"Halt");
     command('h100,0);
     repeat (64) @(negedge clk);
