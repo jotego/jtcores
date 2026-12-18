@@ -178,9 +178,9 @@ if [[ "$SKIP_COMPILE" = FALSE && "$SIM" = FALSE ]]; then
 fi
 make_macros_env_vars
 # lower case version
-corename=$(printf '%s' "$CORENAME" | tr '[:upper:]' '[:lower:]')
+corename=${CORENAME,,}
 
-if [ -n "${JTFRAME_SKIP+x}" ]; then
+if [ -v JTFRAME_SKIP ]; then
     echo "Compilation skipped for $TARGET because of JTFRAME_SKIP"
     echo "Use -u JTFRAME_SKIP to override this."
     echo "PASS"
@@ -269,99 +269,99 @@ if [ $SKIP_COMPILE = FALSE ]; then
         echo -e "\nset_global_assignment -name SEARCH_PATH \"$PRJPATH/hdl\"" >> $corename.qsf
         append_signaltap_qsf
     fi
-    if [ $SIM = FALSE ]; then
-        # Resolve memory, registers and synthesis sources
-        if [ -e $CORES/$PRJ/cfg/mem.yaml ]; then jtframe mem $PRJ --target=$TARGET $LOCAL_GEN $NODBG $(macros2def) $(umacros2undef) || exit $?; fi
-        jtframe mmr $PRJ || exit $?
-        jtframe files syn $PRJ --target=$TARGET $LOCAL_GEN $(macros2def) $(umacros2undef) || exit $?
-        # Compilation
-        if [[ "$TARGET" = gamebub ]]; then
-            compile_gamebub || exit 1
-        else
-            if ! compile_quartus; then
-                grep -i error "$LOG" -A 2
-                echo -e "${rBG}ERROR:${NC}${wBG} while compiling the project. ${red}Aborting${NC}"
-                exit 1
-            fi
-            if [ ! -e $corename.map.rpt ]; then
-                RPTPATH=$OUTPUTDIR
-            else
-                RPTPATH=.
-            fi
-            (grep "SDRAM_.* is stuck" $RPTPATH/$corename.map.rpt | grep "SDRAM_[^\"]*" -o > $RPTPATH/sdram_stuck.rpt) || true
-            gawk -f $JTFRAME/bin/jtioreg.awk $RPTPATH/$corename.fit.rpt > $RPTPATH/sdram_io.rpt
-            cat $RPTPATH/sdram_stuck.rpt $RPTPATH/sdram_io.rpt | sort | uniq --unique > sdram_badio.rpt
-            if [ -s sdram_badio.rpt ]; then
-                echo -e "${yBG}WARNING:${NC}${wBG} some SDRAM signals are not IO registers${NC}"
-                cat sdram_badio.rpt
-            fi
-            if grep "inferring latch" $RPTPATH/jt$PRJ.map.rpt; then
-                echo "Warning: latch inferred"
-            fi
-            # Report FPGA usage
-            if [ $(find $RPTPATH -name "*.fit.summary"|wc -l) -gt 0 ]; then
-                grep "Total logic\|Logic utilization" $RPTPATH/*.fit.summary
-                grep "Total memory\|Total RAM" $RPTPATH/*.fit.summary
-            fi
-            # Report connectivity problems
-            AUX=`mktemp`
-            (grep \^Warning $LOG | grep \\.v | grep -v altera_pll\\.v \
-            | grep -v altera_cyclonev_pll\\.v \
-            | grep -v "\.data_a.*has no driver or initial value" \
-            | grep -v "\.waddr_a.*has no driver or initial value" \
-            | grep -v "\.we_a.*has no driver or initial value" \
-            | grep -v "Warning: RST port on the PLL" \
-            | grep -v "Warning: OUTCLK port on the PLL" \
-            | grep -v "Can't pack node.*to I/O pin" \
-            | grep -v "jitter performance" \
-            | grep -v "Warning \(10762\)" > $AUX) || true
-            if [[ "$MACROS" == *MISTER_DEBUG_NOHDMI* ]]; then
-                # There are many warnings coming from sys_top when HDMI is disabled, ignore them.
-                grep -v sys_top.v $AUX
-            else
-                cat $AUX
-            fi
-            rm -f $AUX
-            # Smart compilation can reuse STA without repeating slack in stdout.
-            # Read the report associated with the fitted database in that case too.
-            STA_LOG="$RPTPATH/$corename.sta.rpt"
-            if [[ ! -s "$STA_LOG" && -z "$SKIPTIMING" && -z "${JTFRAME_NOSTA+x}" ]]; then
-                echo "ERROR: missing timing report $STA_LOG"
-                exit 1
-            fi
-            if [[ -s "$STA_LOG" ]] && neg_slack=$(worst_negative_sta_slack "$STA_LOG"); then
-                grep --color=auto "Worst-case.*-[0-9.]*" "$STA_LOG" || true
-                # Emit the worst-path detail so a timing failure can be triaged from
-                # the CI log artifact alone. Runs only when slack is negative, so it
-                # adds no time to cores that already close. Lands next to $LOG, which
-                # the compile workflow uploads on failure.
-                TIMING_RPT="${LOG%.log}.timing.rpt"
-                if quartus_sta -t $JTFRAME/bin/jtreport_timing.tcl $corename > "$TIMING_RPT" 2>&1; then
-                    echo "Detailed timing report written to $TIMING_RPT"
-                else
-                    echo "WARNING: could not generate detailed timing report (see $TIMING_RPT)"
-                fi
-                if [[ -z "$SKIPTIMING" && -z "${JTFRAME_NOSTA+x}" ]]; then
-                    if [[ -n "${JTFRAME_EASY_STA+x}" ]] && easy_sta_accepts "$neg_slack"; then
-                        echo "JTFRAME_EASY_STA accepts worst slack $neg_slack ns (limit -0.333 ns)"
-                    else
-                        FAIL=1
-                    fi
-                fi
-            fi
-            report_sdc_problems "$RPTPATH"
-        fi
-        if [ "$FAIL" = 0 ]; then
-            echo PASS
-        else
-            echo FAIL
-        fi
-    else
+    if [ $SIM = TRUE ]; then
         # Simulation
         echo Preparing simulation netlist. Logfile:
         echo $LOG
         quartus_map $CORENAME --64bit --parallel=1 --efort=fast > "$LOG"
         exit $?
+    fi
+
+    # Resolve memory, registers and synthesis sources
+    if [ -e $CORES/$PRJ/cfg/mem.yaml ]; then jtframe mem $PRJ --target=$TARGET $LOCAL_GEN $NODBG $(macros2def) $(umacros2undef) || exit $?; fi
+    jtframe mmr $PRJ || exit $?
+    jtframe files syn $PRJ --target=$TARGET $LOCAL_GEN $(macros2def) $(umacros2undef) || exit $?
+    # Compilation
+    if [[ "$TARGET" = gamebub ]]; then
+        compile_gamebub || exit 1
+    else
+        if ! compile_quartus; then
+            grep -i error "$LOG" -A 2
+            echo -e "${rBG}ERROR:${NC}${wBG} while compiling the project. ${red}Aborting${NC}"
+            exit 1
+        fi
+        if [ ! -e $corename.map.rpt ]; then
+            RPTPATH=$OUTPUTDIR
+        else
+            RPTPATH=.
+        fi
+        (grep "SDRAM_.* is stuck" $RPTPATH/$corename.map.rpt | grep "SDRAM_[^\"]*" -o > $RPTPATH/sdram_stuck.rpt) || true
+        gawk -f $JTFRAME/bin/jtioreg.awk $RPTPATH/$corename.fit.rpt > $RPTPATH/sdram_io.rpt
+        cat $RPTPATH/sdram_stuck.rpt $RPTPATH/sdram_io.rpt | sort | uniq --unique > sdram_badio.rpt
+        if [ -s sdram_badio.rpt ]; then
+            echo -e "${yBG}WARNING:${NC}${wBG} some SDRAM signals are not IO registers${NC}"
+            cat sdram_badio.rpt
+        fi
+        if grep "inferring latch" $RPTPATH/jt$PRJ.map.rpt; then
+            echo "Warning: latch inferred"
+        fi
+        # Report FPGA usage
+        if [ $(find $RPTPATH -name "*.fit.summary"|wc -l) -gt 0 ]; then
+            grep "Total logic\|Logic utilization" $RPTPATH/*.fit.summary
+            grep "Total memory\|Total RAM" $RPTPATH/*.fit.summary
+        fi
+        # Report connectivity problems
+        AUX=`mktemp`
+        (grep \^Warning $LOG | grep \\.v | grep -v altera_pll\\.v \
+        | grep -v altera_cyclonev_pll\\.v \
+        | grep -v "\.data_a.*has no driver or initial value" \
+        | grep -v "\.waddr_a.*has no driver or initial value" \
+        | grep -v "\.we_a.*has no driver or initial value" \
+        | grep -v "Warning: RST port on the PLL" \
+        | grep -v "Warning: OUTCLK port on the PLL" \
+        | grep -v "Can't pack node.*to I/O pin" \
+        | grep -v "jitter performance" \
+        | grep -v "Warning \(10762\)" > $AUX) || true
+        if [[ "$MACROS" == *MISTER_DEBUG_NOHDMI* ]]; then
+            # There are many warnings coming from sys_top when HDMI is disabled, ignore them.
+            grep -v sys_top.v $AUX
+        else
+            cat $AUX
+        fi
+        rm -f $AUX
+        # Smart compilation can reuse STA without repeating slack in stdout.
+        # Read the report associated with the fitted database in that case too.
+        STA_LOG="$RPTPATH/$corename.sta.rpt"
+        if [[ ! -s "$STA_LOG" && -z "$SKIPTIMING" && ! -v JTFRAME_NOSTA ]]; then
+            echo "ERROR: missing timing report $STA_LOG"
+            exit 1
+        fi
+        if [[ -s "$STA_LOG" ]] && neg_slack=$(worst_negative_sta_slack "$STA_LOG"); then
+            grep --color=auto "Worst-case.*-[0-9.]*" "$STA_LOG" || true
+            # Emit the worst-path detail so a timing failure can be triaged from
+            # the CI log artifact alone. Runs only when slack is negative, so it
+            # adds no time to cores that already close. Lands next to $LOG, which
+            # the compile workflow uploads on failure.
+            TIMING_RPT="${LOG%.log}.timing.rpt"
+            if quartus_sta -t $JTFRAME/bin/jtreport_timing.tcl $corename > "$TIMING_RPT" 2>&1; then
+                echo "Detailed timing report written to $TIMING_RPT"
+            else
+                echo "WARNING: could not generate detailed timing report (see $TIMING_RPT)"
+            fi
+            if [[ -z "$SKIPTIMING" && ! -v JTFRAME_NOSTA ]]; then
+                if [[ -v JTFRAME_EASY_STA ]] && easy_sta_accepts "$neg_slack"; then
+                    echo "JTFRAME_EASY_STA accepts worst slack $neg_slack ns (limit -0.333 ns)"
+                else
+                    FAIL=1
+                fi
+            fi
+        fi
+        report_sdc_problems "$RPTPATH"
+    fi
+    if [ "$FAIL" = 0 ]; then
+        echo PASS
+    else
+        echo FAIL
     fi
 elif [ ! -z "$VERBOSE" ]; then
     echo "Skipping compilation"

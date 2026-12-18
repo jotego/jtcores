@@ -1,10 +1,24 @@
 # Game Bub Rev 4
 
-Build from a JTCORES checkout using the standard commands.
+Run the whole build in the same Linux image as CI. From the JTCORES root,
+start a shell in the private image listed in [toolchains.json](../../cfg/toolchains.json).
+
+```sh
+docker run --rm -it --init --platform linux/amd64 --shm-size=1g \
+  -v "$PWD:/jtcores" -w /jtcores -v gamebub-cache:/root/.cache \
+  andreabogazzi/gamebub-open
+```
+
+If the checkout contains a macOS build of `jtframe`, first run
+`go build -C modules/jtframe/src/jtframe -o /usr/local/bin/jtframe .`
+inside the container. This keeps the host binary intact.
+
+Use the standard commands in that shell or on a Linux host with the
+toolchain on PATH.
 
 ```sh
 source setprj.sh
-jtcore gng -t gamebub
+jtcore gng -t gamebub --nodbg --nolinter
 ```
 
 The target lives in `modules/jtframe/target/gamebub/`. Edit that directory
@@ -18,11 +32,8 @@ The build log is `log/gamebub/jtgng.log`.
   regular dependencies. GNG uses `modules/jt12` and its nested JT49.
   System 16B also needs JT7759 and JT8051. Run and Gun needs JT539.
   A recursive submodule checkout covers these dependencies.
-* Use the usual JTFRAME host tools including Go and Verilator. The existing
-  `--nolinter` flag is available when running the linter separately.
-* When Vivado is absent from PATH, `jtcore` uses `jq` to select the same
-  image as CI from [toolchains.json](../../cfg/toolchains.json). Docker
-  needs that image locally. Mill caches dependencies in `gamebub-cache`.
+* The build image includes Go. As in CI, use `--nolinter` when running
+  Verilator separately. Mill caches dependencies in `gamebub-cache`.
 
 ## Compile selected cores
 
@@ -79,18 +90,15 @@ jtframe mra rungun --setname rungun --skipPocket
 
 ## Trace Vivado file use
 
-Set `GAMEBUB_TRACE=1` to run the standard build in the local Docker image
-with Linux inotify monitoring the installed Vivado tree. This also selects
-Docker on hosts with Vivado on PATH. No extra privileges are needed.
+Inside the same container, set `GAMEBUB_TRACE=1` to monitor the Vivado
+tree with Linux inotify. No extra privileges are needed.
 
 ```sh
-GAMEBUB_TRACE=1 jtcore s16b -t gamebub
-GAMEBUB_TRACE=1 jtcore rungun -t gamebub
-docker run --rm --pull=never --platform linux/amd64 --entrypoint python3 \
-  -v "$PWD/modules/jtframe/target/gamebub/vivado_trace.py:/trace.py:ro" \
-  -v "$PWD/log/gamebub:/logs" andreabogazzi/gamebub-open \
-  /trace.py --report /opt/Xilinx/2025.2 /logs/usage \
-  /logs/jts16b-vivado /logs/jtrungun-vivado
+GAMEBUB_TRACE=1 jtcore s16b -t gamebub --nolinter
+GAMEBUB_TRACE=1 jtcore rungun -t gamebub --nolinter
+python3 "$JTFRAME/target/gamebub/vivado_trace.py" --report \
+  /opt/Xilinx/2025.2 log/gamebub/usage \
+  log/gamebub/jts16b-vivado log/gamebub/jtrungun-vivado
 ```
 
 Each `log/gamebub/<core>-vivado/files.tsv` records the first observed open

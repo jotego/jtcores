@@ -238,7 +238,7 @@ build_core_firmware() {
 
 append_signaltap_qsf() {
     local tap_qsf=$PRJPATH/syn/signaltap.qsf
-    if [[ "$SIGNALTAP" != TRUE && -z "${JTFRAME_SIGNALTAP+x}" ]]; then
+    if [[ "$SIGNALTAP" != TRUE && ! -v JTFRAME_SIGNALTAP ]]; then
         return
     fi
     if [ ! -e "$tap_qsf" ]; then
@@ -478,26 +478,12 @@ gamebub_templates() {
 }
 
 compile_gamebub() {
-    local -a runner
-    local image
-    if [[ "${GAMEBUB_TRACE:-0}" != 1 ]] && command -v vivado >/dev/null; then
-        echo "Using Vivado from PATH"
-        runner=()
-    else
-        image=$(jq -er --arg target "$TARGET" '.[$target].image' "$JTFRAME/cfg/toolchains.json") || return 1
-        echo "Using local Docker image $image"
-        runner=(docker run --rm --init --pull=never --platform linux/amd64 --shm-size=1g
-                --entrypoint "" -w /work
-                -v "$PWD:/work" -v gamebub-cache:/root/.cache)
-        if [[ "${GAMEBUB_TRACE:-0}" == 1 ]]; then
-            local trace_dir="${LOG%.log}-vivado"
-            mkdir -p "$trace_dir" || return 1
-            echo "Tracing Vivado file opens in $trace_dir"
-            runner+=(-v "$trace_dir:/trace" -v "$JTFRAME/target/gamebub/vivado_trace.py:/trace.py:ro"
-                     "$image" python3 /trace.py /opt/Xilinx/2025.2 /trace)
-        else
-            runner+=("$image")
-        fi
+    local -a runner=()
+    if [[ "${GAMEBUB_TRACE:-0}" == 1 ]]; then
+        local trace_dir="${LOG%.log}-vivado"
+        mkdir -p "$trace_dir" || return 1
+        echo "Tracing Vivado file opens in $trace_dir"
+        runner=(python3 "$JTFRAME/target/$TARGET/vivado_trace.py" /opt/Xilinx/2025.2 "$trace_dir")
     fi
     if ! "${runner[@]}" ./mill --no-server root.buildCore --target gamebub_rev4 >"$LOG" 2>&1; then
         grep -m 5 'ERROR:' "$LOG"
@@ -521,5 +507,5 @@ check_gamebub_timing() {
         if grep -q 'All user specified timing constraints are met' "$rpt"; then return 0; fi
     fi
     echo "Missing or failing Vivado timing report $rpt" >&2
-    [[ -n "$SKIPTIMING" || -n "${JTFRAME_NOSTA+x}" ]]
+    [[ -n "$SKIPTIMING" || -v JTFRAME_NOSTA ]]
 }
