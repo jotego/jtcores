@@ -85,9 +85,23 @@ jobs:
     steps:
       - uses: actions/checkout@v5
         with:
-          submodules: 'recursive'
           token: ${{ secrets.PAT || github.token }}
           persist-credentials: false
+
+      # Some cores use private submodules. Fetch each independently so a
+      # missing dependency only blocks builds which actually require it.
+      - name: Initialize submodules
+        env:
+          GH_TOKEN: ${{ secrets.PAT || github.token }}
+          GIT_TERMINAL_PROMPT: '0'
+        run: |
+          git ls-files --stage | awk '$1 == "160000" {print $4}' |
+          while read -r module; do
+            git -c 'url.https://github.com/.insteadOf=git@github.com:' \
+                -c 'credential.https://github.com.helper=!gh auth git-credential' \
+                submodule update --init --recursive -- "$module" ||
+              echo "::warning::Could not initialize $module"
+          done
 
       - name: Sign in to Docker Hub
         if: vars.DOCKERHUB_USERNAME != ''
