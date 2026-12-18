@@ -41,4 +41,4 @@ jtframe:
     when: [GAMEBUB_LF_SRAM]
     get: [jtframe_lfbuf_line.v]
   - from: clocking
-    get: [ jtframe_rst_sync.v ]
+    get: [ jtframe_rst_sync.v, jtframe_sync.v ]
