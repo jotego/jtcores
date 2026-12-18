@@ -56,8 +56,9 @@ images, set the repository variable `JTCORE_RUNNER` to its label.
 ## Build and install
 
 `jtcore` resolves the usual core and target macros, memory, registers and
-source lists. `jtframe files syn` stages the selected sources under `rtl/`
-because the official framework scans that directory. The shared build
+source lists. `jtframe files syn` stages the selected sources and memory files
+under `rtl/` for the framework to discover. In the staged Verilog, local
+includes point back to the original headers by relative path. The shared build
 command runs Mill and checks the routed Vivado timing report before copying
 the package. Use `--clean`, `--output`, `--nocopy`, `--skip`, `-d` and
 `-u` as for other targets. Quartus seeds, SignalTap, netlist simulation

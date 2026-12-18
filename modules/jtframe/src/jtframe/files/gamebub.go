@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strconv"
 	"strings"
 	"text/template"
@@ -18,6 +19,26 @@ import (
 	"jotego/jtframe/macros"
 	"jotego/jtframe/mra"
 )
+
+var gamebubInclude = regexp.MustCompile("(?m)^[ \t]*`include[ \t]*\"[^\"\r\n]+\"")
+
+// Keep HDL beside the staged $readmem files, but resolve local headers from
+// the original source directory. Shared and generated headers stay in rtl/.
+func gamebubIncludes(data []byte, src, rtl string) ([]byte, error) {
+	dir := filepath.Dir(src)
+	rel, err := filepath.Rel(rtl, dir)
+	if err != nil {
+		return nil, err
+	}
+	return gamebubInclude.ReplaceAllFunc(data, func(line []byte) []byte {
+		i := bytes.IndexByte(line, '"') + 1
+		header := string(line[i : len(line)-1])
+		if filepath.IsAbs(header) || !common.FileExists(filepath.Join(dir, header)) {
+			return line
+		}
+		return fmt.Appendf(nil, "%s%s\"", line[:i], filepath.ToSlash(filepath.Join(rel, header)))
+	}), nil
+}
 
 // Mill scans rtl/ recursively. Build a fresh tree so sources disabled by a
 // macro or removed from files.yaml cannot leak into subsequent builds.
@@ -106,6 +127,11 @@ func dumpGamebub(core string, files []string) error {
 			files = append(files, filepath.Join(filepath.Dir(src), "regseq.hex"))
 		}
 	}
+	// References are relative to the final rtl/ directory, not the staging tree.
+	base, err := filepath.Abs("rtl")
+	if err != nil {
+		return err
+	}
 	for _, src := range files {
 		// Quartus timing files are not input to Vivado. Report each
 		// omission so target constraints can be reviewed explicitly.
@@ -125,6 +151,10 @@ func dumpGamebub(core string, files []string) error {
 			switch filepath.Ext(name) {
 			case ".v", ".sv":
 				name = strings.TrimSuffix(name, filepath.Ext(name)) + ".sv"
+				data, err = gamebubIncludes(data, src, base)
+				if err != nil {
+					return err
+				}
 				data = append([]byte("`include \"jtframe_defs.svh\"\n"), data...)
 			case ".uc":
 				// Vivado project generation recognizes .mem for readmemb.

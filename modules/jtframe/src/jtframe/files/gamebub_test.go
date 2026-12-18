@@ -3,14 +3,54 @@
 package files
 
 import (
+	"os"
 	"os/exec"
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 
 	"jotego/jtframe/common"
 	"jotego/jtframe/macros"
 )
+
+func TestGamebubLocalIncludes(t *testing.T) {
+	t.Setenv("JTFRAME_SOURCE_COMMIT", "0123abcd")
+	t.Chdir(t.TempDir())
+	fl := file_list{args: Args{Corename: "gng", Target: "gamebub", Format: "syn"}}
+	if err := fl.prepare_macros(); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Mkdir("cpu", 0755); err != nil {
+		t.Fatal(err)
+	}
+	const source = "module cpu;\n  `include \"cpu.inc\" // local\n  `include \"mem_ports.inc\"\nendmodule\n"
+	for name, content := range map[string]string{
+		"mem_ports.inc":  "wire [WIDTH-1:0] data;\n",
+		"cpu/cpu.v":      source,
+		"cpu/cpu.inc":    "`include \"opcodes.sv\"\n",
+		"cpu/opcodes.sv": "localparam WIDTH = `JTFRAME_WIDTH;\n",
+	} {
+		if err := os.WriteFile(name, []byte(content), 0644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := fl.dump_files([]string{"cpu/cpu.v"}); err != nil {
+		t.Fatal(err)
+	}
+	data, err := os.ReadFile("rtl/cpu.sv")
+	want := "`include \"jtframe_defs.svh\"\n" + strings.Replace(source, "cpu.inc", "../cpu/cpu.inc", 1)
+	if err != nil || string(data) != want {
+		t.Fatalf("expected only the local include to change, got %q (%v)", data, err)
+	}
+	if _, err := exec.LookPath("iverilog"); err == nil {
+		cmd := exec.Command("iverilog", "-g2012", "-grelative-include", "-tnull", "cpu.sv")
+		cmd.Dir = "rtl"
+		if out, err := cmd.CombinedOutput(); err != nil {
+			t.Fatalf("iverilog: %v\n%s", err, out)
+		}
+	}
+}
 
 func TestGamebubFramebuffer(t *testing.T) {
 	t.Setenv("JTFRAME_SOURCE_COMMIT", "0123abcd")
