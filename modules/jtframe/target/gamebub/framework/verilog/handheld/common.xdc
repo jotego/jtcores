@@ -22,7 +22,10 @@ set_property CONFIG_VOLTAGE 3.3 [current_design]
 # -quiet prevents Vivado from complaining about get_cells returning nothing during implementation
 # (since this is a synthesis-only directory). However, it also masks any errors due to the
 # path actually being wrong in synthesis.
-set_property -quiet ram_decomp power [get_cells handheld_top/overlayFramebuffer_sram_ext/Memory_reg]
+# The overlay has independent system write and display read clocks.
+# Keep its read port synchronous even when Vivado would choose LUT RAM.
+set_property -quiet -dict {ram_style block ram_decomp power} \
+    [get_cells -quiet handheld_top/overlayFramebuffer_sram_ext/Memory_reg]
 set_property -quiet ram_decomp power [get_cells -quiet handheld_top/framebuffer/ram_sram*_ext/Memory_reg]
 
 ########################################
