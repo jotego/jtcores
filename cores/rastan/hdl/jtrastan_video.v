@@ -72,14 +72,14 @@ module jtrastan_video(
     output   [ 7:0] debug_view
 );
 
-wire        preLHBL, preLVBL;
+wire        preHS, preVS, preLHBL, preLVBL;
 wire [10:0] scr1_pxl, scr0_pxl;
 wire [ 7:0] obj_pxl;
 wire [ 8:0] hdump, vrender;
 wire [31:0] scr0rom_data, scr1rom_data, objrom_data;
 
-// Operation Wolf graphics ROMs use ROM_LOAD16_WORD_SWAP, whereas Rastan's
-// paired byte ROMs already arrive in the native renderer order.
+// Operation Wolf 16-bit graphics mask ROMs swap byte lanes relative to Rastan's
+// paired 8-bit ROMs.
 assign scr0rom_data = opwolf ? {rom0_data[23:16],rom0_data[31:24],
                                 rom0_data[ 7: 0],rom0_data[15: 8]} : rom0_data;
 assign scr1rom_data = opwolf ? {rom1_data[23:16],rom1_data[31:24],
@@ -93,8 +93,8 @@ jtrastan_scr u_scr(
     .pxl_cen    ( pxl_cen   ),
     .pxl2_cen   ( pxl2_cen  ),
 
-    .HS         ( HS        ),
-    .VS         ( VS        ),
+    .HS         ( preHS     ),
+    .VS         ( preVS     ),
     .LHBL       ( preLHBL   ),
     .LVBL       ( preLVBL   ),
     .flip       ( flip      ),
@@ -146,10 +146,16 @@ jtrastan_obj u_obj(
     .clk        ( clk       ),
     .pxl_cen    ( pxl_cen   ),
 
-    .HS         ( HS        ),
-    .flip       ( flip      ),
-    .hdump      ( hdump     ),
-    .vrender    ( vrender   ),
+    .HS         ( preHS          ),
+    .flip       ( flip           ),
+    .hdump      ( hdump          ),
+    .vrender    ( vrender        ),
+
+    .obj_cs     ( obj_cs         ),
+    .main_addr  ( main_addr[12:1]),
+    .main_dout  ( main_dout[0]   ),
+    .main_dsn   ( main_dsn[0]    ),
+    .main_rnw   ( main_rnw       ),
 
     .ram_addr   ( objram_addr ),
     .ram_data   ( objram_dout ),
@@ -173,8 +179,12 @@ jtrastan_colmix u_colmix(
     .palram_addr( palram_addr ),
     .palram_video_data( palram_video_data ),
 
+    .preHS      ( preHS     ),
+    .preVS      ( preVS     ),
     .preLHBL    ( preLHBL   ),
     .preLVBL    ( preLVBL   ),
+    .HS         ( HS        ),
+    .VS         ( VS        ),
     .LHBL       ( LHBL      ),
     .LVBL       ( LVBL      ),
 

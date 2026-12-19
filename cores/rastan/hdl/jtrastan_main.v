@@ -66,7 +66,7 @@ Note that /i9 (subint) is not connected
 
 module jtrastan_main(
     input                rst,
-    input                clk, // 48 MHz
+    input                clk, // 53.37 MHz
     input                LVBL,
     input                opwolf,
     input                rbisland,
@@ -74,6 +74,9 @@ module jtrastan_main(
 
     output reg           cchip_cs,
     input         [ 7:0] cchip_dout,
+    output               cchip_rstn,
+    input                cchip_irqn,
+    output               wdog_rst,
 
     input         [ 8:0] gun_xoffs,
     input         [ 8:0] gun_yoffs,
@@ -125,39 +128,52 @@ module jtrastan_main(
     input         [ 7:0] dipsw_a,
     input         [ 7:0] dipsw_b
 );
-reg out_cs;
+reg        out_cs;
+wire [7:0] out_cfg;
+wire       local_rst = rst | wdog_rst;
 `ifndef NOMAIN
 wire [23:1] A;
 wire        cpu_cenb;
 wire        UDSn, LDSn, RnW, allFC, ASn, VPAn, DTACKn;
 wire [ 2:0] FC, IPLn;
-reg         io_cs, otport1_cs, inport_cs, dip_cs, gun_cs;
+reg         io_cs, otport1_cs, inport_cs, dip_cs, gun_cs, wdog_cs;
 reg  [ 7:0] cab_dout;
 reg  [15:0] cpu_din;
 wire        ok_dly;
 reg  [ 8:0] opwolf_gun_x, opwolf_gun_y;
 wire [15:0] cpu_dout;
-reg         intn, LVBLl;
+reg         intn, LVBLl, cchip_irqn_l;
+reg  [ 7:0] wdog_cnt;
+reg  [ 5:0] wdog_pulse;
 wire        bus_cs, bus_busy, bus_legit;
+wire [ 1:0] ok_cs, ok_in;
 
-assign main_addr= A[18:1];
-assign main_dsn = {UDSn, LDSn};
-assign main_rnw = RnW;
-assign main_dout= cpu_dout;
-assign allFC    = ~&FC; // allFC is high if the CPU is not accessing the "CPU space"
+assign main_addr  = A[18:1];
+assign main_dsn   = {UDSn, LDSn};
+assign main_rnw   = RnW;
+assign main_dout  = cpu_dout;
+assign allFC      = ~&FC; // allFC is high if the CPU is not accessing the "CPU space"
+assign cchip_rstn = rbisland ? out_cfg[0] : (opwolf && cchip) ? out_cfg[2] : 1'b1;
+assign wdog_rst   = wdog_pulse != 6'd0;
 // Rastan/Op Wolf take the video IRQ on level 5; Rainbow Islands on level 4.
 assign IPLn     = { intn, 1'b1, rbisland ? 1'b1 : intn };
 // Autovector the video IRQ during its IACK cycle: level 5 for Rastan/Op Wolf,
 // level 4 for Rainbow Islands (A[3:1] carries the acknowledged level).
 assign VPAn     = !(!ASn && FC==7 && A[3:1]==(rbisland ? 3'd4 : 3'd5) && RnW);
+`ifdef RASTAN_SCRRAM_SDRAM
 assign bus_cs   = rom_cs | vram_cs | ram_cs;
-wire [1:0] ok_cs, ok_in;
-assign ok_cs = { rom_cs, vram_cs | ram_cs };
-assign ok_in = { rom_ok, ram_ok };
+assign ok_cs    = { rom_cs, vram_cs | ram_cs };
 assign bus_busy = (rom_cs | vram_cs | ram_cs) & ~ok_dly;
 assign bus_legit= vram_cs & ~sdakn;
+`else
+assign bus_cs   = rom_cs | ram_cs;
+assign ok_cs    = { rom_cs, ram_cs };
+assign bus_busy = (rom_cs | ram_cs) & ~ok_dly;
+assign bus_legit= 1'b0;
+`endif
+assign ok_in    = { rom_ok, ram_ok };
 // Light-gun offsets come from the header (gun_xoffs/gun_yoffs inputs), derived
-// per set at MRA build time from the same ROM bytes MAME's init_opwolf reads.
+// per set from the calibration bytes in the Operation Wolf program ROM.
 // Registered (adder out of the read path); the gun value is quasi-static so the
 // 1-cycle latency is harmless.
 always @(posedge clk) begin
@@ -187,31 +203,34 @@ always @* begin
 
     out_cs     = 0;
     otport1_cs = 0;
+    wdog_cs    = 0;
     sn_we      = 0;
     sn_rd      = 0;
     inport_cs  = 0;
     dip_cs     = 0;
     gun_cs     = 0;
     if( opwolf && io_cs ) begin
-        out_cs = !RnW && A[19:17]==3'b100;
-        dip_cs =  RnW && A[19:17]==3'b100;
-        gun_cs =  RnW && A[19:17]==3'b101;
-        sn_we  = !RnW && !UDSn && A[19:17]==3'b111;
-        sn_rd  =  RnW && !UDSn && A[19:17]==3'b111 && A[1];
+        out_cs  = !RnW && !LDSn && A[19:17]==3'b100 && !A[1];
+        dip_cs  =  RnW && A[19:17]==3'b100;
+        gun_cs  =  RnW && A[19:17]==3'b101;
+        wdog_cs = !RnW && !LDSn && A[19:17]==3'b110;
+        sn_we   = !RnW && !UDSn && A[19:17]==3'b111;
+        sn_rd   =  RnW && !UDSn && A[19:17]==3'b111 && A[1];
     end else if( rbisland && io_cs ) begin
-        // 3a0000 sprite ctrl, 390000/3b0000 DSWA/DSWB, 3e0001/3 sound (PC060HA)
-        out_cs = !RnW && A[19:16]==4'ha;
-        dip_cs =  RnW && (A[19:16]==4'h9 || A[19:16]==4'hb);
-        sn_we  = !RnW && !LDSn && A[19:16]==4'he;
-        sn_rd  =  RnW && !LDSn && A[19:16]==4'he && A[1];
+        // 3a0000 sprite/IRQ/C-Chip ctrl, 390000/3b0000 DSWA/DSWB, 3c0000 watchdog, 3e0001/3 PC060HA
+        out_cs  = !RnW && !LDSn && A[19:16]==4'ha;
+        dip_cs  =  RnW && (A[19:16]==4'h9 || A[19:16]==4'hb);
+        wdog_cs = !RnW && !LDSn && A[19:16]==4'hc;
+        sn_we   = !RnW && !LDSn && A[19:16]==4'he;
+        sn_rd   =  RnW && !LDSn && A[19:16]==4'he && A[1];
     end else if( io_cs && !LDSn && A[19] ) begin
         case( {RnW, A[18:17]} )
             0: out_cs     = 1;
             1: otport1_cs = 1;
-            //2: wdog_cs    = 1;
+            2: wdog_cs    = 1;
             3: sn_we      = 1;
             4: inport_cs  = 1;
-            7: sn_rd      = 1;
+            7: if( A[1] ) sn_rd = 1;
             default:;
         endcase
     end
@@ -235,22 +254,52 @@ always @(posedge clk) begin
 end
 
 jtframe_okdly #(.W(2)) u_okdly(
-    .rst    ( rst    ),
-    .clk    ( clk    ),
-    .cs     ( ok_cs  ),
-    .ok     ( ok_in  ),
-    .ok_dly ( ok_dly )
+    .rst    ( local_rst ),
+    .clk    ( clk       ),
+    .cs     ( ok_cs     ),
+    .ok     ( ok_in     ),
+    .ok_dly ( ok_dly    )
 );
 
-always @(posedge clk, posedge rst) begin
+// IC8 74LS393 128-VBlank watchdog counter cleared by ~WATCHDOG (/LDS write to 0x3C0000)
+always @(posedge clk) begin
     if( rst ) begin
-        LVBLl <= 0;
+        wdog_cnt   <= 8'd0;
+        wdog_pulse <= 6'd0;
     end else begin
-        LVBLl <= LVBL;
-        if( !VPAn )
-            intn <= 1;
-        else if( !LVBL && LVBLl && dip_pause)
-            intn <= 0;
+        if( wdog_pulse != 6'd0 )
+            wdog_pulse <= wdog_pulse - 6'd1;
+        else if( !wdog_cs && wdog_cnt == 8'd128 )
+            wdog_pulse <= 6'd32;
+
+        if( wdog_rst || wdog_cs )
+            wdog_cnt <= 8'd0;
+        else if( !LVBL && LVBLl && dip_pause )
+            wdog_cnt <= wdog_cnt + 8'd1;
+    end
+end
+
+// Rainbow Islands clocks IC76B (74ALS74) on ~COMINT (TC0030CMD PA1) rising edge
+// and clears it asynchronously while ~MIRQCLR (out_cfg[1]) is low.
+always @(posedge clk) begin
+    if( local_rst ) begin
+        LVBLl        <= 1'b0;
+        cchip_irqn_l <= 1'b1;
+        intn         <= 1'b1;
+    end else begin
+        LVBLl        <= LVBL;
+        cchip_irqn_l <= cchip_irqn;
+        if( rbisland ) begin
+            if( !out_cfg[1] )
+                intn <= 1'b1;
+            else if( !cchip_irqn_l && cchip_irqn )
+                intn <= 1'b0;
+        end else begin
+            if( !VPAn )
+                intn <= 1'b1;
+            else if( !LVBL && LVBLl && dip_pause )
+                intn <= 1'b0;
+        end
     end
 end
 
@@ -260,8 +309,8 @@ function [5:0] mapjoy( input [5:0] j );
 endfunction
 
 
-always @(posedge clk, posedge rst) begin
-    if( rst ) begin
+always @(posedge clk) begin
+    if( local_rst ) begin
         mintn    <= 0;
         snd_rstn <= 0;
         cab_dout <= 0;
@@ -271,8 +320,7 @@ always @(posedge clk, posedge rst) begin
             0: cab_dout <= { 2'b11, mapjoy(joystick1) };
             1: cab_dout <= { 2'b11, mapjoy(joystick2) };
             2: cab_dout <= 8'hbf; // "SPECIAL"
-            3: cab_dout <= {1'b1, coin, cab_1p,
-                    tilt, dip_test, service };
+            3: cab_dout <= { 1'b1, ~coin, cab_1p, tilt, dip_test, service };
             4: cab_dout <= dipsw_a;
             5: cab_dout <= dipsw_b;
             default:;
@@ -281,7 +329,7 @@ always @(posedge clk, posedge rst) begin
 end
 
 jtframe_68kdtack_cen #(.W(12)) u_dtack(
-    .rst        ( rst       ),
+    .rst        ( local_rst ),
     .clk        ( clk       ),
     .cpu_cen    ( cpu_cen   ),
     .cpu_cenb   ( cpu_cenb  ),
@@ -304,7 +352,7 @@ jtframe_68kdtack_cen #(.W(12)) u_dtack(
 
 jtframe_m68k u_cpu(
     .clk        ( clk         ),
-    .rst        ( rst         ),
+    .rst        ( local_rst   ),
     .RESETn     (             ),
     .cpu_cen    ( cpu_cen     ),
     .cpu_cenb   ( cpu_cenb    ),
@@ -334,6 +382,8 @@ jtframe_m68k u_cpu(
 );
 `else
 assign main_addr=0, main_dsn=0, main_dout=0, main_rnw=0, cpu_cen=0;
+assign cchip_rstn = 1'b1;
+assign wdog_rst   = 1'b0;
 initial begin
     rom_cs   = 0;
     ram_cs   = 0;
@@ -351,15 +401,13 @@ initial begin
 end
 `endif
 
-wire [4:0] nc;
-wire [7:0] out_cfg;
 assign obj_pal = out_cfg[7:5];
 
 jtframe_8bit_reg #(
     .SIMFILE( "rest.bin" ),
     .OFFSET ( 32         )
 ) u_obj_pal(
-    .rst    ( rst            ),
+    .rst    ( local_rst      ),
     .clk    ( clk            ),
     .wr_n   ( main_rnw       ),
     .din    ( main_dout[7:0] ),

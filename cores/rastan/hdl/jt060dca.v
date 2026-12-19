@@ -2,8 +2,7 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  * Date: 23-7-2026 */
 
-// Taito TC0060DCA stereo programmable volume control.
-// The gain curve matches the measured model in doc/tc0060dca.cpp.
+// Taito TC0060DCA stereo programmable logarithmic volume control.
 module jt060dca #(parameter SW=16)(
     input                       rst,
     input                       clk,
@@ -17,31 +16,36 @@ module jt060dca #(parameter SW=16)(
 );
 
 wire        [15:0] gain1, gain2;
+reg         [15:0] gain1_r, gain2_r;
 wire signed [16:0] gain1_signed, gain2_signed;
 wire signed [SW+16:0] scaled1, scaled2;
-reg         [ 7:0] volume1, volume1_in, volume2, volume2_in;
+reg         [ 7:0] volume1, volume2;
 reg                vol1_we_l, vol2_we_l;
 
-assign gain1_signed = $signed({1'b0,gain1});
-assign gain2_signed = $signed({1'b0,gain2});
+assign gain1_signed = $signed({1'b0, gain1_r});
+assign gain2_signed = $signed({1'b0, gain2_r});
 assign scaled1      = sin1 * gain1_signed;
 assign scaled2      = sin2 * gain2_signed;
 
+// Reset-free pipeline stage breaks M10K-to-DSP timing path
+always @(posedge clk) begin
+    gain1_r <= gain1;
+    gain2_r <= gain2;
+end
+
 always @(posedge clk) begin
     if( rst ) begin
-        volume1    <= 8'hff;
-        volume1_in <= 8'hff;
-        volume2    <= 8'hff;
-        volume2_in <= 8'hff;
-        vol1_we_l  <= 0;
-        vol2_we_l  <= 0;
-        sout1      <= 0;
-        sout2      <= 0;
+        volume1   <= 8'hff;
+        volume2   <= 8'hff;
+        vol1_we_l <= 0;
+        vol2_we_l <= 0;
+        sout1     <= 0;
+        sout2     <= 0;
     end else begin
         vol1_we_l <= vol1_we;
         vol2_we_l <= vol2_we;
-        if( vol1_we && !vol1_we_l ) {volume1,volume1_in} <= {volume1_in,din};
-        if( vol2_we && !vol2_we_l ) {volume2,volume2_in} <= {volume2_in,din};
+        if( vol1_we && !vol1_we_l ) volume1 <= din;
+        if( vol2_we && !vol2_we_l ) volume2 <= din;
         sout1 <= scaled1[SW+15:16];
         sout2 <= scaled2[SW+15:16];
     end

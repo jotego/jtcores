@@ -12,8 +12,12 @@ module jtrastan_colmix(
     output   [11:1] palram_addr,
     input    [15:0] palram_video_data,
 
+    input           preHS,
+    input           preVS,
     input           preLHBL,
     input           preLVBL,
+    output          HS,
+    output          VS,
     output          LHBL,
     output          LVBL,
 
@@ -54,6 +58,16 @@ always @(posedge clk, posedge rst) begin
             pal_addr <= gfx_en[1] ? scr0_pxl : 11'd0;
     end
 end
+
+jtframe_sh #(
+    .W  ( 2 ),
+    .L  ( 4 )
+) u_sync_dly(
+    .clk        ( clk               ),
+    .clk_en     ( pxl_cen           ),
+    .din        ( {preHS, preVS}    ),
+    .drop       ( {HS, VS}          )
+);
 
 jtframe_blank #(
     .DLY( 4),

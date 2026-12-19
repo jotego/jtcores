@@ -2,12 +2,9 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  * Date: 2-4-2022 */
 
-// This module implements the pc080sn logic
-// The original clock was 26.686MHz/2 = 13.343MHz
-// Using 48MHz as basis, the ratio is 1073/3860
-// Measurements on Operation Wolf reported in MAME
-//    VSync - 60.0551Hz
-//    HSync - 15.6742kHz
+// PC080SN dual tilemap generator
+// Master XTAL 26.686 MHz: PC080SN clock 13.343 MHz (/2), dot clock 6.6715 MHz (/4)
+// PCB timing (sch/risle/misc.kicad_sch): 424x262 total (15.735 kHz HSync, 60.056 Hz VSync)
 
 module jtrastan_scr(
     input           rst,
@@ -94,15 +91,20 @@ jtrastan_mmr u_mmr(
     .st_dout    (                                    )
 );
 
-// According to accurate PCB measurements
+// PCB timing (sch/risle/misc.kicad_sch):
+// Horizontal: 320 active + 44 front porch + 16 HSync + 44 back porch = 424 px
+// Vertical:   240 active +  4 front porch +  4 VSync + 14 back porch = 262 lines
 jtframe_vtimer #(
-    .VB_START   ( 9'd239          ),
-    .VB_END     ( 9'd239+9'd23    ),
-    .VS_START   ( 9'd239+9'd7     ),
-    .HB_END     ( 9'hA            ),
-    .HB_START   ( 9'h14A          ),
-    .HCNT_END   ( 9'd319+9'd104   ),
-    .HS_START   ( 9'd320+9'd44    )
+    .VB_START   ( 9'd239 ),
+    .VS_START   ( 9'd243 ),
+    .VS_END     ( 9'd247 ),
+    .VB_END     ( 9'd261 ),
+    .HB_END     ( 9'd10  ),
+    .HB_START   ( 9'd330 ),
+    .HS_START   ( 9'd374 ),
+    .HS_END     ( 9'd390 ),
+    .H_VSYNC    ( 9'd374 ),
+    .HCNT_END   ( 9'd423 )
 ) u_vtimer(
     .clk        ( clk       ),
     .pxl_cen    ( pxl_cen   ),

@@ -25,6 +25,8 @@ wire [ 8:0] gun_yoffs = {gun_yoff8[7], gun_yoff8};
 wire        cchip_cs;
 wire [ 7:0] cchip_dout;
 wire        cchip_rnw;
+wire        cchip_rstn, cchip_irqn, wdog_rst;
+wire        game_rst = rst | wdog_rst;
 wire [ 7:0] mmr_din;
 wire [ 4:0] mmr_addr;
 `ifndef RASTAN_SCRRAM_SDRAM
@@ -36,10 +38,14 @@ assign dip_flip = flip;
 assign ram_addr = ram_cs ? (opwolf ? {3'd0, main_addr[14:1]} : {4'd0, main_addr[13:1]}) :
                            {2'b10, main_addr[15:1]};
 assign ram_we   = xram_cs & ~main_rnw;
+`ifdef RASTAN_SCRRAM_SDRAM
 assign xram_cs  = ram_cs | vram_cs;
+`else
+assign xram_cs  = ram_cs;
+`endif
 assign ram_dsn  = main_dsn;
 assign objram_we = ~main_dsn & {2{obj_cs & ~main_rnw}};
-assign palram_we = ~main_dsn & {2{pal_cs & ~main_rnw}};
+assign palram_we = {2{pal_cs & ~main_rnw & (main_dsn == 2'b00)}};
 assign main2snd = opwolf ? main_dout[11:8] : main_dout[3:0];
 assign cchip_rnw = main_rnw | main_dsn[0];
 assign ioctl_din = ioctl_addr[5] ? {obj_pal,5'd0} : mmr_din;
@@ -79,6 +85,9 @@ jtrastan_main u_main(
     .cchip      ( cchip     ),
     .cchip_cs   ( cchip_cs  ),
     .cchip_dout ( cchip_dout),
+    .cchip_rstn ( cchip_rstn),
+    .cchip_irqn ( cchip_irqn),
+    .wdog_rst   ( wdog_rst  ),
     .gun_xoffs  ( gun_xoffs ),
     .gun_yoffs  ( gun_yoffs ),
 
@@ -130,13 +139,14 @@ jtrastan_main u_main(
 );
 
 jtrastan_snd u_sound(
-    .rst        ( rst           ),
+    .rst        ( game_rst      ),
     .clk        ( clk           ),
     .fm_cen     ( fm_cen        ),
     .pcm_cen    ( pcm_cen       ),
 
     .opwolf     ( opwolf        ),
     .rbisland   ( rbisland      ),
+    .dip_pause  ( dip_pause     ),
 
     // From main CPU
     .main_cen   ( main_cen      ),
@@ -175,7 +185,7 @@ jtrastan_snd u_sound(
 /* verilator tracing_off */
 `endif
 jtrastan_video u_video(
-    .rst        ( rst       ),
+    .rst        ( game_rst  ),
     .clk        ( clk       ),
     .pxl_cen    ( pxl_cen   ),
     .pxl2_cen   ( pxl2_cen  ),
@@ -245,9 +255,13 @@ jtrastan_video u_video(
 );
 
 jtrastan_cchip u_cchip(
-    .rst             ( rst              ),
+    .rst             ( game_rst         ),
     .clk             ( clk              ),
     .cen             ( cchip_cen        ),
+    .cchip_rstn      ( cchip_rstn       ),
+    .cchip_irqn      ( cchip_irqn       ),
+    .dip_pause       ( dip_pause        ),
+    .dip_test        ( dip_test         ),
     .cs              ( cchip_cs         ),
     .addr            ( main_addr[11:1]  ),
     .din             ( main_dout[7:0]   ),
@@ -260,6 +274,7 @@ jtrastan_cchip u_cchip(
     .coin            ( coin[1:0]        ),
     .tilt            ( tilt             ),
     .joystick1       ( joystick1        ),
+    .joystick2       ( joystick2        ),
     .cchip_mask_addr ( cchip_mask_addr  ),
     .cchip_mask_data ( cchip_mask_data  ),
     .cchip_eprom_addr( cchip_eprom_addr ),
