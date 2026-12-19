@@ -2,6 +2,7 @@
 include ../../kicker/cfg/common.def
 
 CORENAME=JTPINPON
+JTFRAME_RATE=60.60
 # The buttons reported by MAME are wrong. Using 4 here to avoid a warning
 # in jtframe mra. Only 2 are used in the core
 JTFRAME_BUTTONS=4

@@ -2,6 +2,7 @@ include ../../cps1/cfg/common.def
 
 CPS2
 CORENAME=JTCPS2
+JTFRAME_RATE=59.64
 JTFRAME_SDRAM_LARGE
 
 # OSD options

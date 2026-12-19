@@ -2,6 +2,7 @@
 include ../../kicker/cfg/common.def
 
 CORENAME=JTSBASKT
+JTFRAME_RATE=60.60
 
 JTFRAME_VERTICAL
 
