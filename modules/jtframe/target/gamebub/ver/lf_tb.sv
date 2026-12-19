@@ -1,25 +1,33 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Generate 416 active pixels on a 512-clock line. Emulate the renderer
-// writing an address pattern and verify the preceding page during scanout.
+// Exercise the generated core's clock, raster and line-buffer interface.
 `timescale 1ns/1ps
 module lf_tb;
+localparam WIDTH = `JTFRAME_WIDTH;
+localparam GALS = WIDTH == 256, OUTRUN = WIDTH == 320;
+localparam TOTAL = GALS ? 384 : OUTRUN ? 400 : 512;
+localparam ROWS = OUTRUN ? 262 : 264;
 reg clk=0, rst=1;
-always #5.207 clk=~clk;
-integer n=0, row=0, frames=0;
-reg [8:0] game_hdump=0;
-wire [7:0] game_vrender=row+1;
-wire hs=game_hdump<32, vs=row>=250 && row<253;
-wire LHBL=game_hdump>=64 && game_hdump<480;
-// The CCU changes vertical blank during horizontal blank, before HLD.
-wire [8:0] video_row = row + (game_hdump >= 482);
-wire LVBL=video_row>=23 && video_row<247;
-wire pxl_cen=n==11;
+always #(5.0e8 / `JTFRAME_MCLK) clk=~clk;
+integer n=0, row=ROWS-1, frames=-1, x=0;
+wire pxl_cen = n == `JTFRAME_HSIZE_DIV-1;
+wire pxl2_cen = pxl_cen || n == `JTFRAME_HSIZE_DIV/2-1;
+// Start the Gals test row two pixels before active video. The mixer
+// prefetches 511 and 0 in blanking, then consumes 1..254.
+wire [8:0] game_hdump = GALS ? x-1 : OUTRUN ? x+112 : x;
+wire [7:0] game_vrender = OUTRUN && x<17 ? row : row==ROWS-1 ? 0 : row+1;
+wire hs = GALS ? x>=305 && x<337 : OUTRUN ? x>=16 && x<46 : x<32;
+wire vs = row>=ROWS-14 && row<ROWS-11;
+wire LHBL = GALS ? x>=2 && x<258 : OUTRUN ? x>=80 : x>=64 && x<480;
+// The vertical blank transition happens before the next row counter update.
+wire [8:0] video_row = GALS ? (x<258 ? row : row==ROWS-1 ? 0 : row+1) :
+                       OUTRUN ? row : row+(x>=482);
+wire LVBL = GALS || OUTRUN ? video_row<224 : video_row>=23 && video_row<247;
 always @(posedge clk) if (!rst) begin
     n <= pxl_cen ? 0 : n+1;
     if (pxl_cen) begin
-        game_hdump <= game_hdump+1'd1;
-        if (&game_hdump) begin
-            if (row==263) begin
+        x <= x==TOTAL-1 ? 0 : x+1;
+        if (x==TOTAL-1) begin
+            if (row==ROWS-1) begin
                 frames <= frames+1;
                 row <= 0;
             end else row <= row+1;
@@ -28,7 +36,7 @@ always @(posedge clk) if (!rst) begin
 end
 reg [8:0] ln_addr=0;
 reg [15:0] ln_data=0;
-reg ln_we=0,ln_done=0;
+reg ln_we=0,ln_done=0,fb_keep=0;
 wire ln_vs,ln_lvbl,ln_hs,sram_ceN,sram_oeN,sram_weN,sram_dataDir;
 wire [7:0] ln_v;
 wire [15:0] ln_pxl,ln_dout,sram_dataOut;
@@ -38,41 +46,62 @@ reg [15:0] sram[0:262143];
 wire [15:0] #12 sram_dataIn = !sram_oeN ? sram[sram_address] : 16'hzzzz;
 jtframe_gamebub_lf dut(.*);
 integer writes=0, reads=0;
-reg page;
+reg sparse=0;
 function automatic [15:0] pattern(input [17:0] addr);
     pattern = addr[15:0] ^ {addr[17:16], 14'd0};
 endfunction
+wire [15:0] expected_write = !sparse ? pattern(sram_address) :
+    sram_address[0] ? pattern(sram_address) ^ 16'h4000 : 16'd0;
 always @(posedge sram_weN) if(!rst && !sram_ceN) begin
     if(!sram_oeN || !sram_dataDir || |sram_writeMaskN) $fatal(1,"SRAM direction");
-    if (sram_dataOut !== pattern(sram_address))
-        $fatal(1,"SRAM write %h data %h",sram_address,sram_dataOut);
+    if (sram_dataOut !== expected_write)
+        $fatal(1,"SRAM write %h data %h expected %h",sram_address,sram_dataOut,expected_write);
+    if (fb_keep && (sram_address[17] || sram_dataOut==0))
+        $fatal(1,"Keep mode overwrote a transparent pixel or used page one");
     sram[sram_address]=sram_dataOut;
     writes=writes+1;
+end
+
+// Seed both pages, then draw only odd columns in keep mode for two frames.
+// The same sparse image after leaving keep mode must clear even columns.
+always @(posedge vs) begin
+    sparse <= GALS && frames>=2;
+    fb_keep <= GALS && frames>=2 && frames<4;
 end
 initial forever begin
     @(posedge ln_hs);
     @(negedge clk);
-    ln_done=0;
-    for(integer x=0;x<512;x=x+1) begin
-        ln_addr=x; ln_data=pattern({dut.frame,ln_v,x[8:0]}); ln_we=1;
+    for(integer col=0;col<512;col=col+1) begin
+        ln_addr=col;
+        ln_data=pattern({fb_keep ? 1'b0 : dut.frame,ln_v,col[8:0]}) ^ (sparse ? 16'h4000 : 0);
+        ln_we=!sparse || col[0];
         repeat(3) @(negedge clk);
     end
     ln_we=0;
     ln_done=1;
+    @(negedge clk);
+    ln_done=0;
 end
-always @(posedge clk) if(frames==4 && pxl_cen && LHBL && LVBL) begin
-    page = ~dut.frame;
-    #1;
-    if (ln_pxl !== pattern({page,row[7:0],game_hdump-9'd1}))
-        $fatal(1,"Frame read y=%d x=%d saw %h writes=%d",row,game_hdump-1,ln_pxl,writes);
+
+// Compare the value sampled by the mixer, before nonblocking updates.
+wire visible = GALS ? x<256 : LHBL;
+reg [15:0] expected;
+always @(posedge clk) if(pxl_cen && visible && LVBL && (GALS ? frames>=2 : frames==4)) begin
+    expected = pattern({fb_keep ? 1'b0 : ~dut.frame, row[7:0], game_hdump});
+    if (GALS && frames>=3) begin
+        if (game_hdump[0]) expected = expected ^ 16'h4000;
+        else if (frames>=6) expected = 0;
+    end
+    if (ln_pxl !== expected)
+        $fatal(1,"Frame %d y=%d x=%d saw %h expected %h",frames,row,x,ln_pxl,expected);
     reads=reads+1;
 end
 initial begin
     repeat(20) @(negedge clk); rst=0;
-    wait(frames==5);
-    if (reads!=416*224) $fatal(1,"Incomplete frame");
+    wait(frames==(GALS ? 7 : 5));
+    if (reads!=WIDTH*224*(GALS ? 5 : 1)) $fatal(1,"Incomplete frame: %d reads",reads);
     $display("PASS Game Bub SRAM %d writes, %d active pixels",writes,reads);
     $finish;
 end
-initial #100000000 $fatal(1,"timeout");
+initial #150000000 $fatal(1,"timeout");
 endmodule

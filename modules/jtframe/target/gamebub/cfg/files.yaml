@@ -36,11 +36,11 @@ jtframe/target/gamebub:
     get: [ pll.sv ]
   - when: [GAMEBUB_FB_SRAM]
     get: [jtframe_gamebub_fb.sv]
-  - when: [GAMEBUB_LF_SRAM]
+  - when: [JTFRAME_LF_BUFFER]
     get: [jtframe_gamebub_lf.sv]
 jtframe:
   - from: video
-    when: [GAMEBUB_LF_SRAM]
+    when: [JTFRAME_LF_BUFFER]
     get: [jtframe_lfbuf_line.v]
   - from: clocking
     get: [ jtframe_rst_sync.v, jtframe_sync.v ]
