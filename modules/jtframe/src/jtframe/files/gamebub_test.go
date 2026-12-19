@@ -124,6 +124,51 @@ func TestGamebubFramebuffer(t *testing.T) {
 	}
 }
 
+func TestGamebubLineBuffer(t *testing.T) {
+	t.Setenv("JTFRAME_SOURCE_COMMIT", "0123abcd")
+	for _, tc := range []struct {
+		core, flags, wantErr string
+	}{
+		{"gals", "", ""},
+		{"outrun", "", ""},
+		{"outrun", "JTFRAME_SDRAM96", ""},
+		{"rungun", "", ""},
+		{"gals", "JTFRAME_PXLCLK=8", "JTFRAME_PXLCLK"},
+		{"gals", "JTFRAME_LF_HW=10", "512x256"},
+		{"gals", "JTFRAME_LF_ZOOM", "zoom"},
+	} {
+		t.Run(tc.core+"/"+tc.flags, func(t *testing.T) {
+			t.Chdir(t.TempDir())
+			fl := file_list{args: Args{Corename: tc.core, Target: "gamebub", Format: "syn", AddMacro: tc.flags}}
+			if err := fl.prepare_macros(); err != nil {
+				t.Fatal(err)
+			}
+			files, err := fl.collect_target()
+			if err != nil {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile("mem_ports.inc", nil, 0644); err != nil {
+				t.Fatal(err)
+			}
+			err = fl.dump_files(files)
+			if tc.wantErr != "" {
+				if err == nil || !strings.Contains(err.Error(), tc.wantErr) {
+					t.Fatalf("want error containing %q, got %v", tc.wantErr, err)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			for _, name := range []string{"jtframe_gamebub_lf.sv", "jtframe_lfbuf_line.sv"} {
+				if _, err := os.Stat(filepath.Join("rtl", name)); err != nil {
+					t.Fatal(err)
+				}
+			}
+		})
+	}
+}
+
 func TestGamebubPLLs(t *testing.T) {
 	t.Setenv("JTFRAME_SOURCE_COMMIT", "0123abcd")
 	target := common.FrameworkPath("target", "gamebub")

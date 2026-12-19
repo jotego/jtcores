@@ -19,7 +19,7 @@ module jtframe_gamebub #(
     input  wire input_buttons_a, input_buttons_b, input_buttons_x, input_buttons_y,
     input  wire input_buttons_up, input_buttons_down, input_buttons_left, input_buttons_right,
     input  wire input_buttons_l, input_buttons_r, input_buttons_start, input_buttons_select,
-`ifdef GAMEBUB_LF_SRAM
+`ifdef JTFRAME_LF_BUFFER
     output wire sram_ceN, sram_weN, sram_oeN, sram_dataDir,
     output wire [1:0] sram_writeMaskN,
     output wire [17:0] sram_address,
@@ -128,7 +128,7 @@ wire LHBL, LVBL, hs, vs, pxl_cen, pxl2_cen;
 wire [`JTFRAME_COLORW-1:0] board_r, board_g, board_b;
 wire base_lhbl, base_lvbl;
 
-`ifdef GAMEBUB_LF_SRAM
+`ifdef JTFRAME_LF_BUFFER
 wire [8:0] game_hdump, ln_addr;
 wire [7:0] game_vrender, ln_v;
 wire [15:0] ln_pxl, ln_data, ln_dout;

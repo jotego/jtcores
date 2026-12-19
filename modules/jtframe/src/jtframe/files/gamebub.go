@@ -52,30 +52,25 @@ func dumpGamebub(core string, files []string) error {
 			return fmt.Errorf("Game Bub video requires %s", key)
 		}
 	}
-	lf := macros.IsSet("GAMEBUB_LF_SRAM")
-	wide := macros.IsSet("GAMEBUB_WIDE")
-	if wide && (!lf || macros.Get("JTFRAME_WIDTH") != "416") {
-		return fmt.Errorf("Game Bub wide scanout requires a 416-pixel SRAM source")
+	if macros.IsSet("GAMEBUB_WIDE") && macros.Get("JTFRAME_WIDTH") != "416" {
+		return fmt.Errorf("Game Bub wide scanout requires a 416-pixel source")
 	}
-	if lf {
-		full := macros.IsSet("JTFRAME_LF_FULLV")
-		fast := macros.IsSet("JTFRAME_SDRAM96")
-		konami := wide && full && fast && macros.IsSet("JTFRAME_PLL6000") && macros.Get("JTFRAME_PXLCLK") == "8"
-		sega := !wide && !full && !fast && macros.IsSet("JTFRAME_PLL6293") && macros.Get("JTFRAME_PXLCLK") == "6" && macros.Get("JTFRAME_WIDTH") == "320"
-		if !macros.IsSet("JTFRAME_LF_BUFFER") || macros.IsSet("JTFRAME_LF_ZOOM") ||
-			macros.Get("JTFRAME_LF_HW") != "9" || macros.Get("JTFRAME_LF_VW") != "8" || !(konami || sega) {
-			return fmt.Errorf("Game Bub SRAM requires 512x256 pages and a supported 8- or 12-clock pixel schedule")
+	if macros.IsSet("JTFRAME_LF_BUFFER") {
+		if macros.IsSet("JTFRAME_LF_ZOOM") || macros.Get("JTFRAME_LF_HW") != "9" || macros.Get("JTFRAME_LF_VW") != "8" {
+			return fmt.Errorf("Game Bub line framebuffer requires 512x256 pages without zoom")
+		}
+		// jtframe_pxlcen must leave enough clocks for both SRAM transfers.
+		pxl := macros.Get("JTFRAME_PXLCLK")
+		if pxl != "6" && !(pxl == "8" && macros.IsSet("JTFRAME_SDRAM96")) {
+			return fmt.Errorf("Game Bub line framebuffer requires JTFRAME_PXLCLK=6 or JTFRAME_PXLCLK=8 with JTFRAME_SDRAM96")
 		}
 	}
 	for _, key := range []string{
 		"JTFRAME_SDRAM_LARGE", "JTFRAME_SDRAM_XL",
-		"JTFRAME_LF_BUFFER", "JTFRAME_MR_GAME_DDR", "JTFRAME_SRAM",
+		"JTFRAME_MR_GAME_DDR", "JTFRAME_SRAM",
 		"JTFRAME_SAVEGAME", "JTFRAME_CHEAT", "JTFRAME_GAME_UART",
 		"JTFRAME_PADDLE", "JTFRAME_SPINNER",
 	} {
-		if key == "JTFRAME_LF_BUFFER" && lf {
-			continue
-		}
 		if macros.IsSet(key) {
 			return fmt.Errorf("Game Bub Rev 4 does not yet support %s", key)
 		}

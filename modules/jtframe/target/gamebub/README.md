@@ -156,11 +156,26 @@ Run and Gun EAA uses the MRA startup patch. Persistent saves are unavailable.
 
 GNG outputs 256×224 and System 16B outputs 320×224, both with mono audio
 on both channels. Riders and Out Run output 320×224 with stereo audio.
-Out Run and Run and Gun use the external SRAM for two 512×256 pages of
-16-bit pixels. The adapter reads once and writes up to twice per pixel
-period. For Run and Gun it samples 360 of the 416 active pixels per line
+For Run and Gun the target samples 360 of the 416 active pixels per line
 across the full width for the 2× handheld scaler. Run and Gun uses RGB333
 to leave room for game memory. The other cores use RGB444.
+
+## Line framebuffer
+
+`JTFRAME_LF_BUFFER` connects the game renderer to the [SRAM adapter](hdl/jtframe_gamebub_lf.sv).
+The 512 KiB SRAM holds two 512×256 pages of 16-bit pixels. Normally the
+renderer writes one page while the mixer reads the other. The pages swap
+at vertical sync. With `fb_keep` asserted, both use page zero and pixels
+equal to `JTFRAME_LFBUF_CLR` (default zero) leave the stored pixel intact.
+
+The adapter reads once and writes at most once per pixel period. It copies
+a finished line by following `game_hdump` until the starting address recurs.
+Each address must occur once per scanline, including during blanking. This
+preserves the wrapped prefetch at column 511 in Gals and the 112–511 raster
+in Out Run. Like MiSTer, the line buffer updates `ln_pxl` mid-pixel so the
+mixer sees the new value at the next `pxl_cen`. The adapter uses 9 horizontal
+and 8 vertical address bits without zoom. It supports `JTFRAME_PXLCLK=6`
+in either clock mode and `JTFRAME_PXLCLK=8` with `JTFRAME_SDRAM96`.
 
 ## Display framebuffer
 
@@ -182,8 +197,8 @@ modes use the same small amount of BRAM for queued writes and a scanline.
 The core developer assigns the [Rev 4 SRAM](https://docs.gamebub.net/developing-cores/reference-interfaces/).
 The display controller takes the whole port. Each pixel uses one 16-bit
 word, with up to 131,072 pixels per frame in double mode or 262,144 in
-single mode. Out Run and Run and Gun already use that port for
-`GAMEBUB_LF_SRAM`. Use `GAMEBUB_FB_SINGLE` alone to save BRAM there.
+single mode. Cores using `JTFRAME_LF_BUFFER` already use that port.
+Keep the display in BRAM and use `GAMEBUB_FB_SINGLE` alone to save BRAM there.
 The build does not arbitrate, check ownership or switch modes.
 
 [JTCore.scala.in](JTCore.scala.in) passes both settings to `VideoV0`.
@@ -268,11 +283,13 @@ With `GAMEBUB_FB_SRAM` enabled, the same command also checks the display
 controller against a 12 ns SRAM model. It exercises rotated LCD and HDMI
 scanout, concurrent pixel writes, bus turnaround and host reads.
 
-After generating Run and Gun, test the external SRAM adapter with
+After generating Gals, Out Run or Run and Gun, test the line framebuffer
+with the corresponding build directory.
 
 ```sh
 modules/jtframe/target/gamebub/ver/test.sh "$JTROOT/cores/rungun/gamebub"
 ```
 
-This checks write timing and scanout with a synthetic renderer and a
-12 ns SRAM model. It compares all 416×224 active pixels of a frame.
+This checks SRAM writes and all active pixels with a synthetic renderer
+and a 12 ns SRAM model. The Gals test also checks sparse writes when
+entering and leaving `fb_keep` mode.
