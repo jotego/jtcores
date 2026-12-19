@@ -190,6 +190,7 @@ EOF
     echo bitstream > "$build/JTCore-gamebub_rev4.bit"
     echo core > "$project/metadata/core.json"
     echo files > "$project/metadata/files.json"
+    echo settings > "$project/metadata/settings.json"
     (
         export JTROOT=$entry_root JTFRAME=$entry_root/modules/jtframe CORES=$entry_root/cores
         export JTCORE_DEFAULT= PATH=$entry_root/stub-bin:$PATH
@@ -209,6 +210,7 @@ EOF
         cmp "$build/JTCore-gamebub_rev4.bit" "$package/jtprobe.bit"
         cmp "$project/metadata/core.json" "$package/core.json"
         cmp "$project/metadata/files.json" "$package/files.json"
+        cmp "$project/metadata/settings.json" "$package/settings.json"
         [[ ! -e "$package/default.ram" ]]
         echo '{"files":[{"filename":"default.ram"}]}' > "$project/metadata/files.json"
         if "$jtcore_path" probe -t gamebub --skip > "$LOG" 2>&1; then exit 1; fi
@@ -216,7 +218,7 @@ EOF
         "$jtcore_path" probe -t gamebub --skip > "$LOG"
         cmp "$project/metadata/default.ram" "$package/default.ram"
         "$jtcore_path" probe -t gamebub --skip --nocopy --output "$project" > "$LOG"
-        [[ $(wc -l < "$project/.jtcore-release") -eq 4 ]]
+        [[ $(wc -l < "$project/.jtcore-release") -eq 5 ]]
         while IFS=$'\t' read -r src dst; do
             cmp "$project/$src" "$entry_root/release/$dst"
         done < "$project/.jtcore-release"

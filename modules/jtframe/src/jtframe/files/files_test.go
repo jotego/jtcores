@@ -453,6 +453,7 @@ func TestGamebubSynthesis(t *testing.T) {
 	for name, expected := range map[string]string{
 		"rtl/first.sv":                 "`include \"jtframe_defs.svh\"",
 		"rtl/jtframe_defs.svh":         "`define GAMEBUB_DIP 'h1234",
+		"metadata/settings.json":       `"address": "0x00001004"`,
 		"rtl/mem_ports.inc":            "// test",
 		"rtl/jtframe_game_instance.vh": "`GAMETOP",
 	} {

@@ -160,6 +160,31 @@ For Run and Gun the target samples 360 of the 416 active pixels per line
 across the full width for the 2× handheld scaler. Run and Gun uses RGB333
 to leave room for game memory. The other cores use RGB444.
 
+## Display scaling
+
+The **Scaling** setting applies to the game image on both the built-in LCD
+and 720×480 HDMI. A change takes effect during vertical blanking. The
+overlay retains its own scaling. The menu uses bit 0 of host register
+`0x00001004`, described in `settings.json`.
+
+- **AR Corrected** (default, 0) fits the aspect ratio given by
+  `JTFRAME_ARX` and `JTFRAME_ARY` inside 720×480. For example, 4:3 fills
+  640×480 and 5:4 fills 600×480. Sampling uses nearest neighbour.
+- **Integer** (1) doubles both dimensions when the entire image fits.
+  Otherwise it displays the source at 1×. Both modes center the image.
+
+| Core | Framebuffer | AR Corrected (4:3) | Integer |
+| --- | --- | --- | --- |
+| GNG | 256×224 | 640×480 | 512×448 |
+| DD | 256×240 | 640×480 | 512×480 |
+| CPS1 | 384×224 | 640×480 | 384×224 |
+
+The source size comes from `JTFRAME_WIDTH` and `JTFRAME_HEIGHT`.
+With `GAMEBUB_WIDE` the adapter stores 360 samples per line, so the
+scaler uses 360 for the framebuffer stride. The Rev 4 LCD uses the
+panel offset to locate its 720 visible columns within the 800-column raster.
+The two modes share the selected framebuffer and require no extra frame.
+
 ## Line framebuffer
 
 `JTFRAME_LF_BUFFER` connects the game renderer to the [SRAM adapter](hdl/jtframe_gamebub_lf.sv).
@@ -265,6 +290,20 @@ Vivado uses XDC. The generator reports omitted Quartus SDC files.
 Cores requiring two chips need further work.
 
 ## Simulation
+
+To check pixel addresses and borders for both outputs and modes, compile
+the generated scaler with [scaler_tb.sv](ver/scaler_tb.sv). For a 384×224
+CPS1 build with 4:3 and BRAM, set `GEN` to the generated RTL directory
+and run from the repository root.
+
+```sh
+iverilog -g2012 -DSYNTHESIS -s scaler_tb -o /tmp/gamebub-scaler.vvp \
+    "$GEN/GameBubScaler.sv" modules/jtframe/target/gamebub/ver/scaler_tb.sv
+vvp /tmp/gamebub-scaler.vvp
+```
+
+Set `-Pscaler_tb.LATENCY=4` for SRAM. Override `WIDTH`, `HEIGHT`, `ARX`
+and `ARY` the same way for other source sizes and aspect ratios.
 
 After generating GNG, run the target test from the repository root with
 Icarus Verilog installed.

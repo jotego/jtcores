@@ -17,6 +17,8 @@ class JTCore extends Module with Core {
     val video = new VideoV0(
       {{if .Macros.GAMEBUB_WIDE}}360{{else}}{{.Macros.JTFRAME_WIDTH}}{{end}}, {{.Macros.JTFRAME_HEIGHT}},
       {{if .Macros.GAMEBUB_WIDE}}3, 3, 3{{else}}4, 4, 4{{end}}, period,
+      aspectX = {{.Macros.JTFRAME_ARX}},
+      aspectY = {{.Macros.JTFRAME_ARY}},
       singleBuffer = {{if .Macros.GAMEBUB_FB_SINGLE}}true{{else}}false{{end}},
       framebufferInSram = {{if .Macros.GAMEBUB_FB_SRAM}}true{{else}}false{{end}},
     )

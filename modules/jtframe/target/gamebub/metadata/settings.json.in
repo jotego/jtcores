@@ -1,0 +1,15 @@
+{
+  "settings": [
+    {
+      "id": 0,
+      "label": "Scaling",
+      "type": "list",
+      "address": "0x00001004",
+      "default": 0,
+      "items": [
+        { "label": "AR Corrected", "value": 0 },
+        { "label": "Integer", "value": 1 }
+      ]
+    }
+  ]
+}
