@@ -73,13 +73,7 @@ module jtframe_board_sdram #(
     output                  prog_dst,
     output                  prog_ack,
 
-`ifdef JTFRAME_SDRAM_SPLIT
-    input           [15:0]  sdram_dq_in,
-    output          [15:0]  sdram_dq_out,
-    output                  sdram_dq_oe,
-`else
     inout           [15:0]  sdram_dq,
-`endif
 `ifdef VERILATOR
     output          [15:0]  din,
 `endif
@@ -301,13 +295,7 @@ end
         .prog_dok   ( prog_dok      ),
         .prog_ack   ( prog_ack      ),
 
-`ifdef JTFRAME_SDRAM_SPLIT
-        .sdram_dq_in ( sdram_dq_in  ),
-        .sdram_dq_out( sdram_dq_out ),
-        .sdram_dq_oe ( sdram_dq_oe  ),
-`else
         .sdram_dq   ( sdram_dq      ),
-`endif
 `ifdef VERILATOR
         .sdram_din  ( din           ),
 `endif

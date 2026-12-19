@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import chisel3._
+import chisel3.experimental.Analog
 import net.gamebub.framework.Core
 import net.gamebub.framework.interface._
 
@@ -23,6 +24,7 @@ class JTCore extends Module with Core {
     val host = new HostV0()
     val input = new InputBasicV0()
     val sdram = new SdramV0(chips = 1)
+    val sdram_dq = Analog(sdram.dataWidth.W)
     {{if .Macros.GAMEBUB_LF_SRAM}}val sram = new SramV0(){{end}}
   })
   bindExtModule("jtframe_gamebub", io)

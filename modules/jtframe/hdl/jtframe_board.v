@@ -73,13 +73,7 @@ module jtframe_board #(parameter
     input               dwnld_busy,
     input               ioctl_ram,
     // SDRAM interface
-`ifdef JTFRAME_SDRAM_SPLIT
-    input     [15:0]    SDRAM_DQ_IN,
-    output    [15:0]    SDRAM_DQ_OUT,
-    output              SDRAM_DQ_OE,
-`else
     inout    [15:0]     SDRAM_DQ,       // SDRAM Data bus 16 Bits
-`endif
     output   [12:0]     SDRAM_A,        // SDRAM Address bus 13 Bits
     output              SDRAM_DQML,     // SDRAM Low-byte Data Mask
     output              SDRAM_DQMH,     // SDRAM High-byte Data Mask
@@ -869,13 +863,7 @@ jtframe_board_sdram #(
     .prog_dst   ( prog_dst      ),
     .prog_dok   ( prog_dok      ),
     .prog_ack   ( prog_ack      ),
-`ifdef JTFRAME_SDRAM_SPLIT
-    .sdram_dq_in ( SDRAM_DQ_IN  ),
-    .sdram_dq_out( SDRAM_DQ_OUT ),
-    .sdram_dq_oe ( SDRAM_DQ_OE  ),
-`else
     .sdram_dq   ( SDRAM_DQ      ),
-`endif
 `ifdef VERILATOR
     .din        (               ),
 `endif

@@ -1,6 +1,7 @@
 package platform.handheld
 
 import chisel3._
+import chisel3.experimental.{Analog, attach}
 import chisel3.util._
 import _root_.circt.stage.ChiselStage
 import lib.mem.{MemoryInterface, MemoryMap, RegisterMap}
@@ -164,6 +165,7 @@ class HandheldTop[T <: Core](coreFactory: () => T, revision: Revision) extends M
 
     // SDRAM
     val sdram = new SdramV0(addressWidth = 13, dataWidth = 16, bankWidth = 2, chips = revision.numSdramChips)
+    val sdram_dq = Analog(sdram.dataWidth.W)
   })
 
   //////////////////////////////////
@@ -362,8 +364,8 @@ class HandheldTop[T <: Core](coreFactory: () => T, revision: Revision) extends M
   }
 
   // SDRAM
-  core.getInterface("sdram") match {
-    case Some(sdram: SdramV0) => {
+  (core.getInterface("sdram"), core.getInterface("sdram_dq")) match {
+    case (Some(sdram: SdramV0), Some(dq: Analog)) => {
       assert(sdram.chips <= revision.numSdramChips)
       io.sdram.clock := sdram.clock
       io.sdram.ras := sdram.ras
@@ -372,17 +374,14 @@ class HandheldTop[T <: Core](coreFactory: () => T, revision: Revision) extends M
       io.sdram.dqm := sdram.dqm
       io.sdram.bank := sdram.bank
       io.sdram.address := sdram.address
-      io.sdram.dataOut := sdram.dataOut
-      io.sdram.dataDir := sdram.dataDir
-      sdram.dataIn := io.sdram.dataIn
+      attach(io.sdram_dq, dq)
 
       // Unused chips: nCS = 1, CKE = 0
       val unused = revision.numSdramChips - sdram.chips
       io.sdram.cs := Cat(Seq.fill(unused)(1.U(1.W)) :+ sdram.cs)
       io.sdram.cke := Cat(Seq.fill(unused)(0.U(1.W)) :+ sdram.cke)
     }
-    case Some(x) => throw new CoreException("Unknown 'sdram': " + x.getClass())
-    case None => {
+    case (None, None) => {
       io.sdram.clock := false.B.asClock
       io.sdram.cke := 0.U(revision.numSdramChips.W)
       io.sdram.cs := Fill(revision.numSdramChips, 1.U)
@@ -392,9 +391,8 @@ class HandheldTop[T <: Core](coreFactory: () => T, revision: Revision) extends M
       io.sdram.dqm := DontCare
       io.sdram.bank := DontCare
       io.sdram.address := DontCare
-      io.sdram.dataOut := DontCare
-      io.sdram.dataDir := false.B
     }
+    case _ => throw new CoreException("SDRAM requires SdramV0 and a bidirectional sdram_dq port")
   }
 
   //////////////////////////////////

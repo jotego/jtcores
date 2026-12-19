@@ -230,12 +230,17 @@ The video frame period still comes from `JTFRAME_RATE`. Cores without
 Verilog installed it also compares the MMCM parameters to those declarations.
 
 Game Bub uses the shared `jtframe_board` for reset, controls, audio, video
-and SDRAM. `JTFRAME_SDRAM_SPLIT` passes input data, output data and output
-enable separately to SdramV0. The Game Bub framework drives the physical pins.
+and SDRAM. The framework connects the bidirectional `sdram_dq` bus directly
+to the pins. The standard and burst controllers drive the bus during writes
+and release it for reads. JTFRAME sets `JTFRAME_SDRAM_CACHE` automatically
+when `mem.yaml` defines `sdram.cache-lanes`.
 
 One 32 MiB chip is enabled through SdramV0. The default SDRAM phase
 is 135 degrees with `JTFRAME_SHIFT=1`. Fast pll6000 uses 130.909 degrees.
-Fast mode samples data on the falling system edge.
+Fast mode captures DQ on the falling system edge and registers it on the next
+rising edge. In normal mode the standard controller supplies read data directly.
+The burst path adds one register in normal mode to align the first word with
+`burst_dst`.
 External SDRAM and SRAM input and output delays
 are not yet constrained. Vivado also reports
 unconstrained pins on the framework's HDMI audio clock. A passing

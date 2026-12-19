@@ -1,6 +1,7 @@
 package net.gamebub.framework
 
 import chisel3._
+import chisel3.experimental.Analog
 import chisel3.reflect.DataMirror
 import scala.annotation.nowarn
 
@@ -41,6 +42,8 @@ object ExtModuleUtils {
           }
         }
           
+        case a: Analog => Seq(s"  inout  wire         [${a.getWidth - 1}:0] $prefix")
+
         case e: Element => {
           val direction = DataMirror.directionOf(e) match {
             case ActualDirection.Input  => "input "

@@ -207,9 +207,6 @@ module top_handheld (
     logic [1:0] inner_sram_write_mask;
 
     logic [1:0] inner_sdram_dqm;
-    logic [15:0] inner_sdram_dq_in;
-    logic [15:0] inner_sdram_dq_out;
-    logic inner_sdram_dq_dir;
 
     logic hdmi_audio_clock;
     logic [15:0] hdmi_audio [1:0];
@@ -348,9 +345,7 @@ module top_handheld (
         .io_sdram_dqm(inner_sdram_dqm),
         .io_sdram_bank(sdram_bs),
         .io_sdram_address(sdram_a),
-        .io_sdram_dataIn(inner_sdram_dq_in),
-        .io_sdram_dataOut(inner_sdram_dq_out),
-        .io_sdram_dataDir(inner_sdram_dq_dir),
+        .io_sdram_dq(sdram_dq),
 
         .io_pmod_in(inner_pmod_in),
         .io_pmod_out(inner_pmod_out),
@@ -420,8 +415,6 @@ module top_handheld (
     assign sram_lb_n = inner_sram_write_mask[0];
 
     assign {sdram_udqm, sdram_ldqm} = inner_sdram_dqm;
-    assign inner_sdram_dq_in = sdram_dq;
-    assign sdram_dq = inner_sdram_dq_dir ? inner_sdram_dq_out : 16'hzzzz;
 
     // HDMI TMDS output
     logic hdmi_reset;

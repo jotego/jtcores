@@ -29,9 +29,7 @@ module jtframe_gamebub #(
     output wire sdram_clock, sdram_cke, sdram_cs, sdram_ras, sdram_cas, sdram_we,
     output wire [1:0] sdram_dqm, sdram_bank,
     output wire [12:0] sdram_address,
-    input  wire [15:0] sdram_dataIn,
-    output wire [15:0] sdram_dataOut,
-    output wire sdram_dataDir
+    inout  wire [15:0] sdram_dq
 );
 
 wire clk24, clk48, clk96, rst24, rst96;
@@ -75,9 +73,30 @@ wire rst48 = game_rst;
 `endif
 wire [21:0] ba0_addr, ba1_addr, ba2_addr, ba3_addr, prog_addr;
 wire [3:0] ba_rd, ba_wr, ba_ack, ba_dst, ba_dok, ba_rdy;
-wire [15:0] ba0_din, ba1_din, ba2_din, ba3_din, prog_data, sdram_dout;
+wire [15:0] ba0_din, ba1_din, ba2_din, ba3_din, prog_data, board_dout;
 wire [1:0] ba0_dsn, ba1_dsn, ba2_dsn, ba3_dsn, prog_ba, prog_mask;
 wire prog_we, prog_rd, prog_ack, prog_dst, prog_dok, prog_rdy;
+
+`ifdef JTFRAME_SDRAM_CACHE
+wire [21:0] burst_addr;
+wire [1:0] burst_ba;
+wire [15:0] burst_din;
+wire burst_rd, burst_wr, burst_ack, burst_dst, burst_dok, burst_rdy;
+`endif
+
+`ifdef JTFRAME_SDRAM96
+// Sample at the pad, then align with the controller's rising-edge data valid.
+(* IOB = "TRUE" *) reg [15:0] dq_in;
+reg [15:0] sdram_dout;
+always @(negedge clock) dq_in <= sdram_dq;
+always @(posedge clock) sdram_dout <= dq_in;
+`elsif JTFRAME_SDRAM_CACHE
+// At 48 MHz the first word reaches board_dout one cycle before burst_dst.
+reg [15:0] sdram_dout;
+always @(posedge clock) sdram_dout <= board_dout;
+`else
+wire [15:0] sdram_dout = board_dout;
+`endif
 
 jtframe_rst_sync u_rst24 (.clk(clk24), .rst(game_rst), .rst_sync(rst24));
 jtframe_rst_sync u_rst96 (.clk(clk96), .rst(game_rst), .rst_sync(rst96));
@@ -130,12 +149,6 @@ end
 wire keep_pixel = 1'b1;
 `endif
 `include "jtframe_game_instance.vh"
-`ifdef JTFRAME_SDRAM96
-(* IOB = "TRUE" *) reg [15:0] dq_in;
-always @(negedge clock) dq_in <= sdram_dataIn;
-`else
-wire [15:0] dq_in = sdram_dataIn;
-`endif
 
 jtframe_board #(
     // Reserve all six physical buttons. Start and Select have dedicated inputs.
@@ -160,7 +173,7 @@ jtframe_board #(
     .prog_cheat(1'b0), .prog_lock(1'b0), .cheat(32'd0),
     .ioctl_addr(ioctl_addr[12:0]), .ioctl_merged(), .timestamp(32'd0), .target_info(8'd0),
     .prog_dsn(prog_mask),
-    .SDRAM_DQ_IN(dq_in), .SDRAM_DQ_OUT(sdram_dataOut), .SDRAM_DQ_OE(sdram_dataDir),
+    .SDRAM_DQ(sdram_dq), .sdram_dout(board_dout),
     .SDRAM_A(sdram_address), .SDRAM_BA(sdram_bank), .SDRAM_CKE(sdram_cke),
     .SDRAM_DQML(sdram_dqm[0]), .SDRAM_DQMH(sdram_dqm[1]),
     .SDRAM_nWE(sdram_we), .SDRAM_nCAS(sdram_cas), .SDRAM_nRAS(sdram_ras), .SDRAM_nCS(sdram_cs),

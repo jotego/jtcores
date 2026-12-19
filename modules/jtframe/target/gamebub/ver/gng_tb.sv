@@ -16,33 +16,33 @@ module MMCME2_BASE #(
 );
 assign LOCKED = 1;
 assign CLKOUT1 = CLKIN1;
-assign #(CLKOUT5_PHASE/360.0*20.832) CLKOUT5 = CLKIN1;
-always #5.208 CLKOUT0 = ~CLKOUT0;
-always #20.832 CLKOUT4 = ~CLKOUT4;
+localparam real VCO_NS = CLKIN1_PERIOD * DIVCLK_DIVIDE / CLKFBOUT_MULT_F;
+assign #(CLKOUT5_PHASE/360.0 * CLKOUT5_DIVIDE * VCO_NS) CLKOUT5 = CLKIN1;
+always #(CLKOUT0_DIVIDE_F * VCO_NS / 2) CLKOUT0 = ~CLKOUT0;
+always #(CLKOUT4_DIVIDE * VCO_NS / 2) CLKOUT4 = ~CLKOUT4;
 endmodule
 
 module gng_tb #(parameter real ACCESS_NS=5.4);
 reg clk=0, reset=1, enable=0, wr=0, request=0;
 reg [31:0] addr, data;
 wire [31:0] result;
-wire done, busy, ok, err, cs, ras, cas, we, oe;
-wire [15:0] dq;
+wire done, busy, ok, err, cs, ras, cas, we;
+wire [15:0] bus;
 wire [1:0] dqm, bank;
 wire [12:0] a;
-wire [15:0] bus = oe ? dq : 16'hzzzz;
 mt48lc16m16a2 #(.mem_sizes(65535), .tAC(ACCESS_NS)) dram(
     .Clk(dut.sdram_clock), .Cke(dut.sdram_cke), .Dq(bus), .Addr(a),
     .Ba(bank), .Cs_n(cs), .Ras_n(ras), .Cas_n(cas), .We_n(we),
     .Dqm(dqm), .downloading(dut.ioctl_rom), .VS(1'b0), .frame_cnt(0)
 );
-always #10.416 clk = ~clk;
+always #(5.0e8/`JTFRAME_MCLK) clk = ~clk;
 jtframe_gamebub dut(
     .clock(clk), .clocks_clockIn50M(clk), .reset(reset),
     .host_mem_enable(enable), .host_mem_write(wr), .host_mem_address(addr),
     .host_mem_dataWrite(data), .host_mem_done(done), .host_mem_dataRead(result),
     .host_commandHost_request(request), .host_commandHost_busy(busy),
     .host_commandHost_done(ok), .host_commandHost_error(err),
-    .sdram_dataIn(bus), .sdram_dataOut(dq), .sdram_dataDir(oe),
+    .sdram_dq(bus),
     .sdram_cs(cs), .sdram_ras(ras), .sdram_cas(cas), .sdram_we(we),
     .sdram_dqm(dqm), .sdram_address(a), .sdram_bank(bank),
     .input_buttons_a(1'b1), .input_buttons_b(1'b0),
@@ -97,18 +97,26 @@ reg [31:0] expected_word;
 reg [25:0] expected_addr;
 wire [7:0] expected_byte = expected_word[writes%4*8 +: 8];
 
+`ifdef JTFRAME_SDRAM96
+// The game must see the previous falling-edge sample after the rising edge.
+reg [15:0] dq_sample;
+always @(negedge clk) begin
+    if (!reset && dut.sdram_dout !== dq_sample) $fatal(1,"SDRAM read phase");
+    dq_sample <= bus;
+end
+`endif
+
 always @(negedge clk) if (!reset && dut.ioctl_rom) begin
     if (dut.ioctl_wr) begin
         if (dut.ioctl_addr !== expected_addr + bytes_seen%4) $fatal(1,"IOCTL address");
         bytes_seen = bytes_seen + 1;
     end
-    if (oe !== ({cs,ras,cas,we} == 4'b0100)) $fatal(1,"DQ direction");
-    if (oe) begin
-        if (bank !== expected_bank || dq !== {2{expected_byte}} ||
+    if ({cs,ras,cas,we} == 4'b0100) begin
+        if (bank !== expected_bank || bus !== {2{expected_byte}} ||
             dqm !== (writes%2 ? 2'b01 : 2'b10))
-            $fatal(1,"Write %d bank=%d dq=%h dqm=%b",writes,bank,dq,dqm);
+            $fatal(1,"Write %d bank=%d dq=%h dqm=%b",writes,bank,bus,dqm);
         writes = writes+1;
-    end
+    end else if (bus !== 16'hzzzz) $fatal(1,"DQ driven outside a write");
 end
 
 task automatic rom(input [25:0] offset, input [1:0] ba, input [31:0] word);
@@ -185,7 +193,7 @@ initial begin
         dut.video_hblank !== 1'b0 || dut.video_vblank !== 1'b1 ||
         dut.audio_left !== 0 || dut.audio_right !== 0) $fatal(1,"Halt");
     command('h100,0);
-    repeat (64) @(negedge clk);
+    repeat (64) @(negedge dut.clk48);
     if (dut.game_rst !== 1'b0) $fatal(1,"Restart after Halt");
     $display("PASS Game Bub GNG host, reset, controls and %0d SDRAM writes",writes);
     $finish;

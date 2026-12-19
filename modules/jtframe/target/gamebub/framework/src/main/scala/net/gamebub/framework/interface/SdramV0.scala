@@ -7,6 +7,9 @@ object SdramV0 {
   var numChips: Int = 0
 }
 
+/** SDRAM outputs. Keep the bidirectional sdram_dq port alongside this bundle
+  * so FlatIO can preserve the direction of every control signal.
+  */
 class SdramV0(
     /** Physical address width */
     val addressWidth: Int = 13,
@@ -37,10 +40,4 @@ class SdramV0(
   val bank = Output(UInt(bankWidth.W))
   /** Address */
   val address = Output(UInt(addressWidth.W))
-  /** Data Input */
-  val dataIn = Input(UInt(dataWidth.W))
-  /** Data Output */
-  val dataOut = Output(UInt(dataWidth.W))
-  /** Data Direction: true for output. */
-  val dataDir = Output(Bool())
 }
