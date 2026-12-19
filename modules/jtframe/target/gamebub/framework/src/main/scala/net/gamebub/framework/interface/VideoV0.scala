@@ -20,7 +20,10 @@ class VideoV0(
   /// Framebuffer configuration at elaboration time.
   val singleBuffer: Boolean = false,
   val framebufferInSram: Boolean = false,
+  val aspectX: Int = 4,
+  val aspectY: Int = 3,
 ) extends Bundle {
+  val integerScale = Output(Bool())
   val data = Output(ColorRGB.apply(colorDepthR, colorDepthG, colorDepthB))
   val dataEnable = Output(Bool())
   val vblank = Output(Bool())

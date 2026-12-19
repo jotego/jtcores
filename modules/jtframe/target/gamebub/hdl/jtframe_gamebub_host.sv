@@ -11,12 +11,15 @@ module jtframe_gamebub_host (
     output reg  running, ioctl_rom, ioctl_ram, ioctl_wr,
     output reg  [25:0] ioctl_addr,
     output wire [7:0] ioctl_dout,
+    output reg         video_integerScale,
     output reg  [31:0] dipsw
 );
 
 localparam CMD = 32'hf0000000, FILE_ID = 32'hf0000004, FILE_SIZE = 32'hf0000008;
 localparam HALT = 32'h0101;
 localparam DIP = 32'h1000, DIP_TEXT = 32'h14000000;
+// User setting at 0x1004. 0 = aspect corrected, 1 = integer fit.
+localparam SCALING = 32'h1004;
 localparam IDLE = 0, BUSY = 1, DONE = 2, ERROR = 3;
 reg [1:0] state;
 reg [31:0] command, arg, data;
@@ -64,6 +67,7 @@ always @(posedge clk) begin
         command <= 0;
         arg <= 0;
         dipsw <= `GAMEBUB_DIP;
+        video_integerScale <= 0;
         host_mem_dataRead <= 0;
     end else begin
         // Allow the registered IOCTL strobe to propagate through jtframe_dwnld
@@ -90,6 +94,7 @@ always @(posedge clk) begin
                     FILE_ID: arg <= host_mem_dataWrite;
                     FILE_SIZE: file_size <= host_mem_dataWrite;
                     DIP: dipsw <= host_mem_dataWrite;
+                    SCALING: video_integerScale <= host_mem_dataWrite[0];
                     DIP_TEXT: if (loading_dip) begin
                         dip_value[31:16] <= dip_word;
                         dip_valid[0] <= dip_ok;
@@ -113,6 +118,7 @@ always @(posedge clk) begin
                     CMD: host_mem_dataRead <= command;
                     FILE_ID: host_mem_dataRead <= arg;
                     DIP: host_mem_dataRead <= dipsw;
+                    SCALING: host_mem_dataRead <= {31'd0, video_integerScale};
                     default: host_mem_dataRead <= 0;
                 endcase
             end

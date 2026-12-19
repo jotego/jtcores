@@ -136,6 +136,12 @@ initial begin
     reset = 0;
     command(0,0); access_mem(0,CMD,1);
     wait(!dut.init);
+    access_mem(0,32'h1004,0);
+    access_mem(1,32'h1004,1);
+    access_mem(0,32'h1004,1);
+    if (dut.video_integerScale !== 1) $fatal(1,"Integer scaling");
+    access_mem(1,32'h1004,0);
+    if (dut.video_integerScale !== 0) $fatal(1,"AR correction");
     command(0,0); access_mem(0,CMD,2);
     command('hffff,1);
     access_mem(1,CMD+4,0);

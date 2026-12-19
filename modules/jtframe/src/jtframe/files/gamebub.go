@@ -255,7 +255,7 @@ func writeGamebubMetadata(core string) error {
 		Core, Title string
 		UseDIPFile  bool
 	}{meta, macros.Get("CORENAME"), title, useDIPFile}
-	for _, name := range []string{"core.json", "files.json"} {
+	for _, name := range []string{"core.json", "files.json", "settings.json"} {
 		path := common.FrameworkPath("target", "gamebub", "metadata", name+".in")
 		t, err := template.New(name + ".in").Funcs(sprig.FuncMap()).ParseFiles(path)
 		if err != nil {

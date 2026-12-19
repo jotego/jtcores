@@ -7,6 +7,7 @@ module jtframe_gamebub #(
     output wire clocks_clockOutSystem, clocks_clockOutDisplay, clocks_clockOutSpi, clocks_locked,
     output wire [COLOR_BITS-1:0] video_data_r, video_data_g, video_data_b,
     output wire video_dataEnable, video_hblank, video_vblank,
+    output wire video_integerScale,
     output wire signed [15:0] audio_left, audio_right,
     input  wire host_mem_enable, host_mem_write,
     input  wire [31:0] host_mem_address, host_mem_dataWrite,

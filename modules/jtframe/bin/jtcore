@@ -449,6 +449,7 @@ if [[ "$NOCOPY" = 1 && -n "$OUTPUT_FOLDER" ]] || [[ "$NOCOPY" = 0 && "$FAIL" = 0
     if [ "$TARGET" = gamebub ]; then
         release_file "$BUILDDIR/metadata/core.json" core.json || exit 1
         release_file "$BUILDDIR/metadata/files.json" files.json || exit 1
+        release_file "$BUILDDIR/metadata/settings.json" settings.json || exit 1
         if grep -Fq '"default.ram"' "$BUILDDIR/metadata/files.json"; then
             release_file "$BUILDDIR/metadata/default.ram" default.ram || exit 1
         fi

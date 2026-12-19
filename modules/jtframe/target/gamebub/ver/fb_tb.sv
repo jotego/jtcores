@@ -73,11 +73,11 @@ always @(posedge clk) begin
     end
 end
 
-task automatic scan(input integer width,height,scale,total, input bit rotated);
+task automatic scan(input integer width,height,out_width,out_height,total, input bit rotated);
     integer rows, cols, offset, porch, x;
     begin
-        rows=(rotated ? width : height)*scale;
-        cols=(rotated ? height : width)*scale;
+        rows=rotated ? out_width : out_height;
+        cols=rotated ? out_height : out_width;
         offset=((rotated ? 480 : 720)-cols)/2;
         // Rev 4 has four sync clocks and a back porch of up to 126.
         // HDMI wraps the blanking coordinates to the start of the next row.
@@ -87,7 +87,8 @@ task automatic scan(input integer width,height,scale,total, input bit rotated);
                 @(negedge clk);
                 x=((h-porch+4) & 1023)-offset;
                 display=x>=0 && x<cols;
-                address=rotated ? (x/scale)*width+y/scale : (y/scale)*width+x/scale;
+                address=rotated ? (x*height/out_height)*width+y*width/out_width
+                                : (y*height/out_height)*width+x*width/out_width;
             end
         end
     end
@@ -108,10 +109,12 @@ initial begin
     for(integer i=0;i<131072;i++) mem[i]=color(i);
     repeat(5) @(negedge clk);
     rst=0;
-    scan(320,224,2,622,1);
-    scan(360,240,2,622,1);
-    scan(320,224,2,858,0);
-    scan(384,224,1,858,0);
+    scan(320,224,640,448,622,1);
+    scan(360,240,720,480,622,1);
+    scan(320,224,640,448,858,0);
+    scan(384,224,384,224,858,0);
+    scan(384,224,640,480,622,1);
+    scan(384,224,640,480,858,0);
     feed=0;
     repeat (2200) @(negedge clk);
     // Same offset on a different page must miss the cache.
@@ -124,7 +127,7 @@ initial begin
     repeat(1100) @(negedge clk);
     mem[0]=0;
     read_first(0);
-    if (pixels!=320*224*8+360*240*4+384*224+4 || written!=produced || requests==0)
+    if (pixels!=320*224*8+360*240*4+384*224+640*480*2+4 || written!=produced || requests==0)
         $fatal(1,"Incomplete transfer");
     $display("PASS %0d pixels, %0d writes, %0d SPI reads, peak FIFO %0d",pixels,written,requests,peak);
     $finish;

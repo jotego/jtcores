@@ -215,6 +215,9 @@ class HandheldTop[T <: Core](coreFactory: () => T, revision: Revision) extends M
     videoColorDepthB: Int,
     singleBuffer: Boolean,
     framebufferInSram: Boolean,
+    aspectX: Int,
+    aspectY: Int,
+    integerRequested: Bool,
   ) = core.getInterface("video") match {
     case Some(video: VideoV0) => {
       coreVideo.dataR := video.data.r
@@ -232,6 +235,9 @@ class HandheldTop[T <: Core](coreFactory: () => T, revision: Revision) extends M
         video.colorDepthB,
         video.singleBuffer,
         video.framebufferInSram,
+        video.aspectX,
+        video.aspectY,
+        video.integerScale,
       )
     }
     case Some(x) => throw new CoreException("Unknown 'video': " + x.getClass())
@@ -691,6 +697,25 @@ class HandheldTop[T <: Core](coreFactory: () => T, revision: Revision) extends M
     val regHdmiFrame = RegInit(0.U(1.W))
 
     val hdmiEnable = XpmCdcSingle(clock, hdmiActive)
+    // Rev 4 has an 800-column raster but only 720 columns are visible.
+    // Apply the panel offset to that viewport, before fitting the game.
+    val lcdWidth = revision.displayWidth.min(720)
+    val lcdLeft = (revision.displayWidth - lcdWidth) / 2 + revision.displayOffsetX
+    val scaler = Module(new GameBubScaler(
+      videoWidth, videoHeight, aspectX, aspectY,
+      lcdWidth, revision.displayHeight, lcdLeft, revision.displayRotate,
+      framebuffer.latency + videoFilterLatency
+    ))
+    scaler.io.integer := XpmCdcSingle(clock, integerRequested)
+    scaler.io.hdmi := hdmiEnable
+    scaler.io.x := videoX
+    scaler.io.y := videoY
+    val hdmiFramePulse = io.hdmiCy === (hdmiFrameHeight - 1).U
+    scaler.io.vblank := Mux(hdmiEnable, hdmiFramePulse, dpiDriverIo.signals.vsync)
+    framebufferReadAddress := scaler.io.address
+    framebuffer.io.displayRead := scaler.io.read
+    framebufferInBounds := scaler.io.visible
+
     when (hdmiEnable) {
       dpiDriver.reset := true.B
       val screenWidth = 720
@@ -708,25 +733,10 @@ class HandheldTop[T <: Core](coreFactory: () => T, revision: Revision) extends M
           videoY := 0.U
         }
       }
-      val hdmiFramePulse = io.hdmiCy === (hdmiFrameHeight - 1).U
       framebufferIndex := regHdmiFrame
       when (hdmiFramePulse && !RegNext(hdmiFramePulse)) {
         regHdmiFrame := lastFrameComplete
       }
-
-      // Scale and center framebuffer within output video.
-      val videoScale = (screenWidth / videoWidth).min(screenHeight / videoHeight)
-      val videoOffsetX = (screenWidth - (videoWidth * videoScale)) / 2
-      val videoOffsetY = (screenHeight - (videoHeight * videoScale)) / 2
-      val framebufferReadDelay = framebuffer.latency + videoFilterLatency
-      framebufferReadAddress :=
-        (((videoY - videoOffsetY.U) / videoScale.U) * videoWidth.U) +
-          ((videoX - videoOffsetX.U + framebufferReadDelay.U) / videoScale.U)
-      def inBounds(x: UInt, y: UInt) =
-        x >= videoOffsetX.U && x < (videoOffsetX + videoWidth * videoScale).U &&
-        y >= videoOffsetY.U && y < (videoOffsetY + videoHeight * videoScale).U
-      framebufferInBounds := inBounds(videoX, videoY)
-      framebuffer.io.displayRead := inBounds(videoX + framebufferReadDelay.U, videoY)
 
       // Scale overlay
       val overlayScale = (screenWidth / overlayWidth).min(screenHeight / overlayHeight)
@@ -758,22 +768,6 @@ class HandheldTop[T <: Core](coreFactory: () => T, revision: Revision) extends M
       videoX := dpiX
       videoY := dpiY
       framebufferIndex := dpiDriverIo.displayFrame
-
-      // Scale and center framebuffer without output video.
-      val videoScale = (screenWidth / videoWidth).min(screenHeight / videoHeight)
-      val videoOffsetX = (screenWidth - (videoWidth * videoScale)) / 2 + revision.displayOffsetX
-      val videoOffsetY = (screenHeight - (videoHeight * videoScale)) / 2
-      val framebufferReadDelay = framebuffer.latency + videoFilterLatency
-      val framebufferReadDelayX = if (revision.displayRotate) 0 else framebufferReadDelay
-      val framebufferReadDelayY = if (revision.displayRotate) framebufferReadDelay else 0
-      framebufferReadAddress :=
-        (((dpiY - videoOffsetY.U + framebufferReadDelayY.U) / videoScale.U) * videoWidth.U) +
-          ((dpiX - videoOffsetX.U + framebufferReadDelayX.U) / videoScale.U)
-      def inBounds(x: UInt, y: UInt) =
-        x >= videoOffsetX.U && x < (videoOffsetX + videoWidth * videoScale).U &&
-        y >= videoOffsetY.U && y < (videoOffsetY + videoHeight * videoScale).U
-      framebufferInBounds := inBounds(dpiX, dpiY)
-      framebuffer.io.displayRead := inBounds(dpiX + framebufferReadDelayX.U, dpiY + framebufferReadDelayY.U)
 
       // Scale overlay
       val overlayScale = (screenWidth / overlayWidth).min(screenHeight / overlayHeight)
