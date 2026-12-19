@@ -21,7 +21,7 @@ main(){
     # build "jtcore17"    "linux/amd64"               "/opt/intelFPGA_lite"
     # build "jtcore20"    "linux/amd64"               "/opt/intelFPGA_lite"
     # build "jtcore24"    "linux/amd64"               "/opt/intelFPGA_lite"
-    # build "andreabogazzi/gamebub-open" "linux/amd64" "/opt/Xilinx"
+    # build "andreabogazzi/gamebub-open" "linux/amd64" "$JTFRAME" "/opt/Xilinx"
     build "linter"      "linux/amd64,linux/arm64"
     build "simulator"   "linux/amd64,linux/arm64"
 

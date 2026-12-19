@@ -5,7 +5,7 @@ start a shell in the private image listed in [toolchains.json](../../cfg/toolcha
 
 ```sh
 docker run --rm -it --init --platform linux/amd64 --shm-size=1g \
-  -v "$PWD:/jtcores" -w /jtcores -v gamebub-cache:/root/.cache \
+  -v "$PWD:/jtcores" -w /jtcores \
   andreabogazzi/gamebub-open
 ```
 
@@ -35,8 +35,10 @@ The framework and HDMI licenses are included with the sources.
 * Initialize the core's regular dependencies. GNG uses `modules/jt12` and its nested JT49.
   System 16B also needs JT7759 and JT8051. Run and Gun needs JT539.
   A recursive submodule checkout covers these dependencies.
-* The build image includes Go. As in CI, use `--nolinter` when running
-  Verilator separately. Mill caches dependencies in `gamebub-cache`.
+* The image includes the Go toolchain and modules, Mill, Scala, Chisel,
+  firtool and Edalize dependencies. An existing volume mounted at
+  `/root/.cache` hides the bundled caches. As in CI, use `--nolinter`
+  when running Verilator separately.
 
 ## Compile selected cores
 

@@ -12,4 +12,16 @@ ENV PATH=$PATH:/opt/Xilinx/2025.2/Vivado/bin
 ENV JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64
 ENV LD_PRELOAD=/lib/x86_64-linux-gnu/libudev.so.1
 
+# Match the toolchain and modules requested by this checkout.
+RUN --mount=from=jtframe,source=src,target=/src \
+    go -C /src/jtframe mod download && go -C /src/jtutil mod download
+
+# Elaborate a small framework module and cache Edalize. Keep only the
+# downloaded archives for tools Mill and Chisel unpack on first use.
+RUN --mount=from=jtframe,source=target/gamebub,target=/gamebub,rw \
+    cd /gamebub && ./framework/mill --no-server framework.pyBuildCore.venv \
+    + root.runMain circt.stage.ChiselMain --module 'xilinx.XpmCdcSingle()' --target systemverilog \
+    && rm -rf /root/.cache/coursier/arc /root/.cache/llvm-firtool
+ENV UV_OFFLINE=1
+
 ENTRYPOINT ["bash"]
