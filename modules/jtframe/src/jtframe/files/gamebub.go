@@ -133,17 +133,26 @@ func dumpGamebub(core string, files []string) error {
 		return err
 	}
 	for _, src := range files {
-		// Quartus timing files are not input to Vivado. Report each
-		// omission so target constraints can be reviewed explicitly.
+		name := filepath.Base(src)
 		if filepath.Ext(src) == ".sdc" {
-			fmt.Fprintf(os.Stderr, "Game Bub: skipping Quartus timing file %s (Vivado uses XDC)\n", src)
-			continue
+			// Several dependencies may each supply timing.sdc. Keep their
+			// paths distinct in the tree scanned by the Game Bub framework.
+			src, err = filepath.Abs(strings.TrimSuffix(src, ".sdc") + ".xdc")
+			if err != nil {
+				return err
+			}
+			name, err = filepath.Rel(os.Getenv("JTROOT"), src)
+			if err != nil || !filepath.IsLocal(name) {
+				return fmt.Errorf("Game Bub: timing file outside JTROOT: %s", src)
+			}
+			if err := os.MkdirAll(filepath.Join(rtl, filepath.Dir(name)), 0755); err != nil {
+				return err
+			}
 		}
 		data, err := os.ReadFile(src)
 		if err != nil {
 			return err
 		}
-		name := filepath.Base(src)
 		// The shared game instance is an include, never a compilation unit.
 		if name == "jtframe_game_instance.v" {
 			name += "h"
@@ -156,12 +165,14 @@ func dumpGamebub(core string, files []string) error {
 					return err
 				}
 				data = append([]byte("`include \"jtframe_defs.svh\"\n"), data...)
+				fallthrough
+			case ".vh", ".svh":
+				// Microcode can be read from a module or a generated header.
+				data = bytes.ReplaceAll(data, []byte(`.uc"`), []byte(`.mem"`))
 			case ".uc":
 				// Vivado project generation recognizes .mem for readmemb.
 				name = strings.TrimSuffix(name, ".uc") + ".mem"
-			case ".vh":
-				data = bytes.ReplaceAll(data, []byte(`.uc"`), []byte(`.mem"`))
-			case ".vhd", ".vhdl", ".inc", ".svh", ".hex", ".mem", ".dat", ".xdc":
+			case ".vhd", ".vhdl", ".inc", ".hex", ".mem", ".dat", ".xdc":
 			default:
 				return fmt.Errorf("unsupported Game Bub source %s", src)
 			}

@@ -3,6 +3,7 @@
 package files
 
 import (
+	"bytes"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -13,6 +14,49 @@ import (
 	"jotego/jtframe/common"
 	"jotego/jtframe/macros"
 )
+
+func TestGamebubTiming(t *testing.T) {
+	t.Setenv("JTFRAME_SOURCE_COMMIT", "0123abcd")
+	t.Chdir(t.TempDir())
+	fl := file_list{args: Args{Corename: "gng", Target: "gamebub", Format: "syn"}}
+	if err := fl.prepare_macros(); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile("mem_ports.inc", nil, 0644); err != nil {
+		t.Fatal(err)
+	}
+	// System 16B alone selects three different timing.sdc files.
+	root := os.Getenv("JTROOT")
+	paths := []string{
+		"cores/cps3/syn/timing",
+		"cores/s16/syn/timing", "cores/s16b/syn/timing",
+		"modules/jt8051/syn/timing", "modules/jtframe/syn/cpu/ika32010/timing",
+		"modules/jttc0030cmd/syn/timing", "modules/jtz8000/syn/timing",
+	}
+	var sources []string
+	for _, path := range paths {
+		sources = append(sources, filepath.Join(root, path+".sdc"))
+	}
+	if err := fl.dump_files(sources); err != nil {
+		t.Fatal(err)
+	}
+	for _, path := range paths {
+		want, err := os.ReadFile(filepath.Join(root, path+".xdc"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		got, err := os.ReadFile(filepath.Join("rtl", path+".xdc"))
+		if err != nil || len(got) == 0 || !bytes.Equal(got, want) {
+			t.Fatalf("incorrect Vivado constraints for %s: %v", path, err)
+		}
+	}
+	if err := fl.dump_files([]string{filepath.Join(root, "unmapped.sdc")}); err == nil || !strings.Contains(err.Error(), "unmapped.xdc") {
+		t.Fatal("silently dropped a timing dependency")
+	}
+	if err := fl.dump_files([]string{filepath.Join(root, "..", "outside.sdc")}); err == nil || !strings.Contains(err.Error(), "outside JTROOT") {
+		t.Fatal("accepted a timing file outside JTROOT")
+	}
+}
 
 func TestGamebubLocalIncludes(t *testing.T) {
 	t.Setenv("JTFRAME_SOURCE_COMMIT", "0123abcd")

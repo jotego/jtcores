@@ -531,17 +531,19 @@ func TestGamebubTargetDefaults(t *testing.T) {
 			}
 			for name, content := range map[string]string{
 				"mem_ports.inc": "", "jt8051.uc": "0101", "jt8051.vh": `$readmemb("jt8051.uc",rom);`,
+				"z8002.uc": "0110", "jtz8000_ucode.v": `initial $readmemb("z8002.uc", rom);`,
 				"jt539_regram.sv": "", "regseq.hex": "ab",
 			} {
 				if err := os.WriteFile(name, []byte(content), 0644); err != nil {
 					t.Fatal(err)
 				}
 			}
-			if err := fl.dump_files([]string{"timing.sdc", "jt539_regram.sv"}); err != nil {
+			if err := fl.dump_files([]string{"jtz8000_ucode.v", "jt539_regram.sv"}); err != nil {
 				t.Fatal(err)
 			}
 			for name, expected := range map[string]string{
 				"rtl/jt8051.mem": "0101", "rtl/jt8051.vh": `$readmemb("jt8051.mem",rom);`, "rtl/regseq.hex": "ab",
+				"rtl/z8002.mem": "0110", "rtl/jtz8000_ucode.sv": "`include \"jtframe_defs.svh\"\n" + `initial $readmemb("z8002.mem", rom);`,
 			} {
 				if got, err := os.ReadFile(name); err != nil || string(got) != expected {
 					t.Fatalf("unexpected %s: %q, %v", name, got, err)
