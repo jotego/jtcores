@@ -14,6 +14,7 @@ FRAMEWORK_ROOT = Path(__file__).resolve().parent.parent
 MILL_PATH = FRAMEWORK_ROOT / "mill"
 
 EXTENSION_FILE_TYPES: dict[str, dict] = {
+    ".tcl": {"file_type": "tclSource"},
     ".xdc": {"file_type": "xdc"},
     ".v": {"file_type": "verilogSource"},
     ".sv": {"file_type": "systemVerilogSource"},
@@ -49,6 +50,7 @@ for r in [1, 2, 3, 4]:
             chisel_args=[str(r)],
             verilog_defines=[f"BOARD_REV_{r}"],
             files=[
+                "verilog/handheld/synthesis.tcl",
                 f"verilog/handheld/rev_{r}.xdc",
                 # Common
                 "verilog/handheld/common.xdc",

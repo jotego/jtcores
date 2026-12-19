@@ -241,10 +241,11 @@ Fast mode captures DQ on the falling system edge and registers it on the next
 rising edge. In normal mode the standard controller supplies read data directly.
 The burst path adds one register in normal mode to align the first word with
 `burst_dst`.
-External SDRAM and SRAM input and output delays
-are not yet constrained. Vivado also reports
-unconstrained pins on the framework's HDMI audio clock. A passing
-timing report leaves external memory and gameplay to verify on hardware.
+
+[Vivado synthesis](framework/verilog/handheld/synthesis.tcl) uses automatic
+gated-clock conversion. This lets Vivado map clock gates such as the HuC6280
+sound clock to register enables. External SDRAM and SRAM input and output
+delays are still unconstrained. Verify memory and gameplay on hardware.
 Vivado uses XDC. The generator reports omitted Quartus SDC files.
 Cores requiring two chips need further work.
 
