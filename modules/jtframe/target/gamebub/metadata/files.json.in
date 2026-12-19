@@ -18,7 +18,7 @@
       "dependent_on_0": true,
       "read_only": true,
       "optional": true,
-      "address": "0x12000000",
+      "address": "{{printf "0x%x" .RAMBase}}",
       "max_size": "{{printf "0x%x" .NVRAMSize}}",
       "max_transfer_speed": 2000
     }{{end}}{{if .UseDIPFile}},

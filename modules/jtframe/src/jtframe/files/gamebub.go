@@ -65,8 +65,11 @@ func dumpGamebub(core string, files []string) error {
 			return fmt.Errorf("Game Bub line framebuffer requires JTFRAME_PXLCLK=6 or JTFRAME_PXLCLK=8 with JTFRAME_SDRAM96")
 		}
 	}
+	if macros.IsSet("JTFRAME_SDRAM_LARGE") && macros.IsSet("JTFRAME_SDRAM_CACHE") {
+		return fmt.Errorf("Game Bub dual-chip SDRAM requires the bank controller")
+	}
 	for _, key := range []string{
-		"JTFRAME_SDRAM_LARGE", "JTFRAME_SDRAM_XL",
+		"JTFRAME_SDRAM_XL",
 		"JTFRAME_MR_GAME_DDR", "JTFRAME_SRAM",
 		"JTFRAME_SAVEGAME", "JTFRAME_CHEAT", "JTFRAME_GAME_UART",
 		"JTFRAME_PADDLE", "JTFRAME_SPINNER",
@@ -216,8 +219,12 @@ func writeGamebubMetadata(core string) error {
 	if err != nil {
 		return fmt.Errorf("Game Bub: %w", err)
 	}
-	if meta.ROMSize <= 0 || meta.ROMSize > 32<<20 {
-		return fmt.Errorf("Game Bub: %s ROM size %#x must fit in the 32 MiB ROM window", core, meta.ROMSize)
+	romMiB, ramBase := 32, 0x12000000
+	if macros.IsSet("JTFRAME_SDRAM_LARGE") {
+		romMiB, ramBase = 64, 0x16000000
+	}
+	if meta.ROMSize <= 0 || meta.ROMSize > romMiB<<20 {
+		return fmt.Errorf("Game Bub: %s ROM size %#x must fit in the %d MiB ROM window", core, meta.ROMSize, romMiB)
 	}
 	if meta.NVRAMSize%4 != 0 || meta.NVRAMSize > 32<<20 {
 		return fmt.Errorf("invalid default NVRAM size for %s", core)
@@ -248,8 +255,9 @@ func writeGamebubMetadata(core string) error {
 	data := struct {
 		mra.CoreROMInfo
 		Core, Title string
+		RAMBase     int
 		UseDIPFile  bool
-	}{meta, macros.Get("CORENAME"), title, useDIPFile}
+	}{meta, macros.Get("CORENAME"), title, ramBase, useDIPFile}
 	for _, name := range []string{"core.json", "files.json", "settings.json"} {
 		path := common.FrameworkPath("target", "gamebub", "metadata", name+".in")
 		t, err := template.New(name + ".in").Funcs(sprig.FuncMap()).ParseFiles(path)

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Reuse the primitive stubs in gng_tb.sv. Check parameters, not waveforms.
+// Reuse the primitive stubs in host_tb.sv. Check parameters, not waveforms.
 module pll_tb;
 pll dut (.refclk(1'b0));
 `define MMCM dut.u_clocks.u_mmcm

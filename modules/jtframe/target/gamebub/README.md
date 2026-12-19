@@ -275,7 +275,18 @@ to the pins. The standard and burst controllers drive the bus during writes
 and release it for reads. JTFRAME sets `JTFRAME_SDRAM_CACHE` automatically
 when `mem.yaml` defines `sdram.cache-lanes`.
 
-One 32 MiB chip is enabled through SdramV0. The default SDRAM phase
+By default, SdramV0 enables one 32 MiB chip. With `JTFRAME_SDRAM_LARGE`,
+the bank controller uses both 32 MiB chips. Bit 22 of each bank's word
+address selects the chip. Changing chips closes the open row in that bank.
+Both chips receive initialization and refresh commands. The burst controller
+still supports one chip only.
+
+The host loads ROMs starting at `0x10000000`. Dual-chip builds extend the
+ROM window to 64 MiB and move the optional EEPROM file from `0x12000000`
+to `0x16000000`. DIP switches stay at `0x14000000`. Keep `files.json`
+and the bitstream from the same build together.
+
+The default SDRAM phase
 is 135 degrees with `JTFRAME_SHIFT=1`. Fast pll6000 uses 130.909 degrees.
 Fast mode captures DQ on the falling system edge and registers it on the next
 rising edge. In normal mode the standard controller supplies read data directly.
@@ -287,7 +298,6 @@ gated-clock conversion. This lets Vivado map clock gates such as the HuC6280
 sound clock to register enables. External SDRAM and SRAM input and output
 delays are still unconstrained. Verify memory and gameplay on hardware.
 Vivado uses XDC. The generator reports omitted Quartus SDC files.
-Cores requiring two chips need further work.
 
 ## Simulation
 
@@ -321,6 +331,18 @@ and does not boot a game.
 With `GAMEBUB_FB_SRAM` enabled, the same command also checks the display
 controller against a 12 ns SRAM model. It exercises rotated LCD and HDMI
 scanout, concurrent pixel writes, bus turnaround and host reads.
+
+For CPS2, build the core and run the test against its generated RTL.
+
+```sh
+jtcore cps2 -t gamebub --nodbg --nolinter
+modules/jtframe/target/gamebub/ver/test.sh "$JTROOT/cores/cps2/gamebub"
+```
+
+The test writes synthetic graphics and EEPROM data through the host.
+It drives both object readers directly to check interleaving, chip changes
+on the same bank and row, and readback after refresh at three SDRAM access
+times. Icarus uses J68 in place of fx68k for this test. It does not boot a game.
 
 After generating Gals, Out Run or Run and Gun, test the line framebuffer
 with the corresponding build directory.

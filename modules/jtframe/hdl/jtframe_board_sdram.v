@@ -24,7 +24,8 @@
 
 module jtframe_board_sdram #(
     parameter SDRAMW = 22,
-              MISTER = 1
+              MISTER = 1,
+              SDRAM_CHIPS = 1
 )(
     input                   rst,
     input                   clk,
@@ -83,7 +84,7 @@ module jtframe_board_sdram #(
     output                  sdram_nwe,
     output                  sdram_ncas,
     output                  sdram_nras,
-    output                  sdram_ncs,
+    output [SDRAM_CHIPS-1:0] sdram_ncs,
     output           [1:0]  sdram_ba,
     output                  sdram_cke
 );
@@ -233,6 +234,7 @@ end
     // Not placing them in pads may create timing problems, especially at 96MHz
     // ie, the core may compile correctly but data transfer may fail.
     jtframe_sdram64 #(
+        .SDRAM_CHIPS  ( SDRAM_CHIPS   ),
         .AW           ( SDRAMW        ),
         .BA0_LEN      ( BA0_LEN       ),
         .BA1_LEN      ( BA1_LEN       ),

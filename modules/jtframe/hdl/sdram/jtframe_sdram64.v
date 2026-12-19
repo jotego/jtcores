@@ -29,8 +29,8 @@ module jtframe_sdram64 #(
 
               MISTER =1,     // shorts dqm to address bus 12/11 signals
               RFSHCNT=9,     // 8192 every 64ms or 1 every 7.8us ~ 8.2 per line (15kHz)
-              BAPRIO =1      // Bank requests are handled with higher priority to bank 0
-                             // and lower to to bank 3
+              BAPRIO =1,     // Bank 0 has highest priority, bank 3 lowest
+              SDRAM_CHIPS=1  // 2: two 32 MiB chips share the bus (AW=23)
 )(
     input               rst,
     input               clk,
@@ -93,7 +93,7 @@ module jtframe_sdram64 #(
     output              sdram_nwe,      // SDRAM Write Enable
     output              sdram_ncas,     // SDRAM Column Address Strobe
     output              sdram_nras,     // SDRAM Row Address Strobe
-    output              sdram_ncs,      // SDRAM Chip Select
+    output [SDRAM_CHIPS-1:0] sdram_ncs,
     output              sdram_cke       // SDRAM Chip Select
 );
 /* verilator coverage_off */
@@ -142,7 +142,33 @@ reg  [ 1:0] dqm;
 wire [ 1:0] mask_mux, wr_mask, act_row, a_hi, oth_a;
 wire        prog_busy, pre_br, oth_act;
 
-assign {sdram_ncs, sdram_nras, sdram_ncas, sdram_nwe } = cmd;
+wire [3:0] row_match;
+assign {sdram_nras, sdram_ncas, sdram_nwe} = cmd[2:0];
+generate
+    if (SDRAM_CHIPS == 2) begin : dual
+        // The extra column bit of a 64 MiB device selects a chip instead.
+        // A bank can keep one row open, so a chip change is also a row miss.
+        wire [3:0] chip = {ba3_addr_l[AW-1], ba2_addr_l[AW-1],
+                           ba1_addr_l[AW-1], ba0_addr_l[AW-1]};
+        wire selected = prog_en ? prog_addr[AW-1] : chip[next_ba];
+        reg [3:0] open_chip;
+        reg [1:0] ncs;
+        assign match = row_match & ~(chip ^ open_chip);
+        assign sdram_ncs = ncs;
+        always @(posedge clk) begin
+            if (next_cmd == CMD_ACTIVE) open_chip[next_ba] <= selected;
+            // Register CS alongside the command and address. Both chips see
+            // mode loads, refresh and precharge, but only one drives DQ.
+            case (next_cmd)
+                CMD_ACTIVE, CMD_READ, CMD_WRITE: ncs <= {~selected, selected};
+                default: ncs <= {2{next_cmd[3]}};
+            endcase
+        end
+    end else begin : single
+        assign match = row_match;
+        assign sdram_ncs = cmd[3];
+    end
+endgenerate
 assign {sdram_dqmh, sdram_dqml} = MISTER ? sdram_a[12:11] : dqm;
 assign sdram_cke = 1;
 assign wr_cycle    = |wr_busy;
@@ -267,7 +293,7 @@ jtframe_sdram64_latch #(.LATCH(LATCH),.AW(AW)) u_latch(
     .ba1_row    ( ba1_row   ),
     .ba2_row    ( ba2_row   ),
     .ba3_row    ( ba3_row   ),
-    .match      ( match     ),
+    .match      ( row_match ),
     .prog_en    ( prog_en   ),
     .prog_rd    ( prog_rd   ),
     .prog_wr    ( prog_wr   ),

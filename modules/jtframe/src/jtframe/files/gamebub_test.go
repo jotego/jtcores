@@ -124,6 +124,18 @@ func TestGamebubFramebuffer(t *testing.T) {
 	}
 }
 
+func TestGamebubDualChipRequiresBankController(t *testing.T) {
+	t.Setenv("JTFRAME_SOURCE_COMMIT", "0123abcd")
+	t.Chdir(t.TempDir())
+	fl := file_list{args: Args{Corename: "cps2", Target: "gamebub", Format: "syn", AddMacro: "JTFRAME_SDRAM_CACHE"}}
+	if err := fl.prepare_macros(); err != nil {
+		t.Fatal(err)
+	}
+	if err := fl.dump_files(nil); err == nil || !strings.Contains(err.Error(), "bank controller") {
+		t.Fatalf("expected rejection of dual-chip burst mode, got %v", err)
+	}
+}
+
 func TestGamebubLineBuffer(t *testing.T) {
 	t.Setenv("JTFRAME_SOURCE_COMMIT", "0123abcd")
 	for _, tc := range []struct {
@@ -211,7 +223,7 @@ func TestGamebubPLLs(t *testing.T) {
 				for _, key := range []string{"JTFRAME_MCLK", "GAMEBUB_DISPLAY_HZ", "GAMEBUB_SPI_HZ"} {
 					args = append(args, "-D"+key+"="+macros.Get(key))
 				}
-				args = append(args, want, mmcm, filepath.Join(target, "ver", "gng_tb.sv"), filepath.Join(target, "ver", "pll_tb.sv"))
+				args = append(args, want, mmcm, filepath.Join(target, "ver", "host_tb.sv"), filepath.Join(target, "ver", "pll_tb.sv"))
 				if out, err := exec.Command("iverilog", args...).CombinedOutput(); err != nil {
 					t.Fatalf("iverilog: %v\n%s", err, out)
 				}

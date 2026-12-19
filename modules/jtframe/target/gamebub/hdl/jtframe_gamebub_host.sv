@@ -18,6 +18,14 @@ module jtframe_gamebub_host (
 localparam CMD = 32'hf0000000, FILE_ID = 32'hf0000004, FILE_SIZE = 32'hf0000008;
 localparam HALT = 32'h0101;
 localparam DIP = 32'h1000, DIP_TEXT = 32'h14000000;
+`ifdef JTFRAME_SDRAM_LARGE
+// The upper 32 MiB of the ROM occupies the usual EEPROM window.
+wire rom_window = host_mem_address[31:26] == 6'h04;
+wire ram_window = host_mem_address[31:25] == 7'h0b;
+`else
+wire rom_window = host_mem_address[31:25] == 7'h08;
+wire ram_window = host_mem_address[31:25] == 7'h09;
+`endif
 // User setting at 0x1004. 0 = aspect corrected, 1 = integer fit.
 localparam SCALING = 32'h1004;
 localparam IDLE = 0, BUSY = 1, DONE = 2, ERROR = 3;
@@ -103,10 +111,9 @@ always @(posedge clk) begin
                         dip_value[15:0] <= dip_word;
                         dip_valid[1] <= dip_ok;
                     end
-                    default: if ((ioctl_rom && host_mem_address[31:25] == 7'h08) ||
-                                 (ioctl_ram && host_mem_address[31:25] == 7'h09)) begin
+                    default: if ((ioctl_rom && rom_window) || (ioctl_ram && ram_window)) begin
                         host_mem_done <= 0;
-                        ioctl_addr <= {1'b0, host_mem_address[24:2], 2'b00};
+                        ioctl_addr <= {ioctl_rom && host_mem_address[25], host_mem_address[24:2], 2'b00};
                         data <= host_mem_dataWrite;
                         transfer <= 1;
                         ioctl_wr <= 1;

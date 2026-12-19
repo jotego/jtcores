@@ -22,19 +22,23 @@ always #(CLKOUT0_DIVIDE_F * VCO_NS / 2) CLKOUT0 = ~CLKOUT0;
 always #(CLKOUT4_DIVIDE * VCO_NS / 2) CLKOUT4 = ~CLKOUT4;
 endmodule
 
-module gng_tb #(parameter real ACCESS_NS=5.4);
+module host_tb #(parameter real ACCESS_NS=5.4);
 reg clk=0, reset=1, enable=0, wr=0, request=0;
 reg [31:0] addr, data;
 wire [31:0] result;
-wire done, busy, ok, err, cs, ras, cas, we;
+wire done, busy, ok, err, ras, cas, we;
+localparam CHIPS = `ifdef JTFRAME_SDRAM_LARGE 2 `else 1 `endif;
+wire [CHIPS-1:0] cs;
 wire [15:0] bus;
 wire [1:0] dqm, bank;
 wire [12:0] a;
-mt48lc16m16a2 #(.mem_sizes(65535), .tAC(ACCESS_NS)) dram(
-    .Clk(dut.sdram_clock), .Cke(dut.sdram_cke), .Dq(bus), .Addr(a),
-    .Ba(bank), .Cs_n(cs), .Ras_n(ras), .Cas_n(cas), .We_n(we),
-    .Dqm(dqm), .downloading(dut.ioctl_rom), .VS(1'b0), .frame_cnt(0)
-);
+for (genvar i=0; i<CHIPS; i=i+1) begin : chip
+    mt48lc16m16a2 #(.mem_sizes(65535), .tAC(ACCESS_NS)) dram(
+        .Clk(dut.sdram_clock), .Cke(dut.sdram_cke[i]), .Dq(bus), .Addr(a),
+        .Ba(bank), .Cs_n(cs[i]), .Ras_n(ras), .Cas_n(cas), .We_n(we),
+        .Dqm(dqm), .downloading(dut.ioctl_rom), .VS(1'b0), .frame_cnt(0)
+    );
+end
 always #(5.0e8/`JTFRAME_MCLK) clk = ~clk;
 jtframe_gamebub dut(
     .clock(clk), .clocks_clockIn50M(clk), .reset(reset),
@@ -78,6 +82,9 @@ task automatic command(input [15:0] op, input bit expect_error);
     if (ok || err) $fatal(1,"Command acknowledgement stuck");
 endtask
 
+`ifdef CPS2
+`include "cps2.svh"
+`else
 // Only complete little-endian words reach the host over SPI.
 task automatic load_dip(input [31:0] first, second, size, expected, input bit invalid);
     access_mem(1,CMD+4,2);
@@ -169,7 +176,7 @@ initial begin
     wait(dut.u_game.main_ok === 1'b1);
     @(negedge clk);
     if (dut.u_game.main_data !== 8'h78)
-        $fatal(1,"Readback %h, memory %h",dut.u_game.main_data,dram.Bank0[0]);
+        $fatal(1,"Readback %h, memory %h",dut.u_game.main_data,chip[0].dram.Bank0[0]);
     release dut.u_game.main_cs;
     release dut.u_game.main_addr;
     command(0,0); access_mem(0,CMD,4);
@@ -204,5 +211,6 @@ initial begin
     $display("PASS Game Bub GNG host, reset, controls and %0d SDRAM writes",writes);
     $finish;
 end
+`endif
 initial #35000000 $fatal(1,"Timeout");
 endmodule

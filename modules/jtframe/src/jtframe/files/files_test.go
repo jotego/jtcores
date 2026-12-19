@@ -520,6 +520,7 @@ func TestGamebubTargetDefaults(t *testing.T) {
 		{"outrun", "50347222", "Out Run", "0x29a110", "0xfffff9ff", false},
 		{"s16b", "50347222", "JTS16B", "0x44a120", "0xffffffff", false},
 		{"rungun", "96022727", "Run and Gun", "0x1140000", "0xffffff8f", true},
+		{"cps2", "96022727", "JTCPS2", "0x2c42040", "0xffffffff", true},
 	} {
 		t.Run(tc.core, func(t *testing.T) {
 			t.Chdir(t.TempDir())
@@ -577,7 +578,7 @@ func TestGamebubTargetDefaults(t *testing.T) {
 			if core.Metadata.Name != tc.title {
 				t.Errorf("title = %q, want %q", core.Metadata.Name, tc.title)
 			}
-			if len(manifest.Files) == 0 || manifest.Files[0].MaxSize != tc.limit {
+			if len(manifest.Files) == 0 || manifest.Files[0].Address != "0x10000000" || manifest.Files[0].MaxSize != tc.limit {
 				t.Errorf("files = %+v, want ROM limit %s", manifest.Files, tc.limit)
 			}
 			if _, err := os.Stat("metadata/default.ram"); !os.IsNotExist(err) {
@@ -587,7 +588,9 @@ func TestGamebubTargetDefaults(t *testing.T) {
 				t.Errorf("wrong NVRAM support for %s", tc.core)
 			}
 			want := map[int][3]string{2: {"dip", "0x14000000", "0x8"}}
-			if tc.eeprom {
+			if tc.core == "cps2" {
+				want[1] = [3]string{"RAM", "0x16000000", "0x80"}
+			} else if tc.eeprom {
 				want[1] = [3]string{"RAM", "0x12000000", "0x80"}
 			}
 			if len(manifest.Files) != len(want)+1 {
