@@ -8,6 +8,7 @@ module jtrastan_snd(
     input                fm_cen,
     input                pcm_cen,
     input                opwolf, rbisland,
+    input                dip_pause,
 
     // From main CPU
     input                main_cen,
@@ -49,6 +50,7 @@ wire               m1_n, iorq_n, rd_n, wr_n, mreq_n, rfsh_n, nmi_n;
 wire               ct1, ct2, vclk0, vclk1, pc6_rst;
 wire               va_vol_we, vb_vol_we;
 reg                nibble0, nibble1, vclk0_l, vclk1_l, snd_rstn;
+reg                vclk0_pend, vclk1_pend;
 wire        [ 3:0] pcm0_nibble, pcm1_nibble;
 wire signed [15:0] opm_l, opm_r, pcm0_16, pcm1_16;
 wire signed [15:0] opwolf_fml, opwolf_fmr, va_l, va_r, vb_l, vb_r;
@@ -57,42 +59,56 @@ wire        [ 1:0] opm_ovf;
 wire signed [11:0] pcm0, pcm1;
 reg         [15:0] pcm0_start, pcm0_end, pcm1_start, pcm1_end;
 reg         [ 7:0] din;
-wire               main_cs;
+wire               main_cs, rastan, fm_cen_g, pcm_cen_g, z80_cen;
+wire               vclk0_edge, vclk1_edge;
+
 assign main_cs     = sn_rd | sn_we;
-assign pcm0_16     = {pcm0[11],pcm0,pcm0[11-:3]};
-assign pcm1_16     = {pcm1[11],pcm1,pcm1[11-:3]};
-assign opm_sum     = opm_l + opm_r;
+assign rastan      = ~opwolf & ~rbisland;
+assign fm_cen_g    = fm_cen  & dip_pause;
+assign pcm_cen_g   = pcm_cen & dip_pause & ~rst;
+assign pcm0_16     = { pcm0, 4'd0 };
+assign pcm1_16     = { pcm1, 4'd0 };
+assign opm_sum     = $signed({opm_l[15], opm_l}) + $signed({opm_r[15], opm_r});
 assign opm_ovf     = opm_sum[16:15];
 assign rom_addr    = A[14] ? { ct2, ct1, A[13:0]  } : A;
 assign pcm0_nibble = !nibble0 ? pcm0_data[7:4] : pcm0_data[3:0];
 assign pcm1_nibble = !nibble1 ? pcm1_data[7:4] : pcm1_data[3:0];
-assign va_vol_we    = pcm0_reg_cs && !wr_n && A[2:0]==5;
-assign vb_vol_we    = pcm1_reg_cs && !wr_n && A[2:0]==5;
+assign va_vol_we   = pcm0_reg_cs && !wr_n && A[2:0]==3'd5;
+assign vb_vol_we   = pcm1_reg_cs && !wr_n && A[2:0]==3'd5;
+assign vclk0_edge  = vclk0 && !vclk0_l;
+assign vclk1_edge  = vclk1 && !vclk1_l;
 
-always @(posedge clk) begin
-    snd_rstn <= ~(rst | pc6_rst);
+always @(posedge clk, posedge rst) begin
+    if( rst )
+        snd_rstn <= 1'b0;
+    else
+        snd_rstn <= ~pc6_rst;
 end
 
 always @(posedge clk) begin
-    if( opwolf ) begin
+    if( !dip_pause ) begin
+        {fm_l,   fm_r  } <= 32'd0;
+        {pcma_l, pcma_r} <= 32'd0;
+        {pcmb_l, pcmb_r} <= 32'd0;
+    end else if( opwolf ) begin
         {fm_l,   fm_r  } <= {opwolf_fml, opwolf_fmr};
         {pcma_l, pcma_r} <= {va_l, va_r};
         {pcmb_l, pcmb_r} <= {vb_l, vb_r};
     end else if( rbisland ) begin
         {fm_l,   fm_r  } <= {opm_l, opm_r};
-        {pcma_l, pcma_r} <= 0;
-        {pcmb_l, pcmb_r} <= 0;
+        {pcma_l, pcma_r} <= 32'd0;
+        {pcmb_l, pcmb_r} <= 32'd0;
     end else begin
-        fm_l   <= opm_ovf==2'b01 ? 16'h7fff : opm_ovf==2'b10 ? 16'h8000 : opm_sum[15:0];
-        fm_r   <= opm_ovf==2'b01 ? 16'h7fff : opm_ovf==2'b10 ? 16'h8000 : opm_sum[15:0];
-        {pcma_l, pcma_r} <= 0;
+        fm_l   <= opm_ovf==2'b01 ? 16'sh7fff : opm_ovf==2'b10 ? 16'sh8000 : opm_sum[15:0];
+        fm_r   <= opm_ovf==2'b01 ? 16'sh7fff : opm_ovf==2'b10 ? 16'sh8000 : opm_sum[15:0];
+        {pcma_l, pcma_r} <= 32'd0;
         pcmb_l <= pcm0_16;
         pcmb_r <= pcm0_16;
     end
 end
 
-// Rastan has one simple ADPCM address latch. Operation Wolf has two
-// independent start/end controllers with 16-byte address granularity.
+// Rastan has one 64 KiB ADPCM counter. Operation Wolf has two independent
+// start/end controllers with 16-byte address granularity.
 always @(posedge clk, posedge rst) begin
     if( rst ) begin
         pcm0_addr  <= 0;
@@ -107,93 +123,144 @@ always @(posedge clk, posedge rst) begin
         nibble1    <= 0;
         pcm0_rst   <= 1;
         pcm1_rst   <= 1;
+        vclk0_l    <= 0;
+        vclk1_l    <= 0;
+        vclk0_pend <= 0;
+        vclk1_pend <= 0;
+    end else if( !snd_rstn ) begin
+        pcm0_addr  <= 0;
+        pcm1_addr  <= 0;
+        pcm0_start <= 0;
+        pcm0_end   <= 0;
+        pcm1_start <= 0;
+        pcm1_end   <= 0;
+        pcm0_cs    <= 0;
+        pcm1_cs    <= 0;
+        nibble0    <= 0;
+        nibble1    <= 0;
+        pcm0_rst   <= 1;
+        pcm1_rst   <= 1;
+        vclk0_l    <= 0;
+        vclk1_l    <= 0;
+        vclk0_pend <= 0;
+        vclk1_pend <= 0;
     end else begin
         vclk0_l <= vclk0;
         vclk1_l <= vclk1;
-        if( pcm_addr_cs ) pcm0_addr[15:8] <= dout;
+
+        if( (vclk0_pend || vclk0_edge) && !pcm0_rst ) begin
+            if( pcm0_ok ) begin
+                vclk0_pend <= 1'b0;
+                if( opwolf && nibble0 && pcm0_addr + 19'd1 == {pcm0_end[14:0], 4'd0} ) begin
+                    pcm0_cs  <= 1'b0;
+                    pcm0_rst <= 1'b1;
+                end else if( opwolf ) begin
+                    {pcm0_addr, nibble0} <= {pcm0_addr, nibble0} + 20'd1;
+                end else begin
+                    pcm0_addr[18:16] <= 3'd0;
+                    {pcm0_addr[15:0], nibble0} <= {pcm0_addr[15:0], nibble0} + 17'd1;
+                end
+            end else begin
+                vclk0_pend <= 1'b1;
+            end
+        end
+
+        if( (vclk1_pend || vclk1_edge) && !pcm1_rst ) begin
+            if( pcm1_ok ) begin
+                vclk1_pend <= 1'b0;
+                if( nibble1 && pcm1_addr + 19'd1 == {pcm1_end[14:0], 4'd0} ) begin
+                    pcm1_cs  <= 1'b0;
+                    pcm1_rst <= 1'b1;
+                end else begin
+                    {pcm1_addr, nibble1} <= {pcm1_addr, nibble1} + 20'd1;
+                end
+            end else begin
+                vclk1_pend <= 1'b1;
+            end
+        end
+
+        if( pcm_addr_cs ) pcm0_addr[18:8] <= { 3'd0, dout };
         if( pcm_start ) begin
-            pcm0_cs         <= 1;
-            pcm0_rst        <= 0;
-            pcm0_addr[ 7:0] <= 0;
-            nibble0         <= 0;
+            pcm0_cs    <= 1'b1;
+            pcm0_rst   <= 1'b0;
+            nibble0    <= 1'b0;
+            vclk0_pend <= 1'b0;
         end
         if( pcm_stop ) begin
-            pcm0_cs  <= 0;
-            pcm0_rst <= 1;
+            pcm0_cs        <= 1'b0;
+            pcm0_rst       <= 1'b1;
+            pcm0_addr[7:0] <= 8'd0;
+            vclk0_pend     <= 1'b0;
         end
         if( pcm0_reg_cs && !wr_n ) begin
             case( A[2:0] )
-                0: pcm0_start[ 7:0] <= dout;
-                1: pcm0_start[15:8] <= dout;
-                2: pcm0_end[ 7:0]   <= dout;
-                3: pcm0_end[15:8]   <= dout;
-                4: begin
-                    pcm0_addr <= {pcm0_start[14:0],4'd0};
-                    pcm0_cs   <= 1;
-                    pcm0_rst  <= 0;
-                    nibble0   <= 0;
+                3'd0: pcm0_start[ 7:0] <= dout;
+                3'd1: pcm0_start[15:8] <= dout;
+                3'd2: pcm0_end[ 7:0]   <= dout;
+                3'd3: pcm0_end[15:8]   <= dout;
+                3'd4: begin
+                    pcm0_addr  <= {pcm0_start[14:0], 4'd0};
+                    pcm0_cs    <= 1'b1;
+                    pcm0_rst   <= 1'b0;
+                    nibble0    <= 1'b0;
+                    vclk0_pend <= 1'b0;
+                end
+                3'd6: begin
+                    pcm0_cs    <= 1'b0;
+                    pcm0_rst   <= 1'b1;
+                    vclk0_pend <= 1'b0;
                 end
                 default:;
             endcase
         end
         if( pcm1_reg_cs && !wr_n ) begin
             case( A[2:0] )
-                0: pcm1_start[ 7:0] <= dout;
-                1: pcm1_start[15:8] <= dout;
-                2: pcm1_end[ 7:0]   <= dout;
-                3: pcm1_end[15:8]   <= dout;
-                4: begin
-                    pcm1_addr <= {pcm1_start[14:0],4'd0};
-                    pcm1_cs   <= 1;
-                    pcm1_rst  <= 0;
-                    nibble1   <= 0;
+                3'd0: pcm1_start[ 7:0] <= dout;
+                3'd1: pcm1_start[15:8] <= dout;
+                3'd2: pcm1_end[ 7:0]   <= dout;
+                3'd3: pcm1_end[15:8]   <= dout;
+                3'd4: begin
+                    pcm1_addr  <= {pcm1_start[14:0], 4'd0};
+                    pcm1_cs    <= 1'b1;
+                    pcm1_rst   <= 1'b0;
+                    nibble1    <= 1'b0;
+                    vclk1_pend <= 1'b0;
+                end
+                3'd6: begin
+                    pcm1_cs    <= 1'b0;
+                    pcm1_rst   <= 1'b1;
+                    vclk1_pend <= 1'b0;
                 end
                 default:;
             endcase
-        end
-        if( vclk0 && !vclk0_l && !pcm0_rst && pcm0_ok ) begin
-            if( opwolf && nibble0 && pcm0_addr + 1'd1 == {pcm0_end[14:0],4'd0} ) begin
-                pcm0_cs  <= 0;
-                pcm0_rst <= 1;
-            end else begin
-                {pcm0_addr,nibble0} <= {pcm0_addr,nibble0} + 1'd1;
-            end
-        end
-        if( vclk1 && !vclk1_l && !pcm1_rst && pcm1_ok ) begin
-            if( nibble1 && pcm1_addr + 1'd1 == {pcm1_end[14:0],4'd0} ) begin
-                pcm1_cs  <= 0;
-                pcm1_rst <= 1;
-            end else begin
-                {pcm1_addr,nibble1} <= {pcm1_addr,nibble1} + 1'd1;
-            end
         end
     end
 end
 
 always @* begin
-    rom_cs      = !A[15] && !rd_n && !mreq_n && rfsh_n ;
-    ram_cs      = 0;
-    opm_cs      = 0;
-    pc6_cs      = 0;
-    pcm_addr_cs = 0;
-    pcm_start   = 0;
-    pcm_stop    = 0;
-    pcm0_reg_cs = 0;
-    pcm1_reg_cs = 0;
-    total_vol1_cs  = 0;
-    total_vol2_cs  = 0;
-    if( !mreq_n && rfsh_n && A[15]) begin
+    rom_cs        = !A[15] && !rd_n && !mreq_n && rfsh_n;
+    ram_cs        = 0;
+    opm_cs        = 0;
+    pc6_cs        = 0;
+    pcm_addr_cs   = 0;
+    pcm_start     = 0;
+    pcm_stop      = 0;
+    pcm0_reg_cs   = 0;
+    pcm1_reg_cs   = 0;
+    total_vol1_cs = 0;
+    total_vol2_cs = 0;
+    if( !mreq_n && rfsh_n && A[15] ) begin
         case( A[14:12] )
-            0: ram_cs = 1;
-            1: opm_cs = 1;
-            2: pc6_cs = 1;
-            3: if( opwolf ) pcm0_reg_cs   = 1;
-               else         pcm_addr_cs   = 1;
-            4: if( opwolf ) pcm1_reg_cs   = 1;
-               else         pcm_start     = 1;
-            5: if( opwolf ) total_vol1_cs = 1;
-               else         pcm_stop      = 1;
-            6: if( opwolf ) total_vol2_cs = 1;
+            3'd0: ram_cs = 1;
+            3'd1: opm_cs = 1;
+            3'd2: pc6_cs = !rd_n || !wr_n;
+            3'd3: if( opwolf )      pcm0_reg_cs   = 1;
+                  else if( rastan ) pcm_addr_cs   = !wr_n;
+            3'd4: if( opwolf )      pcm1_reg_cs   = 1;
+                  else if( rastan ) pcm_start     = !wr_n;
+            3'd5: if( opwolf )      total_vol1_cs = !wr_n;
+                  else if( rastan ) pcm_stop      = !wr_n;
+            3'd6: if( opwolf )      total_vol2_cs = !wr_n;
             default:;
         endcase
     end
@@ -207,11 +274,11 @@ always @(posedge clk) begin
             8'hff;
 end
 
-jtrastan_pc060 u_pc060(
+jtrastan_pc060_gp u_pc060(
     .rst        ( rst       ),
     .clk        ( clk       ),
     .main_cen   ( main_cen  ),
-    .snd_cen    ( fm_cen    ),
+    .snd_cen    ( z80_cen   ),
     .main_dout  ( main_dout ),
     .main_din   ( main_din  ),
     .main_addr  ( main_addr ),
@@ -223,6 +290,7 @@ jtrastan_pc060 u_pc060(
     .snd_addr   ( A[0]      ),
     .snd_rnw    ( wr_n      ),
     .snd_cs     ( pc6_cs    ),
+    .in_port    ( opwolf ? { ~pcm1_rst, ~pcm0_rst } : 2'b00 ),
     .snd_nmin   ( nmi_n     ),
     .snd_rst    ( pc6_rst   )
 );
@@ -230,8 +298,8 @@ jtrastan_pc060 u_pc060(
 jtframe_sysz80 u_cpu(
     .rst_n      ( snd_rstn  ),
     .clk        ( clk       ),
-    .cen        ( fm_cen    ),
-    .cpu_cen    (           ),
+    .cen        ( fm_cen_g  ),
+    .cpu_cen    ( z80_cen   ),
     .int_n      ( int_n     ),
     .nmi_n      ( nmi_n     ),
     .busrq_n    ( 1'b1      ),
@@ -256,7 +324,7 @@ jtframe_sysz80 u_cpu(
 jtikaopm u_opm( // IKAOPM version used for sword sound
     .rst    ( ~snd_rstn ),
     .clk    ( clk       ),
-    .cen    ( fm_cen    ),
+    .cen    ( fm_cen_g  ),
     .cs_n   ( ~opm_cs   ),
     .rd_n   ( rd_n      ),
     .wr_n   ( wr_n      ),
@@ -269,8 +337,6 @@ jtikaopm u_opm( // IKAOPM version used for sword sound
     .left   ( opm_l     ),
     .right  ( opm_r     )
 );
-
-wire pcm_cen_g = pcm_cen & ~rst;
 
 jt5205 u_pcm0( // 8kHz, 4 bits/sample
     .rst    ( pcm0_rst    ),
@@ -299,7 +365,7 @@ jt5205 u_pcm1( // 8kHz, 4 bits/sample
 );
 
 jtopwolf_mix u_opwolf_mix(
-    .rst         ( rst           ),
+    .rst         ( ~snd_rstn     ),
     .clk         ( clk           ),
     .va_vol_we   ( va_vol_we     ),
     .vb_vol_we   ( vb_vol_we     ),
