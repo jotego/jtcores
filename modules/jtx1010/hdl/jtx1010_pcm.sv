@@ -63,9 +63,9 @@ always_ff @(posedge clk) if(cen) begin
         5:  finish       <= 9'h100-{1'b0,cfg_data};
         7:  up <= cfg[KEYON];
        11: rom_addr <= full_addr[19:0];
-       12: if(full_addr[20:12]>=finish) cfg[KEYON] <= 0;
+       12: if(!cfg[WAV] && full_addr[20:12]>=finish) cfg[KEYON] <= 0;
        13: rom_cs <= cfg[KEYON] && !cfg[WAV];
-       14: nx_cur <= cfg[KEYON] ? cur+{16'd0,delta} : 24'd0;
+       14: nx_cur <= cfg[KEYON] && !cfg[WAV] ? cur+{16'd0,delta} : 24'd0;
        // 14 -> 21 waiting for rom data for 7us
        // MAME driver questions vol_l bits
        21: begin mul_in <= vol_l;               end

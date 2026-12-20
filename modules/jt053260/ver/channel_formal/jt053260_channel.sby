@@ -1,0 +1,23 @@
+[tasks]
+prove
+cover
+
+[options]
+prove: mode prove
+prove: depth 5
+cover: mode cover
+cover: depth 22
+
+[engines]
+prove: abc pdr
+cover: smtbmc bitwuzla
+
+[script]
+plugin -i slang
+read_slang --formal --top jt053260_channel jt053260_channel.v properties.sv
+prep -top jt053260_channel
+check -assert
+
+[files]
+../../hdl/jt053260_channel.v
+properties.sv

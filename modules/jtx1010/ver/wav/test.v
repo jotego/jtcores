@@ -2,7 +2,7 @@ module test;
 
 `include "test_tasks.vh"
 
-wire        rst, clk;
+wire        rst, clk, cen;
 reg  [ 3:0] ch;
 reg  [ 4:0] st;
 reg  [ 7:0] cfg, cfg_data;

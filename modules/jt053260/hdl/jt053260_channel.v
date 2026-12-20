@@ -98,9 +98,16 @@ end
 always @(posedge clk) begin
     vol_l <= volume * pan_l;
     vol_r <= volume * pan_r;
-    snd_l <= mul_l;
-    snd_r <= mul_r;
-    if( !bsy ) begin
+end
+
+always @(posedge clk) begin
+    if( rst ) begin
+        snd_l <= 0;
+        snd_r <= 0;
+    end else if( bsy ) begin
+        snd_l <= mul_l;
+        snd_r <= mul_r;
+    end else begin
         snd_l <= snd_l >>> 1;
         snd_r <= snd_r >>> 1;
     end
@@ -120,6 +127,7 @@ end
 always @(posedge clk) begin
     if( rst ) begin
         cnt       <= 0;
+        pre_snd   <= 0;
         adpcm_cnt <= 0;
         pitch_cnt <= 0;
         rom_cs    <= 0;

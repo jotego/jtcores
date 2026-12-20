@@ -1,0 +1,28 @@
+[tasks]
+prove
+cover
+
+[options]
+prove: mode prove
+prove: depth 32
+cover: mode cover
+cover: depth 33
+
+[engines]
+prove: abc pdr
+cover: smtbmc bitwuzla
+
+[script]
+plugin -i slang
+read_slang --formal --top jtx1010 jtframe_ram.v jtframe_dual_ram.v jtx1010_pcm.sv jtx1010_acc.sv jtx1010_wav.sv jtx1010.sv properties.sv
+prep -top jtx1010
+check -assert
+
+[files]
+../../../jtframe/hdl/ram/jtframe_ram.v
+../../../jtframe/hdl/ram/jtframe_dual_ram.v
+../../hdl/jtx1010_pcm.sv
+../../hdl/jtx1010_acc.sv
+../../hdl/jtx1010_wav.sv
+../../hdl/jtx1010.sv
+properties.sv
