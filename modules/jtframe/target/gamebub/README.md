@@ -206,31 +206,19 @@ in either clock mode and `JTFRAME_PXLCLK=8` with `JTFRAME_SDRAM96`.
 
 ## Display framebuffer
 
-The default keeps the Game Bub framework's two on-chip frames.
-Use the standard `jtcore` switches independently or together.
-
-| Storage | Frames | Example |
-| --- | --- | --- |
-| BRAM | Two | `jtcore gng -t gamebub` |
-| BRAM | One | `jtcore gng -t gamebub -d GAMEBUB_FB_SINGLE` |
-| SRAM | Two | `jtcore gng -t gamebub -d GAMEBUB_FB_SRAM` |
-| SRAM | One | `jtcore gng -t gamebub -d GAMEBUB_FB_SRAM -d GAMEBUB_FB_SINGLE` |
-
-When SRAM is free, start with double buffering in SRAM to save BRAM and
-keep frame swaps. A single buffer can tear on either display, especially
-on the rotated LCD. It saves one frame in the selected memory. Both SRAM
-modes use the same small amount of BRAM for queued writes and a scanline.
+The LCD and HDMI share two framebuffers in BRAM by default. When SRAM
+is free, use `jtcore gng -t gamebub -d GAMEBUB_FB_SRAM` to move both pages
+to SRAM. The controller still uses BRAM for queued writes and one scanline.
 
 The core developer assigns the [Rev 4 SRAM](https://docs.gamebub.net/developing-cores/reference-interfaces/).
 The display controller takes the whole port. Each pixel uses one 16-bit
-word, with up to 131,072 pixels per frame in double mode or 262,144 in
-single mode. Cores using `JTFRAME_LF_BUFFER` already use that port.
-Keep the display in BRAM and use `GAMEBUB_FB_SINGLE` alone to save BRAM there.
+word, with up to 131,072 pixels per frame. Cores using `JTFRAME_LF_BUFFER`
+already use that port, so keep their display framebuffer in BRAM.
 The build does not arbitrate, check ownership or switch modes.
 
-[JTCore.scala.in](JTCore.scala.in) passes both settings to `VideoV0`.
+[JTCore.scala.in](JTCore.scala.in) passes the storage choice to `VideoV0`.
 [HandheldTop](framework/src/main/scala/platform/handheld/HandheldTop.scala)
-uses them to instantiate the [framebuffer](framework/src/main/scala/platform/handheld/Framebuffer.scala).
+uses it to instantiate the [framebuffer](framework/src/main/scala/platform/handheld/Framebuffer.scala).
 The scaler supplies a source pixel address and a read enable advanced by
 `framebuffer.latency` plus the filter delay. Reads take three display
 clocks in BRAM and four in SRAM.

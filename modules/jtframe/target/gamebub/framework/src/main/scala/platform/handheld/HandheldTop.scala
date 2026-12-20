@@ -213,7 +213,6 @@ class HandheldTop[T <: Core](coreFactory: () => T, revision: Revision) extends M
     videoColorDepthR: Int,
     videoColorDepthG: Int,
     videoColorDepthB: Int,
-    singleBuffer: Boolean,
     framebufferInSram: Boolean,
     aspectX: Int,
     aspectY: Int,
@@ -233,7 +232,6 @@ class HandheldTop[T <: Core](coreFactory: () => T, revision: Revision) extends M
         video.colorDepthR,
         video.colorDepthG,
         video.colorDepthB,
-        video.singleBuffer,
         video.framebufferInSram,
         video.aspectX,
         video.aspectY,
@@ -584,7 +582,7 @@ class HandheldTop[T <: Core](coreFactory: () => T, revision: Revision) extends M
 
   val framebuffer = Module(new Framebuffer(
     videoWidth, videoHeight, videoColorDepthR + videoColorDepthG + videoColorDepthB,
-    single = singleBuffer, external = framebufferInSram,
+    external = framebufferInSram,
   ))
   val regLastFrameComplete = RegInit(0.U(1.W))
   framebuffer.io.av := io.clock_av
@@ -620,7 +618,6 @@ class HandheldTop[T <: Core](coreFactory: () => T, revision: Revision) extends M
 
     val audioData = XpmCdcHandshake.continuous(clock, coreAudioData)
 
-    // Both displays select a logical page, even with one physical frame.
     val framebufferIndex = Wire(UInt(1.W))
     displayReadingFrame := framebufferIndex
     val lastFrameComplete = framebuffer.io.readyFrame
@@ -894,7 +891,7 @@ class HandheldTop[T <: Core](coreFactory: () => T, revision: Revision) extends M
     //
     // Latch the decision to drop on the first active pixel so that cores with
     // a very short vblank period still allow the display driver to switch buffers.
-    val frameConflict = !singleBuffer.B && revision.displayRotate.B && !hdmiActive &&
+    val frameConflict = revision.displayRotate.B && !hdmiActive &&
       (framebufferWriteIndex === activeDisplayFrame)
     val dropFrame = Mux(!regFrameStarted, frameConflict, regDropFrame)
     when (!coreVideo.vblank && coreVideo.dataEnable && !regFrameStarted) {
@@ -907,7 +904,7 @@ class HandheldTop[T <: Core](coreFactory: () => T, revision: Revision) extends M
     data.r := coreVideo.dataR
     data.g := coreVideo.dataG
     data.b := coreVideo.dataB
-    framebuffer.io.write := coreVideo.dataEnable && !dropFrame && !(singleBuffer.B && controlFramebufferLock)
+    framebuffer.io.write := coreVideo.dataEnable && !dropFrame
     framebuffer.io.writePage := framebufferWriteIndex
     framebuffer.io.writeAddress := address
     framebuffer.io.writePixel := data.asUInt

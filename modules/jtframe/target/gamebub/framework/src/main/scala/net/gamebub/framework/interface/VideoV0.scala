@@ -18,7 +18,6 @@ class VideoV0(
   /// Target frame period, in seconds.
   val framePeriod: Double,
   /// Framebuffer configuration at elaboration time.
-  val singleBuffer: Boolean = false,
   val framebufferInSram: Boolean = false,
   val aspectX: Int = 4,
   val aspectY: Int = 3,

@@ -103,10 +103,8 @@ func TestGamebubFramebuffer(t *testing.T) {
 		name, flags string
 		external    bool
 	}{
-		{"double_bram", "", false},
-		{"single_bram", "GAMEBUB_FB_SINGLE", false},
-		{"double_sram", "GAMEBUB_FB_SRAM", true},
-		{"single_sram", "GAMEBUB_FB_SRAM,GAMEBUB_FB_SINGLE", true},
+		{"bram", "", false},
+		{"sram", "GAMEBUB_FB_SRAM", true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			fl := file_list{args: Args{Corename: "gng", Target: "gamebub", Format: "syn", AddMacro: tc.flags}}

@@ -8,8 +8,7 @@ import net.gamebub.framework.interface.SramV0
 import xilinx.{XpmCdcHandshake, XpmCdcSingle, XpmCdcSyncRst, XpmFifoAsync}
 
 // The framework still owns frame presentation, scaling, filtering and the OSD.
-// Logical page numbers toggle even in single-buffer mode for LCD synchronization.
-class Framebuffer(width: Int, height: Int, bits: Int, single: Boolean, external: Boolean) extends Module {
+class Framebuffer(width: Int, height: Int, bits: Int, external: Boolean) extends Module {
   val latency = if (external) 4 else 3
   val aw = log2Ceil(width * height)
   val spiBits = if (bits > 16) 32 else 16
@@ -33,45 +32,37 @@ class Framebuffer(width: Int, height: Int, bits: Int, single: Boolean, external:
   val hostAddress = (io.host.address >> log2Ceil(spiBits / 8))(aw - 1, 0)
 
   if (!external) {
-    val ram = Seq.fill(if (single) 1 else 2) {
+    val ram = Seq.fill(2) {
       SRAM(width * height, UInt(bits.W), readPortClocks = Seq(io.av),
         writePortClocks = Seq(), readwritePortClocks = Seq(clock))
     }
     for ((page, i) <- ram.zipWithIndex) {
       val display = page.readPorts(0)
-      display.enable := single.B || io.displayPage === i.U
+      display.enable := io.displayPage === i.U
       display.address := io.displayAddress
 
       val port = page.readwritePorts(0)
-      val write = io.write && (single.B || io.writePage === i.U)
-      port.enable := write || (hostRead && (single.B || io.completed === i.U))
+      val write = io.write && io.writePage === i.U
+      port.enable := write || (hostRead && io.completed === i.U)
       port.isWrite := write
       port.address := Mux(write, io.writeAddress, hostAddress)
       port.writeData := io.writePixel
     }
     withClock(io.av) {
       val pixels = ram.map(page => RegNext(RegNext(page.readPorts(0).data)))
-      io.pixel := (if (single) pixels.head else Mux(io.displayPage.asBool, pixels(1), pixels(0)))
+      io.pixel := Mux(io.displayPage.asBool, pixels(1), pixels(0))
       io.readyFrame := XpmCdcSingle(clock, io.completed.asBool).asUInt
     }
 
-    if (single) {
-      // The writer and SPI share the second port. A write takes priority.
-      io.host.done := RegNext(io.host.enable && !io.write && !io.host.done, false.B)
-      io.host.dataRead := ram.head.readwritePorts(0).readData
-    } else {
-      // Keep the framework's two-cycle SPI read from the completed page.
-      val data = ram.map(page => RegNext(page.readwritePorts(0).readData))
-      io.host.dataRead := Mux(io.completed.asBool, data(1), data(0))
-      val stage = RegInit(0.U(2.W))
-      stage := Mux(io.host.enable && stage =/= 2.U, stage + 1.U, 0.U)
-      io.host.done := stage === 2.U
-    }
+    // Keep the framework's two-cycle SPI read from the completed page.
+    val data = ram.map(page => RegNext(page.readwritePorts(0).readData))
+    io.host.dataRead := Mux(io.completed.asBool, data(1), data(0))
+    val stage = RegInit(0.U(2.W))
+    stage := Mux(io.host.enable && stage =/= 2.U, stage + 1.U, 0.U)
+    io.host.done := stage === 2.U
   } else {
-    // One 16-bit SRAM word per pixel. The high address bit selects a page
-    // in double-buffer mode. Keep frame markers ordered behind pixel writes.
-    def address(page: UInt, offset: UInt): UInt =
-      if (single) offset.pad(18) else Cat(page, offset.pad(17))
+    // One 16-bit SRAM word per pixel. The high address bit selects the page.
+    def address(page: UInt, offset: UInt): UInt = Cat(page, offset.pad(17))
 
     val avReset = withClock(io.av) { XpmCdcSyncRst(reset) }
     val bus = Module(new ExtModule(Map("BITS" -> bits)) {

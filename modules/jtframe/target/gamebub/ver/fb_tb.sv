@@ -120,8 +120,7 @@ initial begin
     // Same offset on a different page must miss the cache.
     read_first(0);
     read_first(1);
-    // In single-buffer mode the same start address can hold new pixels
-    // after a frame gap. Populate the cache with different contents first.
+    // A frame gap must expire the cache even when the page address repeats.
     mem[0]=16'h0ace;
     read_first(0);
     repeat(1100) @(negedge clk);
