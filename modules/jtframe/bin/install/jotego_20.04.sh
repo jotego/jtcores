@@ -30,7 +30,7 @@ sudo apt upgrade --yes
 
 sudo apt install --yes --install-suggests apt-transport-https nfs-common
 sudo apt install --yes --install-suggests build-essential git gtkwave figlet xmlstarlet \
-    sublime-text ripgrep zstd pigz
+    sublime-text ripgrep zstd pigz curl ca-certificates util-linux
 # repository called docker in ubuntu 20.04, docker.io in ubuntu 24.04    
 sudo apt install --yes docker.io
 sudo apt install --yes python-is-python3
@@ -40,6 +40,8 @@ sudo apt install --yes libfl2 libfl-dev zlib1g zlib1g-dev
 
 # required by iverilog
 sudo apt install --yes flex gperf bison
+
+"$(dirname "${BASH_SOURCE[0]}")/../../devops/formal-tools.sh"
 
 # libpng12, required by Quartus 17
 cd "$install_tmp"
