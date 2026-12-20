@@ -552,7 +552,7 @@ jtframe_dual_ram #(.DW(9),.AW(10)) u_line_scr(
 );
 
 jtframe_dual_ram #(.AW(11),.SIMFILE(SIMATTR)) u_attr_ram(
-    .clk0   ( clk24     ),
+    .clk0   ( clk       ),
     .clk1   ( clk       ),
     // Port 0
     .data0  ( cpu_dout  ),
@@ -567,7 +567,7 @@ jtframe_dual_ram #(.AW(11),.SIMFILE(SIMATTR)) u_attr_ram(
 );
 
 jtframe_dual_ram #(.AW(11),.SIMFILE(SIMCODE)) u_code_ram(
-    .clk0   ( clk24     ),
+    .clk0   ( clk       ),
     .clk1   ( clk       ),
     // Port 0
     .data0  ( cpu_dout  ),
@@ -582,7 +582,7 @@ jtframe_dual_ram #(.AW(11),.SIMFILE(SIMCODE)) u_code_ram(
 );
 
 jtframe_dual_ram #(.AW(12),.SIMFILE(SIMOBJ)) u_obj_ram(
-    .clk0   ( clk24         ),
+    .clk0   ( clk           ),
     .clk1   ( clk           ),
     // Port 0
     .data0  ( cpu_dout      ),

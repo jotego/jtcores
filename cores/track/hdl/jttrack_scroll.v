@@ -5,7 +5,6 @@
 module jttrack_scroll(
     input               rst,
     input               clk,        // 48 MHz
-    input               clk24,      // 24 MHz
 
     input               pxl_cen,
 
@@ -100,7 +99,7 @@ end
 
 jtframe_dual_ram #(.SIMFILE("vram_lo.bin"),.AW(11)) u_low(
     // Port 0, CPU
-    .clk0   ( clk24         ),
+    .clk0   ( clk           ),
     .data0  ( cpu_dout      ),
     .addr0  ( eff_addr      ),
     .we0    ( vram_we_low   ),
@@ -115,7 +114,7 @@ jtframe_dual_ram #(.SIMFILE("vram_lo.bin"),.AW(11)) u_low(
 
 jtframe_dual_ram #(.SIMFILE("vram_hi.bin"),.AW(11)) u_high(
     // Port 0, CPU
-    .clk0   ( clk24         ),
+    .clk0   ( clk           ),
     .data0  ( cpu_dout      ),
     .addr0  ( eff_addr      ),
     .we0    ( vram_we_high  ),

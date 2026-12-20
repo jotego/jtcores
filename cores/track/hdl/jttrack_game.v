@@ -121,7 +121,6 @@ jttrack_snd u_sound(
 jttrack_video u_video(
     .rst        ( rst       ),
     .clk        ( clk       ),
-    .clk24      ( clk24     ),
 
     .pxl_cen    ( pxl_cen   ),
     .pxl2_cen   ( pxl2_cen  ),

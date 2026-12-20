@@ -5,7 +5,6 @@
 module jttrack_video(
     input               rst,
     input               clk,        // 48 MHz
-    input               clk24,      // 24 MHz
 
     input               pxl_cen,
     input               pxl2_cen,
@@ -90,7 +89,6 @@ jtkicker_vtimer u_vtimer(
 jttrack_scroll u_scroll(
     .rst        ( rst       ),
     .clk        ( clk       ),
-    .clk24      ( clk24     ),
 
     .pxl_cen    ( pxl_cen   ),
 
@@ -127,7 +125,6 @@ jttrack_scroll u_scroll(
 jttrack_obj u_obj(
     .rst        ( rst       ),
     .clk        ( clk       ),      // 48 MHz
-    .clk24      ( clk24     ),      // 24 MHz
 
     .pxl_cen    ( pxl_cen   ),
 

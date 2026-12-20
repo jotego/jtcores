@@ -1,0 +1,22 @@
+[tasks]
+prove
+cover
+
+[options]
+prove: mode prove
+cover: mode cover
+cover: depth 12
+
+[engines]
+prove: abc pdr
+cover: smtbmc bitwuzla
+
+[script]
+plugin -i slang
+read_slang --formal --top jtframe_68kdma -G BW=2 jtframe_68kdma.v properties.sv
+prep -top jtframe_68kdma
+check -assert
+
+[files]
+../../../hdl/cpu/jtframe_68kdma.v
+properties.sv

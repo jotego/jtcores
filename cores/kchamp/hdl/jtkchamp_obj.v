@@ -22,7 +22,6 @@
 
 module jtkchamp_obj(
     input               clk,        // 48 MHz
-    input               clk24,      // 24 MHz
 
     input               pxl_cen,
 
@@ -160,7 +159,7 @@ end
 
 jtframe_dual_ram #(.AW(8),.SIMFILE("obj.bin")) u_lut(
     // CPU
-    .clk0   ( clk24     ),
+    .clk0   ( clk       ),
     .data0  ( cpu_dout  ),
     .addr0  ( cpu_addr  ),
     .we0    ( we        ),

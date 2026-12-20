@@ -1,0 +1,30 @@
+[tasks]
+prove scan
+cover scan
+retrigger
+
+[options]
+prove: mode prove
+cover: mode cover
+cover: depth 28
+retrigger: mode bmc
+retrigger: depth 38
+
+[engines]
+prove: abc pdr
+retrigger: smtbmc bitwuzla
+cover: smtbmc bitwuzla
+
+[script]
+scan: plugin -i slang
+scan: read_slang --formal --top jtoutrun_pcm jtframe_dual_ram.v jtoutrun_pcm.v properties.sv
+scan: prep -top jtoutrun_pcm
+retrigger: read -formal -sv jtframe_dual_ram.v jtoutrun_pcm.v retrigger.sv
+retrigger: prep -top retrigger
+check -assert
+
+[files]
+../../../../modules/jtframe/hdl/ram/jtframe_dual_ram.v
+../../hdl/jtoutrun_pcm.v
+properties.sv
+retrigger.sv

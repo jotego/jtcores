@@ -117,14 +117,13 @@ always @(posedge clk) begin
             if( !cnt[3] ) begin
                 hz_cnt   <= nx_hz;
                 if( readon ) begin
+                    if( cnt[2:0]==7 && (!rom_cs || trunc==2'b10) ) busy <= 0;
+                    if( cnt[1:0]==3 && trunc==2'b11 ) busy <= 0;
                     cnt      <= cnt+1'd1;
                     pxl_data <= hflip ? pxl_data << 1 : pxl_data >> 1;
                 end
                 if( moveon ) buf_addr <= buf_addr+1'd1;
                 rom_lsb  <= ~hflip;
-                if( cnt[2:0]==7 && !rom_cs && readon ) busy <= 0; // 16 pixels
-                if( cnt[2:0]==7 && trunc==2'b10      ) busy <= 0; //  8 pixels
-                if( cnt[1:0]==3 && trunc==2'b11      ) busy <= 0; //  4 pixels
             end
         end
     end

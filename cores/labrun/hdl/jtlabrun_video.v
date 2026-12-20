@@ -115,7 +115,6 @@ jtcontra_gfx #(
 jtlabrun_colmix u_colmix(
     .rst        ( rst           ),
     .clk        ( clk           ),
-    .clk24      ( clk24         ),
     .cpu_cen    ( cpu_cen       ),
     .pxl2_cen   ( pxl2_cen      ),
     .pxl_cen    ( pxl_cen       ),

@@ -9,7 +9,6 @@
 module jtdd_scroll(
     input              rst,
     input              clk,
-    input              clk_cpu,
     (*direct_enable*)  input pxl_cen,
     input      [10:0]  cpu_AB,
     input              vram_cs,
@@ -81,7 +80,7 @@ always @(posedge clk) if(pxl_cen) begin
 end
 
 jtframe_dual_ram #(.AW(10),.SIMFILE("scr_hi.bin")) u_ram_high(
-    .clk0   ( clk_cpu     ),
+    .clk0   ( clk         ),
     .data0  ( cpu_dout    ),
     .addr0  ( cpu_AB[10:1]),
     .we0    ( hi_we       ),
@@ -95,7 +94,7 @@ jtframe_dual_ram #(.AW(10),.SIMFILE("scr_hi.bin")) u_ram_high(
 );
 
 jtframe_dual_ram #(.AW(10),.SIMFILE("scr_lo.bin")) u_ram_low(
-    .clk0   ( clk_cpu     ),
+    .clk0   ( clk         ),
     .data0  ( cpu_dout    ),
     .addr0  ( cpu_AB[10:1]),
     .we0    ( lo_we       ),

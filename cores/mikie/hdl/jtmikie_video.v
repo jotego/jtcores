@@ -148,7 +148,6 @@ jtkicker_scroll #(.LAYOUT(LAYOUT),.NOSCROLL(1)) u_scroll(
 jtkicker_obj #(.LAYOUT(LAYOUT)) u_obj(
     .rst        ( rst       ),
     .clk        ( clk       ),      // 48 MHz
-    .clk24      ( clk24     ),      // 24 MHz
 
     .pxl_cen    ( pxl_cen   ),
 

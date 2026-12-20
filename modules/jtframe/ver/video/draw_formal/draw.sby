@@ -1,0 +1,22 @@
+[tasks]
+prove
+cover
+
+[options]
+prove: mode prove
+cover: mode cover
+cover: depth 40
+
+[engines]
+prove: abc pdr
+cover: smtbmc bitwuzla
+
+[script]
+plugin -i slang
+read_slang --formal --top jtframe_draw -G ZENLARGE=1 -G ZI=4 jtframe_draw.v properties.sv
+prep -top jtframe_draw
+check -assert
+
+[files]
+../../../hdl/video/jtframe_draw.v
+properties.sv

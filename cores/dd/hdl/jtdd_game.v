@@ -11,7 +11,7 @@ wire               cram_cs, vram_cs, oram_cs, pal_cs;
 wire               cpu_wrn;
 wire       [ 7:0]  cpu_dout;
 wire       [ 7:0]  scr_dout, pal_dout;
-reg        [ 7:0]  char_dout_l, obj_dout_l;
+reg        [ 7:0]  char_dout_l, obj_dout_l, scr_dout_l, pal_dout_l;
 // video signals
 wire               VBL, IMS, H8, flip, nc;
 // Sound
@@ -40,6 +40,8 @@ always @(posedge clk) if( mcu_cen && cpu_cen ) turbo_l <= turbo;
 always @(posedge clk24) begin
     char_dout_l <= main_addr[0] ? char16_dout[7:0] : char16_dout[15:8];
     obj_dout_l  <= obj_dout;
+    scr_dout_l  <= scr_dout;
+    pal_dout_l  <= pal_dout;
 end
 
 /* verilator tracing_on */
@@ -60,7 +62,7 @@ jtdd_main u_main(
     .mcu_ram        ( mcu_ram       ),
     // Palette
     .pal_cs         ( pal_cs        ),
-    .pal_dout       ( pal_dout      ),
+    .pal_dout       ( pal_dout_l    ),
     .flip           ( flip          ),
     // Sound
     .mcu_rstb       ( mcu_rstb      ),
@@ -74,7 +76,7 @@ jtdd_main u_main(
     .obj_dout       ( obj_dout_l    ),
     .oram_cs        ( oram_cs       ),
     // scroll
-    .scr_dout       ( scr_dout      ),
+    .scr_dout       ( scr_dout_l    ),
     .vram_cs        ( vram_cs       ),
     .scrhpos        ( scrhpos       ),
     .scrvpos        ( scrvpos       ),
@@ -155,7 +157,6 @@ jtdd_sound u_sound(
 jtdd_video u_video(
     .rst          (  rst             ),
     .clk          (  clk             ),
-    .clk_cpu      (  clk24           ),
     .pxl_cen      (  pxl_cen         ),
     .cpu_AB       (  cpu_AB          ),
     .pal_cs       (  pal_cs          ),

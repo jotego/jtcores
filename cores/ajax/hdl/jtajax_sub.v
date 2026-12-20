@@ -84,7 +84,7 @@ end
 
 jtframe_dual_ram #(.AW(13)) u_com(
     // Sub
-    .clk0       ( clk       ),
+    .clk0       ( clk48     ),
     .data0      ( cpu_dout  ),
     .addr0      ( A[12:0]   ),
     .we0        ( scom_we   ),

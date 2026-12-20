@@ -7,7 +7,6 @@
 module jtcastle_colmix(
     input               rst,
     input               clk,
-    input               clk24,
     input               pxl2_cen,
     input               pxl_cen,
     input               preLHBL,
@@ -64,7 +63,7 @@ jtframe_prom #(.DW(4), .AW(8)) u_prio (
 );
 
 jtframe_dual_ram #(.AW(10)) u_ram(
-    .clk0   ( clk24     ),
+    .clk0   ( clk       ),
     .clk1   ( clk       ),
     // Port 0
     .data0  ( cpu_dout  ),

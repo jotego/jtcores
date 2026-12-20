@@ -1,0 +1,22 @@
+[tasks]
+prove
+cover
+
+[options]
+prove: mode prove
+cover: mode cover
+cover: depth 12
+
+[engines]
+prove: abc pdr
+cover: smtbmc bitwuzla
+
+[script]
+plugin -i slang
+read_slang --formal --top jtframe_cencross_strobe jtframe_cencross_strobe.v properties.sv
+prep -top jtframe_cencross_strobe
+check -assert
+
+[files]
+../../../hdl/clocking/jtframe_cencross_strobe.v
+properties.sv
