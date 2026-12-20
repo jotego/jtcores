@@ -207,8 +207,11 @@ assign mask_mux = prog_en ? prog_dsn :
 `endif
 
 `ifndef VERILATOR
+// Register data and enable together. A registered Z lets a two-state
+// simulator use the next cycle's wr_cycle when resolving the inout pad.
 reg  [15:0] dq_pad;
-assign sdram_dq = dq_pad;
+reg         dq_oe;
+assign sdram_dq = dq_oe ? dq_pad : 16'hzzzz;
 `endif
 
 always @(negedge clk) begin
@@ -243,7 +246,8 @@ always @(posedge clk) begin
     wr_l <= wr_aux & ~ba_rdy;
 
 `ifndef VERILATOR
-    dq_pad <= wr_cycle ? (prog_en ? prog_din : din) : 16'hzzzz;
+    dq_pad <= prog_en ? prog_din : din;
+    dq_oe  <= wr_cycle;
 `else
     sdram_din <= prog_en ? prog_din : din;
 `endif

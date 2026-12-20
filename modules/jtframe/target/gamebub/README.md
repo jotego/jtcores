@@ -291,6 +291,80 @@ Vivado uses XDC. The generator reports omitted Quartus SDC files.
 
 ## Simulation
 
+### Internal LCD
+
+Use the normal verification directory and assembled ROM. For example, with
+`rom/rungun.rom` and `rom/RUNGUN.RAM` in place, run from the project root.
+
+```sh
+source setprj.sh
+cd cores/rungun/ver/rungun
+jtsim -gamebub -video 4
+```
+
+The first run uses the bundled Mill launcher to elaborate the Rev 4
+`HandheldTop` and the selected core's `JTCore.scala`. It needs the same
+Chisel dependencies as the hardware build. Compilation and execution use
+Verilator with timing support (tested with 5.050), a C++ compiler and
+ImageMagick `convert` for PNG output. Vivado is unnecessary.
+
+If Mill and Verilator are in separate containers, run
+`make -f "$JTFRAME/target/gamebub/ver/sim.mk" SYSNAME=rungun chisel`
+in the Game Bub image from the same verification directory first. Then run
+`jtsim` in the simulator image with the same checkout mounted. Use the same
+definitions in both steps, for example `ALLMACROS=GAMEBUB_FB_SRAM` with
+Make and `-d GAMEBUB_FB_SRAM` with `jtsim`. The generated RTL is cached
+under `obj_dir/gamebub` while the Scala and build inputs match.
+
+Each environment needs a current `jtframe` executable. For an offline
+ARM64 Linux simulator with an older Go toolchain, build it on the host
+from the repository root and put the output directory first on the
+container's `PATH`.
+
+```sh
+CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -C modules/jtframe/src/jtframe \
+    -o "$PWD/cores/rungun/ver/rungun/obj_dir/tools/jtframe" .
+```
+
+* `-video N` saves N complete panel scans in `frames/frame_00001.png`
+  onwards. Each PNG shows the visible 720×480 area of the rotated 800×480
+  raster. The log identifies the framebuffer page and source frame. Source
+  zero means the page has no completed game frame yet.
+* `-time N` runs for N milliseconds after the host starts the game.
+  Even a short run transfers the entire ROM. The simulation also loads
+  `nvram.bin` or the matching RAM file when the core has EEPROM. It uses
+  the normal `jtsim` DIP value, including `-dipsw` overrides.
+* A `.cab` file can drive player one directions, buttons 1–3, coin and
+  start. Inputs advance at arcade frame boundaries. Without a frame limit,
+  a cabinet run stops at the end of the script.
+* `-w N` starts `test.vcd` after N LCD scans. Use `-deep N` for the
+  complete hierarchy. Waveforms grow quickly. Scene restore and
+  `-skipROM` are unavailable on this path.
+
+The testbench uses the release RTL, including `jtframe_board`, the target's
+fixed PLL configuration, video adapter, framebuffer, scaler, overlay and
+ILI9806E driver. The host replaces the QSPI transport at the framework's
+memory bus. It uses the framework register map and HostV0 commands for
+download, focus and start. Physical SPI, HDMI serialization, FPGA routing
+delays, jitter and PCB delays are outside this model.
+
+Both [W9825G6KH-6](https://docs.rs-online.com/eb6b/0900766b817040a8.pdf#page=15)
+devices share DQ and have separate CS and CKE. JTFRAME's SDRAM model
+decodes the mode register and bursts using the Winbond timing profile.
+The [IS61WV25616BLL-10](https://www.issi.com/WW/pdf/61-64WV25616.pdf#page=9)
+model checks byte writes and bus turnaround. Run and Gun uses it for the
+line framebuffer. Other cores can use it for the display framebuffer.
+The MMCM and XPM models are behavioral. Hardware timing still needs
+post-route and board checks.
+
+Use `-args "-GACCESS=3.0"` to exercise the early SDRAM data transition
+instead of the default 6 ns access time. To check chip selection, byte
+masks, read timing and SRAM turnaround without a ROM, run
+`make -f "$JTFRAME/target/gamebub/ver/sim.mk" memory` with Icarus Verilog
+in the verification directory.
+
+### Component tests
+
 To check pixel addresses and borders for both outputs and modes, compile
 the generated scaler with [scaler_tb.sv](ver/scaler_tb.sv). For a 384×224
 CPS1 build with 4:3 and BRAM, set `GEN` to the generated RTL directory

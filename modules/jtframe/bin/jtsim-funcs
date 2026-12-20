@@ -5,6 +5,7 @@ usage: jtsim [options] [file.cab]
 
 Common options:
     -verilator | -iverilog | -modelsim   Select simulator
+    -gamebub                             Simulate the Rev 4 board and internal LCD
     -d <macro>                           Define a simulation macro
     -u | -undef <macro>                  Undefine a simulation macro
     -time <ms>                           Simulate for a fixed number of milliseconds

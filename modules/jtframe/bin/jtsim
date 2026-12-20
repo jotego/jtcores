@@ -154,8 +154,8 @@ case "$1" in
             echo "Error: cabinet inputs must be an existing .cab file: $1"
             exit 1
         fi
-        RUNTIME_ARGS+=(--inputs "$(realpath "$1")")
-        CABINET_INPUTS=1
+        CABINET_INPUTS=$(realpath "$1")
+        RUNTIME_ARGS+=(--inputs "$CABINET_INPUTS")
         # Trace support is compiled for cabinet runs. The Verilator harness
         # parses tracing_on and decides whether to write waveform samples.
         DUMP=1
@@ -183,6 +183,7 @@ case "$1" in
     #################### MiST setup
     -mist) set_mist_as_target;;
     -sidi128) set_sidi128_as_target;;
+    -gamebub) TARGET=gamebub;;
     #################### MiSTer setup
     -mister|-mr)
         TOP=mister_test
@@ -330,11 +331,6 @@ if ! acquire_simulation_lock; then
 fi
 trap release_simulation_lock EXIT
 
-# Set blank .f files only after taking the folder lock: another simulation
-# may still be compiling or consuming them.
-echo -n > jtsim_vhdl.f
-echo -n > jtsim.f
-
 delete_scene_dump_files || exit $?
 
 echo "${wBG}=========== JTSIM $SYSNAME $SETNAME ($TARGET) ===========${NC}" > /dev/stderr
@@ -366,7 +362,25 @@ elif [[ ! -s rom.bin && -z "$LINT" ]]; then
     make_rombin_link $SETNAME
 fi
 check_mra_outputs_current
+
+# Board simulations can supply their own elaboration and testbench. Keep
+# the standard set selection, ROM, DIP and directory lock above.
+board_sim="$JTFRAME/target/$TARGET/ver/sim.mk"
+if [[ -f "$board_sim" ]]; then
+    export SYSNAME SETNAME SIMULATOR SIM_MS LINT VIDEO_DUMP ALLMACROS UNDEF
+    export TRACE_FROM_COMMAND_LINE CABINET_INPUTS SKIPROM SCENE SIMULATOR_EXTRA
+    export MAXFRAME="$(get_macro MAXFRAME)" JTFRAME_SIM_DIPS="$(get_macro JTFRAME_SIM_DIPS)"
+    export DUMP_START="$(get_macro DUMP_START)"
+    build_core_firmware "$CORES/$SYSNAME"
+    make -f "$board_sim" simulate
+    exit $?
+fi
 add_macro GAME_ROM_LEN=`get_file_length rom.bin`
+
+# Set blank .f files only after taking the folder lock: another simulation
+# may still be compiling or consuming them.
+echo -n > jtsim_vhdl.f
+echo -n > jtsim.f
 
 # Add a local copy of the dump file if it doesn't exist
 if [ ! -e ${TARGET}_dump.v ]; then
