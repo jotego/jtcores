@@ -59,7 +59,6 @@ reg              flush_l, flush_pending;
 reg              invalidate_l, invalidate_pending;
 reg              rd_l, wr_l;
 reg              req_wr_l;
-reg              flush_rd_wait_drop;
 reg [AW-1:AW0]   req_addr_l, flush_rd_addr_l;
 reg [TAGW-1:0]   req_tag_l;
 reg [SETW-1:0]   req_set_l;
@@ -75,8 +74,8 @@ wire            new_rd = rd_rise & ~block_normal_req;
 wire            new_wr = wr_rise & ~rd_rise & ~block_normal_req;
 wire            new_req = new_rd | new_wr;
 wire            flush_rd_busy = flush_rd_pending | flush_rd_lookup | flush_rd_resp;
-wire            flush_rd_accept = flushing & rd & ~flush_rd_busy &
-                                  ~flush_rd_wait_drop & ~req_pending;
+wire            flush_rd_accept = flushing & rd_rise & ~flush_rd_busy &
+                                  ~req_pending;
 wire [UW-1:0]   req_uaddr_now = addr;
 wire [UW-1:0]   req_tag_shift = req_uaddr_now >> (OFFW + SET_BITS);
 wire [UW-1:0]   req_set_shift = req_uaddr_now >> OFFW;
@@ -115,7 +114,6 @@ always @(posedge clk) begin
         flush_rd_pending    <= 1'b0;
         flush_rd_lookup     <= 1'b0;
         flush_rd_resp       <= 1'b0;
-        flush_rd_wait_drop  <= 1'b0;
         flush_rd_addr_l     <= {AW-AW0{1'b0}};
         flush_rd_tag        <= {TAGW{1'b0}};
         flush_rd_set        <= {SETW{1'b0}};
@@ -130,7 +128,6 @@ always @(posedge clk) begin
         if( invalidate_take )                 invalidate_pending <= 1'b0;
 
         if( req_take && req_pending ) req_pending <= 1'b0;
-        if( !rd )                       flush_rd_wait_drop <= 1'b0;
 
         if( flush_rd_accept ) begin
             flush_rd_pending <= 1'b1;
@@ -155,12 +152,10 @@ always @(posedge clk) begin
                 req_off_l          <= flush_rd_off;
                 req_din_l          <= {DW{1'b0}};
                 req_wdsn_l         <= {MW{1'b1}};
-                flush_rd_wait_drop <= 1'b1;
             end
         end
         if( flush_rd_resp ) begin
             flush_rd_resp      <= 1'b0;
-            flush_rd_wait_drop <= 1'b1;
         end
         if( !flushing && flush_rd_pending && !req_pending ) begin
             req_pending        <= 1'b1;
@@ -172,10 +167,9 @@ always @(posedge clk) begin
             req_din_l          <= {DW{1'b0}};
             req_wdsn_l         <= {MW{1'b1}};
             flush_rd_pending   <= 1'b0;
-            flush_rd_wait_drop <= 1'b1;
         end
         if( (cache_init_busy && new_req && !req_pending) ||
-            (block_normal_req && !req_pending && (rd | wr) && !(flushing && rd)) ) begin
+            (block_normal_req && !req_pending && (rd_rise | wr_rise) && !(flushing && rd)) ) begin
             req_pending   <= 1'b1;
             req_wr_l      <= wr & ~rd;
             req_addr_l    <= addr;
@@ -186,16 +180,8 @@ always @(posedge clk) begin
             req_wdsn_l    <= wdsn;
         end
 
-        // Keep edge tracking low while tag RAMs are being cleared or a flush
-        // is pending/active so a requester that holds rd/wr still triggers
-        // once the cache can accept normal requests again.
-        if( !cache_init_busy && !block_normal_req ) begin
-            rd_l <= rd;
-            wr_l <= wr;
-        end else begin
-            rd_l <= 1'b0;
-            wr_l <= 1'b0;
-        end
+        rd_l <= rd;
+        wr_l <= wr;
     end
 end
 

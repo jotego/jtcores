@@ -1,0 +1,59 @@
+[tasks]
+bit0 prove
+bit1 prove
+bit2 prove
+bit3 prove
+bit4 prove
+bit5 prove
+bit6 prove
+bit7 prove
+bit8 prove
+bit9 prove
+bit10 prove
+bit11 prove
+bit12 prove
+bit13 prove
+bit14 prove
+bit15 prove
+cover
+
+[options]
+prove: mode prove
+cover: mode cover
+cover: depth 68
+
+[engines]
+prove: abc pdr
+cover: smtbmc bitwuzla
+
+[script]
+read -formal -sv jtframe_dual_ram.v jtframe_dual_ram16.v jtframe_cache_req.sv jtframe_cache_ctrl.sv jtframe_cache_data.sv jtframe_cache_tags.sv jtframe_cache.sv test.sv
+bit1: chparam -set BIT 1 test
+bit2: chparam -set BIT 2 test
+bit3: chparam -set BIT 3 test
+bit4: chparam -set BIT 4 test
+bit5: chparam -set BIT 5 test
+bit6: chparam -set BIT 6 test
+bit7: chparam -set BIT 7 test
+bit8: chparam -set BIT 8 test
+bit9: chparam -set BIT 9 test
+bit10: chparam -set BIT 10 test
+bit11: chparam -set BIT 11 test
+bit12: chparam -set BIT 12 test
+bit13: chparam -set BIT 13 test
+bit14: chparam -set BIT 14 test
+bit15: chparam -set BIT 15 test
+prep -top test -flatten
+memory_map
+opt
+check -assert
+
+[files]
+../../../hdl/ram/jtframe_dual_ram.v
+../../../hdl/ram/jtframe_dual_ram16.v
+../../../hdl/sdram/jtframe_cache_req.sv
+../../../hdl/sdram/jtframe_cache_ctrl.sv
+../../../hdl/sdram/jtframe_cache_data.sv
+../../../hdl/sdram/jtframe_cache_tags.sv
+../../../hdl/sdram/jtframe_cache.sv
+test.sv
