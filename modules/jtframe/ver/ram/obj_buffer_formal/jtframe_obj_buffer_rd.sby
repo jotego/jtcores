@@ -1,0 +1,28 @@
+[tasks]
+keep_prove keep prove
+keep_cover keep cover
+replace_prove replace prove
+replace_cover replace cover
+
+[options]
+prove: mode prove
+prove: depth 5
+cover: mode cover
+cover: depth 16
+
+[engines]
+prove: smtbmc bitwuzla
+cover: smtbmc bitwuzla
+
+[script]
+plugin -i slang
+keep: read_slang --formal --top jtframe_obj_buffer_rd -G AW=4 -G SHADOW=1 -G KEEP_OLD=1 -G ALPHA=0 -G SHADOW_PEN=15 jtframe_dual_ram.v jtframe_dualwr_ram.v jtframe_obj_buffer.v properties.sv
+replace: read_slang --formal --top jtframe_obj_buffer_rd -G AW=4 -G SHADOW=1 -G ALPHA=0 -G SHADOW_PEN=15 jtframe_dual_ram.v jtframe_dualwr_ram.v jtframe_obj_buffer.v properties.sv
+prep -top jtframe_obj_buffer_rd
+check -assert
+
+[files]
+../../../hdl/ram/jtframe_dual_ram.v
+../../../hdl/ram/jtframe_dualwr_ram.v
+../../../hdl/ram/jtframe_obj_buffer.v
+properties.sv

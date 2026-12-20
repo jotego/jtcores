@@ -50,8 +50,8 @@ reg      [31:0] pxl_data;
 reg             rom_lsb;
 reg      [ 3:0] cnt;
 wire     [ 3:0] ysubf, pxl;
-reg    [ZW-1:0] hz_cnt, nx_hz;
-wire  [ZW-1:ZI] hzint;
+reg      [ZW:0] hz_cnt, nx_hz;
+wire    [ZW:ZI] hzint;
 reg             cen=0, moveon, readon, no_zoom;
 
 assign ysubf   = ysub^{4{vflip}};
@@ -62,18 +62,19 @@ assign pxl     = hflip ?
 
 assign rom_addr = { code, rom_lsb^SWAPH[0], ysubf[3:0] };
 assign buf_we   = busy & ~cnt[3];
-assign hzint    = hz_cnt[ZW-1:ZI];
+assign hzint    = hz_cnt[ZW:ZI];
 
 always @* begin
     if( ZENLARGE==1 ) begin
         readon = hzint >= 1; // tile pixels read (reduce)
         moveon = hzint <= 1; // buffer moves (enlarge)
-        nx_hz = readon ? hz_cnt - HZONE : hz_cnt;
-        if( moveon  ) nx_hz = nx_hz + hzoom;
+        nx_hz = readon ? hz_cnt - {1'b0,HZONE} : hz_cnt;
+        if( moveon  ) nx_hz = nx_hz + {1'b0,hzoom};
         if( no_zoom ) {moveon, readon} = 2'b11;
     end else begin
         readon = 1;
-        { moveon, nx_hz } = {1'b1, hz_cnt}-{1'b0,hzoom};
+        nx_hz[ZW] = 0;
+        { moveon, nx_hz[ZW-1:0] } = {1'b1, hz_cnt[ZW-1:0]}-{1'b0,hzoom};
     end
 end
 
@@ -97,7 +98,7 @@ always @(posedge clk) begin
                 cnt     <= 8;
                 no_zoom <= hzoom == HZONE || hzoom == 0; // zoom=0 is not valid. Makes counts keep going and busy stays forever. Check simpsons/scene 32
                 if( !hz_keep ) begin
-                    hz_cnt   <= ZENLARGE==1 ? hzoom : {ZW{1'b1}};
+                    hz_cnt   <= ZENLARGE==1 ? {1'b0,hzoom} : {1'b0,{ZW{1'b1}}};
                     buf_addr <= xpos;
                 end
             end
