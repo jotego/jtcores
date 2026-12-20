@@ -41,5 +41,6 @@ jobs:
           unset GITEA_TOKEN
           git checkout --quiet --detach FETCH_HEAD
           test "$(git rev-parse HEAD)" = "$HEAD_SHA"
+          git submodule update --init --depth 1 -- modules/jt6295 modules/jt7759 modules/jt539
           nice -n 10 modules/jtframe/bin/formalunit.sh --install --jobs "${JTCI_JOBS:-4}" --output "$ws/results"
           rm -rf -- "$ws/results"
