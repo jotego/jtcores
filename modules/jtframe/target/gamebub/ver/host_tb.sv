@@ -184,6 +184,17 @@ initial begin
         dut.game_coin !== 4'b1110 || dut.game_start !== 4'hf || dut.dip_pause !== 1'b1)
         $fatal(1,"Reset or input mapping");
 
+    // Home transfers focus to the menu. Repeated notifications must not toggle pause.
+    access_mem(1,CMD+4,0);
+    repeat (2) begin
+        command('h200,0);
+        command(0,0); access_mem(0,CMD,4);
+        if (dut.dip_pause !== 1'b0 || dut.game_rst !== 1'b0) $fatal(1,"Menu pause");
+    end
+    access_mem(1,CMD+4,1);
+    command('h200,0);
+    if (dut.dip_pause !== 1'b1 || dut.game_rst !== 1'b0) $fatal(1,"Menu resume");
+
     if ($test$plusargs("frame")) begin : check_frame
         integer lines, pixels;
         lines = 0;

@@ -52,7 +52,7 @@ reg ph24 = 0;
 always @(posedge clk24) ph24 <= ~ph24;
 
 wire [7:0] st_addr, st_dout;
-wire init, running, dwnld_busy, ioctl_rom, ioctl_wr;
+wire init, running, osd_shown, dwnld_busy, ioctl_rom, ioctl_wr;
 wire [25:0] ioctl_addr;
 wire [7:0] ioctl_dout;
 wire ioctl_ram;
@@ -165,7 +165,7 @@ jtframe_board #(
     .clk_sys(clock), .clk_dq(clock), .clk_pico(clk24),
     .pll_locked(clocks_locked && !reset), .rst_req(!running),
     .rst(), .rst_n(), .game_rst_n(), .sdram_init(init),
-    .core_mod(18'd0), .dipsw(dipsw[23:0]), .osd_shown(1'b0), .led(),
+    .core_mod(18'd0), .dipsw(dipsw[23:0]), .led(),
     .capture_pause(1'b0), .cab_active(1'b0), .cab_inputs(21'd0), .cab_dump_pause(1'b0),
     .ps2_kbd_clk(1'b1), .ps2_kbd_data(1'b1), .joy_aux_en(1'b0),
     .board_joystick1({6'd0,buttons}), .board_joystick2(16'd0),

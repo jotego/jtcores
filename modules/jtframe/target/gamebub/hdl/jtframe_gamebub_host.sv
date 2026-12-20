@@ -8,7 +8,7 @@ module jtframe_gamebub_host (
     output reg  host_mem_done,
     input  wire host_commandHost_request,
     output wire host_commandHost_busy, host_commandHost_done, host_commandHost_error,
-    output reg  running, ioctl_rom, ioctl_ram, ioctl_wr,
+    output reg  running, osd_shown, ioctl_rom, ioctl_ram, ioctl_wr,
     output reg  [25:0] ioctl_addr,
     output wire [7:0] ioctl_dout,
     output reg         video_integerScale,
@@ -66,6 +66,7 @@ always @(posedge clk) begin
         state <= IDLE;
         configured <= 0;
         running <= 0;
+        osd_shown <= 0;
         ioctl_rom <= 0;
         ioctl_ram <= 0;
         loading_dip <= 0;
@@ -150,7 +151,7 @@ always @(posedge clk) begin
                         configured <= 1;
                         running <= 0;
                     end else state <= ERROR;
-                    16'h0200: ; // Focus notification
+                    16'h0200: osd_shown <= !arg[0]; // NotifyFocus: 1 when the game has focus
                     16'h0300: if (running || init || loading) state <= ERROR;
                               else if (arg == 0) ioctl_rom <= 1;
 `ifdef GAMEBUB_NVRAM

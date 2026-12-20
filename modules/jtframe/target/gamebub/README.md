@@ -71,6 +71,8 @@ on the microSD card for firmware 1.1 or later. Keep all files together.
 Put each assembled `.rom` together with its matching `.dip` and `.RAM`
 files, when generated, in a games folder on the card. Choose the core,
 then choose a ROM. Select inserts a coin and Start starts player one.
+Press Home to open the menu and pause the game. Closing the menu releases
+the pause request when the game regains focus.
 The handheld supplies player-one buttons only. Games that need a pointing
 device rely on JTFRAME's joystick emulation where enabled.
 
