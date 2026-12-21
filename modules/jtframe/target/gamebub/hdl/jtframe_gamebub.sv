@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Flat ports correspond to the interfaces in JTCore.scala.
 module jtframe_gamebub #(
-    parameter COLOR_BITS = `ifdef GAMEBUB_WIDE 3 `else 4 `endif,
-    parameter SDRAM_CHIPS = `ifdef JTFRAME_SDRAM_LARGE 2 `else 1 `endif
+    parameter COLOR_BITS = `ifdef GAMEBUB_WIDE 3 `else 4 `endif
 ) (
     input  wire clock, reset, clocks_clockIn50M,
     output wire clocks_clockOutSystem, clocks_clockOutDisplay, clocks_clockOutSpi, clocks_locked,
@@ -29,7 +28,7 @@ module jtframe_gamebub #(
     input wire [15:0] sram_dataIn,
 `endif
     output wire sdram_clock, sdram_ras, sdram_cas, sdram_we,
-    output wire [SDRAM_CHIPS-1:0] sdram_cke, sdram_cs,
+    output wire [1:0] sdram_cke, sdram_cs,
     output wire [1:0] sdram_dqm, sdram_bank,
     output wire [12:0] sdram_address,
     inout  wire [15:0] sdram_dq
@@ -74,9 +73,17 @@ jtframe_rst_sync u_rst48 (.clk(clk48), .rst(game_rst), .rst_sync(rst48));
 wire rst48 = game_rst;
 `endif
 `endif
-localparam SDRAMW = SDRAM_CHIPS == 2 ? 23 : 22;
+// Logical address width is independent of the two physical SDRAM devices.
+localparam SDRAMW = `ifdef JTFRAME_SDRAM_LARGE 23 `else 22 `endif;
 wire cke;
-assign sdram_cke = {SDRAM_CHIPS{cke}};
+`ifdef JTFRAME_SDRAM_CACHE
+localparam SDRAM_CHIPS = 1;
+assign sdram_cke = {1'b0,cke};
+assign sdram_cs[1] = 1'b1;
+`else
+localparam SDRAM_CHIPS = 2;
+assign sdram_cke = {2{cke}};
+`endif
 wire [SDRAMW-1:0] ba0_addr, ba1_addr, ba2_addr, ba3_addr, prog_addr;
 wire [3:0] ba_rd, ba_wr, ba_ack, ba_dst, ba_dok, ba_rdy;
 wire [15:0] ba0_din, ba1_din, ba2_din, ba3_din, prog_data, board_dout;
@@ -183,7 +190,7 @@ jtframe_board #(
     .SDRAM_DQ(sdram_dq), .sdram_dout(board_dout),
     .SDRAM_A(sdram_address), .SDRAM_BA(sdram_bank), .SDRAM_CKE(cke),
     .SDRAM_DQML(sdram_dqm[0]), .SDRAM_DQMH(sdram_dqm[1]),
-    .SDRAM_nWE(sdram_we), .SDRAM_nCAS(sdram_cas), .SDRAM_nRAS(sdram_ras), .SDRAM_nCS(sdram_cs),
+    .SDRAM_nWE(sdram_we), .SDRAM_nCAS(sdram_cas), .SDRAM_nRAS(sdram_ras), .SDRAM_nCS(sdram_cs[SDRAM_CHIPS-1:0]),
     .game_vol(8'h7f), .snd_sample(sample), .snd_lin(snd_left), .snd_rin(snd_right),
     .snd_lout(board_left), .snd_rout(board_right),
     .vertical(), .black_frame(), .osd_rotate(2'd0), .rotate(), .rot_osdonly(),

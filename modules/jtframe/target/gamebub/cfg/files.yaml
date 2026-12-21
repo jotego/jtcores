@@ -4,6 +4,8 @@ jtframe/target/gamebub:
       - jtframe_gamebub_video.sv
       - jtframe_gamebub_host.sv
       - jtframe_gamebub_mmcm.sv
+  - unless: [ JTFRAME_SDRAM_CACHE ]
+    get: [ jtframe_gamebub_sdram.sv ]
   - when: [ JTFRAME_PLL5000 ]
     from: pll5000
     get: [ pll.sv ]

@@ -67,8 +67,25 @@ ifneq ($(LINT),1)
 	grep -q '^PASS Game Bub' ../simulation.log
 endif
 
-.PHONY: memory
-memory:
+.PHONY: sdram memory
+# Test both pll7159 modes and the two integer Hz values around 15 ns.
+# Keep HF fixed across the threshold so only JTFRAME_MCLK determines waits.
+sdram:
+	@mkdir -p $(work)
+	@set -eo pipefail; cd $(work); \
+	for clock in 0:57291667 1:114583333 1:66666666 1:66666667; do \
+	    fast=$${clock%:*}; hz=$${clock#*:}; \
+	    for ap in 0 1; do for bl0 in 2 4; do for bl1 in 2 4; do \
+	        iverilog -g2012 -DJTFRAME_SIM_DQ_OE -DJTFRAME_MCLK=$$hz -s sdram_tb -Psdram_tb.HF=$$fast \
+	            -Psdram_tb.BL0=$$bl0 -Psdram_tb.BL1=$$bl1 \
+	            -Psdram_tb.AW=$$((22+fast)) -Psdram_tb.AP=$$ap -Psdram_tb.ACCESS=$$((3+3*ap)) \
+	            -o sdram.vvp $(ver)/{sdram_tb,w9825g6kh}.sv $(target)/hdl/jtframe_gamebub_sdram.sv \
+	            $(JTFRAME)/hdl/ver/mt48lc16m16a2.v; \
+	        vvp sdram.vvp | tee sdram.log; grep -q '^PASS Game Bub' sdram.log; \
+	    done; done; done; \
+	done
+
+memory: sdram
 	@mkdir -p $(work)
 	@set -eo pipefail; cd $(work); \
 	for ac in 3.0 6.0; do \

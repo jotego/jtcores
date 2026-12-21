@@ -233,8 +233,11 @@ end
     // MiSTer can place them in the pads if only one bank is used for writting
     // Not placing them in pads may create timing problems, especially at 96MHz
     // ie, the core may compile correctly but data transfer may fail.
+`ifdef JTFRAME_SDRAM_CONTROLLER
+    `JTFRAME_SDRAM_CONTROLLER #(
+`else
     jtframe_sdram64 #(
-        .SDRAM_CHIPS  ( SDRAM_CHIPS   ),
+`endif
         .AW           ( SDRAMW        ),
         .BA0_LEN      ( BA0_LEN       ),
         .BA1_LEN      ( BA1_LEN       ),

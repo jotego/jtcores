@@ -6,10 +6,18 @@ integer refreshes = 0, modes = 0, writes = 0, ram_bytes = 0;
 always @(posedge dut.sdram_clock) if (!reset) begin
     if (dut.sdram_cke !== 2'b11) $fatal(1,"Both chips must be enabled");
     case ({ras,cas,we})
-        3'b000, 3'b001, 3'b010: begin
-            if (cs !== 2'b00) $fatal(1,"Maintenance command must reach both chips");
-            if ({ras,cas,we} == 3'b000) modes = modes+1;
-            if ({ras,cas,we} == 3'b001) refreshes = refreshes+1;
+        3'b000: begin
+            if (cs !== (modes==0 ? 2'b10 : 2'b01) || a !== 13'h222)
+                $fatal(1,"Expected CL2 BL4 on chip %0d, got CS=%b mode=%h",modes,cs,a);
+            modes = modes+1;
+        end
+        3'b001: begin
+            if (cs !== 2'b00) $fatal(1,"Refresh must reach both chips");
+            refreshes = refreshes+1;
+        end
+        3'b010: begin
+            if (a[10] && cs !== 2'b00) $fatal(1,"Precharge all must reach both chips");
+            if (!a[10] && cs !== 2'b01 && cs !== 2'b10) $fatal(1,"Precharge must select one chip");
         end
         3'b011, 3'b100, 3'b101: begin
             if (cs !== 2'b01 && cs !== 2'b10) $fatal(1,"Expected a single chip");
@@ -63,7 +71,7 @@ initial begin
     repeat (10) @(negedge clk);
     reset = 0;
     wait(!dut.init);
-    if (modes != 1 || refreshes < 2) $fatal(1,"SDRAM initialization");
+    if (modes != 2 || refreshes < 8) $fatal(1,"SDRAM initialization");
     access_mem(1,CMD+4,0);
     command('h300,0);
     // Header entries are little-endian starts in KiB, excluding the header.
@@ -80,8 +88,9 @@ initial begin
     access_mem(1,GFX+32'h1800400,32'h89abcdef);
     command('h301,0);
     if (writes != 32) $fatal(1,"Expected 32 graphics writes, saw %d",writes);
-    if (chip[0].dram.Bank2[0] !== 16'h5678 || chip[0].dram.Bank3[0] !== 16'h6789 ||
-        chip[1].dram.Bank2[0] !== 16'h789a || chip[1].dram.Bank3[0] !== 16'h89ab)
+    if (chip[1].dram.Bank0[0] !== 16'h5678 || chip[1].dram.Bank2[0] !== 16'h6789 ||
+        chip[1].dram.Bank0['h200000] !== 16'h789a || chip[1].dram.Bank2['h200000] !== 16'h89ab ||
+        chip[1].dram.Bank1['h200000] !== 16'hbcde || chip[1].dram.Bank3['h200000] !== 16'hcdef)
         $fatal(1,"Graphics bank or chip alias");
     access_mem(1,CMD+4,1);
     command('h300,0);
@@ -91,7 +100,7 @@ initial begin
     command('h102,0);
     command('h100,0);
     wait(!dut.game_rst);
-    // Both readers request simultaneously, then swap chips on the same row.
+    // Both readers request simultaneously, then swap between the lower and upper 8 MiB.
     read_objects(0,1,0,32'h12345678,32'h456789ab);
     read_objects(1,0,0,32'h3456789a,32'h23456789);
     read_objects(0,0,2,32'h56789abc,32'h6789abcd);

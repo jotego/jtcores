@@ -31,11 +31,15 @@ module w9825g6kh #(parameter real TCK=10.4167, ACCESS=6.0) (
     initial if (TCK < 7.5 || ACCESS < 3.0 || ACCESS > 6.0)
         $fatal(1, "%m invalid W9825G6KH-6 CL2 timing");
 
+    // The shared model uses integer-ns $time. Round clock-based delays
+    // down once, including the second write recovery clock after the
+    // model starts auto-precharge. The pin test also counts whole cycles.
+    localparam integer TWO_CLOCKS = $rtoi(2.0*TCK);
     mt48lc16m16a2 #(
         .tAC(ACCESS), .tOH(3.0), .tHZ(6.0), .tMRD(2.0),
         .tRAS(42.0), .tRASmax(100000), .tRC(60.0), .tRFC(60.0),
-        .tRCD(15.0), .tRP(15.0), .tRRD(2*TCK),
-        .tWRa(TCK), .tWRm(2*TCK)
+        .tRCD(15.0), .tRP(15.0), .tRRD(TWO_CLOCKS),
+        .tWRa($rtoi(TCK)), .tWRm(TWO_CLOCKS)
     ) memory (
         .Clk(clk), .Cke(cke), .Cs_n(cs_n), .Ras_n(ras_n), .Cas_n(cas_n), .We_n(we_n),
         .Addr(addr), .Ba(ba), .Dqm(dqm), .Dq(dq),

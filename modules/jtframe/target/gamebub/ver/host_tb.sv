@@ -27,13 +27,14 @@ reg clk=0, reset=1, enable=0, wr=0, request=0;
 reg [31:0] addr, data;
 wire [31:0] result;
 wire done, busy, ok, err, ras, cas, we;
-localparam CHIPS = `ifdef JTFRAME_SDRAM_LARGE 2 `else 1 `endif;
-wire [CHIPS-1:0] cs;
+localparam LAST_WORD = `ifdef CPS2 'h2001ff `else 65535 `endif;
+wire [1:0] cs;
 wire [15:0] bus;
 wire [1:0] dqm, bank;
 wire [12:0] a;
-for (genvar i=0; i<CHIPS; i=i+1) begin : chip
-    mt48lc16m16a2 #(.mem_sizes(65535), .tAC(ACCESS_NS)) dram(
+for (genvar i=0; i<2; i=i+1) begin : chip
+    // Winbond -6 specifies 60 ns between refresh commands.
+    mt48lc16m16a2 #(.mem_sizes(LAST_WORD), .tAC(ACCESS_NS), .tRFC(60.0)) dram(
         .Clk(dut.sdram_clock), .Cke(dut.sdram_cke[i]), .Dq(bus), .Addr(a),
         .Ba(bank), .Cs_n(cs[i]), .Ras_n(ras), .Cas_n(cas), .We_n(we),
         .Dqm(dqm), .downloading(dut.ioctl_rom), .VS(1'b0), .frame_cnt(0)
@@ -118,8 +119,9 @@ always @(negedge clk) if (!reset && dut.ioctl_rom) begin
         if (dut.ioctl_addr !== expected_addr + bytes_seen%4) $fatal(1,"IOCTL address");
         bytes_seen = bytes_seen + 1;
     end
-    if ({cs,ras,cas,we} == 4'b0100) begin
-        if (bank !== expected_bank || bus !== {2{expected_byte}} ||
+    if ({ras,cas,we} == 3'b100) begin
+        if (cs !== {~expected_bank[1],expected_bank[1]} ||
+            bank !== {expected_bank[0],expected_addr[10]} || bus !== {2{expected_byte}} ||
             dqm !== (writes%2 ? 2'b01 : 2'b10))
             $fatal(1,"Write %d bank=%d dq=%h dqm=%b",writes,bank,bus,dqm);
         writes = writes+1;
@@ -154,6 +156,7 @@ initial begin
     access_mem(1,CMD+4,0);
     command('h300,0);
     rom(0,0,32'h12345678);
+    rom('h400,0,32'h13572468);
     rom('h14000,1,32'h9abcdef0);
     rom('h20000,2,32'h76543210);
     rom('h40000,3,32'hfedcba98);

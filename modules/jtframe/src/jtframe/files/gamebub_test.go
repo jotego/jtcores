@@ -198,6 +198,36 @@ func TestGamebubFramebuffer(t *testing.T) {
 	}
 }
 
+func TestGamebubBankController(t *testing.T) {
+	t.Cleanup(macros.Backup())
+	t.Setenv("JTFRAME_SOURCE_COMMIT", "0123abcd")
+	const controller = "jtframe_gamebub_sdram"
+	for _, tc := range []struct {
+		core, target, flags string
+		want                bool
+	}{
+		{"gng", "gamebub", "", true},
+		{"cps2", "gamebub", "", true},
+		{"gng", "gamebub", "JTFRAME_SDRAM_CACHE", false},
+		{"gng", "mister", "", false},
+	} {
+		t.Run(tc.core+"/"+tc.target+tc.flags, func(t *testing.T) {
+			fl := file_list{args: Args{Corename: tc.core, Target: tc.target, Format: "syn", AddMacro: tc.flags}}
+			if err := fl.prepare_macros(); err != nil {
+				t.Fatal(err)
+			}
+			files, err := fl.collect_target()
+			if err != nil {
+				t.Fatal(err)
+			}
+			selected := !macros.IsSet("JTFRAME_SDRAM_CACHE") && macros.Get("JTFRAME_SDRAM_CONTROLLER") == controller
+			if selected != tc.want || slices.Contains(basenames(files), controller+".sv") != tc.want {
+				t.Fatalf("unexpected bank controller for %s", tc.target)
+			}
+		})
+	}
+}
+
 func TestGamebubDualChipRequiresBankController(t *testing.T) {
 	t.Setenv("JTFRAME_SOURCE_COMMIT", "0123abcd")
 	t.Chdir(t.TempDir())

@@ -261,25 +261,69 @@ The video frame period still comes from `JTFRAME_RATE`. Cores without
 `TestGamebubPLLs` checks source selection in both modes. With Icarus
 Verilog installed it also compares the MMCM parameters to those declarations.
 
-Game Bub uses the shared `jtframe_board` for reset, controls, audio, video
-and SDRAM. The framework connects the bidirectional `sdram_dq` bus directly
-to the pins. The standard and burst controllers drive the bus during writes
-and release it for reads. JTFRAME sets `JTFRAME_SDRAM_CACHE` automatically
-when `mem.yaml` defines `sdram.cache-lanes`.
+### SDRAM
 
-By default, SdramV0 enables one 32 MiB chip. With `JTFRAME_SDRAM_LARGE`,
-the bank controller uses both 32 MiB chips. Bit 22 of each bank's word
-address selects the chip. Changing chips closes the open row in that bank.
-Both chips receive initialization and refresh commands. The burst controller
-still supports one chip only.
+The shared `jtframe_board` keeps its normal four-bank interface.
+[Target defaults](target.def) select [jtframe_gamebub_sdram](hdl/jtframe_gamebub_sdram.sv)
+through `JTFRAME_SDRAM_CONTROLLER`. Other targets default to `jtframe_sdram64`.
+Cores with `sdram.cache-lanes` in `mem.yaml` still use the shared burst
+controller, which drives only chip 0 on Game Bub.
 
-The host loads ROMs starting at `0x10000000`. Dual-chip builds extend the
-ROM window to 64 MiB and move the optional EEPROM file from `0x12000000`
+The bank controller uses both 32 MiB chips. Each chip has four 8 MiB
+physical banks. The logical bank size is 8 MiB by default and 16 MiB
+with `JTFRAME_SDRAM_LARGE`. Downloads and gameplay share this mapping.
+
+| Logical bank | Chip | Physical banks |
+| --- | --- | --- |
+| BA0 | 0 | 0, 1 |
+| BA1 | 0 | 2, 3 |
+| BA2 | 1 | 0, 1 |
+| BA3 | 1 | 2, 3 |
+
+Bank assignment is fixed. When multiple commands are ready the controller
+gives BA0 the highest priority, followed by BA1, BA2 and BA3. A bank
+waiting for the data bus leaves command slots free for row preparation.
+
+Each chip uses the longest read required by its pair of logical banks
+and the 32-bit programming port. A 64-bit `JTFRAME_BA*_LEN` in a pair
+selects a four-word burst (BL4) for that chip. Otherwise it uses two
+words (BL2). Writes take a single word. Each logical bank returns its
+requested length, while the data bus stays reserved for the whole
+physical burst. When laying out a core, group banks with similar read
+lengths on the same chip if their priorities allow it.
+
+Word address bit 9 alternates between the two physical banks every 1 KiB.
+Bits 8–0 select a column and the remaining high bits select a row. The
+controller tracks eight open rows and can prepare a pending request during
+another bank's data burst. The chips share a 16-bit bus. An extra idle
+cycle separates read bursts driven by different chips. Initialization and
+refresh go to both devices. Auto-precharge applies to the selected bank.
+
+The host loads ROMs starting at `0x10000000`. `JTFRAME_SDRAM_LARGE` extends the
+ROM window to 64 MiB and moves the optional EEPROM file from `0x12000000`
 to `0x16000000`. DIP switches stay at `0x14000000`. Keep `files.json`
 and the bitstream from the same build together.
 
-The default SDRAM phase
-is 135 degrees with `JTFRAME_SHIFT=1`. Fast pll6000 uses 130.909 degrees.
+The controller converts the [Winbond W9825G6KH-6 timing limits](https://s3.amazonaws.com/snapeda/datasheet/W9825G6KH-6I_Winbond_Electronics.pdf#page=15)
+to cycles at synthesis time using `JTFRAME_MCLK` from the selected PLL.
+It rounds each delay up to a whole clock, including the 200 µs power-up
+wait. The 15 ns tRCD and tRP delays take one clock through 66,666,666 Hz
+and two starting at 66,666,667 Hz. `JTFRAME_SDRAM96` selects the clock
+and DQ sampling path independently of that calculation.
+
+| Minimum delay in clocks | 40 MHz | 48 MHz | 80 MHz | 96.023 MHz | 114.583 MHz |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| ACT to READ/WRITE (tRCD) and PRE to ACT (tRP), 15 ns | 1 | 1 | 2 | 2 | 2 |
+| ACT to PRE (tRAS), 42 ns | 2 | 3 | 4 | 5 | 5 |
+| Same-bank ACT to ACT or REF to REF (tRC), 60 ns | 3 | 3 | 5 | 6 | 7 |
+
+The controller keeps each row open for at least the larger of tRAS and
+tRC minus tRP, in cycles. The chip specifies tRRD, tWR and tRSC directly
+as two clocks each. All current PLLs use CAS 2, which requires a period
+of at least 7.5 ns. A faster PLL would need CAS 3 and a review of the
+read pipeline and DQ sampling phase.
+
+The default SDRAM phase is 135 degrees with `JTFRAME_SHIFT=1`. Fast pll6000 uses 130.909 degrees.
 Fast mode captures DQ on the falling system edge and registers it on the next
 rising edge. In normal mode the standard controller supplies read data directly.
 The burst path adds one register in normal mode to align the first word with
@@ -360,10 +404,13 @@ The MMCM and XPM models are behavioral. Hardware timing still needs
 post-route and board checks.
 
 Use `-args "-GACCESS=3.0"` to exercise the early SDRAM data transition
-instead of the default 6 ns access time. To check chip selection, byte
-masks, read timing and SRAM turnaround without a ROM, run
+instead of the default 6 ns access time. Run
 `make -f "$JTFRAME/target/gamebub/ver/sim.mk" memory` with Icarus Verilog
-in the verification directory.
+in the verification directory for the ROM-free memory tests. The `sdram`
+target exercises all four BL2/BL4 pairs at the fastest normal and fast
+clocks and on both sides of the 15 ns threshold. The tests check bank priority, command
+spacing, chip turnaround, row reuse, auto-precharge, refresh, byte masks
+and 16/32/64-bit reads.
 
 ### Component tests
 
@@ -406,9 +453,9 @@ modules/jtframe/target/gamebub/ver/test.sh "$JTROOT/cores/cps2/gamebub"
 ```
 
 The test writes synthetic graphics and EEPROM data through the host.
-It drives both object readers directly to check interleaving, chip changes
-on the same bank and row, and readback after refresh at three SDRAM access
-times. Icarus uses J68 in place of fx68k for this test. It does not boot a game.
+It drives both object readers directly to check BA2 and BA3 on chip 1,
+both halves of each 16 MiB bank, 1 KiB interleaving and readback after refresh
+at three SDRAM access times. Icarus uses J68 in place of fx68k for this test. It does not boot a game.
 
 After generating Gals, Out Run or Run and Gun, test the line framebuffer
 with the corresponding build directory.
