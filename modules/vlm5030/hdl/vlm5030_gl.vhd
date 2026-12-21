@@ -58,10 +58,6 @@
 -- i_oscen acts as clock enable for i_clk to define the 3.58 MHz clock
 -- at OSC1/OSC2 of a real chip.
 --
--- Spell out the r_clk edge tests here and in vlm5030_subcircuits.
--- Vivado infers transparent latches for the overloaded edge functions.
--- Both rise and fall are enables sampled on the rising edge of base.
---
 --
 -- Test pins
 -- =========
@@ -320,7 +316,7 @@ begin
   begin
     por_p : process (osc)
     begin
-      if rising_edge(osc.base) and osc.rise = '1' then
+      if rising_edge(osc) then
         if porcnt > 0 then
           porcnt <= porcnt - 1;
         end if;
@@ -336,7 +332,7 @@ begin
 
     rstdel_p : process (clk2)
     begin
-      if rising_edge(clk2.base) and clk2.rise = '1' then
+      if rising_edge(clk2) then
         del <= del(0) & rst;
       end if;
     end process;
@@ -370,7 +366,7 @@ begin
 
     dq_p : process (rstclk)
     begin
-      if rising_edge(rstclk.base) and rstclk.fall = '1' then
+      if falling_edge(rstclk) then
         ldq <= i_d;
       end if;
     end process;
@@ -457,7 +453,7 @@ begin
 
     process (osc)
     begin
-      if rising_edge(osc.base) and osc.rise = '1' then
+      if rising_edge(osc) then
         if tststopclk2 = '1' then
           clk2.val  <= '0';
 
@@ -500,7 +496,7 @@ begin
     -- the 10 bit shift register chain for CLK2DIV
     process (clk2)
     begin
-      if rising_edge(clk2.base) and clk2.rise = '1' then
+      if rising_edge(clk2) then
         clk2divq <= clk2divq(9 downto 0) & feedback;
       end if;
     end process;
@@ -570,7 +566,7 @@ begin
     begin
       process (clk2ena)
       begin
-        if rising_edge(clk2ena.base) and clk2ena.rise = '1' then
+        if rising_edge(clk2ena) then
           if (fsromnorlow nand nvcufinal) = '0' then
             -- shift chain
             fsroma <= fsroma(4 downto 0) & (fsroma(0) xor fsroma(5));
@@ -667,7 +663,7 @@ begin
 
       process (clk2ctrl)
       begin
-        if rising_edge(clk2ctrl.base) and clk2ctrl.rise = '1' then
+        if rising_edge(clk2ctrl) then
           seqroma(0) <= rstdel nor not (cen3 or xromdo(36) or not (seqroma(4) xor not seqroma(1)));
 
           if cen3 = '0' then
@@ -814,7 +810,7 @@ begin
   begin
     process (clkcntdn)
     begin
-      if rising_edge(clkcntdn.base) and clkcntdn.rise = '1' then
+      if rising_edge(clkcntdn) then
         if ncntdnload = '0' then
           cntq(7 downto 4) <= unsigned(dinalq(7 downto 4));
           cntq(3)          <= '1';
@@ -882,7 +878,7 @@ begin
 
     process (clk2ena)
     begin
-      if rising_edge(clk2ena.base) and clk2ena.rise = '1' then
+      if rising_edge(clk2ena) then
         if neaload = '0' then
           -- parallel load
           aq( 0)          <= eavcu nor (not dinalq(0));
@@ -916,7 +912,7 @@ begin
 
     process (clk2ena)
     begin
-      if rising_edge(clk2ena.base) and clk2ena.rise = '1' then
+      if rising_edge(clk2ena) then
         lfsr <= lfsr(8 downto 0) & (rstdel nor feedback);
       end if;
     end process;
@@ -986,7 +982,7 @@ begin
         startq     <= (others => '0');
         startriseq <= '1';
 
-      elsif rising_edge(clk2ena.base) and clk2ena.rise = '1' then
+      elsif rising_edge(clk2ena) then
         startq     <= startq(1 downto 0) & starttst;
         startriseq <= startrise nand vcu;
 
@@ -1015,7 +1011,7 @@ begin
     end process;
     process (clk2ena)
     begin
-      if rising_edge(clk2ena.base) and clk2ena.rise = '1' then
+      if rising_edge(clk2ena) then
         ffs3q <= ffs1nq;               -- no async set/clr
       end if;
     end process;
@@ -1097,7 +1093,7 @@ begin
     --
     process (c2d6)
     begin
-      if rising_edge(c2d6.base) and c2d6.rise = '1' then
+      if rising_edge(c2d6) then
         pmsff3q <= (n007x and xromdo(0)) nor (pmsff3nq and msff1q);
       end if;
     end process;
@@ -1556,7 +1552,7 @@ begin
       if rstdel = '1' then
         pitchreg <= (others => '0');
 
-      elsif rising_edge(clk2ena.base) and clk2ena.rise = '1' then
+      elsif rising_edge(clk2ena) then
         if pitchoverflow = '1' then
           -- load
           pitchreg <= pitchlat;
@@ -2063,7 +2059,7 @@ begin
     --
     memlatmux_p : process (c2d7fin)
     begin
-      if rising_edge(c2d7fin.base) and c2d7fin.rise = '1' then
+      if rising_edge(c2d7fin) then
         memlatmuxq <= not ieregdrv;
       end if;
     end process;
@@ -2088,7 +2084,7 @@ begin
       -- IEREG
       iereg_p : process (ieregload)
       begin
-        if rising_edge(ieregload.base) and ieregload.fall = '1' then
+        if falling_edge(ieregload) then
           iereg.q(slice) <= nIE(map_slice_ie_f(slice));
         end if;
       end process;
@@ -2123,7 +2119,7 @@ begin
 
     ieaddr_p : process (c2d10xr9)
     begin
-      if rising_edge(c2d10xr9.base) and c2d10xr9.fall = '1' then
+      if falling_edge(c2d10xr9) then
         ieaddrreg <= not nIE;
       end if;
     end process;
@@ -2205,7 +2201,7 @@ begin
 
       process (clk2gd5)
       begin
-        if rising_edge(clk2gd5.base) and clk2gd5.rise = '1' then
+        if rising_edge(clk2gd5) then
           if nc2d10xr9del = '0' then
             -- clear
             pwmreg0 <= '0';

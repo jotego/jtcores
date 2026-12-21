@@ -331,6 +331,13 @@ if ! acquire_simulation_lock; then
 fi
 trap release_simulation_lock EXIT
 
+board_sim="$JTFRAME/target/$TARGET/ver/sim.mk"
+if [[ ! -f "$board_sim" ]]; then
+    # Only the standard harness uses these lists. Clear them under the lock.
+    echo -n > jtsim_vhdl.f
+    echo -n > jtsim.f
+fi
+
 delete_scene_dump_files || exit $?
 
 echo "${wBG}=========== JTSIM $SYSNAME $SETNAME ($TARGET) ===========${NC}" > /dev/stderr
@@ -365,7 +372,6 @@ check_mra_outputs_current
 
 # Board simulations can supply their own elaboration and testbench. Keep
 # the standard set selection, ROM, DIP and directory lock above.
-board_sim="$JTFRAME/target/$TARGET/ver/sim.mk"
 if [[ -f "$board_sim" ]]; then
     export SYSNAME SETNAME SIMULATOR SIM_MS LINT VIDEO_DUMP ALLMACROS UNDEF
     export TRACE_FROM_COMMAND_LINE CABINET_INPUTS SKIPROM SCENE SIMULATOR_EXTRA
@@ -376,11 +382,6 @@ if [[ -f "$board_sim" ]]; then
     exit $?
 fi
 add_macro GAME_ROM_LEN=`get_file_length rom.bin`
-
-# Set blank .f files only after taking the folder lock: another simulation
-# may still be compiling or consuming them.
-echo -n > jtsim_vhdl.f
-echo -n > jtsim.f
 
 # Add a local copy of the dump file if it doesn't exist
 if [ ! -e ${TARGET}_dump.v ]; then

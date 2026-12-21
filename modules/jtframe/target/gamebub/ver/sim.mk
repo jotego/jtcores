@@ -42,9 +42,10 @@ rtl:
 	if test -f "$(CORES)/$(SYSNAME)/cfg/mem.yaml"; then jtframe mem $(SYSNAME) $(flags) --local --nodbg; fi; \
 	jtframe mmr $(SYSNAME); jtframe files syn $(SYSNAME) $(flags) --local
 
+# Use explicit output enables for two-state Verilator on bidirectional pads.
 simulate: check rtl chisel
 	@set -e; cd $(work)/rtl; \
-	verilator --timing -UVERILATOR --timescale 1ns/1ps -I. --relative-includes \
+	verilator --timing -UVERILATOR -DJTFRAME_SIM_DQ_OE --timescale 1ns/1ps -I. --relative-includes \
 	    --top-module gamebub_test --Mdir ../obj --no-assert-case \
 	    -Wno-BLKANDNBLK -Wno-fatal -Wno-TIMESCALEMOD -Wno-PINMISSING \
 	    $(if $(filter 1,$(LINT)),--lint-only,--binary -j 4 -O3 -MAKEFLAGS OPT_FAST=-O3) $(trace) $(SIMULATOR_EXTRA) \
@@ -70,7 +71,7 @@ memory:
 	@mkdir -p $(work)
 	@set -eo pipefail; cd $(work); \
 	for ac in 3.0 6.0; do \
-	    iverilog -g2012 -s memory_tb -Pmemory_tb.ACCESS=$$ac -o memory.vvp \
+	    iverilog -g2012 -DJTFRAME_SIM_DQ_OE -s memory_tb -Pmemory_tb.ACCESS=$$ac -o memory.vvp \
 	        $(ver)/{memory_tb,w9825g6kh,is61wv25616}.sv $(JTFRAME)/hdl/ver/mt48lc16m16a2.v; \
 	    vvp memory.vvp | tee memory.log; grep -q '^PASS Game Bub' memory.log; \
 	done

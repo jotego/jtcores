@@ -505,3 +505,26 @@ check_gamebub_timing() {
     echo "Missing or failing Vivado timing report $rpt" >&2
     [[ -n "$SKIPTIMING" || -v JTFRAME_NOSTA ]]
 }
+
+# Allow jtutil seed to publish all files in the Game Bub package together.
+release_gamebub() {
+    local folder="$TARGET/cores/JTFRAME.${CORENAME#JT}" name
+    local files=(core.json files.json settings.json)
+    if [[ "$NOCOPY" = 1 ]]; then
+        [[ -n "$OUTPUT_FOLDER" ]] || return 0
+        {
+            for name in "${files[@]}"; do
+                printf 'metadata/%s\t%s/%s\n' "$name" "$folder" "$name"
+            done
+            printf '%s\t%s/%s.%s\n' "${RBF#"$BUILDDIR"/}" "$folder" "$corename" "$EXT"
+        } > "$BUILDDIR/.jtcore-release"
+    elif [[ "$FAIL" = 0 ]]; then
+        announce "Copy to $JTBIN"
+        mkdir -p "$JTBIN/$folder" || return 1
+        for name in "${files[@]}"; do
+            cp -v "$BUILDDIR/metadata/$name" "$JTBIN/$folder/" || return 1
+        done
+        cp -v "$RBF" "$JTBIN/$folder/$corename.$EXT" || return 1
+        if [ ! -z "$JTBIN2SD" ]; then jtbin2sd "$JTBIN2SD"; fi
+    fi
+}

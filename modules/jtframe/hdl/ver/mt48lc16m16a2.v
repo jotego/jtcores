@@ -277,11 +277,15 @@ module mt48lc16m16a2 (Dq, Addr, Ba, Clk, Cke, Cs_n, Ras_n, Cas_n, We_n, Dqm,
 
     // Added x ns delay for MiST
     localparam tMiST = 0;
+`ifdef JTFRAME_SIM_DQ_OE
     // Keep Z at the pins. Two-state simulators can otherwise turn the
     // procedural Z assignments into independent, permanently active drivers.
     reg [1:0] Dq_drive;
     assign Dq[7:0]  = Dq_drive[0] ? Dq_reg[7:0]  : 8'bz;
     assign Dq[15:8] = Dq_drive[1] ? Dq_reg[15:8] : 8'bz;
+`else
+    assign  Dq               = Dq_reg;                        // DQ buffer
+`endif
 
     // Commands Operation
     `define   ACT       0
@@ -318,7 +322,11 @@ module mt48lc16m16a2 (Dq, Addr, Ba, Clk, Cke, Cs_n, Ras_n, Cas_n, We_n, Dqm,
     time  RP_chk0, RP_chk1, RP_chk2, RP_chk3;
 
     initial begin
+`ifdef JTFRAME_SIM_DQ_OE
         Dq_drive = 2'b00;
+`else
+        Dq_reg = {data_bits{1'bz}};
+`endif
         Data_in_enable = 0; Data_out_enable = 0;
         Act_b0 = 1; Act_b1 = 1; Act_b2 = 1; Act_b3 = 1;
         Pc_b0 = 0; Pc_b1 = 0; Pc_b2 = 0; Pc_b3 = 0;
@@ -1087,7 +1095,11 @@ module mt48lc16m16a2 (Dq, Addr, Ba, Clk, Cke, Cs_n, Ras_n, Cas_n, We_n, Dqm,
         end
 
         if (Data_out_enable == 1'b0) begin
+`ifdef JTFRAME_SIM_DQ_OE
             Dq_drive <= #(tOH+tMiST) 2'b00;
+`else
+            Dq_reg <= #(tOH+tMiST) {data_bits{1'bz}};
+`endif
         end
 
         // Detect Read or Write command
@@ -1136,7 +1148,11 @@ module mt48lc16m16a2 (Dq, Addr, Ba, Clk, Cke, Cs_n, Ras_n, Cas_n, We_n, Dqm,
             if (Dqm[1] === 1'b0) begin
                 Dq_dqm [15 : 8] = Dq [15 : 8];
             end
+`ifdef JTFRAME_SIM_DQ_OE
             if (Dqm[0] === 1'bx || Dqm[1] === 1'bx) begin
+`else
+            if (Dqm[0] === 1'bx || Dqm[1]== 1'bx) begin
+`endif
                 $display("ERROR: DQ Mask is XX during write operation %m");
                 $finish;
             end
@@ -1178,16 +1194,32 @@ module mt48lc16m16a2 (Dq, Addr, Ba, Clk, Cke, Cs_n, Ras_n, Cas_n, We_n, Dqm,
                 2'b11 : Dq_dqm = Bank3[{Row, Col}];
             endcase
 
-            // Schedule both the release and the enable as nonblocking
-            // assignments so the READ wins when tAC equals tOH.
+`ifndef JTFRAME_SIM_DQ_OE
+            // Dqm operation
+            if (Dqm_reg0 [0] == 1'b1) begin
+                Dq_dqm [ 7 : 0] = 8'bz;
+            end
+            if (Dqm_reg0 [1] == 1'b1) begin
+                Dq_dqm [15 : 8] = 8'bz;
+            end
+
+            // Display debug message
+`endif
             if (Dqm_reg0 !== 2'b11) begin
+`ifdef JTFRAME_SIM_DQ_OE
+                // The READ must win over the release when tAC equals tOH.
                 Dq_drive <= #(tAC+tMiST) ~Dqm_reg0;
+`endif
                 Dq_reg = #(tAC+tMiST) Dq_dqm;
                 if (Debug) begin
                     $display("%m: at time %t READ : Bank = %d Row = %d, Col = %d, Data = 0x%X", $time, Bank, Row, Col, Dq_reg);
                 end
             end else begin
+`ifdef JTFRAME_SIM_DQ_OE
                 Dq_drive <= #(tHZ+tMiST) 2'b00;
+`else
+                Dq_reg = #(tHZ+tMiST) {data_bits{1'bz}};
+`endif
                 if (Debug) begin
                     $display("%m: at time %t READ : Bank = %d Row = %d, Col = %d, Data = Hi-Z due to DQM", $time, Bank, Row, Col);
                 end

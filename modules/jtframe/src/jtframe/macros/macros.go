@@ -105,7 +105,7 @@ func read_macros(core, target string, extra ...string) error {
 	macros = make(map[string]string)
 	bare_macros = make(map[string]bool)
 	AddKeyValPairs(extra...)
-	e := read_target_macros(target, core)
+	e := read_target_macros(target)
 	if e != nil {
 		return e
 	}
@@ -206,13 +206,12 @@ func make_mr_lf_bram_macro(target string) {
 	}
 }
 
-// Sections in target.def select a core, just as sections in macros.def select a target.
-func read_target_macros(target, core string) error {
+func read_target_macros(target string) error {
 	fname := common.FrameworkPath("target", target, "target.def")
 	if !common.FileExists(fname) {
 		return nil
 	}
-	return parse_def(fname, core)
+	return parse_def(fname, target)
 }
 
 func parse_def(path string, target string) error {

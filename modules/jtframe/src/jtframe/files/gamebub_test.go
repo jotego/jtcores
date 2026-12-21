@@ -15,6 +15,38 @@ import (
 	"jotego/jtframe/macros"
 )
 
+func TestVLM5030Sources(t *testing.T) {
+	t.Cleanup(macros.Backup())
+	for _, tc := range []struct {
+		target  string
+		extra   string
+		verilog bool
+	}{
+		{"mister", "", false},
+		{"mist", "", false},
+		{"mister", "VERILATOR", true},
+		{"gamebub", "", true},
+	} {
+		t.Run(tc.target+tc.extra, func(t *testing.T) {
+			fl := file_list{args: Args{Corename: "yiear", Target: tc.target, AddMacro: tc.extra}}
+			if err := fl.prepare_macros(); err != nil {
+				t.Fatal(err)
+			}
+			files, err := fl.parse_yaml_file(filepath.Join(os.Getenv("MODULES"), "vlm5030", "cfg", "files.yaml"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			want := []string{"vlm5030_gl.vhd", "vlm5030_pack.vhd", "vlm5030_subcircuits.vhd", "clock_functions_pack.vhd"}
+			if tc.verilog {
+				want = []string{"vlm5030.v"}
+			}
+			if !slices.Equal(basenames(files), want) {
+				t.Fatalf("got %v, want %v", files, want)
+			}
+		})
+	}
+}
+
 func TestGamebubTiming(t *testing.T) {
 	t.Setenv("JTFRAME_SOURCE_COMMIT", "0123abcd")
 	t.Chdir(t.TempDir())

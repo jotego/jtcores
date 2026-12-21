@@ -90,12 +90,12 @@ func Test_make_dip_file(t *testing.T) {
 	}
 }
 
-func TestDIPFileWordAlignment(t *testing.T) {
+func TestDIPFilePreservesWidth(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "sample.dip")
 	for switches, expected := range map[string]string{
-		"8f":          "ff8f",
+		"8f":          "8f",
 		"ff,fd":       "fdff",
-		"ff,f9,ff":    "fffff9ff",
+		"ff,f9,ff":    "fff9ff",
 		"78,56,34,12": "12345678",
 	} {
 		save_dip_file(path, switches)

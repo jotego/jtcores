@@ -71,7 +71,7 @@ jobs:
 
   compile:
     if: github.repository != 'jotego/jtcores-private'
-    runs-on: ${{ vars.JTCORE_RUNNER || 'ubuntu-latest' }}
+    runs-on: ubuntu-latest
     needs:
       - list_targets
     strategy:
@@ -88,23 +88,35 @@ jobs:
           token: ${{ secrets.PAT || github.token }}
           persist-credentials: false
 
-      # Some cores use private submodules. Fetch each independently so a
-      # missing dependency only blocks builds which actually require it.
+      - id: toolchain
+        env:
+          TARGET: ${{ matrix.target }}
+        run: |
+          config=$(jq -ce --arg target "$TARGET" '.[$target] // .default' modules/jtframe/cfg/toolchains.json)
+          echo "config=$config" >> "$GITHUB_OUTPUT"
+
       - name: Initialize submodules
         env:
           GH_TOKEN: ${{ secrets.PAT || github.token }}
           GIT_TERMINAL_PROMPT: '0'
+          OPTIONAL: ${{ fromJSON(steps.toolchain.outputs.config).optional_submodules }}
         run: |
-          git ls-files --stage | awk '$1 == "160000" {print $4}' |
-          while read -r module; do
+          update_submodules() {
             git -c 'url.https://github.com/.insteadOf=git@github.com:' \
                 -c 'credential.https://github.com.helper=!gh auth git-credential' \
-                submodule update --init --recursive -- "$module" ||
-              echo "::warning::Could not initialize $module"
-          done
+                submodule update --init --recursive "$@"
+          }
+          if [[ "$OPTIONAL" == true ]]; then
+            git ls-files --stage | awk '$1 == "160000" {print $4}' |
+            while read -r module; do
+              update_submodules -- "$module" || echo "::warning::Could not initialize $module"
+            done
+          else
+            update_submodules
+          fi
 
       - name: Sign in to Docker Hub
-        if: vars.DOCKERHUB_USERNAME != ''
+        if: fromJSON(steps.toolchain.outputs.config).private && vars.DOCKERHUB_USERNAME != ''
         uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
           username: ${{ vars.DOCKERHUB_USERNAME }}
@@ -115,12 +127,13 @@ jobs:
           CORE: ${{ matrix.core }}
           TARGET: ${{ matrix.target }}
           BETAKEY: ${{ secrets.BETAKEY }}
+          IMAGE: ${{ fromJSON(steps.toolchain.outputs.config).image }}
+          SHM_SIZE: ${{ fromJSON(steps.toolchain.outputs.config).shm_size }}
         run: |
           test -e "cores/$CORE/cfg/macros.def"
-          test -d "modules/jtframe/target/$TARGET"
-          docker_image=$(jq -er --arg target "$TARGET" '(.[$target] // .default).image' modules/jtframe/cfg/toolchains.json)
-
-          docker run --rm --init --shm-size=1g -e BETAKEY --network host -v "$PWD":/jtcores "$docker_image" /jtcores/modules/jtframe/devops/xjtcore.sh "$CORE" "$TARGET"
+          options=()
+          if [[ -n "$SHM_SIZE" ]]; then options+=(--shm-size="$SHM_SIZE"); fi
+          docker run "${options[@]}" -e BETAKEY --network host -v "$PWD":/jtcores "$IMAGE" /jtcores/modules/jtframe/devops/xjtcore.sh "$CORE" "$TARGET"
 
       # Keep the compiler output and jtcore's timing checks for every trial.
       - id: upload-log

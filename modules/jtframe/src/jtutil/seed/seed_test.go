@@ -13,8 +13,8 @@ func TestQuartusSeedTargets(t *testing.T) {
 	t.Setenv("JTFRAME", filepath.Join("..", "..", ".."))
 	for _, target := range []string{"mist", "mister", "sidi128", "pocket"} {
 		tools, err := targetToolchain(target)
-		if err != nil || tools.fixedSeed != nil {
-			t.Fatalf("%s: expected selectable seeds, got %+v, %v", target, tools, err)
+		if err != nil || tools.fixedSeed != nil || tools.publish != nil {
+			t.Fatalf("%s: expected RBF export and selectable seeds, got %+v, %v", target, tools, err)
 		}
 	}
 }

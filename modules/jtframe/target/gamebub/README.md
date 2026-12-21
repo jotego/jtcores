@@ -51,9 +51,9 @@ The [image recipe](../../devops/gamebub-open.df) extends `jotego/jtcore-base`.
 Keep the image private. For authenticated Docker Hub pulls, set the
 Actions secret `DOCKERHUB_TOKEN` to a **Repo Read-only** access token and
 the repository variable `DOCKERHUB_USERNAME` to its owner's Docker ID.
-The login applies to all targets and is skipped when the variable is unset.
-The workflow defaults to `ubuntu-latest`. To use a runner with preinstalled
-images, set the repository variable `JTCORE_RUNNER` to its label.
+Only private images use these credentials. The workflow runs on
+`ubuntu-latest`. Game Bub initializes dependencies independently so a
+missing private submodule only blocks cores that use it.
 
 ## Build and install
 
@@ -131,10 +131,11 @@ loads `SSRIDERS.RAM` on the case-insensitive SD card. Keep the matching
 basename when renaming files. The device reads the assembled files directly.
 The MRA XML stays on the build machine.
 
-* `.dip` holds the switch value as four or eight hexadecimal digits.
-  Regenerate older two- or six-digit files with `jtframe mra` before
-  copying them. The host transfers complete 32-bit words. If absent, the
-  switches use the MRA defaults for the set matching the core name or
+* `.dip` holds one to four bytes as ASCII hexadecimal digits. The loader
+  uses the byte count from `FileWriteEnd` and ignores unused characters
+  in the final word. If the firmware only transfers complete words,
+  prefix a two- or six-digit file with `ff` on the card.
+  If absent, the switches use the MRA defaults for the set matching the core name or
   the sole main set. With neither, all switches start high. An explicit
   `-d GAMEBUB_DIP=...` fixes the value and disables loading `.dip`.
 * `.RAM` initializes EEPROM. Include it for games such as Sunset Riders

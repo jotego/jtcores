@@ -86,3 +86,19 @@ func TestVivadoIncompleteReports(t *testing.T) {
 		t.Fatal("missing utilization report accepted")
 	}
 }
+
+func TestSeedReleaseRequiresRelativePaths(t *testing.T) {
+	seed_export_root(t)
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "test.rbf"), []byte("rbf"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	for _, entry := range []string{"", "test.rbf", "test.rbf\t../escape.rbf", "../outside\tfoo.rbf", "/absolute\tfoo.rbf"} {
+		if err := os.WriteFile(filepath.Join(dir, ".jtcore-release"), []byte(entry), 0600); err != nil {
+			t.Fatal(err)
+		}
+		if err := publish_release(dir); err == nil || !strings.Contains(err.Error(), "invalid jtcore release entry") {
+			t.Fatalf("invalid release entry %q, got %v", entry, err)
+		}
+	}
+}

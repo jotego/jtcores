@@ -85,13 +85,13 @@ endtask
 `ifdef CPS2
 `include "cps2.svh"
 `else
-// Only complete little-endian words reach the host over SPI.
+// Ignore the unused bytes of the last little-endian word.
 task automatic load_dip(input [31:0] first, second, size, expected, input bit invalid);
     access_mem(1,CMD+4,2);
     command('h300,0);
     command('h102,1);
-    if (size >= 4) access_mem(1,32'h14000000,first);
-    if (size >= 8) access_mem(1,32'h14000004,second);
+    if (size > 0) access_mem(1,32'h14000000,first);
+    if (size > 4) access_mem(1,32'h14000004,second);
     access_mem(1,CMD+8,size);
     command('h301,invalid);
     access_mem(0,32'h1000,expected);
@@ -163,8 +163,10 @@ initial begin
     load_dip("ffff","ff9f",8,32'hfffff9ff,0);
     load_dip("ffdf",0,4,32'hfffffdff,0);
     load_dip("F8ff",0,4,32'hffffff8f,0);
-    load_dip("xxF8",0,2,32'hffffff8f,1);
-    load_dip("9fff","00ff",6,32'hffffff8f,1);
+    load_dip("9fff","xxff",6,32'hfffff9ff,0);
+    load_dip("xxF8",0,2,32'hffffff8f,0);
+    load_dip("xxG8",0,2,32'hffffff8f,1);
+    load_dip("9fff","xxGf",6,32'hffffff8f,1);
     load_dip("x003",0,4,32'hffffff8f,1);
     load_dip("0000",0,3,32'hffffff8f,1);
     load_dip("fdbf",0,4,32'hfffffbdf,0);

@@ -10,9 +10,7 @@ import (
 	"fmt"
 	"io"
 	"log"
-	"maps"
 	"os"
-	"slices"
 	"strconv"
 	"strings"
 	"text/template"
@@ -182,8 +180,7 @@ func VerilogHeader() []byte {
 
 func writeVerilog(w io.Writer, def map[string]string, fmtstr string, esc_quotes bool) {
 	pllsim := "10.416"
-	for _, k := range slices.Sorted(maps.Keys(def)) {
-		v := def[k]
+	for k, v := range def {
 		// Optionally escape quote characters
 		apost := "'"
 		if esc_quotes {

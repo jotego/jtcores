@@ -29,7 +29,8 @@ module jtframe_sdram64 #(
 
               MISTER =1,     // shorts dqm to address bus 12/11 signals
               RFSHCNT=9,     // 8192 every 64ms or 1 every 7.8us ~ 8.2 per line (15kHz)
-              BAPRIO =1,     // Bank 0 has highest priority, bank 3 lowest
+              BAPRIO =1,     // Bank requests are handled with higher priority to bank 0
+                             // and lower to to bank 3
               SDRAM_CHIPS=1  // 2: two 32 MiB chips share the bus (AW=23)
 )(
     input               rst,
@@ -207,11 +208,14 @@ assign mask_mux = prog_en ? prog_dsn :
 `endif
 
 `ifndef VERILATOR
-// Register data and enable together. A registered Z lets a two-state
-// simulator use the next cycle's wr_cycle when resolving the inout pad.
 reg  [15:0] dq_pad;
+`ifdef JTFRAME_SIM_DQ_OE
+// Two-state pin simulations need an explicit, registered output enable.
 reg         dq_oe;
 assign sdram_dq = dq_oe ? dq_pad : 16'hzzzz;
+`else
+assign sdram_dq = dq_pad;
+`endif
 `endif
 
 always @(negedge clk) begin
@@ -246,8 +250,12 @@ always @(posedge clk) begin
     wr_l <= wr_aux & ~ba_rdy;
 
 `ifndef VERILATOR
+    `ifdef JTFRAME_SIM_DQ_OE
     dq_pad <= prog_en ? prog_din : din;
     dq_oe  <= wr_cycle;
+    `else
+    dq_pad <= wr_cycle ? (prog_en ? prog_din : din) : 16'hzzzz;
+    `endif
 `else
     sdram_din <= prog_en ? prog_din : din;
 `endif

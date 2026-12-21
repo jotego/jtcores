@@ -106,11 +106,11 @@ jtframe:
       - jtframe_ioctl_dump.v
   # Cheat system (enabled with JTFRAME_CHEAT)
   - from: cpu
-    when: [ JTFRAME_CHEAT ]
+    unless: [ GAMEBUB ]
     get:
       - pauloblaze.yaml
   - from: cheat
-    when: [ JTFRAME_CHEAT ]
+    unless: [ GAMEBUB ]
     get:
       - jtframe_cheat.v
       - jtframe_cheat_rom.v

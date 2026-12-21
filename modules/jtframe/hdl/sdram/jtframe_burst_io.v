@@ -67,10 +67,14 @@ assign {sdram_dqmh, sdram_dqml} = MISTER ? sdram_a[12:11] : dqm;
 assign sdram_cke = 1'b1;
 
 `ifndef VERILATOR
-// Keep the pad enable on the same pipeline stage as the write data.
 reg [15:0] dq_pad;
+`ifdef JTFRAME_SIM_DQ_OE
+// Two-state pin simulations need an explicit, registered output enable.
 reg        dq_oe;
 assign sdram_dq = dq_oe ? dq_pad : 16'hzzzz;
+`else
+assign sdram_dq = dq_pad;
+`endif
 `endif
 
 // Stage 1: fabric pipeline registers with DONT_RETIME to prevent
@@ -153,8 +157,10 @@ always @(posedge clk) begin
         dout       <= 16'd0;
 `ifdef VERILATOR
         sdram_din  <= 16'd0;
-`else
+`elsif JTFRAME_SIM_DQ_OE
         dq_oe      <= 1'b0;
+`else
+        dq_pad     <= 16'hzzzz;
 `endif
     end else begin
         {sdram_ncs, sdram_nras, sdram_ncas, sdram_nwe} <= { sel_cmd_r[3] ^ sel_chip_r, sel_cmd_r[2:0] };
@@ -179,9 +185,11 @@ always @(posedge clk) begin
 
 `ifdef VERILATOR
         sdram_din <= next_dq_r;
-`else
+`elsif JTFRAME_SIM_DQ_OE
         dq_pad <= next_dq_r;
         dq_oe  <= next_dq_oe_r;
+`else
+        dq_pad <= next_dq_oe_r ? next_dq_r : 16'hzzzz;
 `endif
     end
 end

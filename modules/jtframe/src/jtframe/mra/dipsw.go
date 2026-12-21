@@ -380,10 +380,5 @@ func dip_file_text(ds string) string {
 	for _, part := range slices.Backward(parts) {
 		reordered += part
 	}
-	// A 32-bit file transfer needs four ASCII digits per word. Extend
-	// the unused high switches in the same state as make_switches.
-	if len(reordered)%4 == 2 {
-		reordered = "ff" + reordered
-	}
 	return reordered
 }

@@ -14,12 +14,13 @@ import (
 )
 
 type Args struct {
-	Add, Discard []string
-	Core         string
-	Target       string
-	Verbose      bool
-	Local        bool // Dump to local folder, else dump to target folder
-	Nodbg        bool
+	Add     []string
+	Discard []string
+	Core    string
+	Target  string
+	Verbose bool
+	Local   bool // Dump to local folder, else dump to target folder
+	Nodbg   bool
 	// The memory selection (SDRAM, DDR, BRAM...) will be here
 }
 

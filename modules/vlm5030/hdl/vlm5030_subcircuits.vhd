@@ -79,7 +79,7 @@ begin
 
   process (i_clk)
   begin
-    if rising_edge(i_clk.base) and i_clk.rise = '1' then
+    if rising_edge(i_clk) then
       if i_res.val = '1' then
         q <= '0';
       elsif i_set.val = '1' then
@@ -129,7 +129,7 @@ begin
     variable cnt : natural := 0;
     variable inq : std_logic := '0';
   begin
-    if rising_edge(i_clk.base) and i_clk.rise = '1' then
+    if rising_edge(i_clk) then
       if i_in /= inq then
         cnt := g_numclks-2;
         inq := i_in;
@@ -181,7 +181,7 @@ begin
     variable cnt : natural := 0;
     variable inq : std_logic := '0';
   begin
-    if rising_edge(i_clk.base) and i_clk.rise = '1' then
+    if rising_edge(i_clk) then
       if i_in /= inq then
         cnt := g_numclks-2;
         inq := i_in;

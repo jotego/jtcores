@@ -40,7 +40,7 @@ assign host_commandHost_done  = state == DONE;
 assign host_commandHost_error = state == ERROR;
 assign ioctl_dout = data[7:0];
 
-// jtframe mra writes .dip as one or two words of ASCII hex, MSB first.
+// jtframe mra writes 2, 4, 6 or 8 ASCII hex digits, MSB first.
 // The host sends the first character in bits 7:0. Commit only complete,
 // valid files on FileWriteEnd, when the byte count becomes available.
 function automatic [4:0] hex_digit(input [7:0] ch);
@@ -55,9 +55,9 @@ wire [4:0] h1 = hex_digit(host_mem_dataWrite[15: 8]);
 wire [4:0] h2 = hex_digit(host_mem_dataWrite[23:16]);
 wire [4:0] h3 = hex_digit(host_mem_dataWrite[31:24]);
 wire [15:0] dip_word = {h0[3:0], h1[3:0], h2[3:0], h3[3:0]};
-wire dip_ok = h0[4] & h1[4] & h2[4] & h3[4];
+wire [1:0] dip_ok = {h2[4] & h3[4], h0[4] & h1[4]};
 reg [31:0] dip_value, file_size;
-reg [1:0] dip_valid;
+reg [3:0] dip_valid;
 
 always @(posedge clk) begin
     ioctl_wr <= 0;
@@ -106,11 +106,11 @@ always @(posedge clk) begin
                     SCALING: video_integerScale <= host_mem_dataWrite[0];
                     DIP_TEXT: if (loading_dip) begin
                         dip_value[31:16] <= dip_word;
-                        dip_valid[0] <= dip_ok;
+                        dip_valid[1:0] <= dip_ok;
                     end
                     DIP_TEXT+4: if (loading_dip) begin
                         dip_value[15:0] <= dip_word;
-                        dip_valid[1] <= dip_ok;
+                        dip_valid[3:2] <= dip_ok;
                     end
                     default: if ((ioctl_rom && rom_window) || (ioctl_ram && ram_window)) begin
                         host_mem_done <= 0;
@@ -167,8 +167,13 @@ always @(posedge clk) begin
                               else if (arg == 1 && ioctl_ram) ioctl_ram <= 0;
                               else if (arg == 2 && loading_dip) begin
                                   loading_dip <= 0;
-                                  if (file_size == 4 && dip_valid == 2'b01)
+                                  // The last word can contain just two digits.
+                                  if (file_size == 2 && dip_valid[0] && ~|dip_valid[3:2])
+                                      dipsw <= {24'hffffff, dip_value[31:24]};
+                                  else if (file_size == 4 && dip_valid == 4'b0011)
                                       dipsw <= {16'hffff, dip_value[31:16]};
+                                  else if (file_size == 6 && &dip_valid[2:0])
+                                      dipsw <= {8'hff, dip_value[31:8]};
                                   else if (file_size == 8 && &dip_valid)
                                       dipsw <= dip_value;
                                   else state <= ERROR;

@@ -55,6 +55,7 @@ type seed_release struct {
 // The CI job reads the image from the same configuration. The report
 // format and the ability to select a placement seed are independent.
 type toolchain struct {
+	publish   func(string) error
 	fixedSeed *int
 	timing    func(string) seed_timing
 	stats     func(string) (seed_stats, error)
@@ -66,8 +67,9 @@ func targetToolchain(target string) (toolchain, error) {
 		return toolchain{}, err
 	}
 	var targets map[string]struct {
-		Reports   string `json:"reports"`
-		FixedSeed *int   `json:"fixed_seed"`
+		ReleaseManifest bool   `json:"release_manifest"`
+		Reports         string `json:"reports"`
+		FixedSeed       *int   `json:"fixed_seed"`
 	}
 	if err := json.Unmarshal(data, &targets); err != nil {
 		return toolchain{}, err
@@ -77,6 +79,9 @@ func targetToolchain(target string) (toolchain, error) {
 		entry = targets["default"]
 	}
 	tools := toolchain{fixedSeed: entry.FixedSeed}
+	if entry.ReleaseManifest {
+		tools.publish = publish_release
+	}
 	switch entry.Reports {
 	case "sta":
 		tools.timing, tools.stats = worst_timing_slacks, read_seed_stats

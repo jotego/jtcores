@@ -66,7 +66,7 @@ func Test_credits_core_definitions(t *testing.T) {
 		if err := os.WriteFile(core_def, []byte(tc.core_def), 0o644); err != nil {
 			t.Fatal(err)
 		}
-		read_target_macros("sidi", "test")
+		read_target_macros("sidi")
 		parse_def(core_def, "sidi")
 		if got := IsSet(JTFRAME_CREDITS); got != tc.credits {
 			t.Errorf("target=%q core=%q release=%v: credits=%v, want %v", tc.target_def, tc.core_def, tc.release, got, tc.credits)

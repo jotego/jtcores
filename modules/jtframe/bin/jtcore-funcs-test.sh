@@ -152,6 +152,11 @@ main() {
 printf 'CORENAME=JTPROBE\n'
 EOF
     chmod +x "$entry_root/stub-bin/jtframe"
+    # Exercise the normal Quartus path check without a compiler installation.
+    mkdir -p "$entry_root/stub-bin/intelFPGA_lite"
+    printf '#!/bin/sh\nexit 1\n' > "$entry_root/stub-bin/intelFPGA_lite/quartus_sh"
+    chmod +x "$entry_root/stub-bin/intelFPGA_lite/quartus_sh"
+    local PATH="$entry_root/stub-bin/intelFPGA_lite:$PATH"
     printf 'fixture-rbf\n' > "$entry_root/cores/probe/mister/output_files/jtprobe.rbf"
     local output
     output=$( (
@@ -178,9 +183,9 @@ EOF
         export JTCORE_DEFAULT= PATH=$entry_root/stub-bin:$PATH
         local build=$entry_root/cores/probe/mister
         "$jtcore_path" probe -t mister --skip --nocopy --output "$build" > "$LOG"
-        printf 'output_files/jtprobe.rbf\tmister/jtprobe.rbf\n' | cmp - "$build/.jtcore-release"
+        [[ ! -e "$build/.jtcore-release" ]]
     )
-    echo 'PASS MiSTer seed package uses the direct build layout'
+    echo 'PASS MiSTer seed export needs only the RBF'
     local project=$entry_root/cores/probe/gamebub
     local build=$project/build/JTCore-gamebub_rev4
     local impl=$build/JTCore-gamebub_rev4.runs/impl_1
@@ -212,13 +217,8 @@ EOF
         cmp "$project/metadata/files.json" "$package/files.json"
         cmp "$project/metadata/settings.json" "$package/settings.json"
         [[ ! -e "$package/default.ram" ]]
-        echo '{"files":[{"filename":"default.ram"}]}' > "$project/metadata/files.json"
-        if "$jtcore_path" probe -t gamebub --skip > "$LOG" 2>&1; then exit 1; fi
-        echo EEPROM > "$project/metadata/default.ram"
-        "$jtcore_path" probe -t gamebub --skip > "$LOG"
-        cmp "$project/metadata/default.ram" "$package/default.ram"
         "$jtcore_path" probe -t gamebub --skip --nocopy --output "$project" > "$LOG"
-        [[ $(wc -l < "$project/.jtcore-release") -eq 5 ]]
+        [[ $(wc -l < "$project/.jtcore-release") -eq 4 ]]
         while IFS=$'\t' read -r src dst; do
             cmp "$project/$src" "$entry_root/release/$dst"
         done < "$project/.jtcore-release"

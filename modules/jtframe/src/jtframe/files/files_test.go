@@ -404,8 +404,8 @@ func TestBoardSources(t *testing.T) {
 		cheats       bool
 	}{
 		{"gng", "gamebub", false},
-		{"gng", "pocket", false},
-		{"mx5k", "mist", false},
+		{"gng", "pocket", true},
+		{"mx5k", "mist", true},
 		{"mx5k", "mister", true},
 	} {
 		t.Run(tc.core+"/"+tc.target, func(t *testing.T) {
