@@ -22,22 +22,24 @@ import (
 
 var gamebubInclude = regexp.MustCompile("(?m)^[ \t]*`include[ \t]*\"[^\"\r\n]+\"")
 
-// Keep HDL beside the staged $readmem files, but resolve local headers from
-// the original source directory. Shared and generated headers stay in rtl/.
-func gamebubIncludes(data []byte, src, rtl string) ([]byte, error) {
-	dir := filepath.Dir(src)
-	rel, err := filepath.Rel(rtl, dir)
-	if err != nil {
-		return nil, err
-	}
-	return gamebubInclude.ReplaceAllFunc(data, func(line []byte) []byte {
+// Collect local headers alongside their source, including nested includes.
+// Mill would compile included .v and .sv files separately without the h suffix.
+func gamebubIncludes(data []byte, src string) ([]byte, []string) {
+	var headers []string
+	data = gamebubInclude.ReplaceAllFunc(data, func(line []byte) []byte {
 		i := bytes.IndexByte(line, '"') + 1
 		header := string(line[i : len(line)-1])
-		if filepath.IsAbs(header) || !common.FileExists(filepath.Join(dir, header)) {
+		path := filepath.Join(filepath.Dir(src), header)
+		if filepath.IsAbs(header) || !common.FileExists(path) {
 			return line
 		}
-		return fmt.Appendf(nil, "%s%s\"", line[:i], filepath.ToSlash(filepath.Join(rel, header)))
-	}), nil
+		headers = append(headers, path)
+		if ext := filepath.Ext(path); ext == ".v" || ext == ".sv" {
+			return fmt.Appendf(nil, "%sh\"", line[:len(line)-1])
+		}
+		return line
+	})
+	return data, headers
 }
 
 // Mill scans rtl/ recursively. Build a fresh tree so sources disabled by a
@@ -111,7 +113,6 @@ func dumpGamebub(core string, files []string) error {
 		}
 		files = merge(files, extra)
 	}
-	files = append(files, common.FrameworkPath("hdl", "inc", "jtframe_game_instance.v"))
 	if macros.IsSet("JTFRAME_MEMGEN") {
 		files = append(files, "mem_ports.inc")
 	}
@@ -125,57 +126,72 @@ func dumpGamebub(core string, files []string) error {
 			files = append(files, filepath.Join(filepath.Dir(src), "regseq.hex"))
 		}
 	}
-	// References are relative to the final rtl/ directory, not the staging tree.
-	base, err := filepath.Abs("rtl")
+	// Headers follow the compilation units. The loop also visits local
+	// includes discovered while staging each file.
+	firstHeader := len(files)
+	files = append(files, common.FrameworkPath("hdl", "inc", "jtframe_game_instance.v"))
+	cwd, err := os.Getwd()
 	if err != nil {
 		return err
 	}
-	for _, src := range files {
-		name := filepath.Base(src)
+	seen := make(map[string]string)
+	for i := 0; i < len(files); i++ {
+		src, err := filepath.Abs(files[i])
+		if err != nil {
+			return err
+		}
 		if filepath.Ext(src) == ".sdc" {
-			// Several dependencies may each supply timing.sdc. Keep their
-			// paths distinct in the tree scanned by the Game Bub framework.
-			src, err = filepath.Abs(strings.TrimSuffix(src, ".sdc") + ".xdc")
-			if err != nil {
-				return err
-			}
+			src = strings.TrimSuffix(src, ".sdc") + ".xdc"
+		}
+		// Keep generated files relative to the build directory and all
+		// repository sources relative to JTROOT.
+		name, err := filepath.Rel(cwd, src)
+		if err != nil || !filepath.IsLocal(name) || filepath.Ext(src) == ".xdc" {
 			name, err = filepath.Rel(os.Getenv("JTROOT"), src)
 			if err != nil || !filepath.IsLocal(name) {
-				return fmt.Errorf("Game Bub: timing file outside JTROOT: %s", src)
-			}
-			if err := os.MkdirAll(filepath.Join(rtl, filepath.Dir(name)), 0755); err != nil {
-				return err
+				return fmt.Errorf("Game Bub: source outside JTROOT: %s", src)
 			}
 		}
+		ext := filepath.Ext(name)
+		unit := (ext == ".v" || ext == ".sv") && i < firstHeader
+		switch ext {
+		case ".v", ".sv":
+			if unit {
+				name = strings.TrimSuffix(name, ext) + ".sv"
+			} else {
+				name += "h"
+			}
+		case ".uc":
+			name = strings.TrimSuffix(name, ".uc") + ".mem"
+		case ".hex", ".mem", ".dat":
+			// $readmem uses the filename relative to the run directory.
+			name = filepath.Base(name)
+		case ".vh", ".svh", ".inc", ".vhd", ".vhdl", ".xdc":
+		default:
+			return fmt.Errorf("unsupported Game Bub source %s", src)
+		}
+		dest := filepath.Join(rtl, name)
+		if seen[dest] == src {
+			continue
+		}
+		seen[dest] = src
 		data, err := os.ReadFile(src)
 		if err != nil {
 			return err
 		}
-		// The shared game instance is an include, never a compilation unit.
-		if name == "jtframe_game_instance.v" {
-			name += "h"
-		} else {
-			switch filepath.Ext(name) {
-			case ".v", ".sv":
-				name = strings.TrimSuffix(name, filepath.Ext(name)) + ".sv"
-				data, err = gamebubIncludes(data, src, base)
-				if err != nil {
-					return err
-				}
+		switch ext {
+		case ".v", ".sv", ".vh", ".svh", ".inc":
+			var headers []string
+			data, headers = gamebubIncludes(data, src)
+			files = append(files, headers...)
+			if unit {
 				data = append([]byte("`include \"jtframe_defs.svh\"\n"), data...)
-				fallthrough
-			case ".vh", ".svh":
-				// Microcode can be read from a module or a generated header.
-				data = bytes.ReplaceAll(data, []byte(`.uc"`), []byte(`.mem"`))
-			case ".uc":
-				// Vivado project generation recognizes .mem for readmemb.
-				name = strings.TrimSuffix(name, ".uc") + ".mem"
-			case ".vhd", ".vhdl", ".inc", ".hex", ".mem", ".dat", ".xdc":
-			default:
-				return fmt.Errorf("unsupported Game Bub source %s", src)
 			}
+			data = bytes.ReplaceAll(data, []byte(`.uc"`), []byte(`.mem"`))
 		}
-		dest := filepath.Join(rtl, name)
+		if err := os.MkdirAll(filepath.Dir(dest), 0755); err != nil {
+			return err
+		}
 		if common.FileExists(dest) {
 			// FIR coefficients can be generated locally and supplied by JTFRAME.
 			if filepath.Ext(name) == ".hex" {

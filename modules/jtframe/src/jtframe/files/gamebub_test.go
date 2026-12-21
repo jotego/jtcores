@@ -90,6 +90,42 @@ func TestGamebubTiming(t *testing.T) {
 	}
 }
 
+func TestGamebubS16Sources(t *testing.T) {
+	t.Setenv("JTFRAME_SOURCE_COMMIT", "0123abcd")
+	t.Chdir(t.TempDir())
+	fl := file_list{args: Args{Corename: "s16", Target: "gamebub", Format: "syn"}}
+	if err := fl.prepare_macros(); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile("mem_ports.inc", nil, 0644); err != nil {
+		t.Fatal(err)
+	}
+	var files []string
+	for _, cfg := range []string{"cpu/t48.yaml", "files.yaml"} {
+		sources, err := fl.parse_yaml_file(common.FrameworkPath("cfg", cfg))
+		if err != nil {
+			t.Fatal(err)
+		}
+		files = merge(files, sources)
+	}
+	if err := fl.dump_files(files); err != nil {
+		t.Fatal(err)
+	}
+	for _, cpu := range []string{"t48", "pauloblaze"} {
+		for _, file := range []string{"alu.vhd", "decoder.vhd"} {
+			path := filepath.Join("modules/jtframe/hdl/cpu", cpu, file)
+			want, err := os.ReadFile(filepath.Join(os.Getenv("JTROOT"), path))
+			if err != nil {
+				t.Fatal(err)
+			}
+			got, err := os.ReadFile(filepath.Join("rtl", path))
+			if err != nil || !bytes.Equal(got, want) {
+				t.Fatalf("incorrect source for %s: %v", path, err)
+			}
+		}
+	}
+}
+
 func TestGamebubLocalIncludes(t *testing.T) {
 	t.Setenv("JTFRAME_SOURCE_COMMIT", "0123abcd")
 	t.Chdir(t.TempDir())
@@ -114,13 +150,21 @@ func TestGamebubLocalIncludes(t *testing.T) {
 	if err := fl.dump_files([]string{"cpu/cpu.v"}); err != nil {
 		t.Fatal(err)
 	}
-	data, err := os.ReadFile("rtl/cpu.sv")
-	want := "`include \"jtframe_defs.svh\"\n" + strings.Replace(source, "cpu.inc", "../cpu/cpu.inc", 1)
-	if err != nil || string(data) != want {
-		t.Fatalf("expected only the local include to change, got %q (%v)", data, err)
+	if err := os.Rename("cpu", "original"); err != nil {
+		t.Fatal(err)
+	}
+	data, err := os.ReadFile("rtl/cpu/cpu.sv")
+	if err != nil || string(data) != "`include \"jtframe_defs.svh\"\n"+source {
+		t.Fatalf("unexpected staged source %q (%v)", data, err)
+	}
+	if _, err := os.Stat("rtl/cpu/opcodes.svh"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat("rtl/cpu/opcodes.sv"); !os.IsNotExist(err) {
+		t.Fatal("included opcodes should not be compiled separately")
 	}
 	if _, err := exec.LookPath("iverilog"); err == nil {
-		cmd := exec.Command("iverilog", "-g2012", "-grelative-include", "-tnull", "cpu.sv")
+		cmd := exec.Command("iverilog", "-g2012", "-grelative-include", "-I.", "-tnull", "cpu/cpu.sv")
 		cmd.Dir = "rtl"
 		if out, err := cmd.CombinedOutput(); err != nil {
 			t.Fatalf("iverilog: %v\n%s", err, out)
@@ -202,8 +246,8 @@ func TestGamebubLineBuffer(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			for _, name := range []string{"jtframe_gamebub_lf.sv", "jtframe_lfbuf_line.sv"} {
-				if _, err := os.Stat(filepath.Join("rtl", name)); err != nil {
+			for _, name := range []string{"target/gamebub/hdl/jtframe_gamebub_lf.sv", "hdl/video/jtframe_lfbuf_line.sv"} {
+				if _, err := os.Stat(filepath.Join("rtl/modules/jtframe", name)); err != nil {
 					t.Fatal(err)
 				}
 			}

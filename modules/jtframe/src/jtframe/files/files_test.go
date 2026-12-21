@@ -401,12 +401,11 @@ func TestBoardSources(t *testing.T) {
 	t.Setenv("JTFRAME_SOURCE_COMMIT", "0123abcd")
 	for _, tc := range []struct {
 		core, target string
-		cheats       bool
 	}{
-		{"gng", "gamebub", false},
-		{"gng", "pocket", true},
-		{"mx5k", "mist", true},
-		{"mx5k", "mister", true},
+		{"gng", "gamebub"},
+		{"gng", "pocket"},
+		{"mx5k", "mist"},
+		{"mx5k", "mister"},
 	} {
 		t.Run(tc.core+"/"+tc.target, func(t *testing.T) {
 			fl := file_list{args: Args{Corename: tc.core, Target: tc.target, Format: "syn"}}
@@ -420,12 +419,9 @@ func TestBoardSources(t *testing.T) {
 			for i, path := range files {
 				files[i] = filepath.Base(path)
 			}
-			if !slices.Contains(files, "jtframe_board.v") {
-				t.Error("missing shared board")
-			}
-			for _, name := range []string{"jtframe_cheat.v", "jtframe_cheat_rom.v", "pauloBlaze.vhd"} {
-				if slices.Contains(files, name) != tc.cheats {
-					t.Errorf("expected %s present = %t", name, tc.cheats)
+			for _, name := range []string{"jtframe_board.v", "jtframe_cheat.v", "jtframe_cheat_rom.v", "pauloBlaze.vhd"} {
+				if !slices.Contains(files, name) {
+					t.Errorf("missing %s", name)
 				}
 			}
 		})
@@ -451,11 +447,11 @@ func TestGamebubSynthesis(t *testing.T) {
 		t.Fatal(err)
 	}
 	for name, expected := range map[string]string{
-		"rtl/first.sv":                 "`include \"jtframe_defs.svh\"",
-		"rtl/jtframe_defs.svh":         "`define GAMEBUB_DIP 'h1234",
-		"metadata/settings.json":       `"address": "0x00001004"`,
-		"rtl/mem_ports.inc":            "// test",
-		"rtl/jtframe_game_instance.vh": "`GAMETOP",
+		"rtl/first.sv":           "`include \"jtframe_defs.svh\"",
+		"rtl/jtframe_defs.svh":   "`define GAMEBUB_DIP 'h1234",
+		"metadata/settings.json": `"address": "0x00001004"`,
+		"rtl/mem_ports.inc":      "// test",
+		"rtl/modules/jtframe/hdl/inc/jtframe_game_instance.vh": "`GAMETOP",
 	} {
 		data, err := os.ReadFile(name)
 		if err != nil || !strings.Contains(string(data), expected) || strings.Contains(string(data), "`define PROBE ") {

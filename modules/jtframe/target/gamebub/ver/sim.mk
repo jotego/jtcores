@@ -45,13 +45,14 @@ rtl:
 # Use explicit output enables for two-state Verilator on bidirectional pads.
 simulate: check rtl chisel
 	@set -e; cd $(work)/rtl; \
-	verilator --timing -UVERILATOR -DJTFRAME_SIM_DQ_OE --timescale 1ns/1ps -I. --relative-includes \
+	verilator --timing -UVERILATOR -DJTFRAME_SIM_DQ_OE --timescale 1ns/1ps --relative-includes \
+	    -I. -Imodules/jtframe/hdl/inc -Icores/$(SYSNAME)/hdl \
 	    --top-module gamebub_test --Mdir ../obj --no-assert-case \
 	    -Wno-BLKANDNBLK -Wno-fatal -Wno-TIMESCALEMOD -Wno-PINMISSING \
 	    $(if $(filter 1,$(LINT)),--lint-only,--binary -j 4 -O3 -MAKEFLAGS OPT_FAST=-O3) $(trace) $(SIMULATOR_EXTRA) \
 	    $(ver)/{xilinx,host,gamebub_test,w9825g6kh,is61wv25616}.sv \
 	    $(JTFRAME)/hdl/ver/mt48lc16m16a2.v $(target)/framework/verilog/handheld/pll_reset_generator.sv \
-	    $$(sed '/^SpiReceiverFifo.sv$$/d;s|^|../generated/|' ../generated/filelist.f) *.sv \
+	    $$(sed '/^SpiReceiverFifo.sv$$/d;s|^|../generated/|' ../generated/filelist.f) $$(find . -name '*.sv' | sort) \
 	    $(ver)/inputs.cpp $(JTFRAME)/verilator/{cabinet,sim_utils}.cpp -CFLAGS '-I$(JTFRAME)/verilator' \
 	    >../build.log 2>&1 || { grep -A3 '^%Error' ../build.log; tail -20 ../build.log; exit 1; }
 ifneq ($(LINT),1)

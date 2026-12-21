@@ -58,11 +58,12 @@ missing private submodule only blocks cores that use it.
 ## Build and install
 
 `jtcore` resolves the usual core and target macros, memory, registers and
-source lists. `jtframe files syn` stages the selected sources and memory files
-under `rtl/` for the framework to discover. In the staged Verilog, local
-includes point back to the original headers by relative path. The shared build
-command runs Mill and checks the routed Vivado timing report before copying
-the package. Use `--clean`, `--output`, `--nocopy`, `--skip`, `-d` and
+source lists. `jtframe files syn` preserves repository paths for HDL, local
+headers and timing constraints under `rtl/`. Generated files and memory
+images live at the root of `rtl/` so `$readmemh` and `$readmemb` can use
+their filenames. The shared build command runs Mill and checks the routed
+Vivado timing report before copying the package.
+Use `--clean`, `--output`, `--nocopy`, `--skip`, `-d` and
 `-u` as for other targets. Quartus seeds, SignalTap, netlist simulation
 and JTAG programming are unavailable for this target.
 
