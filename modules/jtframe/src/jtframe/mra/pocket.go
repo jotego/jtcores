@@ -239,6 +239,9 @@ func (pck *pocket_run) add(machine *MachineXML, cfg Mame2MRA, args *Args, def_di
 			Md5:      md5sum,
 		})
 	}
+	if !args.SkipMRA {
+		inst_meta.mra = mra_text(args, machine, mra)
+	}
 	pck.instances = append(pck.instances, inst_meta)
 	// New interact
 	interact := pocket_parse_dips(machine, cfg, def_dipsw, clone, coremod)

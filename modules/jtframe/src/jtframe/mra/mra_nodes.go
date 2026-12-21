@@ -35,17 +35,22 @@ func dump_mra(args *Args, machine *MachineXML, mra_cfg Mame2MRA, mra_xml *XMLNod
 	if e != nil {
 		return e
 	}
+	// fmt.Println("Output to ", fname)
+	return os.WriteFile(fname, []byte(mra_text(args, machine, mra_xml)), 0666)
+}
+
+func mra_text(args *Args, machine *MachineXML, mra_xml *XMLNode) string {
 	if args.cur_alt_version != "" {
+		name := mra_xml.Child("name")
 		title := name.GetText()
 		name.SetText(title + " (" + args.cur_alt_version + ")")
 		defer name.SetText(title)
 	}
-	// fmt.Println("Output to ", fname)
 	var b strings.Builder
 	b.WriteString(mra_disclaimer(machine, args.Year, args.now.Year()))
 	b.WriteString(mra_xml.Dump())
 	b.WriteString("\n")
-	return os.WriteFile(fname, []byte(b.String()), 0666)
+	return b.String()
 }
 
 func mra_disclaimer(machine *MachineXML, year string, this_year int) string {

@@ -27,9 +27,12 @@ func saveJSON(filename, topname string, data []byte) {
 }
 
 func json_name(raw string) string {
+	return pocket_name(raw) + ".json"
+}
+
+func pocket_name(raw string) string {
 	goodname := strings.Replace(raw, "?", "", -1)
-	goodname = strings.Replace(goodname, ":", "", -1)
-	return goodname + ".json"
+	return strings.Replace(goodname, ":", "", -1)
 }
 
 //go:embed pocket_text/LICENSE
@@ -100,6 +103,11 @@ func (pck *pocket_run) save_pocket() error {
 			os.MkdirAll(dest_folder, 0777)
 		}
 		saveJSON(filepath.Join(dest_folder, json_name(each.desc)), "instance", bytestream)
+		if each.mra != "" {
+			if e := os.WriteFile(filepath.Join(dest_folder, pocket_name(each.desc)+".mra"), []byte(each.mra), 0644); e != nil {
+				return e
+			}
+		}
 		rom_readme.WriteString(each.inst.Data_slots[0].Filename)
 		rom_readme.WriteString("\n")
 	}
