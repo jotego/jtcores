@@ -9,6 +9,7 @@ module jtbtiger_mcu(
     input                rst,
     input                clk,       // 24 MHz
     input                clk_rom,
+    input                cen,
     input                LVBL,
     // Main CPU interface
     output       [ 7:0]  mcu_dout,
@@ -25,16 +26,6 @@ wire [ 7:0] p1_o, p2_o, p3_o;
 
 reg  mcu_int1;
 reg  last_mcu_wr;
-wire nc, cen;
-
-jtframe_frac_cen u_cen(
-    .rst    ( rst       ),
-    .clk    ( clk       ),
-    .n      ( 10'd1     ),
-    .m      ( 10'd24    ),
-    .cen    ( {nc, cen} ), // cen = 1MHz
-    .cenb   (           )
-);
 
 // Port 3. All bits active low
 // 4 output enable of from-CPU latch

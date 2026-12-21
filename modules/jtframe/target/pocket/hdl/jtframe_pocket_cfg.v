@@ -66,7 +66,7 @@ always @(posedge clk_rom) begin
         if( wr ) begin
             case (addr[31:24])
                 MMR_MOD: begin
-                    core_mod <= {dout[17:16],9'd0,dout[6:0]};
+                    core_mod <= {dout[17:16],8'd0,dout[7:0]};
                     game_vol <= dout[15:8];
                 end
     `ifndef JTFRAME_FORCED_DIPSW

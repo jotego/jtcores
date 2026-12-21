@@ -120,6 +120,29 @@ Notes:
   that combined `JTFRAME_CHEAT` with `JTFRAME_LEVER` would share bit 62
   between cheat flag 30 and the lever mode. No core does so today.
 
+## One-player light-gun games
+
+MiSTer gives each controller a player number in the order of their first
+button press. When a pad presses first, a light gun connected at the same
+time becomes player 2, and a one-player game such as Operation Wolf ignores
+its trigger and start buttons.
+
+`jtframe mra` sets `core_mod[7]` for MAME machines with a light gun and one
+player. [jtframe_lightgun_single](../hdl/lightgun/jtframe_lightgun_single.v)
+then:
+
+- adds the 2P gameplay buttons and 2P start to the 1P inputs
+- gives the 1P gun position to the player with the latest new press of a
+  gameplay button or start, 1P after reset; a held button does not keep the
+  gun, and simultaneous presses keep the current owner
+- moves the 1P crosshair with the gun and hides the 2P crosshair
+
+Directions, coins, pause and the 2P gun outputs are not changed. Only players 1
+and 2 are merged: a gun that MiSTer assigns to player 3 or 4 still needs
+`player_1_controller` in `MiSTer.ini`, or a trigger pull before other
+controllers. MiST and NeptUNO do not transport bit 7, so their behaviour does
+not change.
+
 ## Analogue Pocket
 
 The Pocket signals are translated to the JTFRAME standard. Their original encoding is:

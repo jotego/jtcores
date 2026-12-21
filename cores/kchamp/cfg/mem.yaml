@@ -1,3 +1,14 @@
+clocks:
+  clk24:
+    - freq: 3M
+      outputs:
+        - cpu
+        - psg
+        - cen_nc
+        - pcm
+    - freq: 3579545
+      outputs:
+        - ntsc
 download:
   pre_addr: true
 audio:

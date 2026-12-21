@@ -18,6 +18,9 @@ clocks:
       outputs:
         - snd
         - psg
+    - freq: 3579545
+      gate: [ pcm ]
+      outputs: [ vlm ]
 download:
   post_addr: true
   post_data: true

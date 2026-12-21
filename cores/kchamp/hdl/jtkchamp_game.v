@@ -12,9 +12,7 @@ localparam [24:0] PROM_START  =  `JTFRAME_PROM_START;
 reg         enc;    // main CPU data is encrypted
 wire        link_joys, vram_bsy, oram_cs;
 
-wire        nc3;
-
-wire        cpu_cen, pcm_cen, psg_cen, nc, snd_cen, ntsc_cen;
+wire        snd_cen;
 wire        cpu_rnw, cpu_irqn, cpu_nmin;
 wire        vram_cs, objram_cs, flip, main_flip;
 wire [ 7:0] vram_dout, obj_dout, cpu_dout;
@@ -52,24 +50,6 @@ end
 // gives more decent sound
 
 assign snd_cen = enc ? cpu_cen : ntsc_cen;
-
-jtframe_frac_cen #(.W(4),.WC(4)) u_cpu_cen(
-    .rst    ( rst24 ),
-    .clk    ( clk24 ),
-    .n      ( 4'd1  ),
-    .m      ( 4'd8  ),
-    .cen    ( { pcm_cen, nc, psg_cen, cpu_cen }  ),
-    .cenb   (       )
-);
-
-jtframe_frac_cen #(.W(2),.WC(6)) u_snd_cen(
-    .rst    ( rst24 ),
-    .clk    ( clk24 ),
-    .n      ( 6'd7   ),
-    .m      ( 6'd47  ),
-    .cen    ( { nc3, ntsc_cen }  ),
-    .cenb   (       )
-);
 
 jtkchamp_main u_main(
     .rst            ( rst24         ),

@@ -30,6 +30,7 @@ wire        cpu_rnw, cpu_cen, flip,
             oram_cs, vdcm_cs, syt_cs, cchip_cs, syt_rst, cchip_rst;
 
 wire        cchip, ym2151, vram_busy;
+reg         snd_rst, mcu_rst;
 `ifndef RAM_IN_SDRAM
 wire        ram_cs, ram_ok;
 assign ram_ok = 1'b1;                // work RAM is in BRAM: never busy
@@ -37,6 +38,11 @@ assign ram_ok = 1'b1;                // work RAM is in BRAM: never busy
 
 assign debug_view = st_video;
 assign dip_flip   = ~flip;
+
+always @(posedge clk) begin
+    snd_rst <= rst | syt_rst;
+    mcu_rst <= rst | cchip_rst;
+end
 
 jttaitox_header u_header(
     .clk        ( clk           ),
@@ -102,7 +108,7 @@ jttaitox_main u_main(
 );
 
 jttaitox_cchip u_cchip(
-    .rst        ( cchip_rst     ),
+    .rst        ( mcu_rst       ),
     .clk        ( clk           ),
     .cen        ( cen8          ),
     .cs         ( cchip_cs      ),
@@ -134,7 +140,7 @@ jttaitox_cchip u_cchip(
 );
 
 jttaitox_snd u_snd(
-    .rst        ( syt_rst       ),
+    .rst        ( snd_rst       ),
     .clk        ( clk           ),
     .cen8       ( cen8          ),
     .fm_cen     ( fm_cen        ),

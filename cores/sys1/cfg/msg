@@ -1,5 +1,96 @@
-      \BSega System 2\W
+         \BJTSYS1\W
     FPGA core by \RJOTEGO\W
+     patreon.com/jotego
+
+  Version \C - \D
 
       Based on the PCB
-         schematics
+      schematics
+
+ \B______ \RDIRECTORS\B _______\W
+Andrea Bogazzi  Bender
+    Frederic Mahe
+    Fulvio Venturelli
+Georgi Rakidov  Jacob Jewell
+M. Fornasini    Martin
+Martin Donlon   Skutis
+Tulio Adriano   f3bandit
+kccheng         Youqiang Gu
+
+
+       \BThanks to\W
+\R    Alexander Facchini
+\RAlon Faifer     BigRedPimp
+\RBlue Abs        Bob Gallardo
+\RBrian Sallee    Chance
+\RDaithi          Dan Avedikian
+\RDaniel Bauza    Danny Garfield
+\RDrewtoriousFGC  ER
+\R    Harper Reed
+\R    Henrik Nordstrom
+\RJim Sprigler    Joe Castle
+\RMatt Hayden     Nick Chapman
+\RPD Lee          Pelayo Marinas
+\RPeter Vessenes  PunchMSX
+\RR. Martinazzo   Rautz
+\RRenaissance 2K  RetroWilly
+\RRobert Moran    Sayit BELET
+\RStrong Badam    Tej Bilkhu
+\Rayoub mardashti brad
+\RoldmanoftheSEA  qwupz
+
+ \B_________ AND __________\W
+ARCADEAGES      Adam Davis
+Adrian Nabarro  Anders Rensberg
+Andy Palmer     Andyways
+Blackstar       Bryan Adams
+Carrboroman     Chris Doyle
+Chris Harvey    Christian
+DMG             Dan Bayley
+Daniel Cortes   Darren Chell
+Dave Sasser     David Moylan
+Dean Winger     Don Gafford
+Ed Balan        Eduardo Javier
+Fred Jorge      Gustos247!
+    Hendrik Osterholz
+    INAKI ECHEVARRIA
+Ian Court       JPS (RetroFPGA)
+James Stroup    Joe Tassone
+Joeri van       John Casey
+John Silva      Juan Sandoval
+JuanRa          Keith F. Kelly
+    Leslie Law
+    Lukas Hinterleitner
+M. Ferguson     Matt_Rant
+    Matthew Young
+    Michael Ferguson
+    Michael Fleisher
+Michael Johnson Mike Phan
+Nima            Nunzio Mannino
+    Oscar Laguna
+    RetroLarry/RealLarry
+Retro_Brewz     Richard MS
+Rob Jenkins     Robert MacLean
+Shane Lynch     Steven Wilson
+The Collector   Theodore Huber
+Thompson Orcino Torren Beitler
+Vitor Duarte    albertprime
+amoore2600      hyp36rmax
+ultimatekd
+
+\WS\RA\GL\BA\WM\RA\GN\BD\RE\GR
+  ________________________
+
+      - Beta version -
+      Do not distribute
+
+
+      -     MiSTer   -
+      Place jtbeta.zip
+      in games/mame
+      do not unzip it
+
+      -   A. Pocket  -
+    Unzip jtbeta.zip into
+    Assets/jtpatreon/common
+

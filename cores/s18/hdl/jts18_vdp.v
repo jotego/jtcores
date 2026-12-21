@@ -7,6 +7,7 @@ module jts18_vdp(
     input              clk48,
     input              pxl2_48cen,
     input              pxl_48cen,
+    input              cen20,
     // S16 video timing
     input              HS,
     input              VS,
@@ -63,7 +64,7 @@ wire        raw_ys_n;
 wire [ 7:0] raw_red, raw_green, raw_blue;
 reg  [ 7:0] AD_mem, SD_mem; // , RD_mem;
 wire [15:0] CD;
-wire        EDCLK_d, EDCLK_o, BGACK_pull, nc, cen20, reg_m5;
+wire        EDCLK_d, EDCLK_o, BGACK_pull, reg_m5;
 reg         rst_n, clk2=0, rst_l=0;
 reg  [ 1:0] dtackr;
 reg         clk10=0;
@@ -213,15 +214,6 @@ vram #(.SERIAL_LOOKAHEAD(1'b1)) u_vram(
     .SD_d       ( vram1_SD_d)
 );
 /* verilator lint_on PINMISSING */
-
-jtframe_frac_cen #(.WC(5)) u_cen20(
-    .rst    ( rst       ),
-    .clk    ( clk48     ),
-    .n      ( 5'd5      ),
-    .m      ( 5'd12     ),
-    .cen    ( {nc,cen20}),
-    .cenb   (           )
-);
 
 `else
 reg [15:0] mem;

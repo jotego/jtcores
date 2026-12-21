@@ -9,8 +9,6 @@ module jtpang_game(
 // clock enable signals
 wire [ 3:0] n;
 wire [ 3:0] m;
-wire [ 3:0] cen24;
-wire        pcm_cen, fm_cen;
 
 // CPU bus
 wire [ 7:0] cpu_dout, pcm_dout,
@@ -29,23 +27,11 @@ reg  [ 1:0] ctrl_type;
 reg         kabuki_en;
 wire        pcm_bank, flip;
 
-assign fm_cen     = cen24[1];
-assign pcm_cen    = cen24[3];
 assign debug_view = { 6'd0, ctrl_type };// debug_bus[0] ? mouse_1p[15:8] : mouse_1p[7:0];
 assign dip_flip   = flip;
 assign pcm_cs     = 1;
 // ROM download
 assign kabuki_we  = ioctl_wr && header && ioctl_addr[3:0]<11;
-
-// The sound uses the 24 MHz clock
-jtframe_frac_cen #( .W( 4), .WC( 4)) u_cen24(
-    .rst  ( rst24  ),
-    .clk  ( clk24  ),
-    .n    ( 4'd1   ),
-    .m    ( 4'd3   ),
-    .cen  ( cen24  ),
-    .cenb (        )
-);
 
 always @(posedge clk) begin
     if( kabuki_we && ioctl_addr[3:0]==0 )

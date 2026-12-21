@@ -53,7 +53,6 @@ module jtddrbl_sound(
     // VLM5030 voice ROM bus (SDRAM region 'vlm' from mem.yaml, 128 KB)
     output  reg [16:0]  vlm_addr,
     input       [ 7:0]  vlm_data,
-    input               vlm_ok,
 
     // Audio outputs (to mem.yaml mixer)
     output signed [15:0] fm_snd,    // YM2203 FM (matches mem.yaml channel 'fm')
@@ -237,7 +236,7 @@ always @(posedge clk) vlm_addr <= { vlm_bank, vlm_internal_addr };
 // voice ROM hangs directly off the VLM's VD bus. Mux i_d on /ME, and gate the VLM clock
 // on vlm_ok during a ROM read so the chip never samples before SDRAM serves the byte.
 wire [7:0] vlm_din  = ~vlm_me_n ? vlm_data : vlm_data_latch;
-wire       vlm_ceng = vlm_cen & (vlm_me_n | vlm_ok);
+wire       vlm_ceng = vlm_cen & ~rst;
 
 // SDRAM voice-ROM read request: the VLM asserts /ME (vlm_me_n low) when it wants a
 // byte at o_a; that is what must drive the SDRAM 'vlm' read CS. (It was wired to the

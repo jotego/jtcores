@@ -87,10 +87,11 @@ jtsbaskt_main u_main(
 );
 
 jtsbaskt_snd u_sound(
-    .rst        ( rst       ),
+    .rst        ( rst24     ),
     .clk        ( clk24     ),
     .snd_cen    ( snd_cen   ),    // 3.5MHz
     .psg_cen    ( psg_cen   ),    // 1.7MHz
+    .vlm_cen    ( vlm_cen   ),
     // ROM
     .rom_addr   ( snd_addr  ),
     .rom_cs     ( snd_cs    ),
@@ -103,7 +104,7 @@ jtsbaskt_snd u_sound(
     // Sound
     .pcm_addr   ( pcm_addr  ),
     .pcm_data   ( pcm_data  ),
-    .pcm_ok     ( pcm_ok    ),
+    .pcm_cs     ( pcm_cs    ),
     // sound output
     .psg        ( psg       ),
     .vlm        ( vlm       ),

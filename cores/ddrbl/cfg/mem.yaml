@@ -9,6 +9,7 @@ clocks:
     - freq: 3579545
       outputs: [ ym ]
     - freq: 3579545
+      gate: [ vlm ]
       outputs: [ vlm ]
 
 # analog output network detailed in doc/RC_FILTER.md (Audio output network)
