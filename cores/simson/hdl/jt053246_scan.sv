@@ -87,8 +87,8 @@ always @(posedge clk) begin
     // GX975's half-width mode uses an X origin 48 pixels beyond GX081.
     xadj <= xoffset - HOFFSET - (half_width ? 10'd48 : 10'd0);
     yadj <= yoffset + voffset;
-    vscl <= rd_pzoffset(vzoom[9:0]);
-    hscl <= rd_pzoffset(hzoom[9:0]);
+    vscl <= rd_pzoffset(vzoom[9:8], zoffset[vzoom[7:0]], pzoffset[vzoom[7:4]]);
+    hscl <= rd_pzoffset(hzoom[9:8], zoffset[hzoom[7:0]], pzoffset[hzoom[7:4]]);
     ydiff_b <= y2 + { vlatch[8], vlatch };
     /* verilator lint_off WIDTH */
     yz_add  <= vzoom[9:0]*ydiff_b; // vzoom < 10'h40 enlarge, >10'h40 reduce
@@ -106,10 +106,12 @@ function [8:0] zmove( input [1:0] sz, input[8:0] scl );
     endcase
 endfunction
 
-function [8:0] rd_pzoffset( input [9:0] zoom );
-    case( zoom[9:8] )
-        0:       rd_pzoffset =        zoffset[zoom[7:0]];
-        1:       rd_pzoffset = {5'b0,pzoffset[zoom[7:4]]};
+// Keep both ROM reads at the call sites. Vivado 2025.2 drops the first
+// axis when this function reads the arrays directly (see bug.md).
+function [8:0] rd_pzoffset( input [1:0] bank, input [8:0] fine, input [3:0] coarse );
+    case( bank )
+        0:       rd_pzoffset = fine;
+        1:       rd_pzoffset = {5'b0,coarse};
         2:       rd_pzoffset =  9'd3;
         3:       rd_pzoffset =  9'd2;
     endcase

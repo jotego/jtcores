@@ -78,7 +78,7 @@ always @(negedge clk) cen2 <= ~cen2;
 always @(posedge clk) begin
     xadj <= HFLIP_NEGOFF==1 && ghf ? hflip_off - xoffset : xoffset + 10'h66 + hflip_off;
     yadj <= yoffset + 10'h107 + vflip_off;
-    hscl <= rd_pzoffset(hzoom);
+    hscl <= rd_pzoffset(hzoom[11:8], zoffset[hzoom[7:0]], pzoffset[hzoom[7:4]]);
     /* verilator lint_off WIDTH */
     yz_add  <= vzoom[9:0]*ydiff_b; // vzoom < 10'h40 enlarge, >10'h40 reduce
                                    // opposite to the one in Aliens, which always
@@ -96,10 +96,12 @@ function [8:0] zmove( input [1:0] sz, input[8:0] scl );
 endfunction
 
 // Extra offset table for sprites in Reduction process
-function [8:0] rd_pzoffset( input [11:0] zoom );
-    case( zoom[11:8] )
-        0:       rd_pzoffset =        zoffset [zoom[7:0]];
-        1:       rd_pzoffset = {5'b0,pzoffset [zoom[7:4]]};
+// Keep both ROM reads at the call sites. Vivado 2025.2 drops the first
+// axis when this function reads the arrays directly (see bug.md).
+function [8:0] rd_pzoffset( input [3:0] bank, input [8:0] fine, input [3:0] coarse );
+    case( bank )
+        0:       rd_pzoffset = fine;
+        1:       rd_pzoffset = {5'b0,coarse};
         2:       rd_pzoffset =  9'd3;
         4,3:     rd_pzoffset =  9'd2;
         default: rd_pzoffset =  9'd1;
@@ -210,7 +212,7 @@ always @(posedge clk, posedge rst) begin
                     y <=  y+yadj;
                     vzoom <= scan_even[11:0];
                     hzoom <= sq ? scan_even[11:0] : scan_odd[11:0];
-                    vscl <= rd_pzoffset(scan_even[11:0]);
+                    vscl <= rd_pzoffset(scan_even[11:8], zoffset[scan_even[7:0]], pzoffset[scan_even[7:4]]);
                 end
                 3: begin
                     { vmir, hmir } <= nx_mir;
