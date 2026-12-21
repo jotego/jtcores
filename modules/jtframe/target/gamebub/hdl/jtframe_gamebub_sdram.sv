@@ -86,7 +86,11 @@ wire [3:0] row_request, data_request, bus_ready;
 for (genvar n=0; n<4; n=n+1) begin : lane
     assign word_addr[n] = {{(23-AW){1'b0}}, prog_en ? prog_addr : address[n]};
     wire [2:0] slot = {n[1:0],word_addr[n][9]};
-    wire hit = active[slot] && row[slot] == word_addr[n][22:10];
+    // Compare both row registers in parallel. Bit 9 selects the result
+    // without putting a RAM lookup ahead of the comparison at 96 MHz.
+    wire hit_even = active[2*n]   && row[2*n]   == word_addr[n][22:10];
+    wire hit_odd  = active[2*n+1] && row[2*n+1] == word_addr[n][22:10];
+    wire hit = word_addr[n][9] ? hit_odd : hit_even;
     wire writing = prog_en ? prog_wr : write_req[n];
     assign op[n] = !active[slot] ? ACT : !hit ? PRE : writing ? WR : RD;
     wire pending = requests[n] && delay_bank[slot]==0;
@@ -189,12 +193,14 @@ always @(posedge clk) begin
         for (integer i=0; i<8; i=i+1) begin
             if (delay_bank[i]!=0) delay_bank[i] <= delay_bank[i]-1'b1;
             if (min_open[i]!=0) min_open[i] <= min_open[i]-1'b1;
+            // A closed bank has no valid row. Track its lane's address until
+            // ACT sets active on the same edge that captures the row.
+            if (!active[i]) row[i] <= word_addr[i/2][22:10];
         end
         if (issuing) begin
             case (command)
                 ACT: begin
                     active[selected] <= 1;
-                    row[selected] <= addr[22:10];
                     last_act <= 2'b01 << chip;
                     delay_bank[selected] <= TRCD-1;
                     min_open[selected] <= MIN_OPEN[2:0]-1'b1;
