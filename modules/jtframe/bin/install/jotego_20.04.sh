@@ -220,7 +220,7 @@ git clone --recurse-submodules git@github.com:jotego/jtcores.git
 mkdir jtmisc
 cd jtmisc
 git clone --depth 1 --shallow-since="$(date --date='-2 weeks' +%F)" git@github.com:jotego/jtbin.git
-git clone git@github.com:jotego/jtbeta.git
+git clone git@github.com:JTFPGA/jtbeta.git
 git clone git@github.com:JTFPGA/jtutil.git
 
 EOF
