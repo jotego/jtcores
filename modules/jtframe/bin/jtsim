@@ -331,12 +331,8 @@ if ! acquire_simulation_lock; then
 fi
 trap release_simulation_lock EXIT
 
-board_sim="$JTFRAME/target/$TARGET/ver/sim.mk"
-if [[ ! -f "$board_sim" ]]; then
-    # Only the standard harness uses these lists. Clear them under the lock.
-    echo -n > jtsim_vhdl.f
-    echo -n > jtsim.f
-fi
+echo -n > jtsim_vhdl.f
+echo -n > jtsim.f
 
 delete_scene_dump_files || exit $?
 
@@ -370,24 +366,26 @@ elif [[ ! -s rom.bin && -z "$LINT" ]]; then
 fi
 check_mra_outputs_current
 
-# Board simulations can supply their own elaboration and testbench. Keep
-# the standard set selection, ROM, DIP and directory lock above.
-if [[ -f "$board_sim" ]]; then
-    export SYSNAME SETNAME SIMULATOR SIM_MS LINT VIDEO_DUMP ALLMACROS UNDEF
-    export TRACE_FROM_COMMAND_LINE CABINET_INPUTS SKIPROM SCENE SIMULATOR_EXTRA
-    export MAXFRAME="$(get_macro MAXFRAME)" JTFRAME_SIM_DIPS="$(get_macro JTFRAME_SIM_DIPS)"
-    export DUMP_START="$(get_macro DUMP_START)"
-    build_core_firmware "$CORES/$SYSNAME"
-    make -f "$board_sim" simulate
-    exit $?
-fi
 add_macro GAME_ROM_LEN=`get_file_length rom.bin`
 
-# Add a local copy of the dump file if it doesn't exist
-if [ ! -e ${TARGET}_dump.v ]; then
-    cp $JTFRAME/target/$TARGET/ver/${TARGET}_dump.v .
+if [[ "$TARGET" == gamebub ]]; then
+    if [[ "$SIMULATOR" != verilator ]]; then
+        echo "Game Bub requires Verilator" >&2
+        exit 1
+    fi
+    if [[ ! -s sdram_bank0.bin && -z "$SCENE$SKIPROM$LINT" ]] && ! has_macro LOADROM; then
+        enable_load
+    fi
+    export CPPFLAGS="$CPPFLAGS -I$JTFRAME/target/$TARGET/ver"
 fi
-FILES="$FILES ${TARGET}_dump.v"
+
+# Only the HDL testbenches use a target dump module.
+if [[ -f "$JTFRAME/target/$TARGET/ver/${TARGET}_dump.v" ]]; then
+    if [ ! -e ${TARGET}_dump.v ]; then
+        cp $JTFRAME/target/$TARGET/ver/${TARGET}_dump.v .
+    fi
+    FILES="$FILES ${TARGET}_dump.v"
+fi
 
 if [ ! -z "$EXTRA" ]; then
     echo Verilog macros: "$EXTRA"

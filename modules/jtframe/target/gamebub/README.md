@@ -344,80 +344,52 @@ Vivado uses XDC. The generator reports omitted Quartus SDC files.
 
 ## Simulation
 
-### Internal LCD
+### Arcade core and memory
 
-Use the normal verification directory and assembled ROM. For example, with
-`rom/rungun.rom` and `rom/RUNGUN.RAM` in place, run from the project root.
+Run the standard Verilator simulation in the game's verification directory.
+For example, with `rom/gng.rom` in place, run from the project root.
 
 ```sh
 source setprj.sh
-cd cores/rungun/ver/rungun
-jtsim -gamebub -video 4
+cd cores/gng/ver/gng
+jtsim -gamebub -load -video 4
 ```
 
-The first run uses the bundled Mill launcher to elaborate the Rev 4
-`HandheldTop` and the selected core's `JTCore.scala`. It needs the same
-Chisel dependencies as the hardware build. Compilation and execution use
-Verilator with timing support (tested with 5.050), a C++ compiler and
-ImageMagick `convert` for PNG output. Vivado is unnecessary.
+Frames come directly from the arcade core. This path skips Mill, the host
+bus, display framebuffers, LCD and HDMI. Use `-load` when changing the ROM
+or its layout. The first run without cached banks loads the ROM through
+the controller. Subsequent runs reuse the four standard `sdram_bank*.bin`
+files. Their logical layout is independent of the chip wiring.
 
-If Mill and Verilator are in separate containers, run
-`make -f "$JTFRAME/target/gamebub/ver/sim.mk" SYSNAME=rungun chisel`
-in the Game Bub image from the same verification directory first. Then run
-`jtsim` in the simulator image with the same checkout mounted. Use the same
-definitions in both steps, for example `ALLMACROS=GAMEBUB_FB_SRAM` with
-Make and `-d GAMEBUB_FB_SRAM` with `jtsim`. The generated RTL is cached
-under `obj_dir/gamebub` while the Scala and build inputs match.
+The banked path runs [the synthesis controller](hdl/jtframe_gamebub_sdram.sv)
+against [two W9825G6KH-6 models](ver/gamebub_sdram.h). Each device decodes
+its own chip select, mode register, row commands, bursts and byte masks.
+The models share DQ. They check command spacing in memory clocks at the
+selected PLL frequency and monitor refresh. The input pipeline accounts
+for the different DQ sampling edges in normal and fast mode. Cores using
+`JTFRAME_SDRAM_CACHE` keep the standard single-chip burst path.
 
-Each environment needs a current `jtframe` executable. For an offline
-ARM64 Linux simulator with an older Go toolchain, build it on the host
-from the repository root and put the output directory first on the
-container's `PATH`.
+For `JTFRAME_LF_BUFFER`, [the line framebuffer](hdl/jtframe_gamebub_lf.sv)
+uses a [256K × 16 SRAM model](ver/gamebub_lf_sim.sv) on its own bus.
+The fast models resolve whole clocks. They cannot verify pin setup and
+hold margins or PCB delays.
+
+### Memory tests
+
+Run the ROM-free memory tests from the same directory with Icarus Verilog
+and a C++17 compiler.
 
 ```sh
-CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -C modules/jtframe/src/jtframe \
-    -o "$PWD/cores/rungun/ver/rungun/obj_dir/tools/jtframe" .
+make -f "$JTFRAME/target/gamebub/ver/sim.mk" memory
 ```
 
-* `-video N` saves N complete panel scans in `frames/frame_00001.png`
-  onwards. Each PNG shows the visible 720×480 area of the rotated 800×480
-  raster. The log identifies the framebuffer page and source frame. Source
-  zero means the page has no completed game frame yet.
-* `-time N` runs for N milliseconds after the host starts the game.
-  Even a short run transfers the entire ROM. The simulation also loads
-  `nvram.bin` or the matching RAM file when the core has EEPROM. It uses
-  the normal `jtsim` DIP value, including `-dipsw` overrides.
-* A `.cab` file can drive player one directions, buttons 1–3, coin and
-  start. Inputs advance at arcade frame boundaries. Without a frame limit,
-  a cabinet run stops at the end of the script.
-* `-w N` starts `test.vcd` after N LCD scans. Use `-deep N` for the
-  complete hierarchy. Waveforms grow quickly. Scene restore and
-  `-skipROM` are unavailable on this path.
-
-The testbench uses the release RTL, including `jtframe_board`, the target's
-fixed PLL configuration, video adapter, framebuffer, scaler, overlay and
-ILI9806E driver. The host replaces the QSPI transport at the framework's
-memory bus. It uses the framework register map and HostV0 commands for
-download, focus and start. Physical SPI, HDMI serialization, FPGA routing
-delays, jitter and PCB delays are outside this model.
-
-Both [W9825G6KH-6](https://docs.rs-online.com/eb6b/0900766b817040a8.pdf#page=15)
-devices share DQ and have separate CS and CKE. JTFRAME's SDRAM model
-decodes the mode register and bursts using the Winbond timing profile.
-The [IS61WV25616BLL-10](https://www.issi.com/WW/pdf/61-64WV25616.pdf#page=9)
-model checks byte writes and bus turnaround. Run and Gun uses it for the
-line framebuffer. Other cores can use it for the display framebuffer.
-The MMCM and XPM models are behavioral. Hardware timing still needs
-post-route and board checks.
-
-Use `-args "-GACCESS=3.0"` to exercise the early SDRAM data transition
-instead of the default 6 ns access time. Run
-`make -f "$JTFRAME/target/gamebub/ver/sim.mk" memory` with Icarus Verilog
-in the verification directory for the ROM-free memory tests. The `sdram`
-target exercises all four BL2/BL4 pairs at the fastest normal and fast
-clocks and on both sides of the 15 ns threshold. The tests check bank priority, command
-spacing, chip turnaround, row reuse, auto-precharge, refresh, byte masks
-and 16/32/64-bit reads.
+The `model` target tests the Verilator adapter, including 1 KiB interleaving,
+masked writes, adjacent reads, independent burst lengths and the 15 ns
+threshold. The `sdram` target tests the controller at the pins with all four
+BL2/BL4 pairs, with and without auto-precharge. It covers the fastest normal
+and fast PLLs and both sides of the threshold. The full `memory` target
+also tests SDRAM access times of 3 and 6 ns and the IS61WV25616BLL-10
+SRAM model's byte masks and bus turnaround.
 
 ### Component tests
 

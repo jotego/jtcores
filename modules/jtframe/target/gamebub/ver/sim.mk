@@ -1,73 +1,27 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Invoked by jtsim in cores/<core>/ver/<set>. Use the synthesis source
-# selection so the arcade core, board and inout SDRAM pads are all present.
 SHELL := /bin/bash
 target := $(JTFRAME)/target/gamebub
 ver := $(target)/ver
 work := $(CURDIR)/obj_dir/gamebub
-comma := ,
-macros := $(subst $(comma), ,$(ALLMACROS))
-defs := $(filter-out LINT DUMP DEEPDUMP DUMP_START=% DUMP_VIDEO MAXFRAME=% JTFRAME_SIM_DIPS=%,$(macros))
-empty :=
-space := $(empty) $(empty)
-flags := -t gamebub --def='$(subst $(space),$(comma),$(strip JTFRAME_RELEASE $(defs)))' --undef='$(UNDEF)'
-ram := $(firstword $(wildcard nvram.bin $(ROM)/$(SETNAME).ram $(ROM)/$(SETNAME).RAM $(ROM)/$(shell echo "$(SETNAME)" | tr a-z A-Z).RAM))
-ifneq ($(TRACE_FROM_COMMAND_LINE),)
-trace := --trace $(if $(filter DEEPDUMP,$(macros)),,--trace-depth 4)
-endif
 
-.PHONY: simulate chisel rtl check
-check:
-	@test "$(SIMULATOR)" = verilator || { echo "Game Bub requires Verilator with --timing"; exit 1; }
-	@test -z "$(SKIPROM)$(SCENE)" || { echo "Game Bub does not support -skipROM or -scene"; exit 1; }
-
-# Cache only the generated Chisel, never the core RTL. Compare the actual
-# inputs so a different core, macro or framework change cannot reuse stale RTL.
-chisel:
-	@mkdir -p $(work)/chisel/src
-	@set -e; cd $(work); \
-	jtframe parse $(SYSNAME) $(target)/JTCore.scala.in $(flags) -o JTCore.scala; \
-	if test -f generated/.complete && cmp -s JTCore.scala chisel/src/JTCore.scala && \
-	   cmp -s $(target)/build.mill build.mill && diff -qr $(target)/framework framework >/dev/null; then exit 0; fi; \
-	echo "Generating Game Bub Rev 4 RTL"; \
-	rm -rf generated framework; \
-	mv JTCore.scala chisel/src/; cp -R $(target)/framework $(target)/build.mill .; \
-	./framework/mill --no-server root.runMain platform.handheld.HandheldTop JTCore 4 \
-	    --target-dir=$(work)/generated >mill.log 2>&1 || { tail -30 mill.log; exit 1; }; \
-	touch generated/.complete
-
-rtl:
+.PHONY: sdram model memory
+# Exercise the same pin adapter as jtsim, including the nominal clocks
+# that cfgstr leaves out of defmacros.h.
+model:
 	@mkdir -p $(work)
 	@set -e; cd $(work); \
-	if test -f "$(CORES)/$(SYSNAME)/cfg/mem.yaml"; then jtframe mem $(SYSNAME) $(flags) --local --nodbg; fi; \
-	jtframe mmr $(SYSNAME); jtframe files syn $(SYSNAME) $(flags) --local
+	for cfg in 48 96 66666666 66666667; do \
+	    case $$cfg in \
+	        48) flags="" ;; \
+	        96) flags="-D_JTFRAME_SDRAM96=1" ;; \
+	        *) flags="-D_JTFRAME_SDRAM96=1 -D_JTFRAME_MCLK=$$cfg" ;; \
+	    esac; \
+	    $(CXX) -std=c++17 -O2 -Wall -Wextra -I$(JTFRAME)/verilator -I$(ver) \
+	        -D_GAMEBUB -D_JTFRAME_SHIFT=1 -D_JTFRAME_180SHIFT=0 $$flags \
+	        $(ver)/sdram_model_test.cpp $(JTFRAME)/verilator/sdram.cpp -o sdram_model_test; \
+	    ./sdram_model_test; \
+	done
 
-# Use explicit output enables for two-state Verilator on bidirectional pads.
-simulate: check rtl chisel
-	@set -e; cd $(work)/rtl; \
-	verilator --timing -UVERILATOR -DJTFRAME_SIM_DQ_OE --timescale 1ns/1ps --relative-includes \
-	    -I. -Imodules/jtframe/hdl/inc -Icores/$(SYSNAME)/hdl \
-	    --top-module gamebub_test --Mdir ../obj --no-assert-case \
-	    -Wno-BLKANDNBLK -Wno-fatal -Wno-TIMESCALEMOD -Wno-PINMISSING \
-	    $(if $(filter 1,$(LINT)),--lint-only,--binary -j 4 -O3 -MAKEFLAGS OPT_FAST=-O3) $(trace) $(SIMULATOR_EXTRA) \
-	    $(ver)/{xilinx,host,gamebub_test,w9825g6kh,is61wv25616}.sv \
-	    $(JTFRAME)/hdl/ver/mt48lc16m16a2.v $(target)/framework/verilog/handheld/pll_reset_generator.sv \
-	    $$(sed '/^SpiReceiverFifo.sv$$/d;s|^|../generated/|' ../generated/filelist.f) $$(find . -name '*.sv' | sort) \
-	    $(ver)/inputs.cpp $(JTFRAME)/verilator/{cabinet,sim_utils}.cpp -CFLAGS '-I$(JTFRAME)/verilator' \
-	    >../build.log 2>&1 || { grep -A3 '^%Error' ../build.log; tail -20 ../build.log; exit 1; }
-ifneq ($(LINT),1)
-	@set -eo pipefail; cd $(work)/rtl; \
-	dips=$${JTFRAME_SIM_DIPS#0x}; \
-	if [[ -n $$dips ]]; then dips=ffffffff$$dips; dips=+dips=$${dips: -8}; fi; \
-	$(if $(VIDEO_DUMP),mkdir -p ../../../frames;) \
-	../obj/Vgamebub_test +rom="$(CURDIR)/rom.bin" $(if $(ram),+ram="$(abspath $(ram))") $$dips \
-	    $(if $(CABINET_INPUTS),+cab="$(CABINET_INPUTS)") +ms=$(SIM_MS) $(if $(VIDEO_DUMP),+video) \
-	    $(if $(trace),+trace=$(or $(DUMP_START),0)) \
-	    $(if $(MAXFRAME),+frames=$(MAXFRAME)) | tee ../simulation.log; \
-	grep -q '^PASS Game Bub' ../simulation.log
-endif
-
-.PHONY: sdram memory
 # Test both pll7159 modes and the two integer Hz values around 15 ns.
 # Keep HF fixed across the threshold so only JTFRAME_MCLK determines waits.
 sdram:
@@ -85,7 +39,7 @@ sdram:
 	    done; done; done; \
 	done
 
-memory: sdram
+memory: sdram model
 	@mkdir -p $(work)
 	@set -eo pipefail; cd $(work); \
 	for ac in 3.0 6.0; do \

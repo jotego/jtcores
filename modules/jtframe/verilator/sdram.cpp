@@ -59,13 +59,14 @@ static bool masked(uint8_t dqm, int bit) {
 static const int SDRAM_REFRESH_REQUIRED = 8192;
 static const uint64_t SDRAM_REFRESH_WINDOW_PS = 64'000'000'000ULL;
 
-SDRAMModel::SDRAMModel(int colw, bool verbose)
+SDRAMModel::SDRAMModel(int colw, bool verbose, bool external_pipeline)
     : colw_(colw),
       bank_word_len_(0x2000 << colw),
       bank_byte_len_(0x4000 << colw),
       word_mask_(bank_word_len_ - 1),
       colmask_((1 << colw) - 1),
       verbose_(verbose),
+      external_pipeline_(external_pipeline),
       burst_len_(1),
       cas_latency_(2),
       burst_full_page_(false),
@@ -314,7 +315,7 @@ void SDRAMModel::start_read(int bank, int column, bool auto_precharge) {
     next.row_base = banks_state_[bank].row_base;
     next.start_col = column & colmask_;
     next.burst_len = burst_len_;
-    next.read_wait = cas_latency_;
+    next.read_wait = external_pipeline_ ? 0 : cas_latency_;
     next.read_stop = 0;
     next.full_page = burst_full_page_;
     next.interleaved = burst_interleaved_ && !burst_full_page_;
@@ -379,7 +380,7 @@ SDRAMOutputs SDRAMModel::advance_read(uint8_t read_dqm) {
 
 SDRAMOutputs SDRAMModel::tick(const SDRAMPins& pins, uint64_t simtime_ps) {
     SDRAMOutputs out;
-    uint8_t read_dqm = read_dqm_[0];
+    uint8_t read_dqm = external_pipeline_ ? pins.dqm : read_dqm_[0];
     bool command_consumed_write = false;
     bool auto_refresh = pins.cke && !pins.ncs && !pins.nras && !pins.ncas && pins.nwe;
 
@@ -480,7 +481,7 @@ void SDRAM::update(uint64_t simtime_ps) {
     if( neg_edge ) {
         SDRAMPins pins;
         pins.cke = dut.SDRAM_CKE != 0;
-        pins.ncs = (dut.SDRAM_nCS != 0) ^ invert_ncs;
+        pins.ncs = dut.SDRAM_nCS ^ invert_ncs;
         pins.nras = dut.SDRAM_nRAS != 0;
         pins.ncas = dut.SDRAM_nCAS != 0;
         pins.nwe = dut.SDRAM_nWE != 0;

@@ -1,5 +1,6 @@
 jtframe/target/gamebub:
-  - get:
+  - unless: [ SIMULATION ]
+    get:
       - jtframe_gamebub.sv
       - jtframe_gamebub_video.sv
       - jtframe_gamebub_host.sv

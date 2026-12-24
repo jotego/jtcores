@@ -12,7 +12,15 @@
 
 // Top level for verilator simulations
 
-module game_test(
+module game_test #(
+`ifdef JTFRAME_SDRAM_CACHE
+    parameter SDRAM_CHIPS = 1
+`elsif GAMEBUB
+    parameter SDRAM_CHIPS = 2
+`else
+    parameter SDRAM_CHIPS = 1
+`endif
+)(
     input           sdram_rst,
 
     // Clocks and resets, depending on the JTFRAME_CLK macros
@@ -57,6 +65,7 @@ module game_test(
     input           ioctl_rom,
     input           ioctl_cart,
     output          dwnld_busy,
+    output          prog_we,
 
     // ROM LOAD
 `ifdef JTFRAME_SDRAM_XL
@@ -96,7 +105,7 @@ module game_test(
     output          SDRAM_nWE,      // SDRAM Write Enable
     output          SDRAM_nCAS,     // SDRAM Column Address Strobe
     output          SDRAM_nRAS,     // SDRAM Row Address Strobe
-    output          SDRAM_nCS,      // SDRAM Chip Select
+    output [SDRAM_CHIPS-1:0] SDRAM_nCS,
     output [1:0]    SDRAM_BA,       // SDRAM Bank Address
     output          SDRAM_CLK,      // SDRAM Clock
     output          SDRAM_CKE,      // SDRAM Clock Enable
@@ -156,7 +165,6 @@ wire        burst_rd, burst_wr, burst_ack, burst_rdy, burst_dst, burst_dok;
 wire [15:0] prog_data;
 wire [ 1:0] prog_mask;
 wire [ 1:0] prog_ba;
-wire        prog_we;
 wire        prog_rd;
 wire        prog_ack;
 wire        prog_dst;
@@ -273,6 +281,7 @@ wire prog_en = ioctl_rom | dwnld_busy;
 
 jtframe_board_sdram #(
     .SDRAMW     ( SDRAMW        ),
+    .SDRAM_CHIPS( SDRAM_CHIPS   ),
     .MISTER     ( 0             )
 ) u_sdram(
     .rst        ( sdram_rst     ),
@@ -348,7 +357,7 @@ jtframe_sdram_stats_sim #(.AW(SDRAMW)) u_stats(
     .sdram_nwe  ( SDRAM_nWE     ),
     .sdram_ncas ( SDRAM_nCAS    ),
     .sdram_nras ( SDRAM_nRAS    ),
-    .sdram_ncs  ( SDRAM_nCS     )
+    .sdram_ncs  ( &SDRAM_nCS    )
 );
 `endif
 
@@ -444,6 +453,8 @@ jtframe_sdram_stats_sim #(.AW(SDRAMW)) u_stats(
             .wt     ( cr_wait        ),
             .wen    ( cr_wen         )
         );
+    `elsif GAMEBUB
+        gamebub_lf_sim u_lf_buf(.clk(clk_rom), .hs(HS), .vs(VS), .*);
     `else // MiSTer family
 `ifdef JTFRAME_MR_LF_BRAM
         jtframe_lfbuf_bram #(.HW(`JTFRAME_LF_HW),.VW(`JTFRAME_LF_VW)) u_lf_buf(

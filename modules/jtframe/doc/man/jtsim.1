@@ -94,11 +94,10 @@ This can speed up long runs, but may reduce stability in some cases.
 Keep FX68K support files for Icarus Verilog runs.
 .TP
 .B \-gamebub
-Simulate the undocked Game Bub Rev 4 board with Verilator and Mill.
-Load the assembled ROM through the host registers and connect the SRAM
-and SDRAM models to the board pins.
-The frame limit counts complete LCD scans.
-See the Game Bub target README for dependencies and supported inputs.
+Run the arcade core in Verilator with the Game Bub SDRAM controller
+and two W9825G6KH-6 devices. Capture native arcade video without the
+handheld display pipeline. Use \-load to rebuild the standard bank files.
+See the Game Bub target README for memory timing tests.
 .TP
 .B \-gates
 Run a gate-level simulation.
