@@ -148,6 +148,53 @@ module sdram_tb #(
         join
     endtask
 
+    // Let BA2 request its first word immediately after the first REF.
+    // An uninterrupted batch would make it wait for eight more tRFCs.
+    task automatic check_refresh_latency;
+        integer first, started, gap, max_gap;
+        first = refreshes + 1;
+        @(negedge clk);
+        rfsh = 1;
+        @(negedge clk);
+        rfsh = 0;
+        wait(refreshes==first);
+        started = cycle;
+        fork
+            read_page(2,0);
+            begin
+                wait(ack[2]);
+                if (refreshes!=first) $fatal(1,"BA2 blocked by multiple refreshes");
+                wait(dst[2]);
+                @(negedge clk);
+                // tRFC + tRCD + read pipeline, at most 12 clocks at pll7159.
+                if (cycle-started > dut.TRC+dut.TRCD+2+HF)
+                    $fatal(1,"BA2 first word took %0d clocks after REF",cycle-started);
+            end
+            begin
+                // A vertical blank edge can coincide with refresh recovery.
+                @(negedge clk);
+                rfsh = 1;
+                @(negedge clk);
+                rfsh = 0;
+            end
+        join
+        // Do not offer idle slots. Both batches must complete, with room
+        // for data between refreshes, even if BA2 never drops its request.
+        gap = 0;
+        max_gap = 0;
+        rd[2] = 1;
+        repeat (1500) begin
+            @(negedge clk);
+            gap++;
+            if (ack[2]) gap = 0;
+            if (gap > max_gap) max_gap = gap;
+            if (dst[2] && result!==pattern(2,0,0)) $fatal(1,"BA2 data across refresh");
+        end
+        rd[2] = 0;
+        if (refreshes!=first+17 || max_gap>BL1+dut.TRP+dut.TRC+dut.TRCD+3)
+            $fatal(1,"Refresh under load: %0d commands, longest BA2 gap %0d",refreshes-first+1,max_gap);
+    endtask
+
     initial begin
         repeat (8) @(negedge clk);
         rst = 0;
@@ -226,6 +273,8 @@ module sdram_tb #(
                 rfsh = 0;
             end
         join
+        // Refresh can yield to the final read and finish after it.
+        wait(refreshes==17);
         if (!overlap || refreshes!=17 || transfers!=64)
             $fatal(1,"Overlap %b refresh %0d transfers %0d",overlap,refreshes,transfers);
         // A stream of reads must leave room for a masked write.
@@ -252,6 +301,7 @@ module sdram_tb #(
         rd[0] = 0;
         do @(negedge clk); while (!rdy[0]);
         if (result!==16'h10ce) $fatal(1,"Byte mask readback %h",result);
+        check_refresh_latency();
         $display("PASS Game Bub SDRAM %0d Hz AW=%0d HF=%0d AP=%0d BL=%0d/%0d tAC=%0.1f ns",
             `JTFRAME_MCLK,AW,HF,AP,BL0,BL1,ACCESS);
         $finish;

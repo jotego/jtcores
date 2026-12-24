@@ -118,15 +118,23 @@ wire [1:0] bank = selected[1:0];
 wire ap = auto_close[lane_id];
 
 // At power-up hold CKE and DQM high for >=200 us, precharge both devices,
-// refresh eight times and program each chip. Each refresh pulse (64 us)
-// drains the bus and issues nine refreshes even under continuous traffic.
-typedef enum logic [2:0] {POWER, DRAIN, PRE_ALL, REFRESH, MODE0, MODE1, RUN} state_t;
+// refresh eight times and program each chip. In operation return to RUN
+// after every REF so a request never waits for a full batch of nine.
+typedef enum logic [2:0] {POWER, PRE_ALL, REFRESH, MODE0, MODE1, RUN} state_t;
 state_t state;
-reg [14:0] timer;
-reg [3:0] remaining;
-reg starting;
+// Keep the command bus idle even if the clock starts before reset.
+reg [14:0] timer = POWER_CYCLES;
+reg [4:0] remaining;
+reg [5:0] deferred;
+reg starting = 1;
 assign init = starting;
-wire issuing = state==RUN && !starting && timer==0 && !rfsh && |ready;
+wire force_refresh = &deferred;
+wire issuing = state==RUN && !starting && timer==0 && !force_refresh && |ready;
+wire [7:0] bank_busy;
+for (genvar i=0; i<8; i=i+1) begin : refresh_guard
+    // Include in-flight bursts, auto-precharge, write recovery and tRAS.
+    assign bank_busy[i] = delay_bank[i]!=0 || min_open[i]!=0;
+end
 wire [2:0] command = issuing ? op[lane_id] :
                      timer!=0 ? NOP :
                      state==PRE_ALL ? PRE :
@@ -135,36 +143,42 @@ wire [2:0] command = issuing ? op[lane_id] :
 wire chip = issuing ? selected[2] : state==MODE1;
 wire [3:0] burst_len = chip ? BL1 : BL0;
 wire [12:0] mode = burst_len==4 ? 13'h222 : 13'h221; // single writes, CL2
+
+// An LVBL edge can add a second batch while the first is in progress.
+// Prefer idle slots, but stop granting traffic after 63 deferred clocks.
+wire refresh_sent = state==REFRESH && timer==0;
+always @(posedge clk) begin
+    if (rst) remaining <= 8;
+    else remaining <= remaining + (rfsh && !starting ? 5'd9 : 5'd0) - {4'd0,refresh_sent};
+
+    if (rst || state!=RUN || remaining==0 || timer!=0) deferred <= 0;
+    else if (!force_refresh) deferred <= deferred + 1'b1;
+end
+
 always @(posedge clk) begin
     if (rst) begin
         starting <= 1;
         state <= POWER;
         timer <= POWER_CYCLES;
-        remaining <= 8;
     end else if (timer!=0) begin
         timer <= timer - 1'b1;
     end else case (state)
         POWER: state <= PRE_ALL;
         RUN: begin
             starting <= 0;
-            if (rfsh) begin
-                state <= DRAIN;
-                remaining <= 9;
-                timer <= 8; // longest read, write recovery, auto-precharge and tRAS
+            if (remaining!=0 && !(|bank_busy) && (force_refresh || !(|requests))) begin
+                if (|active) state <= PRE_ALL;
+                else state <= REFRESH;
             end
         end
-        DRAIN: state <= PRE_ALL;
         PRE_ALL: begin
             timer <= {11'd0,TRP}-1'b1;
             state <= REFRESH;
         end
         REFRESH: begin
             timer <= {11'd0,TRC}-1'b1;
-            remaining <= remaining-1'b1;
-            if (remaining==1) begin
-                if (starting) state <= MODE0;
-                else state <= RUN;
-            end
+            if (!starting) state <= RUN;
+            else if (remaining==1) state <= MODE0;
         end
         MODE0, MODE1: begin
             timer <= 1; // tRSC = 2 clocks including MRS

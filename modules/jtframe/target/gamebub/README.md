@@ -299,6 +299,13 @@ another bank's data burst. The chips share a 16-bit bus. An extra idle
 cycle separates read bursts driven by different chips. Initialization and
 refresh go to both devices. Auto-precharge applies to the selected bank.
 
+After initialization each JTFRAME refresh pulse queues nine refresh commands.
+The controller uses idle slots and checks for requests after each command.
+Under continuous traffic it stops granting requests after 63 deferred clocks,
+waits for outstanding bank operations to finish, then issues one refresh.
+If any rows are open it precharges both chips first. The eight power-up
+refreshes still run consecutively.
+
 The host loads ROMs starting at `0x10000000`. `JTFRAME_SDRAM_LARGE` extends the
 ROM window to 64 MiB and moves the optional EEPROM file from `0x12000000`
 to `0x16000000`. DIP switches stay at `0x14000000`. Keep `files.json`
