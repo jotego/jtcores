@@ -1,0 +1,9244 @@
+(kicad_sch
+	(version 20231120)
+	(generator "eeschema")
+	(generator_version "8.0")
+	(uuid "082c67c6-f530-5bde-b2fa-923cc617b0b3")
+	(paper "A3")
+	(title_block
+		(title "Argus   /   Scan decoding")
+		(date "2026-12-19")
+		(rev "A")
+		(company "JOTEGO")
+		(comment 1 "Jaleco   •   1986     /     Video PCB")
+		(comment 2 "Working schematic   ·   PCB Tracer r3185")
+	)
+	(lib_symbols
+		(symbol "74xx:74LS04"
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(property "Reference" "U"
+				(at 0 1.27 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Value" "74LS04"
+				(at 0 -1.27 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Footprint" ""
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(property "Datasheet" "http://www.ti.com/lit/gpn/sn74LS04"
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(property "Description" "Hex Inverter"
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(property "ki_locked" ""
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_keywords" "TTL not inv"
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(property "ki_fp_filters" "DIP*W7.62mm* SSOP?14* TSSOP?14*"
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(symbol "74LS04_1_0"
+				(polyline
+					(pts
+						(xy -3.81 3.81)
+						(xy -3.81 -3.81)
+						(xy 3.81 0)
+						(xy -3.81 3.81)
+					)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type background)
+					)
+				)
+				(pin input line
+					(at -7.62 0 0)
+					(length 3.81)
+					(name "~"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin output inverted
+					(at 7.62 0 180)
+					(length 3.81)
+					(name "~"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "2"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+			)
+			(symbol "74LS04_2_0"
+				(polyline
+					(pts
+						(xy -3.81 3.81)
+						(xy -3.81 -3.81)
+						(xy 3.81 0)
+						(xy -3.81 3.81)
+					)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type background)
+					)
+				)
+				(pin input line
+					(at -7.62 0 0)
+					(length 3.81)
+					(name "~"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "3"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin output inverted
+					(at 7.62 0 180)
+					(length 3.81)
+					(name "~"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "4"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+			)
+			(symbol "74LS04_3_0"
+				(polyline
+					(pts
+						(xy -3.81 3.81)
+						(xy -3.81 -3.81)
+						(xy 3.81 0)
+						(xy -3.81 3.81)
+					)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type background)
+					)
+				)
+				(pin input line
+					(at -7.62 0 0)
+					(length 3.81)
+					(name "~"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "5"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin output inverted
+					(at 7.62 0 180)
+					(length 3.81)
+					(name "~"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "6"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+			)
+			(symbol "74LS04_4_0"
+				(polyline
+					(pts
+						(xy -3.81 3.81)
+						(xy -3.81 -3.81)
+						(xy 3.81 0)
+						(xy -3.81 3.81)
+					)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type background)
+					)
+				)
+				(pin output inverted
+					(at 7.62 0 180)
+					(length 3.81)
+					(name "~"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "8"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin input line
+					(at -7.62 0 0)
+					(length 3.81)
+					(name "~"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "9"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+			)
+			(symbol "74LS04_5_0"
+				(polyline
+					(pts
+						(xy -3.81 3.81)
+						(xy -3.81 -3.81)
+						(xy 3.81 0)
+						(xy -3.81 3.81)
+					)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type background)
+					)
+				)
+				(pin output inverted
+					(at 7.62 0 180)
+					(length 3.81)
+					(name "~"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "10"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin input line
+					(at -7.62 0 0)
+					(length 3.81)
+					(name "~"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "11"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+			)
+			(symbol "74LS04_6_0"
+				(polyline
+					(pts
+						(xy -3.81 3.81)
+						(xy -3.81 -3.81)
+						(xy 3.81 0)
+						(xy -3.81 3.81)
+					)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type background)
+					)
+				)
+				(pin output inverted
+					(at 7.62 0 180)
+					(length 3.81)
+					(name "~"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "12"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin input line
+					(at -7.62 0 0)
+					(length 3.81)
+					(name "~"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "13"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+			)
+			(symbol "74LS04_7_0"
+				(pin power_in line
+					(at 0 12.7 270)
+					(length 5.08)
+					(name "VCC"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "14"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin power_in line
+					(at 0 -12.7 90)
+					(length 5.08)
+					(name "GND"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "7"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+			)
+			(symbol "74LS04_7_1"
+				(rectangle
+					(start -5.08 7.62)
+					(end 5.08 -7.62)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type background)
+					)
+				)
+			)
+		)
+		(symbol "74xx:74LS138"
+			(pin_names
+				(offset 1.016)
+			)
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(property "Reference" "U"
+				(at -7.62 11.43 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Value" "74LS138"
+				(at -7.62 -13.97 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Footprint" ""
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(property "Datasheet" "http://www.ti.com/lit/gpn/sn74LS138"
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(property "Description" "Decoder 3 to 8 active low outputs"
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(property "ki_locked" ""
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_keywords" "TTL DECOD DECOD8"
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(property "ki_fp_filters" "DIP?16*"
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(symbol "74LS138_1_0"
+				(pin input line
+					(at -12.7 7.62 0)
+					(length 5.08)
+					(name "A0"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin output output_low
+					(at 12.7 -5.08 180)
+					(length 5.08)
+					(name "O5"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "10"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin output output_low
+					(at 12.7 -2.54 180)
+					(length 5.08)
+					(name "O4"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "11"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin output output_low
+					(at 12.7 0 180)
+					(length 5.08)
+					(name "O3"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "12"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin output output_low
+					(at 12.7 2.54 180)
+					(length 5.08)
+					(name "O2"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "13"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin output output_low
+					(at 12.7 5.08 180)
+					(length 5.08)
+					(name "O1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "14"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin output output_low
+					(at 12.7 7.62 180)
+					(length 5.08)
+					(name "O0"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "15"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin power_in line
+					(at 0 15.24 270)
+					(length 5.08)
+					(name "VCC"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "16"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin input line
+					(at -12.7 5.08 0)
+					(length 5.08)
+					(name "A1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "2"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin input line
+					(at -12.7 2.54 0)
+					(length 5.08)
+					(name "A2"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "3"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin input input_low
+					(at -12.7 -10.16 0)
+					(length 5.08)
+					(name "E1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "4"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin input input_low
+					(at -12.7 -7.62 0)
+					(length 5.08)
+					(name "E2"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "5"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin input line
+					(at -12.7 -5.08 0)
+					(length 5.08)
+					(name "E3"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "6"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin output output_low
+					(at 12.7 -10.16 180)
+					(length 5.08)
+					(name "O7"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "7"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin power_in line
+					(at 0 -17.78 90)
+					(length 5.08)
+					(name "GND"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "8"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin output output_low
+					(at 12.7 -7.62 180)
+					(length 5.08)
+					(name "O6"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "9"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+			)
+			(symbol "74LS138_1_1"
+				(rectangle
+					(start -7.62 10.16)
+					(end 7.62 -12.7)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type background)
+					)
+				)
+			)
+		)
+		(symbol "74xx:74LS20"
+			(pin_names
+				(offset 1.016)
+			)
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(property "Reference" "U"
+				(at 0 1.27 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Value" "74LS20"
+				(at 0 -1.27 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Footprint" ""
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(property "Datasheet" "http://www.ti.com/lit/gpn/sn74LS20"
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(property "Description" "Dual 4-input NAND"
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(property "ki_locked" ""
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_keywords" "TTL Nand4"
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(property "ki_fp_filters" "DIP?12*"
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(symbol "74LS20_1_1"
+				(arc
+					(start -0.635 -4.445)
+					(mid 3.7907 0)
+					(end -0.635 4.445)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type background)
+					)
+				)
+				(polyline
+					(pts
+						(xy -0.635 4.445)
+						(xy -3.81 4.445)
+						(xy -3.81 -4.445)
+						(xy -0.635 -4.445)
+					)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type background)
+					)
+				)
+				(pin input line
+					(at -7.62 3.81 0)
+					(length 3.81)
+					(name "~"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin input line
+					(at -7.62 1.27 0)
+					(length 3.81)
+					(name "~"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "2"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin input line
+					(at -7.62 -1.27 0)
+					(length 3.81)
+					(name "~"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "4"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin input line
+					(at -7.62 -3.81 0)
+					(length 3.81)
+					(name "~"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "5"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin output inverted
+					(at 7.62 0 180)
+					(length 3.81)
+					(name "~"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "6"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+			)
+			(symbol "74LS20_1_2"
+				(arc
+					(start -3.81 -4.445)
+					(mid -2.5908 0)
+					(end -3.81 4.445)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(arc
+					(start -0.6096 -4.445)
+					(mid 2.2246 -2.8422)
+					(end 3.81 0)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type background)
+					)
+				)
+				(polyline
+					(pts
+						(xy -3.81 -4.445)
+						(xy -0.635 -4.445)
+					)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type background)
+					)
+				)
+				(polyline
+					(pts
+						(xy -3.81 4.445)
+						(xy -0.635 4.445)
+					)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type background)
+					)
+				)
+				(polyline
+					(pts
+						(xy -0.635 4.445)
+						(xy -3.81 4.445)
+						(xy -3.81 4.445)
+						(xy -3.6322 4.0894)
+						(xy -3.0988 2.921)
+						(xy -2.7686 1.6764)
+						(xy -2.6162 0.4318)
+						(xy -2.6416 -0.8636)
+						(xy -2.8702 -2.1082)
+						(xy -3.2512 -3.3274)
+						(xy -3.81 -4.445)
+						(xy -3.81 -4.445)
+						(xy -0.635 -4.445)
+					)
+					(stroke
+						(width -25.4)
+						(type default)
+					)
+					(fill
+						(type background)
+					)
+				)
+				(arc
+					(start 3.81 0)
+					(mid 2.2204 2.8379)
+					(end -0.6096 4.445)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type background)
+					)
+				)
+				(pin input inverted
+					(at -7.62 3.81 0)
+					(length 3.81)
+					(name "~"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin input inverted
+					(at -7.62 1.27 0)
+					(length 4.826)
+					(name "~"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "2"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin input inverted
+					(at -7.62 -1.27 0)
+					(length 4.826)
+					(name "~"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "4"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin input inverted
+					(at -7.62 -3.81 0)
+					(length 3.81)
+					(name "~"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "5"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin output line
+					(at 7.62 0 180)
+					(length 3.81)
+					(name "~"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "6"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+			)
+			(symbol "74LS20_2_1"
+				(arc
+					(start -0.635 -4.445)
+					(mid 3.7907 0)
+					(end -0.635 4.445)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type background)
+					)
+				)
+				(polyline
+					(pts
+						(xy -0.635 4.445)
+						(xy -3.81 4.445)
+						(xy -3.81 -4.445)
+						(xy -0.635 -4.445)
+					)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type background)
+					)
+				)
+				(pin input line
+					(at -7.62 1.27 0)
+					(length 3.81)
+					(name "~"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "10"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin input line
+					(at -7.62 -1.27 0)
+					(length 3.81)
+					(name "~"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "12"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin input line
+					(at -7.62 -3.81 0)
+					(length 3.81)
+					(name "~"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "13"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin output inverted
+					(at 7.62 0 180)
+					(length 3.81)
+					(name "~"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "8"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin input line
+					(at -7.62 3.81 0)
+					(length 3.81)
+					(name "~"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "9"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+			)
+			(symbol "74LS20_2_2"
+				(arc
+					(start -3.81 -4.445)
+					(mid -2.5908 0)
+					(end -3.81 4.445)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(arc
+					(start -0.6096 -4.445)
+					(mid 2.2246 -2.8422)
+					(end 3.81 0)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type background)
+					)
+				)
+				(polyline
+					(pts
+						(xy -3.81 -4.445)
+						(xy -0.635 -4.445)
+					)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type background)
+					)
+				)
+				(polyline
+					(pts
+						(xy -3.81 4.445)
+						(xy -0.635 4.445)
+					)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type background)
+					)
+				)
+				(polyline
+					(pts
+						(xy -0.635 4.445)
+						(xy -3.81 4.445)
+						(xy -3.81 4.445)
+						(xy -3.6322 4.0894)
+						(xy -3.0988 2.921)
+						(xy -2.7686 1.6764)
+						(xy -2.6162 0.4318)
+						(xy -2.6416 -0.8636)
+						(xy -2.8702 -2.1082)
+						(xy -3.2512 -3.3274)
+						(xy -3.81 -4.445)
+						(xy -3.81 -4.445)
+						(xy -0.635 -4.445)
+					)
+					(stroke
+						(width -25.4)
+						(type default)
+					)
+					(fill
+						(type background)
+					)
+				)
+				(arc
+					(start 3.81 0)
+					(mid 2.2204 2.8379)
+					(end -0.6096 4.445)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type background)
+					)
+				)
+				(pin input inverted
+					(at -7.62 1.27 0)
+					(length 4.826)
+					(name "~"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "10"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin input inverted
+					(at -7.62 -1.27 0)
+					(length 4.826)
+					(name "~"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "12"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin input inverted
+					(at -7.62 -3.81 0)
+					(length 3.81)
+					(name "~"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "13"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin output line
+					(at 7.62 0 180)
+					(length 3.81)
+					(name "~"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "8"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin input inverted
+					(at -7.62 3.81 0)
+					(length 3.81)
+					(name "~"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "9"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+			)
+			(symbol "74LS20_3_0"
+				(pin power_in line
+					(at 0 12.7 270)
+					(length 5.08)
+					(name "VCC"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "14"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin power_in line
+					(at 0 -12.7 90)
+					(length 5.08)
+					(name "GND"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "7"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+			)
+			(symbol "74LS20_3_1"
+				(rectangle
+					(start -5.08 7.62)
+					(end 5.08 -7.62)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type background)
+					)
+				)
+			)
+		)
+		(symbol "74xx:74LS273"
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(property "Reference" "U"
+				(at -7.62 16.51 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Value" "74LS273"
+				(at -7.62 -16.51 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Footprint" ""
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(property "Datasheet" "http://www.ti.com/lit/gpn/sn74LS273"
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(property "Description" "8-bit D Flip-Flop, reset"
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(property "ki_keywords" "TTL DFF DFF8"
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(property "ki_fp_filters" "DIP?20* SO?20* SOIC?20*"
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(symbol "74LS273_1_0"
+				(pin input line
+					(at -12.7 -12.7 0)
+					(length 5.08)
+					(name "~{Mr}"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin power_in line
+					(at 0 -20.32 90)
+					(length 5.08)
+					(name "GND"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "10"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin input clock
+					(at -12.7 -10.16 0)
+					(length 5.08)
+					(name "Cp"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "11"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin output line
+					(at 12.7 2.54 180)
+					(length 5.08)
+					(name "Q4"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "12"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin input line
+					(at -12.7 2.54 0)
+					(length 5.08)
+					(name "D4"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "13"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin input line
+					(at -12.7 0 0)
+					(length 5.08)
+					(name "D5"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "14"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin output line
+					(at 12.7 0 180)
+					(length 5.08)
+					(name "Q5"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "15"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin output line
+					(at 12.7 -2.54 180)
+					(length 5.08)
+					(name "Q6"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "16"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin input line
+					(at -12.7 -2.54 0)
+					(length 5.08)
+					(name "D6"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "17"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin input line
+					(at -12.7 -5.08 0)
+					(length 5.08)
+					(name "D7"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "18"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin output line
+					(at 12.7 -5.08 180)
+					(length 5.08)
+					(name "Q7"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "19"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin output line
+					(at 12.7 12.7 180)
+					(length 5.08)
+					(name "Q0"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "2"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin power_in line
+					(at 0 20.32 270)
+					(length 5.08)
+					(name "VCC"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "20"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin input line
+					(at -12.7 12.7 0)
+					(length 5.08)
+					(name "D0"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "3"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin input line
+					(at -12.7 10.16 0)
+					(length 5.08)
+					(name "D1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "4"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin output line
+					(at 12.7 10.16 180)
+					(length 5.08)
+					(name "Q1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "5"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin output line
+					(at 12.7 7.62 180)
+					(length 5.08)
+					(name "Q2"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "6"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin input line
+					(at -12.7 7.62 0)
+					(length 5.08)
+					(name "D2"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "7"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin input line
+					(at -12.7 5.08 0)
+					(length 5.08)
+					(name "D3"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "8"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin output line
+					(at 12.7 5.08 180)
+					(length 5.08)
+					(name "Q3"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "9"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+			)
+			(symbol "74LS273_1_1"
+				(rectangle
+					(start -7.62 15.24)
+					(end 7.62 -15.24)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type background)
+					)
+				)
+			)
+		)
+		(symbol "74xx:74LS74"
+			(pin_names
+				(offset 1.016)
+			)
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(property "Reference" "U"
+				(at -7.62 8.89 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Value" "74LS74"
+				(at -7.62 -8.89 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Footprint" ""
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(property "Datasheet" "74xx/74hc_hct74.pdf"
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(property "Description" "Dual D Flip-flop, Set & Reset"
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(property "ki_locked" ""
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_keywords" "TTL DFF"
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(property "ki_fp_filters" "DIP*W7.62mm*"
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(symbol "74LS74_1_0"
+				(pin input line
+					(at 0 -7.62 90)
+					(length 2.54)
+					(name "~{R}"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin input line
+					(at -7.62 2.54 0)
+					(length 2.54)
+					(name "D"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "2"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin input clock
+					(at -7.62 0 0)
+					(length 2.54)
+					(name "C"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "3"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin input line
+					(at 0 7.62 270)
+					(length 2.54)
+					(name "~{S}"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "4"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin output line
+					(at 7.62 2.54 180)
+					(length 2.54)
+					(name "Q"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "5"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin output line
+					(at 7.62 -2.54 180)
+					(length 2.54)
+					(name "~{Q}"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "6"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+			)
+			(symbol "74LS74_1_1"
+				(rectangle
+					(start -5.08 5.08)
+					(end 5.08 -5.08)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type background)
+					)
+				)
+			)
+			(symbol "74LS74_2_0"
+				(pin input line
+					(at 0 7.62 270)
+					(length 2.54)
+					(name "~{S}"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "10"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin input clock
+					(at -7.62 0 0)
+					(length 2.54)
+					(name "C"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "11"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin input line
+					(at -7.62 2.54 0)
+					(length 2.54)
+					(name "D"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "12"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin input line
+					(at 0 -7.62 90)
+					(length 2.54)
+					(name "~{R}"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "13"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin output line
+					(at 7.62 -2.54 180)
+					(length 2.54)
+					(name "~{Q}"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "8"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin output line
+					(at 7.62 2.54 180)
+					(length 2.54)
+					(name "Q"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "9"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+			)
+			(symbol "74LS74_2_1"
+				(rectangle
+					(start -5.08 5.08)
+					(end 5.08 -5.08)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type background)
+					)
+				)
+			)
+			(symbol "74LS74_3_0"
+				(pin power_in line
+					(at 0 10.16 270)
+					(length 2.54)
+					(name "VCC"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "14"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin power_in line
+					(at 0 -10.16 90)
+					(length 2.54)
+					(name "GND"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "7"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+			)
+			(symbol "74LS74_3_1"
+				(rectangle
+					(start -5.08 7.62)
+					(end 5.08 -7.62)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type background)
+					)
+				)
+			)
+		)
+		(symbol "power:+5V"
+			(power)
+			(pin_numbers hide)
+			(pin_names
+				(offset 0) hide
+			)
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(property "Reference" "#PWR"
+				(at 0 -3.81 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(property "Value" "+5V"
+				(at 0 3.556 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Footprint" ""
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(property "Datasheet" ""
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(property "Description" "Power symbol creates a global label with name \"+5V\""
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(property "ki_keywords" "global power"
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(symbol "+5V_0_1"
+				(polyline
+					(pts
+						(xy -0.762 1.27)
+						(xy 0 2.54)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 0 0)
+						(xy 0 2.54)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 0 2.54)
+						(xy 0.762 1.27)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+			)
+			(symbol "+5V_1_1"
+				(pin power_in line
+					(at 0 0 90)
+					(length 0)
+					(name "~"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+			)
+		)
+		(symbol "power:GND"
+			(power)
+			(pin_numbers hide)
+			(pin_names
+				(offset 0) hide
+			)
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(property "Reference" "#PWR"
+				(at 0 -6.35 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(property "Value" "GND"
+				(at 0 -3.81 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Footprint" ""
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(property "Datasheet" ""
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(property "Description" "Power symbol creates a global label with name \"GND\" , ground"
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(property "ki_keywords" "global power"
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(symbol "GND_0_1"
+				(polyline
+					(pts
+						(xy 0 0)
+						(xy 0 -1.27)
+						(xy 1.27 -1.27)
+						(xy 0 -2.54)
+						(xy -1.27 -1.27)
+						(xy 0 -1.27)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+			)
+			(symbol "GND_1_1"
+				(pin power_in line
+					(at 0 0 270)
+					(length 0)
+					(name "~"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+			)
+		)
+		(symbol "74xx:74LS00"
+			(pin_names
+				(offset 1.016)
+			)
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(property "Reference" "U"
+				(at 0 1.27 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Value" "74LS00"
+				(at 0 -1.27 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Footprint" ""
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(property "Datasheet" "http://www.ti.com/lit/gpn/sn74ls00"
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(property "Description" "quad 2-input NAND gate"
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(property "ki_locked" ""
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_keywords" "TTL nand 2-input"
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(property "ki_fp_filters" "DIP*W7.62mm* SO14*"
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(symbol "74LS00_1_1"
+				(arc
+					(start 0 -3.81)
+					(mid 3.7934 0)
+					(end 0 3.81)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type background)
+					)
+				)
+				(polyline
+					(pts
+						(xy 0 3.81)
+						(xy -3.81 3.81)
+						(xy -3.81 -3.81)
+						(xy 0 -3.81)
+					)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type background)
+					)
+				)
+				(pin input line
+					(at -7.62 2.54 0)
+					(length 3.81)
+					(name "~"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin input line
+					(at -7.62 -2.54 0)
+					(length 3.81)
+					(name "~"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "2"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin output inverted
+					(at 7.62 0 180)
+					(length 3.81)
+					(name "~"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "3"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+			)
+			(symbol "74LS00_1_2"
+				(arc
+					(start -3.81 -3.81)
+					(mid -2.589 0)
+					(end -3.81 3.81)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(arc
+					(start -0.6096 -3.81)
+					(mid 2.1842 -2.5851)
+					(end 3.81 0)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type background)
+					)
+				)
+				(polyline
+					(pts
+						(xy -3.81 -3.81)
+						(xy -0.635 -3.81)
+					)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type background)
+					)
+				)
+				(polyline
+					(pts
+						(xy -3.81 3.81)
+						(xy -0.635 3.81)
+					)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type background)
+					)
+				)
+				(polyline
+					(pts
+						(xy -0.635 3.81)
+						(xy -3.81 3.81)
+						(xy -3.81 3.81)
+						(xy -3.556 3.4036)
+						(xy -3.0226 2.2606)
+						(xy -2.6924 1.0414)
+						(xy -2.6162 -0.254)
+						(xy -2.7686 -1.4986)
+						(xy -3.175 -2.7178)
+						(xy -3.81 -3.81)
+						(xy -3.81 -3.81)
+						(xy -0.635 -3.81)
+					)
+					(stroke
+						(width -25.4)
+						(type default)
+					)
+					(fill
+						(type background)
+					)
+				)
+				(arc
+					(start 3.81 0)
+					(mid 2.1915 2.5936)
+					(end -0.6096 3.81)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type background)
+					)
+				)
+				(pin input inverted
+					(at -7.62 2.54 0)
+					(length 4.318)
+					(name "~"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin input inverted
+					(at -7.62 -2.54 0)
+					(length 4.318)
+					(name "~"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "2"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin output line
+					(at 7.62 0 180)
+					(length 3.81)
+					(name "~"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "3"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+			)
+			(symbol "74LS00_2_1"
+				(arc
+					(start 0 -3.81)
+					(mid 3.7934 0)
+					(end 0 3.81)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type background)
+					)
+				)
+				(polyline
+					(pts
+						(xy 0 3.81)
+						(xy -3.81 3.81)
+						(xy -3.81 -3.81)
+						(xy 0 -3.81)
+					)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type background)
+					)
+				)
+				(pin input line
+					(at -7.62 2.54 0)
+					(length 3.81)
+					(name "~"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "4"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin input line
+					(at -7.62 -2.54 0)
+					(length 3.81)
+					(name "~"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "5"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin output inverted
+					(at 7.62 0 180)
+					(length 3.81)
+					(name "~"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "6"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+			)
+			(symbol "74LS00_2_2"
+				(arc
+					(start -3.81 -3.81)
+					(mid -2.589 0)
+					(end -3.81 3.81)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(arc
+					(start -0.6096 -3.81)
+					(mid 2.1842 -2.5851)
+					(end 3.81 0)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type background)
+					)
+				)
+				(polyline
+					(pts
+						(xy -3.81 -3.81)
+						(xy -0.635 -3.81)
+					)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type background)
+					)
+				)
+				(polyline
+					(pts
+						(xy -3.81 3.81)
+						(xy -0.635 3.81)
+					)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type background)
+					)
+				)
+				(polyline
+					(pts
+						(xy -0.635 3.81)
+						(xy -3.81 3.81)
+						(xy -3.81 3.81)
+						(xy -3.556 3.4036)
+						(xy -3.0226 2.2606)
+						(xy -2.6924 1.0414)
+						(xy -2.6162 -0.254)
+						(xy -2.7686 -1.4986)
+						(xy -3.175 -2.7178)
+						(xy -3.81 -3.81)
+						(xy -3.81 -3.81)
+						(xy -0.635 -3.81)
+					)
+					(stroke
+						(width -25.4)
+						(type default)
+					)
+					(fill
+						(type background)
+					)
+				)
+				(arc
+					(start 3.81 0)
+					(mid 2.1915 2.5936)
+					(end -0.6096 3.81)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type background)
+					)
+				)
+				(pin input inverted
+					(at -7.62 2.54 0)
+					(length 4.318)
+					(name "~"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "4"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin input inverted
+					(at -7.62 -2.54 0)
+					(length 4.318)
+					(name "~"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "5"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin output line
+					(at 7.62 0 180)
+					(length 3.81)
+					(name "~"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "6"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+			)
+			(symbol "74LS00_3_1"
+				(arc
+					(start 0 -3.81)
+					(mid 3.7934 0)
+					(end 0 3.81)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type background)
+					)
+				)
+				(polyline
+					(pts
+						(xy 0 3.81)
+						(xy -3.81 3.81)
+						(xy -3.81 -3.81)
+						(xy 0 -3.81)
+					)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type background)
+					)
+				)
+				(pin input line
+					(at -7.62 -2.54 0)
+					(length 3.81)
+					(name "~"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "10"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin output inverted
+					(at 7.62 0 180)
+					(length 3.81)
+					(name "~"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "8"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin input line
+					(at -7.62 2.54 0)
+					(length 3.81)
+					(name "~"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "9"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+			)
+			(symbol "74LS00_3_2"
+				(arc
+					(start -3.81 -3.81)
+					(mid -2.589 0)
+					(end -3.81 3.81)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(arc
+					(start -0.6096 -3.81)
+					(mid 2.1842 -2.5851)
+					(end 3.81 0)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type background)
+					)
+				)
+				(polyline
+					(pts
+						(xy -3.81 -3.81)
+						(xy -0.635 -3.81)
+					)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type background)
+					)
+				)
+				(polyline
+					(pts
+						(xy -3.81 3.81)
+						(xy -0.635 3.81)
+					)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type background)
+					)
+				)
+				(polyline
+					(pts
+						(xy -0.635 3.81)
+						(xy -3.81 3.81)
+						(xy -3.81 3.81)
+						(xy -3.556 3.4036)
+						(xy -3.0226 2.2606)
+						(xy -2.6924 1.0414)
+						(xy -2.6162 -0.254)
+						(xy -2.7686 -1.4986)
+						(xy -3.175 -2.7178)
+						(xy -3.81 -3.81)
+						(xy -3.81 -3.81)
+						(xy -0.635 -3.81)
+					)
+					(stroke
+						(width -25.4)
+						(type default)
+					)
+					(fill
+						(type background)
+					)
+				)
+				(arc
+					(start 3.81 0)
+					(mid 2.1915 2.5936)
+					(end -0.6096 3.81)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type background)
+					)
+				)
+				(pin input inverted
+					(at -7.62 -2.54 0)
+					(length 4.318)
+					(name "~"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "10"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin output line
+					(at 7.62 0 180)
+					(length 3.81)
+					(name "~"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "8"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin input inverted
+					(at -7.62 2.54 0)
+					(length 4.318)
+					(name "~"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "9"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+			)
+			(symbol "74LS00_4_1"
+				(arc
+					(start 0 -3.81)
+					(mid 3.7934 0)
+					(end 0 3.81)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type background)
+					)
+				)
+				(polyline
+					(pts
+						(xy 0 3.81)
+						(xy -3.81 3.81)
+						(xy -3.81 -3.81)
+						(xy 0 -3.81)
+					)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type background)
+					)
+				)
+				(pin output inverted
+					(at 7.62 0 180)
+					(length 3.81)
+					(name "~"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "11"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin input line
+					(at -7.62 2.54 0)
+					(length 3.81)
+					(name "~"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "12"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin input line
+					(at -7.62 -2.54 0)
+					(length 3.81)
+					(name "~"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "13"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+			)
+			(symbol "74LS00_4_2"
+				(arc
+					(start -3.81 -3.81)
+					(mid -2.589 0)
+					(end -3.81 3.81)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(arc
+					(start -0.6096 -3.81)
+					(mid 2.1842 -2.5851)
+					(end 3.81 0)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type background)
+					)
+				)
+				(polyline
+					(pts
+						(xy -3.81 -3.81)
+						(xy -0.635 -3.81)
+					)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type background)
+					)
+				)
+				(polyline
+					(pts
+						(xy -3.81 3.81)
+						(xy -0.635 3.81)
+					)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type background)
+					)
+				)
+				(polyline
+					(pts
+						(xy -0.635 3.81)
+						(xy -3.81 3.81)
+						(xy -3.81 3.81)
+						(xy -3.556 3.4036)
+						(xy -3.0226 2.2606)
+						(xy -2.6924 1.0414)
+						(xy -2.6162 -0.254)
+						(xy -2.7686 -1.4986)
+						(xy -3.175 -2.7178)
+						(xy -3.81 -3.81)
+						(xy -3.81 -3.81)
+						(xy -0.635 -3.81)
+					)
+					(stroke
+						(width -25.4)
+						(type default)
+					)
+					(fill
+						(type background)
+					)
+				)
+				(arc
+					(start 3.81 0)
+					(mid 2.1915 2.5936)
+					(end -0.6096 3.81)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type background)
+					)
+				)
+				(pin output line
+					(at 7.62 0 180)
+					(length 3.81)
+					(name "~"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "11"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin input inverted
+					(at -7.62 2.54 0)
+					(length 4.318)
+					(name "~"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "12"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin input inverted
+					(at -7.62 -2.54 0)
+					(length 4.318)
+					(name "~"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "13"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+			)
+			(symbol "74LS00_5_0"
+				(pin power_in line
+					(at 0 12.7 270)
+					(length 5.08)
+					(name "VCC"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "14"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin power_in line
+					(at 0 -12.7 90)
+					(length 5.08)
+					(name "GND"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "7"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+			)
+			(symbol "74LS00_5_1"
+				(rectangle
+					(start -5.08 7.62)
+					(end 5.08 -7.62)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type background)
+					)
+				)
+			)
+		)
+		(symbol "74xx:74LS86"
+			(pin_names
+				(offset 1.016)
+			)
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(property "Reference" "U"
+				(at 0 1.27 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Value" "74LS86"
+				(at 0 -1.27 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Footprint" ""
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(property "Datasheet" "74xx/74ls86.pdf"
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(property "Description" "Quad 2-input XOR"
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(property "ki_locked" ""
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_keywords" "TTL XOR2"
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(property "ki_fp_filters" "DIP*W7.62mm*"
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(symbol "74LS86_1_0"
+				(arc
+					(start -4.4196 -3.81)
+					(mid -3.2033 0)
+					(end -4.4196 3.81)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(arc
+					(start -3.81 -3.81)
+					(mid -2.589 0)
+					(end -3.81 3.81)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(arc
+					(start -0.6096 -3.81)
+					(mid 2.1842 -2.5851)
+					(end 3.81 0)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type background)
+					)
+				)
+				(polyline
+					(pts
+						(xy -3.81 -3.81)
+						(xy -0.635 -3.81)
+					)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type background)
+					)
+				)
+				(polyline
+					(pts
+						(xy -3.81 3.81)
+						(xy -0.635 3.81)
+					)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type background)
+					)
+				)
+				(polyline
+					(pts
+						(xy -0.635 3.81)
+						(xy -3.81 3.81)
+						(xy -3.81 3.81)
+						(xy -3.556 3.4036)
+						(xy -3.0226 2.2606)
+						(xy -2.6924 1.0414)
+						(xy -2.6162 -0.254)
+						(xy -2.7686 -1.4986)
+						(xy -3.175 -2.7178)
+						(xy -3.81 -3.81)
+						(xy -3.81 -3.81)
+						(xy -0.635 -3.81)
+					)
+					(stroke
+						(width -25.4)
+						(type default)
+					)
+					(fill
+						(type background)
+					)
+				)
+				(arc
+					(start 3.81 0)
+					(mid 2.1915 2.5936)
+					(end -0.6096 3.81)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type background)
+					)
+				)
+				(pin input line
+					(at -7.62 2.54 0)
+					(length 4.445)
+					(name "~"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin input line
+					(at -7.62 -2.54 0)
+					(length 4.445)
+					(name "~"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "2"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin output line
+					(at 7.62 0 180)
+					(length 3.81)
+					(name "~"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "3"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+			)
+			(symbol "74LS86_1_1"
+				(polyline
+					(pts
+						(xy -3.81 -2.54)
+						(xy -3.175 -2.54)
+					)
+					(stroke
+						(width 0.1524)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy -3.81 2.54)
+						(xy -3.175 2.54)
+					)
+					(stroke
+						(width 0.1524)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+			)
+			(symbol "74LS86_2_0"
+				(arc
+					(start -4.4196 -3.81)
+					(mid -3.2033 0)
+					(end -4.4196 3.81)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(arc
+					(start -3.81 -3.81)
+					(mid -2.589 0)
+					(end -3.81 3.81)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(arc
+					(start -0.6096 -3.81)
+					(mid 2.1842 -2.5851)
+					(end 3.81 0)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type background)
+					)
+				)
+				(polyline
+					(pts
+						(xy -3.81 -3.81)
+						(xy -0.635 -3.81)
+					)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type background)
+					)
+				)
+				(polyline
+					(pts
+						(xy -3.81 3.81)
+						(xy -0.635 3.81)
+					)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type background)
+					)
+				)
+				(polyline
+					(pts
+						(xy -0.635 3.81)
+						(xy -3.81 3.81)
+						(xy -3.81 3.81)
+						(xy -3.556 3.4036)
+						(xy -3.0226 2.2606)
+						(xy -2.6924 1.0414)
+						(xy -2.6162 -0.254)
+						(xy -2.7686 -1.4986)
+						(xy -3.175 -2.7178)
+						(xy -3.81 -3.81)
+						(xy -3.81 -3.81)
+						(xy -0.635 -3.81)
+					)
+					(stroke
+						(width -25.4)
+						(type default)
+					)
+					(fill
+						(type background)
+					)
+				)
+				(arc
+					(start 3.81 0)
+					(mid 2.1915 2.5936)
+					(end -0.6096 3.81)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type background)
+					)
+				)
+				(pin input line
+					(at -7.62 2.54 0)
+					(length 4.445)
+					(name "~"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "4"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin input line
+					(at -7.62 -2.54 0)
+					(length 4.445)
+					(name "~"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "5"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin output line
+					(at 7.62 0 180)
+					(length 3.81)
+					(name "~"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "6"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+			)
+			(symbol "74LS86_2_1"
+				(polyline
+					(pts
+						(xy -3.81 -2.54)
+						(xy -3.175 -2.54)
+					)
+					(stroke
+						(width 0.1524)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy -3.81 2.54)
+						(xy -3.175 2.54)
+					)
+					(stroke
+						(width 0.1524)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+			)
+			(symbol "74LS86_3_0"
+				(arc
+					(start -4.4196 -3.81)
+					(mid -3.2033 0)
+					(end -4.4196 3.81)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(arc
+					(start -3.81 -3.81)
+					(mid -2.589 0)
+					(end -3.81 3.81)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(arc
+					(start -0.6096 -3.81)
+					(mid 2.1842 -2.5851)
+					(end 3.81 0)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type background)
+					)
+				)
+				(polyline
+					(pts
+						(xy -3.81 -3.81)
+						(xy -0.635 -3.81)
+					)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type background)
+					)
+				)
+				(polyline
+					(pts
+						(xy -3.81 3.81)
+						(xy -0.635 3.81)
+					)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type background)
+					)
+				)
+				(polyline
+					(pts
+						(xy -0.635 3.81)
+						(xy -3.81 3.81)
+						(xy -3.81 3.81)
+						(xy -3.556 3.4036)
+						(xy -3.0226 2.2606)
+						(xy -2.6924 1.0414)
+						(xy -2.6162 -0.254)
+						(xy -2.7686 -1.4986)
+						(xy -3.175 -2.7178)
+						(xy -3.81 -3.81)
+						(xy -3.81 -3.81)
+						(xy -0.635 -3.81)
+					)
+					(stroke
+						(width -25.4)
+						(type default)
+					)
+					(fill
+						(type background)
+					)
+				)
+				(arc
+					(start 3.81 0)
+					(mid 2.1915 2.5936)
+					(end -0.6096 3.81)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type background)
+					)
+				)
+				(pin input line
+					(at -7.62 -2.54 0)
+					(length 4.445)
+					(name "~"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "10"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin output line
+					(at 7.62 0 180)
+					(length 3.81)
+					(name "~"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "8"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin input line
+					(at -7.62 2.54 0)
+					(length 4.445)
+					(name "~"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "9"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+			)
+			(symbol "74LS86_3_1"
+				(polyline
+					(pts
+						(xy -3.81 -2.54)
+						(xy -3.175 -2.54)
+					)
+					(stroke
+						(width 0.1524)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy -3.81 2.54)
+						(xy -3.175 2.54)
+					)
+					(stroke
+						(width 0.1524)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+			)
+			(symbol "74LS86_4_0"
+				(arc
+					(start -4.4196 -3.81)
+					(mid -3.2033 0)
+					(end -4.4196 3.81)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(arc
+					(start -3.81 -3.81)
+					(mid -2.589 0)
+					(end -3.81 3.81)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(arc
+					(start -0.6096 -3.81)
+					(mid 2.1842 -2.5851)
+					(end 3.81 0)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type background)
+					)
+				)
+				(polyline
+					(pts
+						(xy -3.81 -3.81)
+						(xy -0.635 -3.81)
+					)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type background)
+					)
+				)
+				(polyline
+					(pts
+						(xy -3.81 3.81)
+						(xy -0.635 3.81)
+					)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type background)
+					)
+				)
+				(polyline
+					(pts
+						(xy -0.635 3.81)
+						(xy -3.81 3.81)
+						(xy -3.81 3.81)
+						(xy -3.556 3.4036)
+						(xy -3.0226 2.2606)
+						(xy -2.6924 1.0414)
+						(xy -2.6162 -0.254)
+						(xy -2.7686 -1.4986)
+						(xy -3.175 -2.7178)
+						(xy -3.81 -3.81)
+						(xy -3.81 -3.81)
+						(xy -0.635 -3.81)
+					)
+					(stroke
+						(width -25.4)
+						(type default)
+					)
+					(fill
+						(type background)
+					)
+				)
+				(arc
+					(start 3.81 0)
+					(mid 2.1915 2.5936)
+					(end -0.6096 3.81)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type background)
+					)
+				)
+				(pin output line
+					(at 7.62 0 180)
+					(length 3.81)
+					(name "~"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "11"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin input line
+					(at -7.62 2.54 0)
+					(length 4.445)
+					(name "~"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "12"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin input line
+					(at -7.62 -2.54 0)
+					(length 4.445)
+					(name "~"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "13"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+			)
+			(symbol "74LS86_4_1"
+				(polyline
+					(pts
+						(xy -3.81 -2.54)
+						(xy -3.175 -2.54)
+					)
+					(stroke
+						(width 0.1524)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy -3.81 2.54)
+						(xy -3.175 2.54)
+					)
+					(stroke
+						(width 0.1524)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+			)
+			(symbol "74LS86_5_0"
+				(pin power_in line
+					(at 0 12.7 270)
+					(length 5.08)
+					(name "VCC"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "14"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin power_in line
+					(at 0 -12.7 90)
+					(length 5.08)
+					(name "GND"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "7"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+			)
+			(symbol "74LS86_5_1"
+				(rectangle
+					(start -5.08 7.62)
+					(end 5.08 -7.62)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type background)
+					)
+				)
+			)
+		)
+	)
+	(bus
+		(pts
+			(xy 26.67 52.07)
+			(xy 90.17 52.07)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "10b51b14-7b30-56ca-bbc7-21c8aa948398")
+	)
+	(bus
+		(pts
+			(xy 73.66 96.52)
+			(xy 73.66 132.08)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "86d562c4-eb0b-59cb-a33c-c0df32cd4d62")
+	)
+	(bus
+		(pts
+			(xy 73.66 132.08)
+			(xy 73.66 196.85)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "8117f6bc-977c-5dfa-8a69-2cfad3ded7a5")
+	)
+	(bus
+		(pts
+			(xy 73.66 132.08)
+			(xy 274.32 132.08)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "3146743c-b068-51a0-9159-6b46593c272f")
+	)
+	(bus
+		(pts
+			(xy 90.17 52.07)
+			(xy 90.17 88.9)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "0491f2dd-db71-5d4d-9dbf-1b612a0e3734")
+	)
+	(bus
+		(pts
+			(xy 90.17 52.07)
+			(xy 227.33 52.07)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "6549e3f7-da8a-51ca-8adb-7c45c16ecffd")
+	)
+	(bus
+		(pts
+			(xy 187.96 67.31)
+			(xy 187.96 92.71)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "46f15794-0c52-5813-803c-caca2fc03f55")
+	)
+	(bus
+		(pts
+			(xy 187.96 67.31)
+			(xy 207.01 67.31)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "78c3582e-4903-5402-8c2b-7a5b42a35f60")
+	)
+	(bus
+		(pts
+			(xy 227.33 52.07)
+			(xy 227.33 184.15)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "945de7e9-48d9-5389-ade3-9e425132fe72")
+	)
+	(bus
+		(pts
+			(xy 274.32 93.98)
+			(xy 274.32 132.08)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "fc947407-a1d4-5ece-8683-0adb0fa80ec0")
+	)
+	(junction
+		(at 73.66 132.08)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "04c9e9a3-0286-58b1-aae6-c5684b05abe8")
+	)
+	(junction
+		(at 90.17 52.07)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "8be53807-a779-5755-91d2-6e7753ea6f4f")
+	)
+	(wire
+		(pts
+			(xy 26.67 181.61)
+			(xy 87.63 181.61)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "6bd03aba-fdf3-532e-ae55-581e18680f79")
+	)
+	(wire
+		(pts
+			(xy 44.45 242.57)
+			(xy 44.45 246.38)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "68ab2b9c-ddbc-54a1-967c-61fd0947c34f")
+	)
+	(wire
+		(pts
+			(xy 44.45 271.78)
+			(xy 44.45 275.59)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "0af366e3-8f56-5859-9237-dbb03a28f29f")
+	)
+	(wire
+		(pts
+			(xy 74.93 97.79)
+			(xy 144.78 97.79)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "7d8dce4a-d2f0-5ff4-a35c-1457b134f56a")
+	)
+	(wire
+		(pts
+			(xy 74.93 184.15)
+			(xy 97.79 184.15)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "634e8a71-ab42-5ee5-b99a-50b1607b1bb4")
+	)
+	(wire
+		(pts
+			(xy 74.93 186.69)
+			(xy 97.79 186.69)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "c0fe65d9-30bc-5fb8-9468-2c2549061acd")
+	)
+	(wire
+		(pts
+			(xy 83.82 196.85)
+			(xy 83.82 199.39)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "bd53e2ca-0cf2-5375-87ef-9657c2045a4b")
+	)
+	(wire
+		(pts
+			(xy 83.82 196.85)
+			(xy 97.79 196.85)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "5e61b519-d4a7-5821-9d69-1a5e149e19ad")
+	)
+	(wire
+		(pts
+			(xy 83.82 199.39)
+			(xy 83.82 205.74)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "39f18f80-0d6e-5a70-b7e6-c6af279e1ff8")
+	)
+	(wire
+		(pts
+			(xy 83.82 199.39)
+			(xy 97.79 199.39)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "c7043493-c5f6-56c0-8ad1-ac874d9fdfb5")
+	)
+	(wire
+		(pts
+			(xy 87.63 160.02)
+			(xy 87.63 181.61)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "407866cf-8d1c-5560-a5a4-173f40290d5b")
+	)
+	(wire
+		(pts
+			(xy 87.63 160.02)
+			(xy 104.14 160.02)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "40638d52-461f-5804-9bce-f979032c04ac")
+	)
+	(wire
+		(pts
+			(xy 87.63 181.61)
+			(xy 97.79 181.61)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "1d01d903-4650-5ec0-b2cf-5a7753f16ba9")
+	)
+	(wire
+		(pts
+			(xy 91.44 77.47)
+			(xy 144.78 77.47)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "aeab40b9-c0ff-5844-a31f-5665a096a3af")
+	)
+	(wire
+		(pts
+			(xy 91.44 80.01)
+			(xy 144.78 80.01)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "44f04673-5127-5235-8137-31d66fb55e9a")
+	)
+	(wire
+		(pts
+			(xy 91.44 82.55)
+			(xy 144.78 82.55)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "7c7a31fc-3c61-51e6-b7d3-22f6cfecb7f1")
+	)
+	(wire
+		(pts
+			(xy 91.44 87.63)
+			(xy 144.78 87.63)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "7006c631-09f6-5e07-bb36-1885d7705b66")
+	)
+	(wire
+		(pts
+			(xy 92.71 189.23)
+			(xy 92.71 194.31)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "bbc79143-63c9-546d-be41-b1afcb821bce")
+	)
+	(wire
+		(pts
+			(xy 92.71 194.31)
+			(xy 97.79 194.31)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "0afb6dda-9b86-54c2-bca9-33f2ad818ff5")
+	)
+	(wire
+		(pts
+			(xy 92.71 245.11)
+			(xy 92.71 248.92)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "a19dc516-12df-55a3-879c-fc8d3f791b5c")
+	)
+	(wire
+		(pts
+			(xy 92.71 269.24)
+			(xy 92.71 273.05)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "ddba32b5-6852-50b5-8189-2b54db1e18c4")
+	)
+	(wire
+		(pts
+			(xy 110.49 170.18)
+			(xy 110.49 173.99)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "171d4e0e-6531-5baf-a966-1e64b99b4bba")
+	)
+	(wire
+		(pts
+			(xy 110.49 207.01)
+			(xy 110.49 210.82)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "8aa54fed-ce16-5916-a460-ccdea7a7a296")
+	)
+	(wire
+		(pts
+			(xy 119.38 85.09)
+			(xy 119.38 123.19)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "b0283e23-628e-50e6-91a1-c2082a7722c8")
+	)
+	(wire
+		(pts
+			(xy 119.38 85.09)
+			(xy 144.78 85.09)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "4200227b-8263-5d79-ae7a-fdb299065344")
+	)
+	(wire
+		(pts
+			(xy 119.38 123.19)
+			(xy 262.89 123.19)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "29930d1c-4073-549a-bcb5-58fc1c9f6660")
+	)
+	(wire
+		(pts
+			(xy 132.08 100.33)
+			(xy 132.08 107.95)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "9921a6aa-fc47-5360-9c17-23e6e2b09759")
+	)
+	(wire
+		(pts
+			(xy 132.08 100.33)
+			(xy 144.78 100.33)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "e5ee51d0-cd93-51d9-a052-44f038e1a5d4")
+	)
+	(wire
+		(pts
+			(xy 140.97 245.11)
+			(xy 140.97 248.92)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "fafa5f7a-6e42-50fd-aadb-78f02992e368")
+	)
+	(wire
+		(pts
+			(xy 140.97 269.24)
+			(xy 140.97 273.05)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "e48ca2bf-c1b4-59dc-b4b0-d8f91d5a168c")
+	)
+	(wire
+		(pts
+			(xy 157.48 63.5)
+			(xy 157.48 67.31)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "631bb0da-bb7a-5a44-aa5a-f5c48ab0afb1")
+	)
+	(wire
+		(pts
+			(xy 157.48 107.95)
+			(xy 157.48 111.76)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "dd29beff-95fe-5d0e-842f-5172aebc400e")
+	)
+	(wire
+		(pts
+			(xy 158.75 218.44)
+			(xy 210.82 218.44)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "88c1dca4-de17-5887-8de7-6f8454a05c0a")
+	)
+	(wire
+		(pts
+			(xy 170.18 74.93)
+			(xy 186.69 74.93)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "3ffd408b-6462-58cb-9103-dcf0f5d7839e")
+	)
+	(wire
+		(pts
+			(xy 170.18 80.01)
+			(xy 186.69 80.01)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "903a0205-e189-5c5d-b61b-80c3e4f2783f")
+	)
+	(wire
+		(pts
+			(xy 170.18 82.55)
+			(xy 186.69 82.55)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "a27f1fd5-ab55-54cd-8e89-56af78fca1af")
+	)
+	(wire
+		(pts
+			(xy 189.23 199.39)
+			(xy 237.49 199.39)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "417247fe-55c3-57b0-b2c7-16e9d5f1c77e")
+	)
+	(wire
+		(pts
+			(xy 210.82 201.93)
+			(xy 210.82 218.44)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "68e790f7-fbf9-5cbd-b238-8f2139d8566c")
+	)
+	(wire
+		(pts
+			(xy 210.82 201.93)
+			(xy 237.49 201.93)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "e6874f6e-fb3f-52d5-87de-4cdd7e59c937")
+	)
+	(wire
+		(pts
+			(xy 228.6 97.79)
+			(xy 302.26 97.79)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "71f80a6a-eb9e-547c-97c8-2cd17f2aa866")
+	)
+	(wire
+		(pts
+			(xy 228.6 172.72)
+			(xy 241.3 172.72)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "921dec76-6189-5458-a4b2-4c02febc53a5")
+	)
+	(wire
+		(pts
+			(xy 228.6 175.26)
+			(xy 241.3 175.26)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "f0eff48b-aafb-5262-9363-4e7a2422c2ac")
+	)
+	(wire
+		(pts
+			(xy 245.11 194.31)
+			(xy 260.35 194.31)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "8501e128-be3c-5f91-9c8d-ac06ee361b04")
+	)
+	(wire
+		(pts
+			(xy 245.11 209.55)
+			(xy 260.35 209.55)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "5473d0a8-73e3-5a83-a941-67fbd7edf29d")
+	)
+	(wire
+		(pts
+			(xy 260.35 194.31)
+			(xy 260.35 209.55)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "3070c5fa-340b-5092-9da4-ee57b7e6ff88")
+	)
+	(wire
+		(pts
+			(xy 262.89 85.09)
+			(xy 262.89 123.19)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "3a298a55-d4f5-5ec2-a896-aeb31430bc6e")
+	)
+	(wire
+		(pts
+			(xy 262.89 85.09)
+			(xy 302.26 85.09)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "d6469d5e-f034-5cd0-b903-fbc52af98d35")
+	)
+	(wire
+		(pts
+			(xy 275.59 95.25)
+			(xy 302.26 95.25)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "4ca9b971-5c15-5ec2-b04d-0a16d404a388")
+	)
+	(wire
+		(pts
+			(xy 288.29 92.71)
+			(xy 302.26 92.71)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "6c105049-9c9e-5dec-84b1-37428caaf78f")
+	)
+	(wire
+		(pts
+			(xy 314.96 68.58)
+			(xy 314.96 72.39)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "70e15314-e525-5139-9f90-3c60d64e4a4c")
+	)
+	(wire
+		(pts
+			(xy 314.96 105.41)
+			(xy 314.96 109.22)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "b1939594-a7e8-5e56-b214-864302ef8b3b")
+	)
+	(wire
+		(pts
+			(xy 318.77 171.45)
+			(xy 318.77 175.26)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "c7e36d8b-b5d7-5e47-aefc-bdaea8ac0b12")
+	)
+	(wire
+		(pts
+			(xy 318.77 190.5)
+			(xy 318.77 194.31)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "87289ef8-d10c-5e2a-b8ac-ad6d96b2c0b1")
+	)
+	(junction
+		(at 83.82 199.39)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "03d3a7c6-5faa-58a5-ad3b-c087571be2b5")
+	)
+	(junction
+		(at 87.63 181.61)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "984b6b62-18ce-52c7-84d3-7c2cb73eb9df")
+	)
+	(text "Scan decoding"
+		(exclude_from_sim no)
+		(at 21.59 21.59 0)
+		(effects
+			(font
+				(size 2.7 2.7)
+				(bold yes)
+				(color 30 57 86 1)
+			)
+			(justify left)
+		)
+		(uuid "41824288-1f4b-58e1-b38b-5d00f189ee66")
+	)
+	(text "Video board    /    Line sampling and timing logic"
+		(exclude_from_sim no)
+		(at 396.24 21.59 0)
+		(effects
+			(font
+				(size 1.52 1.52)
+				(color 40 89 111 1)
+			)
+			(justify right)
+		)
+		(uuid "80b26e64-17d8-55ef-b0f0-99e8e6f4f1a1")
+	)
+	(polyline
+		(pts
+			(xy 21.59 27.94)
+			(xy 397.51 27.94)
+		)
+		(stroke
+			(width 0.254)
+			(type default)
+			(color 104 135 151 1)
+		)
+		(fill
+			(type none)
+		)
+		(uuid "f8bb3f41-4c07-53c5-bb65-e4378bf70d58")
+	)
+	(text "Vertical count"
+		(exclude_from_sim no)
+		(at 25.4 38.1 0)
+		(effects
+			(font
+				(size 1.75 1.75)
+				(bold yes)
+				(color 35 90 106 1)
+			)
+			(justify left)
+		)
+		(uuid "7ace872a-ec56-527f-99da-e7a92c5ea24f")
+	)
+	(text "Line register"
+		(exclude_from_sim no)
+		(at 147.32 38.1 0)
+		(effects
+			(font
+				(size 1.75 1.75)
+				(bold yes)
+				(color 35 90 106 1)
+			)
+			(justify left)
+		)
+		(uuid "30cae2c2-e180-5f8e-b472-924453ed1c08")
+	)
+	(text "Vertical interval selection"
+		(exclude_from_sim no)
+		(at 279.4 38.1 0)
+		(effects
+			(font
+				(size 1.75 1.75)
+				(bold yes)
+				(color 35 90 106 1)
+			)
+			(justify left)
+		)
+		(uuid "66fe1d7c-2f97-5583-a559-7713fa2fb23b")
+	)
+	(symbol
+		(lib_id "74xx:74LS273")
+		(at 157.48 87.63 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "1b98a5c1-d3d8-5af6-99c7-315a8f9eca4f")
+		(property "Reference" "IC62"
+			(at 149.86 67.31 0)
+			(effects
+				(font
+					(size 1.32 1.32)
+				)
+			)
+		)
+		(property "Value" "74LS273"
+			(at 149.86 69.85 0)
+			(effects
+				(font
+					(size 1.32 1.32)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "9629d544-1580-552a-8c49-c88c90bfc567")
+		)
+		(pin "10"
+			(uuid "e761f23a-61ce-5ecf-8beb-06b73efe5ed6")
+		)
+		(pin "11"
+			(uuid "6098244f-5eed-5905-94f7-d48c36f42e46")
+		)
+		(pin "12"
+			(uuid "3dac0a1f-c083-5d49-a57a-4848b81cedf9")
+		)
+		(pin "13"
+			(uuid "c0a0d080-1dcd-5613-adfb-1510b3049a22")
+		)
+		(pin "14"
+			(uuid "35bf12e1-8af0-5df8-912d-961020310b17")
+		)
+		(pin "15"
+			(uuid "36656953-c59b-576d-93c7-fdeca973b1d8")
+		)
+		(pin "16"
+			(uuid "1c8a875b-813c-5123-984e-460510edcabe")
+		)
+		(pin "17"
+			(uuid "50271640-6271-50e4-840c-f0366ac126cb")
+		)
+		(pin "18"
+			(uuid "3172c7b3-ab96-5c38-a9b9-77883c634c60")
+		)
+		(pin "19"
+			(uuid "0fd390a9-4211-571b-8701-2e2fca66bc56")
+		)
+		(pin "2"
+			(uuid "451ceb15-5ee6-5ca7-92cb-2237c6c2935f")
+		)
+		(pin "20"
+			(uuid "d17383b5-d696-539e-942b-1305d2aeac48")
+		)
+		(pin "3"
+			(uuid "5e9d6d04-609f-51e1-b120-43ed569e9721")
+		)
+		(pin "4"
+			(uuid "3587430b-04be-5f48-a9b8-2fac1cb59ef5")
+		)
+		(pin "5"
+			(uuid "ade07283-b653-544d-9ded-c19f64a0a8a2")
+		)
+		(pin "6"
+			(uuid "1efeddb2-b011-5d0e-8285-9ec484523b73")
+		)
+		(pin "7"
+			(uuid "d70a7499-ce35-5214-ab47-505618933a2d")
+		)
+		(pin "8"
+			(uuid "ad2c4cd8-3742-5db0-a885-23b121d2a7a2")
+		)
+		(pin "9"
+			(uuid "e2c75b07-9904-58e9-b825-acb0a2a2ae56")
+		)
+		(instances
+			(project "video"
+				(path "/fc03c1e3-cf87-5ad2-9518-036840792906/c171c55a-aba6-51e4-b7a9-b982af87de62"
+					(reference "IC62")
+					(unit 1)
+				)
+			)
+			(project "argus"
+				(path "/bc4acfee-be8c-58bc-b338-8a496dd3d6f8/6b47fea5-053e-577a-9c31-6181a5569ac2/c171c55a-aba6-51e4-b7a9-b982af87de62"
+					(reference "V-IC62")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "74xx:74LS138")
+		(at 314.96 87.63 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "7f61c2bb-98fd-55fe-8216-050d83f0d4d6")
+		(property "Reference" "IC116"
+			(at 307.34 72.39 0)
+			(effects
+				(font
+					(size 1.32 1.32)
+				)
+			)
+		)
+		(property "Value" "74LS138"
+			(at 307.34 74.93 0)
+			(effects
+				(font
+					(size 1.32 1.32)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "63be21b8-afdf-55dd-9f9e-32439cad08d8")
+		)
+		(pin "10"
+			(uuid "e584d8d2-8113-5e95-bd10-782a4dc3336d")
+		)
+		(pin "11"
+			(uuid "ca5b20e8-7022-5a55-a49c-49af2b09229e")
+		)
+		(pin "12"
+			(uuid "d8ac8db7-417a-5927-aea3-e2b4d1691b00")
+		)
+		(pin "13"
+			(uuid "6c0ca4f4-b3e9-5130-b1af-95411fdb41cb")
+		)
+		(pin "14"
+			(uuid "c9ba4a25-1653-59b4-a8d6-ba8cf6692f2d")
+		)
+		(pin "15"
+			(uuid "df7103ef-69f2-5509-a6a5-1cb2bbbb4c1a")
+		)
+		(pin "16"
+			(uuid "61017d08-d583-5eaf-8d59-1ea62e2c166b")
+		)
+		(pin "2"
+			(uuid "e144ff90-406f-5198-84b9-1de043e14e07")
+		)
+		(pin "3"
+			(uuid "c61c78e3-1266-57de-9def-a8dba9025519")
+		)
+		(pin "4"
+			(uuid "07afa622-e5dd-5461-b093-764b692f09e0")
+		)
+		(pin "5"
+			(uuid "005821ca-1eaa-5bda-aee2-1a6f0e8064ff")
+		)
+		(pin "6"
+			(uuid "2ef23009-6b9b-5e42-b086-256b084a99a6")
+		)
+		(pin "7"
+			(uuid "b320b288-6f40-5833-9ea6-71129018ad76")
+		)
+		(pin "8"
+			(uuid "9ba8b6bf-5421-5ce7-a52a-94dcb692b9ce")
+		)
+		(pin "9"
+			(uuid "985db1ed-f311-50ca-bd5e-6c81e68f0d9d")
+		)
+		(instances
+			(project "video"
+				(path "/fc03c1e3-cf87-5ad2-9518-036840792906/c171c55a-aba6-51e4-b7a9-b982af87de62"
+					(reference "IC116")
+					(unit 1)
+				)
+			)
+			(project "argus"
+				(path "/bc4acfee-be8c-58bc-b338-8a496dd3d6f8/6b47fea5-053e-577a-9c31-6181a5569ac2/c171c55a-aba6-51e4-b7a9-b982af87de62"
+					(reference "V-IC116")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(hierarchical_label "VJ[0..8]"
+		(shape bidirectional)
+		(at 26.67 52.07 180)
+		(effects
+			(font
+				(size 1.43 1.43)
+			)
+			(justify right)
+		)
+		(uuid "949a7804-6b33-58da-9868-b49c371f5309")
+	)
+	(label "VJ1"
+		(at 91.44 77.47 0)
+		(effects
+			(font
+				(size 1.22 1.22)
+			)
+			(justify left bottom)
+		)
+		(uuid "51c1678c-b7fc-5f8e-a816-b1e0ab59edac")
+	)
+	(bus_entry
+		(at 90.17 76.2)
+		(size 1.27 1.27)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "62aaa643-6f08-57e3-b0ee-e2a7daa1bd88")
+	)
+	(label "VJ6"
+		(at 91.44 80.01 0)
+		(effects
+			(font
+				(size 1.22 1.22)
+			)
+			(justify left bottom)
+		)
+		(uuid "61a6f253-a4d2-5381-9980-6d72dd559239")
+	)
+	(bus_entry
+		(at 90.17 78.74)
+		(size 1.27 1.27)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "c8edc63b-1e32-592b-9043-24080ad47822")
+	)
+	(label "VJ7"
+		(at 91.44 82.55 0)
+		(effects
+			(font
+				(size 1.22 1.22)
+			)
+			(justify left bottom)
+		)
+		(uuid "50e1795c-ba42-5760-a8ca-bcdf81f59a53")
+	)
+	(bus_entry
+		(at 90.17 81.28)
+		(size 1.27 1.27)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "2701e6be-841d-517c-a4c2-7a748032e6e1")
+	)
+	(label "VJ0"
+		(at 91.44 87.63 0)
+		(effects
+			(font
+				(size 1.22 1.22)
+			)
+			(justify left bottom)
+		)
+		(uuid "9659e6dc-49d7-5f5c-b3dc-ebf0f0d4cf3b")
+	)
+	(bus_entry
+		(at 90.17 86.36)
+		(size 1.27 1.27)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "de230ae7-d040-5fe5-b04b-c82a68b5bd83")
+	)
+	(symbol
+		(lib_id "power:+5V")
+		(at 132.08 107.95 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "df36f0e7-84b8-5ec2-8099-e072cd70f446")
+		(property "Reference" "#PWR4051"
+			(at 132.08 107.95 0)
+			(effects
+				(font
+					(size 1.23 1.23)
+				)
+				(hide yes)
+			)
+		)
+		(property "Value" "+5V"
+			(at 132.08 104.14 0)
+			(effects
+				(font
+					(size 1.23 1.23)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "c233f04c-9bbe-5e4a-90ae-5b8994aa2a38")
+		)
+		(instances
+			(project "video"
+				(path "/fc03c1e3-cf87-5ad2-9518-036840792906/c171c55a-aba6-51e4-b7a9-b982af87de62"
+					(reference "#PWR4051")
+					(unit 1)
+				)
+			)
+			(project "argus"
+				(path "/bc4acfee-be8c-58bc-b338-8a496dd3d6f8/6b47fea5-053e-577a-9c31-6181a5569ac2/c171c55a-aba6-51e4-b7a9-b982af87de62"
+					(reference "#PWR9051")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(label "VJ8"
+		(at 228.6 97.79 0)
+		(effects
+			(font
+				(size 1.22 1.22)
+			)
+			(justify left bottom)
+		)
+		(uuid "eb503344-8f91-52ee-9036-745120a168b8")
+	)
+	(bus_entry
+		(at 227.33 96.52)
+		(size 1.27 1.27)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "45ca38e1-5939-5c24-8d9f-b53322ce0d95")
+	)
+	(symbol
+		(lib_id "power:+5V")
+		(at 288.29 91.44 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "45af3fc3-29ab-5b5a-8e9c-658ec93f14bd")
+		(property "Reference" "#PWR4052"
+			(at 288.29 91.44 0)
+			(effects
+				(font
+					(size 1.23 1.23)
+				)
+				(hide yes)
+			)
+		)
+		(property "Value" "+5V"
+			(at 288.29 87.63 0)
+			(effects
+				(font
+					(size 1.23 1.23)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "4bb9471c-5800-5b8e-bab2-7204c04293df")
+		)
+		(instances
+			(project "video"
+				(path "/fc03c1e3-cf87-5ad2-9518-036840792906/c171c55a-aba6-51e4-b7a9-b982af87de62"
+					(reference "#PWR4052")
+					(unit 1)
+				)
+			)
+			(project "argus"
+				(path "/bc4acfee-be8c-58bc-b338-8a496dd3d6f8/6b47fea5-053e-577a-9c31-6181a5569ac2/c171c55a-aba6-51e4-b7a9-b982af87de62"
+					(reference "#PWR9052")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(hierarchical_label "W2_[1..38]"
+		(shape bidirectional)
+		(at 26.67 132.08 180)
+		(effects
+			(font
+				(size 1.43 1.43)
+			)
+			(justify right)
+		)
+		(uuid "b0a73387-797a-513f-a63e-3d41acf841ae")
+	)
+	(label "W2_12"
+		(at 74.93 97.79 0)
+		(effects
+			(font
+				(size 1.22 1.22)
+			)
+			(justify left bottom)
+		)
+		(uuid "c424d895-4efb-5382-a901-067aef3d36de")
+	)
+	(bus_entry
+		(at 73.66 96.52)
+		(size 1.27 1.27)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "ca376496-3578-52cb-9014-3e28188c4f8c")
+	)
+	(label "W2_21"
+		(at 275.59 95.25 0)
+		(effects
+			(font
+				(size 1.22 1.22)
+			)
+			(justify left bottom)
+		)
+		(uuid "dd9d4099-6f42-533f-8e5e-104d59603f4f")
+	)
+	(bus_entry
+		(at 274.32 93.98)
+		(size 1.27 1.27)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "268e62d1-6100-58c5-ac24-41146b96fe51")
+	)
+	(text "V2 also reaches IC30 pin 4."
+		(exclude_from_sim no)
+		(at 25.4 66.04 0)
+		(effects
+			(font
+				(size 1.39 1.39)
+				(color 43 68 87 1)
+			)
+			(justify left)
+		)
+		(uuid "4160d601-61de-5e57-8d18-fe02f5405a96")
+	)
+	(text "H4 clocks IC62."
+		(exclude_from_sim no)
+		(at 170.18 111.76 0)
+		(effects
+			(font
+				(size 1.39 1.39)
+				(color 43 68 87 1)
+			)
+			(justify left)
+		)
+		(uuid "ee164241-83e2-50c2-ad7c-9a44f6ac5987")
+	)
+	(text "V8 inhibits the 138 during the upper half of the count."
+		(exclude_from_sim no)
+		(at 285.75 119.38 0)
+		(effects
+			(font
+				(size 1.39 1.39)
+				(color 43 68 87 1)
+			)
+			(justify left)
+		)
+		(uuid "f44ebbad-1bb9-5075-9572-4e7ac618cac8")
+	)
+	(text "IC130B Q drives J1.30 and IC116 pin 5."
+		(exclude_from_sim no)
+		(at 285.75 123.19 0)
+		(effects
+			(font
+				(size 1.39 1.39)
+				(color 43 68 87 1)
+			)
+			(justify left)
+		)
+		(uuid "3c6a7ed8-acb9-54b8-aa2c-15c69edd806e")
+	)
+	(text "Horizontal phases"
+		(exclude_from_sim no)
+		(at 25.4 151.13 0)
+		(effects
+			(font
+				(size 1.75 1.75)
+				(bold yes)
+				(color 35 90 106 1)
+			)
+			(justify left)
+		)
+		(uuid "5392248e-7f27-53c7-8dc1-370c04234eb3")
+	)
+	(text "Blanking and sync candidates"
+		(exclude_from_sim no)
+		(at 157.48 151.13 0)
+		(effects
+			(font
+				(size 1.75 1.75)
+				(bold yes)
+				(color 35 90 106 1)
+			)
+			(justify left)
+		)
+		(uuid "8d0c5edb-9e15-5edc-bb47-0edf45e56a76")
+	)
+	(text "Vertical active window"
+		(exclude_from_sim no)
+		(at 304.8 151.13 0)
+		(effects
+			(font
+				(size 1.75 1.75)
+				(bold yes)
+				(color 35 90 106 1)
+			)
+			(justify left)
+		)
+		(uuid "3a447004-1279-5aac-9e36-d00ff1e3b165")
+	)
+	(symbol
+		(lib_id "74xx:74LS138")
+		(at 110.49 189.23 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "5ddf1365-49ac-527d-8441-79cf192f5aa8")
+		(property "Reference" "IC31"
+			(at 102.87 173.99 0)
+			(effects
+				(font
+					(size 1.32 1.32)
+				)
+			)
+		)
+		(property "Value" "74LS138"
+			(at 102.87 176.53 0)
+			(effects
+				(font
+					(size 1.32 1.32)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "3009f501-3c2c-5996-ac81-0f9901ea0fb3")
+		)
+		(pin "10"
+			(uuid "9a0ba978-3205-5502-8fb5-150d3594a6b3")
+		)
+		(pin "11"
+			(uuid "046ca76e-e741-5f9e-b9a7-860c337df3a8")
+		)
+		(pin "12"
+			(uuid "59725a34-b688-5954-904c-1493db5e1a52")
+		)
+		(pin "13"
+			(uuid "4361c05c-ad8e-505f-8eac-3a0765001100")
+		)
+		(pin "14"
+			(uuid "7f08c4df-5b72-58d7-a1ba-2f624ebed70c")
+		)
+		(pin "15"
+			(uuid "c5cfe015-d6af-535a-8add-8f00f08f1cfe")
+		)
+		(pin "16"
+			(uuid "ccd80269-5678-54c3-8051-3cf7af84fbc6")
+		)
+		(pin "2"
+			(uuid "5a390be0-6cb4-5ab1-920c-2589ea3fccfa")
+		)
+		(pin "3"
+			(uuid "966cb0fe-c589-5a87-bfcd-589063d05866")
+		)
+		(pin "4"
+			(uuid "92391433-e1e9-56e1-a7b5-de4aa96f9db9")
+		)
+		(pin "5"
+			(uuid "bce26f00-6ef1-551d-b1cd-1fd5bd1fb90e")
+		)
+		(pin "6"
+			(uuid "21d379aa-5cba-5c15-993d-f51b94c5d8e3")
+		)
+		(pin "7"
+			(uuid "1922497e-ff47-5504-ae55-6280e745529b")
+		)
+		(pin "8"
+			(uuid "2238d7e1-4ba4-5b08-b154-79a3b7d856df")
+		)
+		(pin "9"
+			(uuid "ff778398-5374-53d6-ad9d-e9fc89ed566f")
+		)
+		(instances
+			(project "video"
+				(path "/fc03c1e3-cf87-5ad2-9518-036840792906/c171c55a-aba6-51e4-b7a9-b982af87de62"
+					(reference "IC31")
+					(unit 1)
+				)
+			)
+			(project "argus"
+				(path "/bc4acfee-be8c-58bc-b338-8a496dd3d6f8/6b47fea5-053e-577a-9c31-6181a5569ac2/c171c55a-aba6-51e4-b7a9-b982af87de62"
+					(reference "V-IC31")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(label "W2_6"
+		(at 74.93 184.15 0)
+		(effects
+			(font
+				(size 1.22 1.22)
+			)
+			(justify left bottom)
+		)
+		(uuid "5d3e0d28-1eaf-5921-932b-ff98ecb5688e")
+	)
+	(bus_entry
+		(at 73.66 182.88)
+		(size 1.27 1.27)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "8a16a8be-df94-5685-a157-fc59721cb02b")
+	)
+	(label "W2_8"
+		(at 74.93 186.69 0)
+		(effects
+			(font
+				(size 1.22 1.22)
+			)
+			(justify left bottom)
+		)
+		(uuid "06151826-2331-5367-894f-0f742ae62610")
+	)
+	(bus_entry
+		(at 73.66 185.42)
+		(size 1.27 1.27)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "239e4341-7816-5b22-8ce1-5133bcc22d4e")
+	)
+	(hierarchical_label "W2_4"
+		(shape bidirectional)
+		(at 26.67 181.61 180)
+		(effects
+			(font
+				(size 1.43 1.43)
+			)
+			(justify right)
+		)
+		(uuid "5233fa25-005c-531d-8ece-afe1349e5d99")
+	)
+	(symbol
+		(lib_id "74xx:74LS04")
+		(at 111.76 160.02 0)
+		(unit 3)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "84f4e25d-7a8d-5818-a5d6-b47c9d8034c4")
+		(property "Reference" "IC78"
+			(at 111.76 151.765 0)
+			(effects
+				(font
+					(size 1.32 1.32)
+				)
+			)
+		)
+		(property "Value" "74LS04"
+			(at 111.76 154.305 0)
+			(effects
+				(font
+					(size 1.32 1.32)
+				)
+			)
+		)
+		(pin "5"
+			(uuid "cff61c82-311c-50dc-b3a7-4881ed0344d3")
+		)
+		(pin "6"
+			(uuid "7914531d-ed06-5045-b0fa-1ee6a7a15184")
+		)
+		(instances
+			(project "video"
+				(path "/fc03c1e3-cf87-5ad2-9518-036840792906/c171c55a-aba6-51e4-b7a9-b982af87de62"
+					(reference "IC78")
+					(unit 3)
+				)
+			)
+			(project "argus"
+				(path "/bc4acfee-be8c-58bc-b338-8a496dd3d6f8/6b47fea5-053e-577a-9c31-6181a5569ac2/c171c55a-aba6-51e4-b7a9-b982af87de62"
+					(reference "V-IC78")
+					(unit 3)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "power:GND")
+		(at 83.82 205.74 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "2c4b7002-59dc-5dad-b7e4-d1d7480e6f8b")
+		(property "Reference" "#PWR4053"
+			(at 83.82 205.74 0)
+			(effects
+				(font
+					(size 1.23 1.23)
+				)
+				(hide yes)
+			)
+		)
+		(property "Value" "GND"
+			(at 83.82 209.55 0)
+			(effects
+				(font
+					(size 1.23 1.23)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "ab4ee798-2f1a-5fbb-bdf5-7b99ca84efdd")
+		)
+		(instances
+			(project "video"
+				(path "/fc03c1e3-cf87-5ad2-9518-036840792906/c171c55a-aba6-51e4-b7a9-b982af87de62"
+					(reference "#PWR4053")
+					(unit 1)
+				)
+			)
+			(project "argus"
+				(path "/bc4acfee-be8c-58bc-b338-8a496dd3d6f8/6b47fea5-053e-577a-9c31-6181a5569ac2/c171c55a-aba6-51e4-b7a9-b982af87de62"
+					(reference "#PWR9053")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "power:+5V")
+		(at 92.71 189.23 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "a76475c6-5c80-5252-ac0b-8d9c5e480bf7")
+		(property "Reference" "#PWR4054"
+			(at 92.71 189.23 0)
+			(effects
+				(font
+					(size 1.23 1.23)
+				)
+				(hide yes)
+			)
+		)
+		(property "Value" "+5V"
+			(at 92.71 185.42 0)
+			(effects
+				(font
+					(size 1.23 1.23)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "dd167142-dc45-59b8-83d8-9ffeeed91940")
+		)
+		(instances
+			(project "video"
+				(path "/fc03c1e3-cf87-5ad2-9518-036840792906/c171c55a-aba6-51e4-b7a9-b982af87de62"
+					(reference "#PWR4054")
+					(unit 1)
+				)
+			)
+			(project "argus"
+				(path "/bc4acfee-be8c-58bc-b338-8a496dd3d6f8/6b47fea5-053e-577a-9c31-6181a5569ac2/c171c55a-aba6-51e4-b7a9-b982af87de62"
+					(reference "#PWR9054")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "74xx:74LS20")
+		(at 248.92 176.53 0)
+		(unit 2)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "1ff5b957-e6da-5ebd-b3a1-d71b1b9032ed")
+		(property "Reference" "IC115"
+			(at 241.3 165.1 0)
+			(effects
+				(font
+					(size 1.32 1.32)
+				)
+			)
+		)
+		(property "Value" "74LS20"
+			(at 241.3 167.64 0)
+			(effects
+				(font
+					(size 1.32 1.32)
+				)
+			)
+		)
+		(pin "10"
+			(uuid "fa0b2636-6710-569c-bdc5-fc288a95de05")
+		)
+		(pin "12"
+			(uuid "4a817609-839a-5b58-9ab6-84e029eb0a41")
+		)
+		(pin "13"
+			(uuid "e780c3df-3766-59d4-8591-150fb062a772")
+		)
+		(pin "8"
+			(uuid "138a8a44-f55f-5e33-a097-d18c095530ea")
+		)
+		(pin "9"
+			(uuid "ffdffd01-16bc-549b-81bf-5bf3c9430ccb")
+		)
+		(instances
+			(project "video"
+				(path "/fc03c1e3-cf87-5ad2-9518-036840792906/c171c55a-aba6-51e4-b7a9-b982af87de62"
+					(reference "IC115")
+					(unit 2)
+				)
+			)
+			(project "argus"
+				(path "/bc4acfee-be8c-58bc-b338-8a496dd3d6f8/6b47fea5-053e-577a-9c31-6181a5569ac2/c171c55a-aba6-51e4-b7a9-b982af87de62"
+					(reference "V-IC115")
+					(unit 2)
+				)
+			)
+		)
+	)
+	(label "VJ6"
+		(at 228.6 172.72 0)
+		(effects
+			(font
+				(size 1.22 1.22)
+			)
+			(justify left bottom)
+		)
+		(uuid "8b3d1e8f-880b-5934-89dc-eef5fef2d754")
+	)
+	(bus_entry
+		(at 227.33 171.45)
+		(size 1.27 1.27)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "27dc76e1-a320-59a1-b3d6-b820c9698c11")
+	)
+	(label "VJ7"
+		(at 228.6 175.26 0)
+		(effects
+			(font
+				(size 1.22 1.22)
+			)
+			(justify left bottom)
+		)
+		(uuid "3f73fa7b-b119-5703-8016-f30954d101e6")
+	)
+	(bus_entry
+		(at 227.33 173.99)
+		(size 1.27 1.27)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "4a22a091-4142-57de-b745-9d852356759f")
+	)
+	(symbol
+		(lib_id "74xx:74LS20")
+		(at 181.61 199.39 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "a6907226-1c6d-53b8-90fa-3195d92883ab")
+		(property "Reference" "IC115"
+			(at 173.99 187.96 0)
+			(effects
+				(font
+					(size 1.32 1.32)
+				)
+			)
+		)
+		(property "Value" "74LS20"
+			(at 173.99 190.5 0)
+			(effects
+				(font
+					(size 1.32 1.32)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "d13d22a5-3b6b-543d-9a15-724f56c4c3bf")
+		)
+		(pin "2"
+			(uuid "9f8fe38e-2259-5c86-890b-c9de11d08b42")
+		)
+		(pin "4"
+			(uuid "60facf2f-e675-597a-9c57-e58302b71aa1")
+		)
+		(pin "5"
+			(uuid "efa7bff6-c7ce-57f6-8af6-c2a9eb5e11f4")
+		)
+		(pin "6"
+			(uuid "a5754bd0-2624-5e83-86c8-378b9b9d7932")
+		)
+		(instances
+			(project "video"
+				(path "/fc03c1e3-cf87-5ad2-9518-036840792906/c171c55a-aba6-51e4-b7a9-b982af87de62"
+					(reference "IC115")
+					(unit 1)
+				)
+			)
+			(project "argus"
+				(path "/bc4acfee-be8c-58bc-b338-8a496dd3d6f8/6b47fea5-053e-577a-9c31-6181a5569ac2/c171c55a-aba6-51e4-b7a9-b982af87de62"
+					(reference "V-IC115")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "74xx:74LS74")
+		(at 245.11 201.93 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "5023475b-175c-5746-a09f-09ba8f1f0eac")
+		(property "Reference" "IC74"
+			(at 237.49 191.77 0)
+			(effects
+				(font
+					(size 1.32 1.32)
+				)
+			)
+		)
+		(property "Value" "74LS74A"
+			(at 237.49 194.31 0)
+			(effects
+				(font
+					(size 1.32 1.32)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "801c1325-05e7-5a0d-9205-f24aae562d5c")
+		)
+		(pin "2"
+			(uuid "9d0181b6-4085-5b20-b831-cb2e539af8d0")
+		)
+		(pin "3"
+			(uuid "74759007-c936-5b56-a27d-ba98b423f926")
+		)
+		(pin "4"
+			(uuid "f2612ba6-2115-594c-af6c-810a5f9556d2")
+		)
+		(pin "5"
+			(uuid "c49d2ba6-c9d8-5324-b0ee-685ecae2681f")
+		)
+		(pin "6"
+			(uuid "f7c1c294-6a0d-517f-a299-ea4458493476")
+		)
+		(instances
+			(project "video"
+				(path "/fc03c1e3-cf87-5ad2-9518-036840792906/c171c55a-aba6-51e4-b7a9-b982af87de62"
+					(reference "IC74")
+					(unit 1)
+				)
+			)
+			(project "argus"
+				(path "/bc4acfee-be8c-58bc-b338-8a496dd3d6f8/6b47fea5-053e-577a-9c31-6181a5569ac2/c171c55a-aba6-51e4-b7a9-b982af87de62"
+					(reference "V-IC74")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(hierarchical_label "LAYER_CLK"
+		(shape bidirectional)
+		(at 158.75 218.44 180)
+		(effects
+			(font
+				(size 1.43 1.43)
+			)
+			(justify right)
+		)
+		(uuid "83389739-ec79-5525-b102-3d29dbb894a4")
+	)
+	(symbol
+		(lib_id "74xx:74LS74")
+		(at 318.77 182.88 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "b75fd21c-8dd5-548a-9bd1-4b3b32573652")
+		(property "Reference" "IC130"
+			(at 311.15 172.72 0)
+			(effects
+				(font
+					(size 1.32 1.32)
+				)
+			)
+		)
+		(property "Value" "74LS74A"
+			(at 311.15 175.26 0)
+			(effects
+				(font
+					(size 1.32 1.32)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "cff70a96-a0a1-5566-baf9-7bdce3c1785a")
+		)
+		(pin "2"
+			(uuid "e9b50b55-cd2e-5cdf-8a97-d4d1fedff70d")
+		)
+		(pin "3"
+			(uuid "0b101771-464b-581d-ac5a-e2fed801302e")
+		)
+		(pin "4"
+			(uuid "3c3a1bc2-3bf3-5247-b64b-0798cfc5e3c2")
+		)
+		(pin "5"
+			(uuid "b6f374cb-42b3-5641-b285-6a10a1f7ba36")
+		)
+		(pin "6"
+			(uuid "b864b0d4-08b3-5c72-b97a-16b2bd3e79f0")
+		)
+		(instances
+			(project "video"
+				(path "/fc03c1e3-cf87-5ad2-9518-036840792906/c171c55a-aba6-51e4-b7a9-b982af87de62"
+					(reference "IC130")
+					(unit 1)
+				)
+			)
+			(project "argus"
+				(path "/bc4acfee-be8c-58bc-b338-8a496dd3d6f8/6b47fea5-053e-577a-9c31-6181a5569ac2/c171c55a-aba6-51e4-b7a9-b982af87de62"
+					(reference "V-IC130")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "74xx:74LS74")
+		(at 368.3 182.88 0)
+		(unit 2)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "468de721-990e-5475-a2f5-6322ed6f6982")
+		(property "Reference" "IC130"
+			(at 360.68 172.72 0)
+			(effects
+				(font
+					(size 1.32 1.32)
+				)
+			)
+		)
+		(property "Value" "74LS74A"
+			(at 360.68 175.26 0)
+			(effects
+				(font
+					(size 1.32 1.32)
+				)
+			)
+		)
+		(pin "10"
+			(uuid "cf180d19-c71f-5c18-8f32-f18e80b2da0f")
+		)
+		(pin "11"
+			(uuid "e93c820a-0afb-5838-a898-a110c849f758")
+		)
+		(pin "12"
+			(uuid "709782e1-5d51-540e-a198-262cf0d220de")
+		)
+		(pin "13"
+			(uuid "d7667490-2d77-58c3-a49f-6893a9f144d4")
+		)
+		(pin "8"
+			(uuid "1a4464ea-1419-5c90-9046-786c62f86d70")
+		)
+		(pin "9"
+			(uuid "8147fea6-b377-5a1c-ad92-6db0f73ea6ad")
+		)
+		(instances
+			(project "video"
+				(path "/fc03c1e3-cf87-5ad2-9518-036840792906/c171c55a-aba6-51e4-b7a9-b982af87de62"
+					(reference "IC130")
+					(unit 2)
+				)
+			)
+			(project "argus"
+				(path "/bc4acfee-be8c-58bc-b338-8a496dd3d6f8/6b47fea5-053e-577a-9c31-6181a5569ac2/c171c55a-aba6-51e4-b7a9-b982af87de62"
+					(reference "V-IC130")
+					(unit 2)
+				)
+			)
+		)
+	)
+	(text "Both halves sample on rising V4."
+		(exclude_from_sim no)
+		(at 302.26 205.74 0)
+		(effects
+			(font
+				(size 1.39 1.39)
+				(color 43 68 87 1)
+			)
+			(justify left)
+		)
+		(uuid "a2975a01-7b07-5258-9123-449e353c1684")
+	)
+	(text "IC130A Q clears IC130B when low."
+		(exclude_from_sim no)
+		(at 302.26 209.55 0)
+		(effects
+			(font
+				(size 1.39 1.39)
+				(color 43 68 87 1)
+			)
+			(justify left)
+		)
+		(uuid "a692065c-a04e-56a1-ac2a-aff2c0ac3e5c")
+	)
+	(text "IC130B Q is high from V272 through V495."
+		(exclude_from_sim no)
+		(at 302.26 213.36 0)
+		(effects
+			(font
+				(size 1.39 1.39)
+				(color 43 68 87 1)
+			)
+			(justify left)
+		)
+		(uuid "6724ff6a-92bf-5762-a214-1c7b30da5242")
+	)
+	(text "H0 reaches IC31 pin 1 and IC14 pin 5."
+		(exclude_from_sim no)
+		(at 25.4 222.25 0)
+		(effects
+			(font
+				(size 1.39 1.39)
+				(color 43 68 87 1)
+			)
+			(justify left)
+		)
+		(uuid "84170458-3b78-563f-8145-d2eb8fdd9667")
+	)
+	(text "The lower two counter taps are H1 and H2."
+		(exclude_from_sim no)
+		(at 25.4 226.06 0)
+		(effects
+			(font
+				(size 1.39 1.39)
+				(color 43 68 87 1)
+			)
+			(justify left)
+		)
+		(uuid "fc92d871-b498-55cd-8aa3-eddb41eedf2c")
+	)
+	(text "Supplies"
+		(exclude_from_sim no)
+		(at 26.67 238.76 0)
+		(effects
+			(font
+				(size 1.75 1.75)
+				(bold yes)
+				(color 35 90 106 1)
+			)
+			(justify left)
+		)
+		(uuid "653e271f-ba80-5903-a109-dcbd344d3156")
+	)
+	(symbol
+		(lib_id "74xx:74LS20")
+		(at 44.45 259.08 0)
+		(unit 3)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "4503217d-1536-54ca-9848-39ec082ddf69")
+		(property "Reference" "IC115"
+			(at 57.15 257.81 0)
+			(effects
+				(font
+					(size 1.32 1.32)
+				)
+			)
+		)
+		(property "Value" "74LS20"
+			(at 57.15 260.35 0)
+			(effects
+				(font
+					(size 1.32 1.32)
+				)
+			)
+		)
+		(pin "14"
+			(uuid "b12bdc40-d66b-5f2e-850e-2242db514014")
+		)
+		(pin "7"
+			(uuid "ad81e69a-6395-5d33-9d47-4f67091bc169")
+		)
+		(instances
+			(project "video"
+				(path "/fc03c1e3-cf87-5ad2-9518-036840792906/c171c55a-aba6-51e4-b7a9-b982af87de62"
+					(reference "IC115")
+					(unit 3)
+				)
+			)
+			(project "argus"
+				(path "/bc4acfee-be8c-58bc-b338-8a496dd3d6f8/6b47fea5-053e-577a-9c31-6181a5569ac2/c171c55a-aba6-51e4-b7a9-b982af87de62"
+					(reference "V-IC115")
+					(unit 3)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "74xx:74LS74")
+		(at 92.71 259.08 0)
+		(unit 3)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "fee82390-dcba-5e2c-a673-e9bfc816efa7")
+		(property "Reference" "IC130"
+			(at 105.41 257.81 0)
+			(effects
+				(font
+					(size 1.32 1.32)
+				)
+			)
+		)
+		(property "Value" "74LS74A"
+			(at 105.41 260.35 0)
+			(effects
+				(font
+					(size 1.32 1.32)
+				)
+			)
+		)
+		(pin "14"
+			(uuid "46982ca0-8120-522b-9b44-9d4984bf4df5")
+		)
+		(pin "7"
+			(uuid "122678f4-e46e-54f1-b471-9f4afd125bf5")
+		)
+		(instances
+			(project "video"
+				(path "/fc03c1e3-cf87-5ad2-9518-036840792906/c171c55a-aba6-51e4-b7a9-b982af87de62"
+					(reference "IC130")
+					(unit 3)
+				)
+			)
+			(project "argus"
+				(path "/bc4acfee-be8c-58bc-b338-8a496dd3d6f8/6b47fea5-053e-577a-9c31-6181a5569ac2/c171c55a-aba6-51e4-b7a9-b982af87de62"
+					(reference "V-IC130")
+					(unit 3)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "74xx:74LS74")
+		(at 140.97 259.08 0)
+		(unit 3)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "2c0de341-a022-50e0-906f-b7e9e76f9e14")
+		(property "Reference" "IC74"
+			(at 153.67 257.81 0)
+			(effects
+				(font
+					(size 1.32 1.32)
+				)
+			)
+		)
+		(property "Value" "74LS74A"
+			(at 153.67 260.35 0)
+			(effects
+				(font
+					(size 1.32 1.32)
+				)
+			)
+		)
+		(pin "14"
+			(uuid "b0cc2007-d159-5c9e-a4ae-a5e797322402")
+		)
+		(pin "7"
+			(uuid "45e58b55-85c8-50bc-ad94-ca9708d9e356")
+		)
+		(instances
+			(project "video"
+				(path "/fc03c1e3-cf87-5ad2-9518-036840792906/c171c55a-aba6-51e4-b7a9-b982af87de62"
+					(reference "IC74")
+					(unit 3)
+				)
+			)
+			(project "argus"
+				(path "/bc4acfee-be8c-58bc-b338-8a496dd3d6f8/6b47fea5-053e-577a-9c31-6181a5569ac2/c171c55a-aba6-51e4-b7a9-b982af87de62"
+					(reference "V-IC74")
+					(unit 3)
+				)
+			)
+		)
+	)
+	(text "The 74LS138 outputs are active low."
+		(exclude_from_sim no)
+		(at 212.09 247.65 0)
+		(effects
+			(font
+				(size 1.39 1.39)
+				(color 43 68 87 1)
+			)
+			(justify left)
+		)
+		(uuid "8c22c499-9ad9-553c-8167-72902739c583")
+	)
+	(text "Open pins indicate missing evidence, not a design choice."
+		(exclude_from_sim no)
+		(at 212.09 251.46 0)
+		(effects
+			(font
+				(size 1.39 1.39)
+				(color 43 68 87 1)
+			)
+			(justify left)
+		)
+		(uuid "1084f5e4-57d3-579b-a017-be11832b7a36")
+	)
+	(text "Orange power links are inferred from the TTL pinout."
+		(exclude_from_sim no)
+		(at 212.09 260.35 0)
+		(effects
+			(font
+				(size 1.39 1.39)
+				(color 196 90 18 1)
+			)
+			(justify left)
+		)
+		(uuid "bbc79fc5-a7c4-5e62-9e0a-33abdc936324")
+	)
+	(hierarchical_label "LY[0..7]"
+		(shape bidirectional)
+		(at 207.01 67.31 0)
+		(effects
+			(font
+				(size 1.43 1.43)
+			)
+			(justify left)
+		)
+		(uuid "c3e755be-d13e-564c-971f-14c658284ffe")
+	)
+	(label "LY2"
+		(at 186.69 74.93 180)
+		(effects
+			(font
+				(size 1.22 1.22)
+			)
+			(justify right bottom)
+		)
+		(uuid "e6a5c711-c7b9-5542-9b14-e1907b789bcb")
+	)
+	(bus_entry
+		(at 187.96 73.66)
+		(size -1.27 1.27)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "63630151-5310-5d03-85fb-469c4c82cbf9")
+	)
+	(label "LY6"
+		(at 186.69 80.01 180)
+		(effects
+			(font
+				(size 1.22 1.22)
+			)
+			(justify right bottom)
+		)
+		(uuid "d69c86d3-0f28-583c-aa8f-e744c0da0937")
+	)
+	(bus_entry
+		(at 187.96 78.74)
+		(size -1.27 1.27)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "73a26908-0e16-528b-ac8a-d33b00944a11")
+	)
+	(label "LY7"
+		(at 186.69 82.55 180)
+		(effects
+			(font
+				(size 1.22 1.22)
+			)
+			(justify right bottom)
+		)
+		(uuid "ccc7c65d-43d1-5020-abd4-7cdfc2bf0dba")
+	)
+	(bus_entry
+		(at 187.96 81.28)
+		(size -1.27 1.27)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "c7f21763-9f66-5ae3-a7bd-2ac613acdc5a")
+	)
+	(symbol
+		(lib_id "power:GND")
+		(at 157.48 111.76 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "e5facad7-8431-5719-8288-336e275254b5")
+		(property "Reference" "#PWR4077"
+			(at 157.48 111.76 0)
+			(effects
+				(font
+					(size 1.23 1.23)
+				)
+				(hide yes)
+			)
+		)
+		(property "Value" "GND"
+			(at 157.48 115.57 0)
+			(effects
+				(font
+					(size 1.23 1.23)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "a4926169-a91f-5887-aac4-58d545aa2941")
+		)
+		(instances
+			(project "video"
+				(path "/fc03c1e3-cf87-5ad2-9518-036840792906/c171c55a-aba6-51e4-b7a9-b982af87de62"
+					(reference "#PWR4077")
+					(unit 1)
+				)
+			)
+			(project "argus"
+				(path "/bc4acfee-be8c-58bc-b338-8a496dd3d6f8/6b47fea5-053e-577a-9c31-6181a5569ac2/c171c55a-aba6-51e4-b7a9-b982af87de62"
+					(reference "#PWR9077")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "power:+5V")
+		(at 157.48 63.5 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "91e17372-18d0-519e-bad1-85fd51b68d90")
+		(property "Reference" "#PWR4078"
+			(at 157.48 63.5 0)
+			(effects
+				(font
+					(size 1.23 1.23)
+				)
+				(hide yes)
+			)
+		)
+		(property "Value" "+5V"
+			(at 157.48 59.69 0)
+			(effects
+				(font
+					(size 1.23 1.23)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "5f4f4f6f-6c38-5191-9d48-679d555b20dd")
+		)
+		(instances
+			(project "video"
+				(path "/fc03c1e3-cf87-5ad2-9518-036840792906/c171c55a-aba6-51e4-b7a9-b982af87de62"
+					(reference "#PWR4078")
+					(unit 1)
+				)
+			)
+			(project "argus"
+				(path "/bc4acfee-be8c-58bc-b338-8a496dd3d6f8/6b47fea5-053e-577a-9c31-6181a5569ac2/c171c55a-aba6-51e4-b7a9-b982af87de62"
+					(reference "#PWR9078")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "power:+5V")
+		(at 314.96 68.58 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "55a6584c-29dc-52c5-b2d6-2c55384bc054")
+		(property "Reference" "#PWR4079"
+			(at 314.96 68.58 0)
+			(effects
+				(font
+					(size 1.23 1.23)
+				)
+				(hide yes)
+			)
+		)
+		(property "Value" "+5V"
+			(at 314.96 64.77 0)
+			(effects
+				(font
+					(size 1.23 1.23)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "c47c24d5-dabd-5589-a5c1-5c03b0f6bf75")
+		)
+		(instances
+			(project "video"
+				(path "/fc03c1e3-cf87-5ad2-9518-036840792906/c171c55a-aba6-51e4-b7a9-b982af87de62"
+					(reference "#PWR4079")
+					(unit 1)
+				)
+			)
+			(project "argus"
+				(path "/bc4acfee-be8c-58bc-b338-8a496dd3d6f8/6b47fea5-053e-577a-9c31-6181a5569ac2/c171c55a-aba6-51e4-b7a9-b982af87de62"
+					(reference "#PWR9079")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "power:GND")
+		(at 314.96 109.22 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "280116bc-c4c9-5d3c-90eb-913bcdf7886c")
+		(property "Reference" "#PWR4080"
+			(at 314.96 109.22 0)
+			(effects
+				(font
+					(size 1.23 1.23)
+				)
+				(hide yes)
+			)
+		)
+		(property "Value" "GND"
+			(at 314.96 113.03 0)
+			(effects
+				(font
+					(size 1.23 1.23)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "8e0f87d5-677d-5fd4-ba42-ef7bbe89d2b5")
+		)
+		(instances
+			(project "video"
+				(path "/fc03c1e3-cf87-5ad2-9518-036840792906/c171c55a-aba6-51e4-b7a9-b982af87de62"
+					(reference "#PWR4080")
+					(unit 1)
+				)
+			)
+			(project "argus"
+				(path "/bc4acfee-be8c-58bc-b338-8a496dd3d6f8/6b47fea5-053e-577a-9c31-6181a5569ac2/c171c55a-aba6-51e4-b7a9-b982af87de62"
+					(reference "#PWR9080")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "power:+5V")
+		(at 110.49 170.18 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "8737de49-2abb-5672-810f-b66179463036")
+		(property "Reference" "#PWR4081"
+			(at 110.49 170.18 0)
+			(effects
+				(font
+					(size 1.23 1.23)
+				)
+				(hide yes)
+			)
+		)
+		(property "Value" "+5V"
+			(at 110.49 166.37 0)
+			(effects
+				(font
+					(size 1.23 1.23)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "61dc066d-6c74-5fba-b198-8e68daebf719")
+		)
+		(instances
+			(project "video"
+				(path "/fc03c1e3-cf87-5ad2-9518-036840792906/c171c55a-aba6-51e4-b7a9-b982af87de62"
+					(reference "#PWR4081")
+					(unit 1)
+				)
+			)
+			(project "argus"
+				(path "/bc4acfee-be8c-58bc-b338-8a496dd3d6f8/6b47fea5-053e-577a-9c31-6181a5569ac2/c171c55a-aba6-51e4-b7a9-b982af87de62"
+					(reference "#PWR9081")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "power:GND")
+		(at 110.49 210.82 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "d6ec6c4e-f728-598f-878c-29ec5a3187ba")
+		(property "Reference" "#PWR4082"
+			(at 110.49 210.82 0)
+			(effects
+				(font
+					(size 1.23 1.23)
+				)
+				(hide yes)
+			)
+		)
+		(property "Value" "GND"
+			(at 110.49 214.63 0)
+			(effects
+				(font
+					(size 1.23 1.23)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "30081ffd-fe73-51da-a4ca-2915dc8ed0a1")
+		)
+		(instances
+			(project "video"
+				(path "/fc03c1e3-cf87-5ad2-9518-036840792906/c171c55a-aba6-51e4-b7a9-b982af87de62"
+					(reference "#PWR4082")
+					(unit 1)
+				)
+			)
+			(project "argus"
+				(path "/bc4acfee-be8c-58bc-b338-8a496dd3d6f8/6b47fea5-053e-577a-9c31-6181a5569ac2/c171c55a-aba6-51e4-b7a9-b982af87de62"
+					(reference "#PWR9082")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "power:+5V")
+		(at 318.77 194.31 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "6b451813-4d91-5ad8-bed1-c067c4a6e642")
+		(property "Reference" "#PWR4083"
+			(at 318.77 194.31 0)
+			(effects
+				(font
+					(size 1.23 1.23)
+				)
+				(hide yes)
+			)
+		)
+		(property "Value" "+5V"
+			(at 318.77 190.5 0)
+			(effects
+				(font
+					(size 1.23 1.23)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "da604272-1d84-5b16-9f38-83e1d285b0c5")
+		)
+		(instances
+			(project "video"
+				(path "/fc03c1e3-cf87-5ad2-9518-036840792906/c171c55a-aba6-51e4-b7a9-b982af87de62"
+					(reference "#PWR4083")
+					(unit 1)
+				)
+			)
+			(project "argus"
+				(path "/bc4acfee-be8c-58bc-b338-8a496dd3d6f8/6b47fea5-053e-577a-9c31-6181a5569ac2/c171c55a-aba6-51e4-b7a9-b982af87de62"
+					(reference "#PWR9083")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "power:+5V")
+		(at 318.77 171.45 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "15269327-8d17-5521-bdc6-f52496fac557")
+		(property "Reference" "#PWR4084"
+			(at 318.77 171.45 0)
+			(effects
+				(font
+					(size 1.23 1.23)
+				)
+				(hide yes)
+			)
+		)
+		(property "Value" "+5V"
+			(at 318.77 167.64 0)
+			(effects
+				(font
+					(size 1.23 1.23)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "4b01af3c-f285-5a22-b091-84b6d762448a")
+		)
+		(instances
+			(project "video"
+				(path "/fc03c1e3-cf87-5ad2-9518-036840792906/c171c55a-aba6-51e4-b7a9-b982af87de62"
+					(reference "#PWR4084")
+					(unit 1)
+				)
+			)
+			(project "argus"
+				(path "/bc4acfee-be8c-58bc-b338-8a496dd3d6f8/6b47fea5-053e-577a-9c31-6181a5569ac2/c171c55a-aba6-51e4-b7a9-b982af87de62"
+					(reference "#PWR9084")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "power:+5V")
+		(at 44.45 242.57 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "d4ce8253-2da5-5bc0-882a-90e47eff0e1c")
+		(property "Reference" "#PWR4085"
+			(at 44.45 242.57 0)
+			(effects
+				(font
+					(size 1.23 1.23)
+				)
+				(hide yes)
+			)
+		)
+		(property "Value" "+5V"
+			(at 44.45 238.76 0)
+			(effects
+				(font
+					(size 1.23 1.23)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "0312a1eb-ba23-587b-88a2-c5fb1a37c023")
+		)
+		(instances
+			(project "video"
+				(path "/fc03c1e3-cf87-5ad2-9518-036840792906/c171c55a-aba6-51e4-b7a9-b982af87de62"
+					(reference "#PWR4085")
+					(unit 1)
+				)
+			)
+			(project "argus"
+				(path "/bc4acfee-be8c-58bc-b338-8a496dd3d6f8/6b47fea5-053e-577a-9c31-6181a5569ac2/c171c55a-aba6-51e4-b7a9-b982af87de62"
+					(reference "#PWR9085")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "power:GND")
+		(at 44.45 275.59 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "6227c48e-e70d-5c5b-bf5f-13938f4f5bd6")
+		(property "Reference" "#PWR4086"
+			(at 44.45 275.59 0)
+			(effects
+				(font
+					(size 1.23 1.23)
+				)
+				(hide yes)
+			)
+		)
+		(property "Value" "GND"
+			(at 44.45 279.4 0)
+			(effects
+				(font
+					(size 1.23 1.23)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "95a1d7cb-7bd4-59d0-8219-1a30e88d13dd")
+		)
+		(instances
+			(project "video"
+				(path "/fc03c1e3-cf87-5ad2-9518-036840792906/c171c55a-aba6-51e4-b7a9-b982af87de62"
+					(reference "#PWR4086")
+					(unit 1)
+				)
+			)
+			(project "argus"
+				(path "/bc4acfee-be8c-58bc-b338-8a496dd3d6f8/6b47fea5-053e-577a-9c31-6181a5569ac2/c171c55a-aba6-51e4-b7a9-b982af87de62"
+					(reference "#PWR9086")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "power:+5V")
+		(at 92.71 245.11 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "d7092634-f99b-5ba6-848d-10dadc21b89a")
+		(property "Reference" "#PWR4087"
+			(at 92.71 245.11 0)
+			(effects
+				(font
+					(size 1.23 1.23)
+				)
+				(hide yes)
+			)
+		)
+		(property "Value" "+5V"
+			(at 92.71 241.3 0)
+			(effects
+				(font
+					(size 1.23 1.23)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "ff2bd540-e48c-5fee-b0b1-ea8d6e7cc7de")
+		)
+		(instances
+			(project "video"
+				(path "/fc03c1e3-cf87-5ad2-9518-036840792906/c171c55a-aba6-51e4-b7a9-b982af87de62"
+					(reference "#PWR4087")
+					(unit 1)
+				)
+			)
+			(project "argus"
+				(path "/bc4acfee-be8c-58bc-b338-8a496dd3d6f8/6b47fea5-053e-577a-9c31-6181a5569ac2/c171c55a-aba6-51e4-b7a9-b982af87de62"
+					(reference "#PWR9087")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "power:GND")
+		(at 92.71 273.05 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "d5760a72-8f13-5ba6-a967-d6b3eaf20894")
+		(property "Reference" "#PWR4088"
+			(at 92.71 273.05 0)
+			(effects
+				(font
+					(size 1.23 1.23)
+				)
+				(hide yes)
+			)
+		)
+		(property "Value" "GND"
+			(at 92.71 276.86 0)
+			(effects
+				(font
+					(size 1.23 1.23)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "67e860c8-db80-5593-a2f3-70aa507ca7e5")
+		)
+		(instances
+			(project "video"
+				(path "/fc03c1e3-cf87-5ad2-9518-036840792906/c171c55a-aba6-51e4-b7a9-b982af87de62"
+					(reference "#PWR4088")
+					(unit 1)
+				)
+			)
+			(project "argus"
+				(path "/bc4acfee-be8c-58bc-b338-8a496dd3d6f8/6b47fea5-053e-577a-9c31-6181a5569ac2/c171c55a-aba6-51e4-b7a9-b982af87de62"
+					(reference "#PWR9088")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "power:+5V")
+		(at 140.97 245.11 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "13ddbf93-1c5a-537b-8b4d-09540b22bd1f")
+		(property "Reference" "#PWR4089"
+			(at 140.97 245.11 0)
+			(effects
+				(font
+					(size 1.23 1.23)
+				)
+				(hide yes)
+			)
+		)
+		(property "Value" "+5V"
+			(at 140.97 241.3 0)
+			(effects
+				(font
+					(size 1.23 1.23)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "0c321e38-3b83-555b-ae01-56d4436954d8")
+		)
+		(instances
+			(project "video"
+				(path "/fc03c1e3-cf87-5ad2-9518-036840792906/c171c55a-aba6-51e4-b7a9-b982af87de62"
+					(reference "#PWR4089")
+					(unit 1)
+				)
+			)
+			(project "argus"
+				(path "/bc4acfee-be8c-58bc-b338-8a496dd3d6f8/6b47fea5-053e-577a-9c31-6181a5569ac2/c171c55a-aba6-51e4-b7a9-b982af87de62"
+					(reference "#PWR9089")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "power:GND")
+		(at 140.97 273.05 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "a38a5bfd-fcc6-58a0-bab5-33e2c1d4ed7e")
+		(property "Reference" "#PWR4090"
+			(at 140.97 273.05 0)
+			(effects
+				(font
+					(size 1.23 1.23)
+				)
+				(hide yes)
+			)
+		)
+		(property "Value" "GND"
+			(at 140.97 276.86 0)
+			(effects
+				(font
+					(size 1.23 1.23)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "1115898f-9e9a-5f42-9827-047d1749ad04")
+		)
+		(instances
+			(project "video"
+				(path "/fc03c1e3-cf87-5ad2-9518-036840792906/c171c55a-aba6-51e4-b7a9-b982af87de62"
+					(reference "#PWR4090")
+					(unit 1)
+				)
+			)
+			(project "argus"
+				(path "/bc4acfee-be8c-58bc-b338-8a496dd3d6f8/6b47fea5-053e-577a-9c31-6181a5569ac2/c171c55a-aba6-51e4-b7a9-b982af87de62"
+					(reference "#PWR9090")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 91.44 74.93)
+			(xy 144.78 74.93)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "b95dc1fa-3a7c-5bd3-82cc-e2d1bcbec862")
+	)
+	(wire
+		(pts
+			(xy 228.6 80.01)
+			(xy 302.26 80.01)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "d796890b-ef7b-5ac9-bfda-018d019f7d63")
+	)
+	(wire
+		(pts
+			(xy 228.6 82.55)
+			(xy 302.26 82.55)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "40d416fb-92be-59c6-a4b7-f2e33ab203b5")
+	)
+	(wire
+		(pts
+			(xy 228.6 85.09)
+			(xy 262.89 85.09)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "39b12a23-b025-5ffa-8cae-05cba38e8678")
+	)
+	(wire
+		(pts
+			(xy 256.54 176.53)
+			(xy 283.21 176.53)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "00b86739-4a57-52a3-b59b-c1c3e33f75cd")
+	)
+	(wire
+		(pts
+			(xy 283.21 176.53)
+			(xy 283.21 180.34)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "cf275d4a-d92b-5035-a3c9-6367ab1ec62a")
+	)
+	(wire
+		(pts
+			(xy 283.21 180.34)
+			(xy 311.15 180.34)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "e20fb758-ef76-559b-940f-b1998ecf16ed")
+	)
+	(wire
+		(pts
+			(xy 288.29 91.44)
+			(xy 288.29 92.71)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "c2c731fb-8c3e-5275-be42-d2e8f8bacea0")
+	)
+	(label "VJ2"
+		(at 91.44 74.93 0)
+		(effects
+			(font
+				(size 1.22 1.22)
+			)
+			(justify left bottom)
+		)
+		(uuid "b1425491-36bd-53c4-b361-fe9694fed3ea")
+	)
+	(bus_entry
+		(at 90.17 73.66)
+		(size 1.27 1.27)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "9b0eb973-744a-5aa4-a2fc-7e2b4d99ca53")
+	)
+	(label "VJ3"
+		(at 228.6 80.01 0)
+		(effects
+			(font
+				(size 1.22 1.22)
+			)
+			(justify left bottom)
+		)
+		(uuid "835af557-4389-5502-a8c0-da1390f4c1ff")
+	)
+	(bus_entry
+		(at 227.33 78.74)
+		(size 1.27 1.27)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "f333d408-eda4-568f-8a00-ec8209067328")
+	)
+	(label "VJ4"
+		(at 228.6 82.55 0)
+		(effects
+			(font
+				(size 1.22 1.22)
+			)
+			(justify left bottom)
+		)
+		(uuid "36ee0d0a-3ef3-5c41-8c2f-364160d9c2cd")
+	)
+	(bus_entry
+		(at 227.33 81.28)
+		(size 1.27 1.27)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "68b39958-4917-529f-b553-7696b10784e3")
+	)
+	(label "VJ5"
+		(at 228.6 85.09 0)
+		(effects
+			(font
+				(size 1.22 1.22)
+			)
+			(justify left bottom)
+		)
+		(uuid "fe470350-0a61-505b-b12d-ed219b085003")
+	)
+	(bus_entry
+		(at 227.33 83.82)
+		(size 1.27 1.27)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "7c6aa8ac-2a8f-54f5-9e47-82d1768b5cff")
+	)
+	(junction
+		(at 262.89 85.09)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "924ac271-7ed1-5a9a-a3f4-baefa2124dba")
+	)
+	(text "IC116 Y4 reaches IC133 pin 13. V224–231 select Y4 when J1.30 is low."
+		(exclude_from_sim no)
+		(at 212.09 255.27 0)
+		(effects
+			(font
+				(size 1.39 1.39)
+				(color 43 68 87 1)
+			)
+			(justify left)
+		)
+		(uuid "e88b573e-9fcd-5f91-bea9-ec333659e85c")
+	)
+	(wire
+		(pts
+			(xy 22.86 80.01)
+			(xy 22.86 92.71)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "1aaa0e94-5b6a-5c61-9567-1e099f57d9de")
+	)
+	(wire
+		(pts
+			(xy 22.86 80.01)
+			(xy 30.48 80.01)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "8cab8318-e445-5601-9377-cdbfd4abfa8e")
+	)
+	(wire
+		(pts
+			(xy 22.86 92.71)
+			(xy 52.07 92.71)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "bdb066f6-90ea-5bd2-a3d4-682b46253efe")
+	)
+	(wire
+		(pts
+			(xy 52.07 87.63)
+			(xy 52.07 92.71)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "7b8c1de5-3931-5603-9ab5-6859960cafa8")
+	)
+	(wire
+		(pts
+			(xy 52.07 87.63)
+			(xy 55.88 87.63)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "29476238-b331-530b-886e-cf7d108c119f")
+	)
+	(wire
+		(pts
+			(xy 182.88 242.57)
+			(xy 182.88 246.38)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "1de912cf-1e4d-5252-ad4d-e6bdb78cb82a")
+	)
+	(wire
+		(pts
+			(xy 182.88 271.78)
+			(xy 182.88 275.59)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "8bdb3e4d-2ed9-5606-8286-40375f413879")
+	)
+	(wire
+		(pts
+			(xy 346.71 46.99)
+			(xy 346.71 50.8)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "b749f403-295a-5e33-ad03-8b33b456431a")
+	)
+	(wire
+		(pts
+			(xy 346.71 50.8)
+			(xy 346.71 55.88)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "5a47b04d-d179-50c7-9f68-ac5d93c26f7c")
+	)
+	(wire
+		(pts
+			(xy 346.71 50.8)
+			(xy 367.03 50.8)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "21f71fde-920e-5d05-8dba-dcbd175d6020")
+	)
+	(wire
+		(pts
+			(xy 346.71 71.12)
+			(xy 346.71 76.2)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "1ca3e4ae-756d-5b28-bf28-a99549b94f22")
+	)
+	(wire
+		(pts
+			(xy 346.71 76.2)
+			(xy 367.03 76.2)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "81c8f6fe-4eaa-5471-96b4-77603d0a1286")
+	)
+	(wire
+		(pts
+			(xy 354.33 60.96)
+			(xy 379.73 60.96)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "e2687914-f4de-53e2-a3bd-ae212d4d7f09")
+	)
+	(wire
+		(pts
+			(xy 367.03 50.8)
+			(xy 367.03 76.2)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "b6e8f47d-7794-52e2-ae73-68daa0198f6c")
+	)
+	(junction
+		(at 346.71 50.8)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "54baa9f8-c6a8-5c2f-b6a5-3f821fcb1df0")
+	)
+	(symbol
+		(lib_id "74xx:74LS86")
+		(at 38.1 82.55 0)
+		(unit 4)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "d6163c71-ff3e-599a-bbfc-eaf60a93472c")
+		(property "Reference" "IC14"
+			(at 38.1 74.295 0)
+			(effects
+				(font
+					(size 1.32 1.32)
+				)
+			)
+		)
+		(property "Value" "74LS86"
+			(at 38.1 76.835 0)
+			(effects
+				(font
+					(size 1.32 1.32)
+				)
+			)
+		)
+		(pin "11"
+			(uuid "4dc2bdc3-9ce7-504f-9e4f-7690e9650bd5")
+		)
+		(pin "12"
+			(uuid "ef9e1e99-a316-5402-aed0-6ce9062bce12")
+		)
+		(pin "13"
+			(uuid "da4f137f-2ec3-53b5-8438-47be7bb28bcf")
+		)
+		(instances
+			(project "video"
+				(path "/fc03c1e3-cf87-5ad2-9518-036840792906/c171c55a-aba6-51e4-b7a9-b982af87de62"
+					(reference "IC14")
+					(unit 4)
+				)
+			)
+			(project "argus"
+				(path "/bc4acfee-be8c-58bc-b338-8a496dd3d6f8/6b47fea5-053e-577a-9c31-6181a5569ac2/c171c55a-aba6-51e4-b7a9-b982af87de62"
+					(reference "V-IC14")
+					(unit 4)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "74xx:74LS86")
+		(at 63.5 85.09 0)
+		(unit 3)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "b73f66ce-67fa-582e-8a83-18069fef9819")
+		(property "Reference" "IC14"
+			(at 63.5 76.835 0)
+			(effects
+				(font
+					(size 1.32 1.32)
+				)
+			)
+		)
+		(property "Value" "74LS86"
+			(at 63.5 79.375 0)
+			(effects
+				(font
+					(size 1.32 1.32)
+				)
+			)
+		)
+		(pin "10"
+			(uuid "02979b3e-c434-545e-aeac-df83a5b6092f")
+		)
+		(pin "8"
+			(uuid "9f3c10f9-f70e-5e44-a58b-3fbe44a1d843")
+		)
+		(pin "9"
+			(uuid "5a0eb3f1-ea06-57a3-9e42-37c0a148526c")
+		)
+		(instances
+			(project "video"
+				(path "/fc03c1e3-cf87-5ad2-9518-036840792906/c171c55a-aba6-51e4-b7a9-b982af87de62"
+					(reference "IC14")
+					(unit 3)
+				)
+			)
+			(project "argus"
+				(path "/bc4acfee-be8c-58bc-b338-8a496dd3d6f8/6b47fea5-053e-577a-9c31-6181a5569ac2/c171c55a-aba6-51e4-b7a9-b982af87de62"
+					(reference "V-IC14")
+					(unit 3)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "74xx:74LS74")
+		(at 346.71 63.5 0)
+		(unit 2)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "e314cb34-b4d5-533c-be14-9c880798a369")
+		(property "Reference" "IC74"
+			(at 339.09 53.34 0)
+			(effects
+				(font
+					(size 1.32 1.32)
+				)
+			)
+		)
+		(property "Value" "74LS74A"
+			(at 339.09 55.88 0)
+			(effects
+				(font
+					(size 1.32 1.32)
+				)
+			)
+		)
+		(pin "10"
+			(uuid "ba2114e3-c603-55c7-b24f-b0b5d93845ba")
+		)
+		(pin "11"
+			(uuid "0135b415-019f-57da-8eac-886b441fb0dc")
+		)
+		(pin "12"
+			(uuid "faed3880-498d-57fc-8514-f41a9bd0d263")
+		)
+		(pin "13"
+			(uuid "368c4db8-3e03-51e7-9928-549d2c7a6425")
+		)
+		(pin "8"
+			(uuid "55e9ed10-261e-5514-87cd-e534fc92c5a2")
+		)
+		(pin "9"
+			(uuid "37b4fff0-0a1a-5578-9041-83d51cd18139")
+		)
+		(instances
+			(project "video"
+				(path "/fc03c1e3-cf87-5ad2-9518-036840792906/c171c55a-aba6-51e4-b7a9-b982af87de62"
+					(reference "IC74")
+					(unit 2)
+				)
+			)
+			(project "argus"
+				(path "/bc4acfee-be8c-58bc-b338-8a496dd3d6f8/6b47fea5-053e-577a-9c31-6181a5569ac2/c171c55a-aba6-51e4-b7a9-b982af87de62"
+					(reference "V-IC74")
+					(unit 2)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "74xx:74LS00")
+		(at 387.35 58.42 0)
+		(unit 2)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "9139470d-02fd-595c-a1b8-97fe446fa63f")
+		(property "Reference" "IC73"
+			(at 387.35 50.165 0)
+			(effects
+				(font
+					(size 1.32 1.32)
+				)
+			)
+		)
+		(property "Value" "74LS00"
+			(at 387.35 52.705 0)
+			(effects
+				(font
+					(size 1.32 1.32)
+				)
+			)
+		)
+		(pin "4"
+			(uuid "464b40f9-28c0-5a92-a38a-ef51b142f550")
+		)
+		(pin "5"
+			(uuid "087ee077-8302-54f8-90b6-45f742d368b8")
+		)
+		(pin "6"
+			(uuid "dbaa4d3a-67d6-5361-8111-835033acf9e3")
+		)
+		(instances
+			(project "video"
+				(path "/fc03c1e3-cf87-5ad2-9518-036840792906/c171c55a-aba6-51e4-b7a9-b982af87de62"
+					(reference "IC73")
+					(unit 2)
+				)
+			)
+			(project "argus"
+				(path "/bc4acfee-be8c-58bc-b338-8a496dd3d6f8/6b47fea5-053e-577a-9c31-6181a5569ac2/c171c55a-aba6-51e4-b7a9-b982af87de62"
+					(reference "V-IC73")
+					(unit 2)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "power:+5V")
+		(at 346.71 46.99 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "4caaa0f1-5e96-552a-9628-94bb8d264f87")
+		(property "Reference" "#PWR4841"
+			(at 346.71 46.99 0)
+			(effects
+				(font
+					(size 1.23 1.23)
+				)
+				(hide yes)
+			)
+		)
+		(property "Value" "+5V"
+			(at 346.71 43.18 0)
+			(effects
+				(font
+					(size 1.23 1.23)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "4f283cdf-600f-5863-a725-1acd52b734ea")
+		)
+		(instances
+			(project "video"
+				(path "/fc03c1e3-cf87-5ad2-9518-036840792906/c171c55a-aba6-51e4-b7a9-b982af87de62"
+					(reference "#PWR4841")
+					(unit 1)
+				)
+			)
+			(project "argus"
+				(path "/bc4acfee-be8c-58bc-b338-8a496dd3d6f8/6b47fea5-053e-577a-9c31-6181a5569ac2/c171c55a-aba6-51e4-b7a9-b982af87de62"
+					(reference "#PWR9841")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "74xx:74LS00")
+		(at 182.88 259.08 0)
+		(unit 5)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "6e68e92d-5753-5fc2-8d97-4fd17f65dded")
+		(property "Reference" "IC73"
+			(at 193.04 257.81 0)
+			(effects
+				(font
+					(size 1.32 1.32)
+				)
+			)
+		)
+		(property "Value" "74LS00"
+			(at 193.04 260.35 0)
+			(effects
+				(font
+					(size 1.32 1.32)
+				)
+			)
+		)
+		(pin "14"
+			(uuid "0103c70c-2c14-5977-959d-d49d36d6b0eb")
+		)
+		(pin "7"
+			(uuid "10a21307-39f4-52d5-a539-3603f6ab09dc")
+		)
+		(instances
+			(project "video"
+				(path "/fc03c1e3-cf87-5ad2-9518-036840792906/c171c55a-aba6-51e4-b7a9-b982af87de62"
+					(reference "IC73")
+					(unit 5)
+				)
+			)
+			(project "argus"
+				(path "/bc4acfee-be8c-58bc-b338-8a496dd3d6f8/6b47fea5-053e-577a-9c31-6181a5569ac2/c171c55a-aba6-51e4-b7a9-b982af87de62"
+					(reference "V-IC73")
+					(unit 5)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "power:GND")
+		(at 182.88 275.59 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "01c5a782-466c-5c5b-97eb-14ddffa6f894")
+		(property "Reference" "#PWR4842"
+			(at 182.88 275.59 0)
+			(effects
+				(font
+					(size 1.23 1.23)
+				)
+				(hide yes)
+			)
+		)
+		(property "Value" "GND"
+			(at 182.88 279.4 0)
+			(effects
+				(font
+					(size 1.23 1.23)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "b16d39ba-e71b-50ae-aa7f-23bbc5570540")
+		)
+		(instances
+			(project "video"
+				(path "/fc03c1e3-cf87-5ad2-9518-036840792906/c171c55a-aba6-51e4-b7a9-b982af87de62"
+					(reference "#PWR4842")
+					(unit 1)
+				)
+			)
+			(project "argus"
+				(path "/bc4acfee-be8c-58bc-b338-8a496dd3d6f8/6b47fea5-053e-577a-9c31-6181a5569ac2/c171c55a-aba6-51e4-b7a9-b982af87de62"
+					(reference "#PWR9842")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "power:+5V")
+		(at 182.88 242.57 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "44a1424c-bae4-54b9-88a6-24908cd2c4bf")
+		(property "Reference" "#PWR4843"
+			(at 182.88 242.57 0)
+			(effects
+				(font
+					(size 1.23 1.23)
+				)
+				(hide yes)
+			)
+		)
+		(property "Value" "+5V"
+			(at 182.88 238.76 0)
+			(effects
+				(font
+					(size 1.23 1.23)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "39a7af13-9dd4-5ad8-9dee-42cf310df972")
+		)
+		(instances
+			(project "video"
+				(path "/fc03c1e3-cf87-5ad2-9518-036840792906/c171c55a-aba6-51e4-b7a9-b982af87de62"
+					(reference "#PWR4843")
+					(unit 1)
+				)
+			)
+			(project "argus"
+				(path "/bc4acfee-be8c-58bc-b338-8a496dd3d6f8/6b47fea5-053e-577a-9c31-6181a5569ac2/c171c55a-aba6-51e4-b7a9-b982af87de62"
+					(reference "#PWR9843")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(bus
+		(pts
+			(xy 321.31 46.99)
+			(xy 321.31 59.69)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "98b24eff-ae6f-5b2b-9e79-c4e338a59f4f")
+	)
+	(label "W2_[1..38]"
+		(at 321.31 46.99 180)
+		(effects
+			(font
+				(size 1.22 1.22)
+			)
+			(justify right bottom)
+		)
+		(uuid "6d5fd6fc-9a8c-523e-95bd-ac9a9dce1c10")
+	)
+	(wire
+		(pts
+			(xy 322.58 60.96)
+			(xy 339.09 60.96)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "3e08cc91-d3c6-5fa2-a3ee-469c8c44ce56")
+	)
+	(label "W2_38"
+		(at 322.58 60.96 0)
+		(effects
+			(font
+				(size 1.22 1.22)
+			)
+			(justify left bottom)
+		)
+		(uuid "d6beb083-cb36-59f3-93bb-f86354363e46")
+	)
+	(bus_entry
+		(at 321.31 59.69)
+		(size 1.27 1.27)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "6c59a335-1a6a-5706-80b9-9199978cf09b")
+	)
+	(text "J1 pin 13 reaches IC74B. Both halves share the layer clock."
+		(exclude_from_sim no)
+		(at 279.4 138.43 0)
+		(effects
+			(font
+				(size 1.39 1.39)
+			)
+			(justify left)
+		)
+		(uuid "aa1c2b7e-5705-5d09-adf7-eecfa89562d2")
+	)
+	(bus
+		(pts
+			(xy 90.17 88.9)
+			(xy 90.17 91.44)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "07d92d8e-4b78-54ab-95d6-b7a22b7c74c3")
+	)
+	(wire
+		(pts
+			(xy 170.18 77.47)
+			(xy 186.69 77.47)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "aa5d3bdb-de9b-5741-b833-513917398f81")
+	)
+	(wire
+		(pts
+			(xy 170.18 85.09)
+			(xy 186.69 85.09)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "0f23320a-09be-59c7-8b9b-cc0129ff216f")
+	)
+	(wire
+		(pts
+			(xy 170.18 87.63)
+			(xy 186.69 87.63)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "5993543f-03ce-5f4d-a723-9d4e3253fb06")
+	)
+	(wire
+		(pts
+			(xy 170.18 90.17)
+			(xy 186.69 90.17)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "d3beac3a-449c-5624-b92b-3106cd7c9692")
+	)
+	(wire
+		(pts
+			(xy 170.18 92.71)
+			(xy 186.69 92.71)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "772ffaf9-27bd-538c-9d75-9f8ee68fe5ac")
+	)
+	(wire
+		(pts
+			(xy 91.44 90.17)
+			(xy 144.78 90.17)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "e3748530-d6c1-53e8-9d8b-f409cc64ad8c")
+	)
+	(label "VJ3"
+		(at 91.44 90.17 0)
+		(effects
+			(font
+				(size 1.22 1.22)
+			)
+			(justify left bottom)
+		)
+		(uuid "58ae840c-7d41-5ac8-beb8-605d647ae662")
+	)
+	(bus_entry
+		(at 90.17 88.9)
+		(size 1.27 1.27)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "fc302137-9708-5f5e-a850-745b614a9d4a")
+	)
+	(wire
+		(pts
+			(xy 91.44 92.71)
+			(xy 144.78 92.71)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "56c550b0-1838-5be6-b468-f0e64183cc94")
+	)
+	(label "VJ4"
+		(at 91.44 92.71 0)
+		(effects
+			(font
+				(size 1.22 1.22)
+			)
+			(justify left bottom)
+		)
+		(uuid "effd8bc5-ae41-5cb1-aeb8-3eb27f1076bf")
+	)
+	(bus_entry
+		(at 90.17 91.44)
+		(size 1.27 1.27)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "69809c10-dde5-5b3b-8879-d4ea186cff16")
+	)
+	(label "LY0"
+		(at 186.69 87.63 180)
+		(effects
+			(font
+				(size 1.22 1.22)
+			)
+			(justify right bottom)
+		)
+		(uuid "db35a176-00b2-5f13-9088-99e30e84b9dc")
+	)
+	(bus_entry
+		(at 187.96 86.36)
+		(size -1.27 1.27)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "2f7e1544-7566-56bf-9b49-0e1de3cc1198")
+	)
+	(label "LY1"
+		(at 186.69 77.47 180)
+		(effects
+			(font
+				(size 1.22 1.22)
+			)
+			(justify right bottom)
+		)
+		(uuid "aeac1050-b11c-51ba-8caf-60e5d4adedf0")
+	)
+	(bus_entry
+		(at 187.96 76.2)
+		(size -1.27 1.27)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "1f0554d1-5362-5aee-badc-aead7b1733be")
+	)
+	(label "LY3"
+		(at 186.69 90.17 180)
+		(effects
+			(font
+				(size 1.22 1.22)
+			)
+			(justify right bottom)
+		)
+		(uuid "79458ba4-7688-55ed-aa8b-88724889c182")
+	)
+	(bus_entry
+		(at 187.96 88.9)
+		(size -1.27 1.27)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "5f0f2c2c-c7e2-5b33-879a-84f76a903358")
+	)
+	(label "LY4"
+		(at 186.69 92.71 180)
+		(effects
+			(font
+				(size 1.22 1.22)
+			)
+			(justify right bottom)
+		)
+		(uuid "4c451539-0505-5db9-b78e-9b3543126bdc")
+	)
+	(bus_entry
+		(at 187.96 91.44)
+		(size -1.27 1.27)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "93d0edaf-e245-5233-8e4b-80ecc569ba5a")
+	)
+	(label "LY5"
+		(at 186.69 85.09 180)
+		(effects
+			(font
+				(size 1.22 1.22)
+			)
+			(justify right bottom)
+		)
+		(uuid "3dbcc8c0-8c20-5c6b-a508-924cd70b0c41")
+	)
+	(bus_entry
+		(at 187.96 83.82)
+		(size -1.27 1.27)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "e950c0e4-5c4e-5eac-908e-4cd90ebb45ae")
+	)
+	(wire
+		(pts
+			(xy 321.31 63.5)
+			(xy 339.09 63.5)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "9f62349e-0222-5f8c-8a2d-1cc7bee1ec55")
+	)
+	(label "LAYER_CLK"
+		(at 321.31 63.5 0)
+		(effects
+			(font
+				(size 1.22 1.22)
+			)
+			(justify left bottom)
+		)
+		(uuid "e3462274-3942-537c-87a1-4807e36d0140")
+	)
+	(wire
+		(pts
+			(xy 327.66 90.17)
+			(xy 355.6 90.17)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "ba275105-4e35-554f-8c50-7681b371062a")
+	)
+	(hierarchical_label "~{V_WINDOW}"
+		(shape bidirectional)
+		(at 355.6 90.17 0)
+		(effects
+			(font
+				(size 1.43 1.43)
+			)
+			(justify left)
+		)
+		(uuid "701bc34c-d770-5283-a2b8-186dee088104")
+	)
+	(bus
+		(pts
+			(xy 26.67 132.08)
+			(xy 73.66 132.08)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "be21cc9a-36a3-5892-b84c-92ef0737a67e")
+	)
+	(bus
+		(pts
+			(xy 80.01 69.85)
+			(xy 80.01 83.82)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "876a85a7-44bf-5585-8d0f-62335b8be596")
+	)
+	(bus
+		(pts
+			(xy 80.01 69.85)
+			(xy 95.25 69.85)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "6696e7cc-df4a-5793-b04a-ee362a3a1cdd")
+	)
+	(bus
+		(pts
+			(xy 139.7 190.5)
+			(xy 154.94 190.5)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "18b26e0e-b0dc-5256-b157-30cfb6ba0c4a")
+	)
+	(bus
+		(pts
+			(xy 154.94 190.5)
+			(xy 154.94 203.2)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "382b65f0-8c94-58be-be34-b15d6066f35b")
+	)
+	(wire
+		(pts
+			(xy 45.72 82.55)
+			(xy 49.53 82.55)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "e19a36ed-7323-5a8f-9c29-86a7a150ccfd")
+	)
+	(wire
+		(pts
+			(xy 49.53 72.39)
+			(xy 49.53 82.55)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "c23fb1d4-667b-502a-8a22-ea14342dd90a")
+	)
+	(wire
+		(pts
+			(xy 49.53 72.39)
+			(xy 78.74 72.39)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "f16e6ed4-663a-55ab-ba1b-cf4343322621")
+	)
+	(wire
+		(pts
+			(xy 71.12 85.09)
+			(xy 78.74 85.09)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "532a2c74-2db9-547e-97b9-24e8d25159be")
+	)
+	(wire
+		(pts
+			(xy 119.38 160.02)
+			(xy 138.43 160.02)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "f73992be-3e73-508a-8441-a90d6ac696ea")
+	)
+	(wire
+		(pts
+			(xy 252.73 199.39)
+			(xy 267.97 199.39)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "cdb71354-e32c-547e-aa46-883f4c9806c1")
+	)
+	(hierarchical_label "CHR[0..1]"
+		(shape bidirectional)
+		(at 95.25 69.85 0)
+		(effects
+			(font
+				(size 1.43 1.43)
+			)
+			(justify left)
+		)
+		(uuid "eebcd137-6b2b-5ce1-ba8f-fc7698120c5f")
+	)
+	(label "CHR0"
+		(at 78.74 85.09 180)
+		(effects
+			(font
+				(size 1.22 1.22)
+			)
+			(justify right bottom)
+		)
+		(uuid "f598364e-a987-5ded-9f10-98ce379bc868")
+	)
+	(bus_entry
+		(at 80.01 83.82)
+		(size -1.27 1.27)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "63473b42-eaeb-5165-af52-968ba6b7dbe4")
+	)
+	(label "CHR1"
+		(at 78.74 72.39 180)
+		(effects
+			(font
+				(size 1.22 1.22)
+			)
+			(justify right bottom)
+		)
+		(uuid "5c8529af-8b86-59bf-91e9-d03e7fe752f8")
+	)
+	(bus_entry
+		(at 80.01 71.12)
+		(size -1.27 1.27)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "9545bc0b-e021-54e7-b2de-39a88a558bae")
+	)
+	(hierarchical_label "TXT_CLK"
+		(shape bidirectional)
+		(at 138.43 160.02 0)
+		(effects
+			(font
+				(size 1.43 1.43)
+			)
+			(justify left)
+		)
+		(uuid "b50d22d8-271c-5333-ab66-daa56d635314")
+	)
+	(hierarchical_label "OBJ_PHASE"
+		(shape bidirectional)
+		(at 267.97 199.39 0)
+		(effects
+			(font
+				(size 1.43 1.43)
+			)
+			(justify left)
+		)
+		(uuid "221ed075-b0ae-5f68-8bee-4704289d6431")
+	)
+	(hierarchical_label "VL[0..6]"
+		(shape bidirectional)
+		(at 139.7 190.5 180)
+		(effects
+			(font
+				(size 1.43 1.43)
+			)
+			(justify right)
+		)
+		(uuid "d2da0f9b-57c6-5d69-a565-427e4fdd7a1e")
+	)
+	(wire
+		(pts
+			(xy 156.21 195.58)
+			(xy 173.99 195.58)
+		)
+		(stroke
+			(width 0.254)
+			(type default)
+		)
+		(uuid "fd58ed13-23d6-5aca-8b72-18711b37e751")
+	)
+	(label "VL1"
+		(at 156.21 195.58 0)
+		(effects
+			(font
+				(size 1.22 1.22)
+			)
+			(justify left bottom)
+		)
+		(uuid "9aeed45c-5cec-5d66-a65d-135227e824f1")
+	)
+	(bus_entry
+		(at 154.94 194.31)
+		(size 1.27 1.27)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "8b554c6e-85b7-5cea-bbe5-df268ef06c16")
+	)
+	(wire
+		(pts
+			(xy 156.21 198.12)
+			(xy 173.99 198.12)
+		)
+		(stroke
+			(width 0.254)
+			(type default)
+		)
+		(uuid "83c15b17-a167-5e6a-a676-cda9d9d069aa")
+	)
+	(label "VL2"
+		(at 156.21 198.12 0)
+		(effects
+			(font
+				(size 1.22 1.22)
+			)
+			(justify left bottom)
+		)
+		(uuid "8e49c0b9-a4b7-573f-843e-9146bb044a5c")
+	)
+	(bus_entry
+		(at 154.94 196.85)
+		(size 1.27 1.27)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "c4a2fd83-b654-533d-a2d4-a9c965a9a39a")
+	)
+	(wire
+		(pts
+			(xy 156.21 200.66)
+			(xy 173.99 200.66)
+		)
+		(stroke
+			(width 0.254)
+			(type default)
+		)
+		(uuid "5ce565ba-6f0b-5676-9a35-2b4a5a194f37")
+	)
+	(label "VL0"
+		(at 156.21 200.66 0)
+		(effects
+			(font
+				(size 1.22 1.22)
+			)
+			(justify left bottom)
+		)
+		(uuid "62a67c12-7ca7-573b-bc44-3b3187cb1185")
+	)
+	(bus_entry
+		(at 154.94 199.39)
+		(size 1.27 1.27)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "86f2b02b-517f-5a60-838e-099fd20e40f1")
+	)
+	(wire
+		(pts
+			(xy 156.21 203.2)
+			(xy 173.99 203.2)
+		)
+		(stroke
+			(width 0.254)
+			(type default)
+		)
+		(uuid "f92e33d0-b458-5256-afaf-fae33da4b50a")
+	)
+	(label "VL3"
+		(at 156.21 203.2 0)
+		(effects
+			(font
+				(size 1.22 1.22)
+			)
+			(justify left bottom)
+		)
+		(uuid "506d0f6c-14a7-5d07-8475-7e582410f4a9")
+	)
+	(bus_entry
+		(at 154.94 201.93)
+		(size 1.27 1.27)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "f45b4c1d-ee13-5042-9d43-12fcb5350085")
+	)
+	(text "Inferred pen 15 detector. Check all four inputs."
+		(exclude_from_sim no)
+		(at 135.89 208.28 0)
+		(effects
+			(font
+				(size 1.39 1.39)
+				(color 196 90 18 1)
+			)
+			(justify left)
+		)
+		(uuid "72f269aa-4176-538b-a62c-5b42b4decaee")
+	)
+	(symbol
+		(lib_id "power:+5V")
+		(at 245.11 194.31 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "50849f69-7b88-4fb2-82a4-4bb1fdb0db87")
+		(property "Reference" "#PWR39602"
+			(at 245.11 194.31 0)
+			(effects
+				(font
+					(size 1.23 1.23)
+				)
+				(hide yes)
+			)
+		)
+		(property "Value" "+5V"
+			(at 245.11 190.5 0)
+			(effects
+				(font
+					(size 1.23 1.23)
+				)
+			)
+		)
+		(property "Footprint" ""
+			(at 245.11 194.31 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Datasheet" ""
+			(at 245.11 194.31 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Description" ""
+			(at 245.11 194.31 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(pin "1"
+			(uuid "22216ac7-38eb-4bf5-b7c0-593ea5e63173")
+		)
+		(instances
+			(project "argus"
+				(path "/bc4acfee-be8c-58bc-b338-8a496dd3d6f8/6b47fea5-053e-577a-9c31-6181a5569ac2/c171c55a-aba6-51e4-b7a9-b982af87de62"
+					(reference "#PWR39602")
+					(unit 1)
+				)
+			)
+			(project "video"
+				(path "/fc03c1e3-cf87-5ad2-9518-036840792906/c171c55a-aba6-51e4-b7a9-b982af87de62"
+					(reference "#PWR4089")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 379.73 55.88)
+			(xy 377.19 55.88)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "372aaf5f-415a-4358-866a-37f4bcac0929")
+	)
+	(hierarchical_label "BANK0"
+		(shape bidirectional)
+		(at 377.19 55.88 180)
+		(effects
+			(font
+				(size 1.15 1.15)
+			)
+			(justify right)
+		)
+		(uuid "d0fdab3f-03d2-4d92-8b1c-1729e0cce6b5")
+	)
+	(hierarchical_label "TROW"
+		(shape bidirectional)
+		(at 22.86 80.01 180)
+		(effects
+			(font
+				(size 1.15 1.15)
+			)
+			(justify right)
+		)
+		(uuid "42cfdec5-8337-4a89-afab-02e3ee6b72f3")
+	)
+	(wire
+		(pts
+			(xy 123.19 194.31)
+			(xy 127 194.31)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "57c08ecb-48d4-41bf-bc0b-c445d36f3874")
+	)
+	(hierarchical_label "D5Q"
+		(shape bidirectional)
+		(at 127 194.31 0)
+		(effects
+			(font
+				(size 1.15 1.15)
+			)
+			(justify left)
+		)
+		(uuid "dc2060e3-7268-47d9-93c6-e227da61c304")
+	)
+	(wire
+		(pts
+			(xy 123.19 199.39)
+			(xy 127 199.39)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "2248ef3f-daa7-437d-b7b4-f65fc15bd67a")
+	)
+	(hierarchical_label "D7Q"
+		(shape bidirectional)
+		(at 127 199.39 0)
+		(effects
+			(font
+				(size 1.15 1.15)
+			)
+			(justify left)
+		)
+		(uuid "19f061aa-1edc-46da-abb8-456cfda5ea46")
+	)
+	(wire
+		(pts
+			(xy 123.19 184.15)
+			(xy 127 184.15)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "54ef4843-7de9-4204-be3c-9026a5b82275")
+	)
+	(hierarchical_label "D1Q"
+		(shape bidirectional)
+		(at 127 184.15 0)
+		(effects
+			(font
+				(size 1.15 1.15)
+			)
+			(justify left)
+		)
+		(uuid "2308b0a0-c0fb-4d07-bde0-809993c845df")
+	)
+	(wire
+		(pts
+			(xy 30.48 85.09)
+			(xy 24.13 85.09)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "0d39ea91-caba-5674-8348-3e8df056d26b")
+	)
+	(label "W2_8"
+		(at 24.13 85.09 0)
+		(effects
+			(font
+				(size 1.12 1.12)
+			)
+			(justify left bottom)
+		)
+		(uuid "a134ec0d-9daa-54e6-8e4e-e8fec410bf7b")
+	)
+	(wire
+		(pts
+			(xy 55.88 82.55)
+			(xy 53.34 82.55)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "b6936bcb-2f3e-509c-9304-6ae884fc8091")
+	)
+	(wire
+		(pts
+			(xy 53.34 82.55)
+			(xy 53.34 74.93)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "e8c8e454-2728-5188-9b7b-9c5426f3997e")
+	)
+	(wire
+		(pts
+			(xy 53.34 74.93)
+			(xy 71.12 74.93)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "1435932f-9a5b-597c-8e57-1bd470003b0c")
+	)
+	(label "W2_6"
+		(at 71.12 74.93 0)
+		(effects
+			(font
+				(size 1.12 1.12)
+			)
+			(justify left bottom)
+		)
+		(uuid "77480d8a-dc15-5ef4-b9c2-35a938d1a40d")
+	)
+	(label "VJ4"
+		(at 289.56 182.88 180)
+		(effects
+			(font
+				(size 1.12 1.12)
+			)
+			(justify right bottom)
+		)
+		(uuid "c306afed-8d9d-5b34-9805-c32ed2195c96")
+	)
+	(wire
+		(pts
+			(xy 241.3 177.8)
+			(xy 228.6 177.8)
+		)
+		(stroke
+			(width 0.254)
+			(type default)
+		)
+		(uuid "33e3cded-a0b6-5c3e-aa6b-cd189b51c3dd")
+	)
+	(label "VJ8"
+		(at 228.6 177.8 0)
+		(effects
+			(font
+				(size 1.22 1.22)
+			)
+			(justify left bottom)
+		)
+		(uuid "94cad93b-3ef8-54bc-af08-1793ec336303")
+	)
+	(wire
+		(pts
+			(xy 241.3 180.34)
+			(xy 228.6 180.34)
+		)
+		(stroke
+			(width 0.254)
+			(type default)
+		)
+		(uuid "ca1f59d9-64ae-5d57-91ed-3a31f4b58c1e")
+	)
+	(label "VJ5"
+		(at 228.6 180.34 0)
+		(effects
+			(font
+				(size 1.22 1.22)
+			)
+			(justify left bottom)
+		)
+		(uuid "2b1a6a0e-4528-5510-a9f3-469c19fcee1b")
+	)
+	(wire
+		(pts
+			(xy 375.92 180.34)
+			(xy 394.97 180.34)
+		)
+		(stroke
+			(width 0.254)
+			(type default)
+		)
+		(uuid "13eb8a1c-006f-5223-acf0-2bef8495fd93")
+	)
+	(label "W2_21"
+		(at 394.97 180.34 180)
+		(effects
+			(font
+				(size 1.22 1.22)
+			)
+			(justify right bottom)
+		)
+		(uuid "947e8c23-5711-5d9b-84c8-982b268cc3f5")
+	)
+	(symbol
+		(lib_id "power:+5V")
+		(at 368.3 171.45 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "af4cf3b7-f9ac-5871-89d4-c9bc89ee4e70")
+		(property "Reference" "#PWR6912"
+			(at 368.3 171.45 0)
+			(effects
+				(font
+					(size 1.23 1.23)
+				)
+				(hide yes)
+			)
+		)
+		(property "Value" "+5V"
+			(at 368.3 167.64 0)
+			(effects
+				(font
+					(size 1.23 1.23)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "b1c427b6-9ffd-5871-b959-62e5fff0714a")
+		)
+		(instances
+			(project "video"
+				(path "/fc03c1e3-cf87-5ad2-9518-036840792906/c171c55a-aba6-51e4-b7a9-b982af87de62"
+					(reference "#PWR6912")
+					(unit 1)
+				)
+			)
+			(project "argus"
+				(path "/bc4acfee-be8c-58bc-b338-8a496dd3d6f8/6b47fea5-053e-577a-9c31-6181a5569ac2/c171c55a-aba6-51e4-b7a9-b982af87de62"
+					(reference "#PWR11912")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 368.3 171.45)
+			(xy 368.3 175.26)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "8299b0c3-b878-5c3c-9fa3-79d5bf9a3ee8")
+	)
+	(wire
+		(pts
+			(xy 360.68 180.34)
+			(xy 346.71 180.34)
+		)
+		(stroke
+			(width 0.254)
+			(type default)
+		)
+		(uuid "0f565c4f-a761-5509-a449-f4135dc97a72")
+	)
+	(label "VJ8"
+		(at 346.71 180.34 0)
+		(effects
+			(font
+				(size 1.22 1.22)
+			)
+			(justify left bottom)
+		)
+		(uuid "5e57553b-dbb1-54db-921c-be97483074a7")
+	)
+	(wire
+		(pts
+			(xy 311.15 182.88)
+			(xy 303.53 182.88)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "1b71c714-9429-54cd-a232-e1ee2f4cdb2f")
+	)
+	(wire
+		(pts
+			(xy 303.53 182.88)
+			(xy 289.56 182.88)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "6b0b1242-2282-5047-bc48-5989d0dfefac")
+	)
+	(junction
+		(at 303.53 182.88)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "2c6e5f3f-e690-5959-a46d-7f2c6d51ca94")
+	)
+	(wire
+		(pts
+			(xy 303.53 182.88)
+			(xy 303.53 199.39)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "b2ea7a01-5edf-52ab-b3c2-8706b2d65792")
+	)
+	(wire
+		(pts
+			(xy 303.53 199.39)
+			(xy 341.63 199.39)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "30ec47d6-8abd-5380-b93c-f3c817c384cf")
+	)
+	(wire
+		(pts
+			(xy 341.63 199.39)
+			(xy 341.63 182.88)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "83f4c5c3-fcc3-567f-b02c-1006411cd2c8")
+	)
+	(wire
+		(pts
+			(xy 341.63 182.88)
+			(xy 360.68 182.88)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "8b04d301-457e-53d9-95d1-9addcc396db8")
+	)
+	(wire
+		(pts
+			(xy 326.39 180.34)
+			(xy 335.28 180.34)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "b03b61e3-aaf8-5714-b650-be586d402dd5")
+	)
+	(wire
+		(pts
+			(xy 335.28 180.34)
+			(xy 335.28 193.04)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "8dc14ecb-968a-5581-aaed-d95cee72367e")
+	)
+	(wire
+		(pts
+			(xy 335.28 193.04)
+			(xy 368.3 193.04)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "d5d8cb16-4367-5a37-b6bf-85a9e52d88a8")
+	)
+	(wire
+		(pts
+			(xy 368.3 193.04)
+			(xy 368.3 190.5)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "5b005f22-d8d0-52d0-960c-bad7d861ccd1")
+	)
+	(wire
+		(pts
+			(xy 394.97 58.42)
+			(xy 397.51 58.42)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "de6aabac-8216-5b45-ba02-dcd7129232ba")
+	)
+	(global_label "V_BK_N"
+		(shape bidirectional)
+		(at 397.51 58.42 0)
+		(effects
+			(font
+				(size 1.12 1.12)
+			)
+			(justify left)
+		)
+		(uuid "461dc7ef-7999-50a5-9ce4-0cb4093e0a03")
+	)
+	(wire
+		(pts (xy 123.19 181.61) (xy 127 181.61))
+		(stroke (width 0) (type default))
+		(uuid "35ce8184-2446-4c26-946e-15f4ade008bc")
+	)
+	(hierarchical_label "D0Q" (shape bidirectional) (at 127 181.61 0)
+		(effects (font (size 1.15 1.15)) (justify left))
+		(uuid "1c13aa28-90ec-41e5-a981-fe41872f1f22")
+	)
+)

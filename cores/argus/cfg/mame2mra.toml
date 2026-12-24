@@ -1,0 +1,22 @@
+[global]
+author=["jotego"]
+
+[parse]
+sourcefile=["argus.cpp"]
+mustbe.machines=["argus"]
+
+[buttons]
+names=[{ machine="argus", names="Shoot,Bomb" }]
+
+[ROM]
+regions=[
+    { name="maincpu", no_offset=true },
+    { name="audiocpu" },
+    { name="gfx4" },
+    { name="vrom1", start="JTFRAME_BA1_START" },
+    { name="vrom2" },
+    { name="gfx2", start="JTFRAME_BA2_START" },
+    { name="gfx3" },
+    { name="gfx1", start="JTFRAME_BA3_START" }
+]
+order=["maincpu","audiocpu","gfx4","vrom1","vrom2","gfx2","gfx3","gfx1"]

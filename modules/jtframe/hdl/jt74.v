@@ -235,8 +235,8 @@ module jt74161( // ref: 74??161
 
     assign ca = &{q, cet};
 
-    initial qq=4'd0;
     reg [3:0] qq;
+    initial qq=4'd0;
     assign #30 q = qq;
     always @(posedge clk or negedge cl_b)
         if( !cl_b )

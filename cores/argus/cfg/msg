@@ -1,0 +1,143 @@
+         \BJTARGUS\W
+    FPGA core by \RJOTEGO\W
+     patreon.com/jotego
+
+  Version \C - \D
+
+      Based on the PCB
+         schematics
+
+ \B______ \RDIRECTORS\B _______\W
+        Andrea Bogazzi
+        Bender
+        Frederic Mahe
+        Fulvio Venturelli
+        Georgi Rakidov
+        Jacob Jewell
+        M. Fornasini
+        Martin
+        Martin Donlon
+        Skutis
+        Tulio Adriano
+        f3bandit
+        kccheng
+        Gu Youqiang
+
+
+       \BThanks to\W
+    \R    Alexander Facchini
+    \R    Alon Faifer
+    \R    BigRedPimp
+    \R    Blue Abs
+    \R    Bob Gallardo
+    \R    Brian Sallee
+    \R    Chance
+    \R    Dan Avedikian
+    \R    Daniel Bauza
+    \R    Danny Garfield
+    \R    DrewtoriousFGC
+    \R    ER
+    \R    Harper Reed
+    \R    Henrik Nordstrom
+    \R    Jim Sprigler
+    \R    Joe Castle
+    \R    Kyle Mickley
+    \R    Matt Hayden
+    \R    Nick Chapman
+    \R    PD Lee
+    \R    Pelayo Marinas
+    \R    Peter Vessenes
+    \R    PunchMSX
+    \R    R. Martinazzo
+    \R    Rautz
+    \R    Renaissance 2K
+    \R    RetroWilly
+    \R    Robert Moran
+    \R    Sayit BELET
+    \R    Strong Badam
+    \R    Tej Bilkhu
+    \R    brad
+    \R    oldmanoftheSEA
+    \R    qwupz
+
+ \B_________ AND __________\W
+        ARCADEAGES
+        Adam Davis
+        Adrian Nabarro
+        Anders Rensberg
+        Andy Palmer
+        Andyways
+        Blackstar
+        Bryan Adams
+        Carrboroman
+        Chris Doyle
+        Chris Harvey
+        Christian
+        DMG
+        Dan Bayley
+        Daniel Cortes
+        Darren Chell
+        Dave Sasser
+        David Moylan
+        Dean Winger
+        Don Gafford
+        Ed Balan
+        Eduardo Javier
+        Fred Jorge
+        Gustos247!
+        Hendrik Osterholz
+        INAKI ECHEVARRIA
+        Ian Court
+        JPS (RetroFPGA)
+        James Stroup
+        Joe Tassone
+        Joeri van
+        John Casey
+        John Silva
+        Juan Sandoval
+        JuanRa
+        Keith F. Kelly
+        Leslie Law
+        Lukas Hinterleitner
+        M. Ferguson
+        Matt_Rant
+        Matthew Young
+        Michael Ferguson
+        Michael Fleisher
+        Michael Johnson
+        Mike Phan
+        Nima
+        Nunzio Mannino
+        Oscar Laguna
+        RetroLarry/RealLarry
+        Retro_Brewz
+        Richard MS
+        Rob Jenkins
+        Robert MacLean
+        Shane Lynch
+        Steven Wilson
+        The Collector
+        Theodore Huber
+        Thompson Orcino
+        Torren Beitler
+        Vitor Duarte
+        albertprime
+        amoore2600
+        hyp36rmax
+        ultimatekd
+
+\WS\RA\GL\BA\WM\RA\GN\BD\RE\GR
+  ________________________
+
+      - Beta version -
+      Do not distribute
+
+
+      -     MiSTer   -
+      Place jtbeta.zip
+      in games/mame
+      do not unzip it
+
+      -   A. Pocket  -
+    Unzip jtbeta.zip into
+    Assets/jtpatreon/common

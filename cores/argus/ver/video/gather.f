@@ -1,0 +1,11 @@
+$JTROOT/cores/argus/model/jtargus_video_ref.v
+$JTROOT/cores/argus/model/jtargus_bg0.v
+$JTROOT/cores/argus/model/jtargus_map.v
+$JTROOT/cores/argus/model/jtargus_bg1.v
+$JTROOT/cores/argus/model/jtargus_text.v
+$JTROOT/cores/argus/model/jtargus_txram.v
+$JTROOT/cores/argus/model/jtargus_layers.v
+$JTROOT/cores/argus/model/jtargus_palette.v
+$JTROOT/cores/argus/hdl/jtargus_priority.v
+$JTROOT/cores/argus/hdl/jtargus_adder.v
+$JTFRAME/hdl/ram/jtframe_dual_ram.v

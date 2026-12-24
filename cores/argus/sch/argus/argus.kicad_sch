@@ -1,0 +1,1070 @@
+(kicad_sch
+	(version 20231120)
+	(generator "eeschema")
+	(generator_version "8.0")
+	(uuid "bc4acfee-be8c-58bc-b338-8a496dd3d6f8")
+	(paper "A3")
+	(title_block
+		(title "Argus   /   System interconnect")
+		(date "2026-12-19")
+		(rev "A")
+		(company "JOTEGO")
+		(comment 1 "Jaleco   •   1986     /     Two-board PCB")
+		(comment 2 "Working schematic   ·   PCB Tracer r3185")
+	)
+	(lib_symbols)
+	(bus
+		(pts
+			(xy 118.11 127)
+			(xy 300.99 127)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "59079ea2-409e-5bd8-b7b6-1ba10ee49540")
+	)
+	(bus
+		(pts
+			(xy 118.11 224.79)
+			(xy 300.99 224.79)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "cd53c01c-f6d2-5ed2-8565-9ddbd660068c")
+	)
+	(wire
+		(pts
+			(xy 118.11 137.16)
+			(xy 300.99 137.16)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "0a5581c6-3e66-5d9a-aa74-3400d4fae496")
+	)
+	(wire
+		(pts
+			(xy 118.11 234.95)
+			(xy 300.99 234.95)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "5712f8df-20e2-5e0a-ac20-9d2f7447d2f1")
+	)
+	(text "ARGUS    /    System interconnect"
+		(exclude_from_sim no)
+		(at 21.59 21.59 0)
+		(effects
+			(font
+				(size 2.7 2.7)
+				(bold yes)
+				(color 30 57 86 1)
+			)
+			(justify left)
+		)
+		(uuid "4da9b2c9-92eb-5991-9bb6-efaf5f77b93c")
+	)
+	(text "Jaleco    ·    1986                         CPU and video boards"
+		(exclude_from_sim no)
+		(at 396.24 21.59 0)
+		(effects
+			(font
+				(size 1.52 1.52)
+				(color 40 89 111 1)
+			)
+			(justify right)
+		)
+		(uuid "b3024a13-d09e-5419-b4ff-fb8e5bb0348a")
+	)
+	(polyline
+		(pts
+			(xy 21.59 27.94)
+			(xy 397.51 27.94)
+		)
+		(stroke
+			(width 0.254)
+			(type default)
+			(color 104 135 151 1)
+		)
+		(fill
+			(type none)
+		)
+		(uuid "3dd65a23-fb12-5bd3-b43a-b4f02b13f539")
+	)
+	(text "BD0" (exclude_from_sim no) (at 165.1 53.34 0) (effects (font (size 1.53 1.53) (color 35 90 106 1))) (uuid "98cbe142-cd53-5c82-9677-52097003868c"))
+	(text "J1.14" (exclude_from_sim no) (at 165.1 57.15 0) (effects (font (size 1.53 1.53) (color 43 68 87 1))) (uuid "276a2b2b-b22e-54a6-8ffe-0f158f19deee"))
+	(text "J2.37" (exclude_from_sim no) (at 165.1 64.77 0) (effects (font (size 1.53 1.53) (color 43 68 87 1))) (uuid "7c5e1e79-077f-5707-9cff-70202e7382d0"))
+	(text "VD0" (exclude_from_sim no) (at 165.1 68.58 0) (effects (font (size 1.53 1.53) (color 35 90 106 1))) (uuid "f2678192-a05e-5f28-ab1f-38d5af490fa5"))
+	(text "BD1" (exclude_from_sim no) (at 177.8 53.34 0) (effects (font (size 1.53 1.53) (color 35 90 106 1))) (uuid "71725b57-1b07-5da4-8633-c4922da65ccb"))
+	(text "J1.16" (exclude_from_sim no) (at 177.8 57.15 0) (effects (font (size 1.53 1.53) (color 43 68 87 1))) (uuid "d8c561f9-aaa9-5ce0-aaf5-e96997cf1c88"))
+	(text "J2.35" (exclude_from_sim no) (at 177.8 64.77 0) (effects (font (size 1.53 1.53) (color 43 68 87 1))) (uuid "ba79d02e-c0f3-5572-b258-abd71c8eb1f1"))
+	(text "VD1" (exclude_from_sim no) (at 177.8 68.58 0) (effects (font (size 1.53 1.53) (color 35 90 106 1))) (uuid "0994c291-fb91-50ea-b8c7-64fbaa8be99d"))
+	(text "BD2" (exclude_from_sim no) (at 190.5 53.34 0) (effects (font (size 1.53 1.53) (color 35 90 106 1))) (uuid "24822b3d-0485-5580-9bbf-7ce9a312f239"))
+	(text "J1.18" (exclude_from_sim no) (at 190.5 57.15 0) (effects (font (size 1.53 1.53) (color 43 68 87 1))) (uuid "f5ea781c-ac43-582f-b14a-abd9729e43f5"))
+	(text "J2.33" (exclude_from_sim no) (at 190.5 64.77 0) (effects (font (size 1.53 1.53) (color 43 68 87 1))) (uuid "2df0a002-23cd-5091-8c49-46d5768393d1"))
+	(text "VD2" (exclude_from_sim no) (at 190.5 68.58 0) (effects (font (size 1.53 1.53) (color 35 90 106 1))) (uuid "4e91c3f4-992f-5725-92a0-c354dd3ec80a"))
+	(text "BD3" (exclude_from_sim no) (at 203.2 53.34 0) (effects (font (size 1.53 1.53) (color 35 90 106 1))) (uuid "3884f516-6ff6-58d7-8de5-e9ba295c7855"))
+	(text "J1.20" (exclude_from_sim no) (at 203.2 57.15 0) (effects (font (size 1.53 1.53) (color 43 68 87 1))) (uuid "e9350421-7d64-5a8a-9430-719bb87aaaeb"))
+	(text "J2.31" (exclude_from_sim no) (at 203.2 64.77 0) (effects (font (size 1.53 1.53) (color 43 68 87 1))) (uuid "422d9601-3a30-549a-a3ea-39b9b2c4b939"))
+	(text "VD3" (exclude_from_sim no) (at 203.2 68.58 0) (effects (font (size 1.53 1.53) (color 35 90 106 1))) (uuid "5b2123ab-7d5b-5566-b578-64a1149a66cb"))
+	(text "BD4" (exclude_from_sim no) (at 215.9 53.34 0) (effects (font (size 1.53 1.53) (color 35 90 106 1))) (uuid "5ef64e13-fd14-5c1d-96e5-9aa7436828fa"))
+	(text "J1.22" (exclude_from_sim no) (at 215.9 57.15 0) (effects (font (size 1.53 1.53) (color 43 68 87 1))) (uuid "664f40ed-0ba3-5a61-a950-c7218ddb0803"))
+	(text "J2.29" (exclude_from_sim no) (at 215.9 64.77 0) (effects (font (size 1.53 1.53) (color 43 68 87 1))) (uuid "1612c52b-0dd3-503e-a8bb-beef32c7dd2f"))
+	(text "VD4" (exclude_from_sim no) (at 215.9 68.58 0) (effects (font (size 1.53 1.53) (color 35 90 106 1))) (uuid "bbc6c40d-d0fe-5aa4-b18a-9866ec73aa6a"))
+	(text "BD5" (exclude_from_sim no) (at 228.6 53.34 0) (effects (font (size 1.53 1.53) (color 35 90 106 1))) (uuid "45e18a7a-5b90-55c3-b2fd-2bcb188d9d1f"))
+	(text "J1.24" (exclude_from_sim no) (at 228.6 57.15 0) (effects (font (size 1.53 1.53) (color 43 68 87 1))) (uuid "9db910ad-b609-54f6-9792-54be1fe5e300"))
+	(text "J2.27" (exclude_from_sim no) (at 228.6 64.77 0) (effects (font (size 1.53 1.53) (color 43 68 87 1))) (uuid "dcc4cc2f-9c4b-5953-a23e-20a139ea80a0"))
+	(text "VD5" (exclude_from_sim no) (at 228.6 68.58 0) (effects (font (size 1.53 1.53) (color 35 90 106 1))) (uuid "de928c9a-d404-59fc-84e6-e54c687c6b47"))
+	(text "BD6" (exclude_from_sim no) (at 241.3 53.34 0) (effects (font (size 1.53 1.53) (color 35 90 106 1))) (uuid "0a520571-a9e2-5981-becd-e8c9f0ad79b4"))
+	(text "J1.26" (exclude_from_sim no) (at 241.3 57.15 0) (effects (font (size 1.53 1.53) (color 43 68 87 1))) (uuid "17d7c003-4009-593d-b0b5-355da6b7f895"))
+	(text "J2.25" (exclude_from_sim no) (at 241.3 64.77 0) (effects (font (size 1.53 1.53) (color 43 68 87 1))) (uuid "d30b40a1-1f41-5d76-b6c8-003193c8f1bb"))
+	(text "VD6" (exclude_from_sim no) (at 241.3 68.58 0) (effects (font (size 1.53 1.53) (color 35 90 106 1))) (uuid "573f5f5b-a288-5e51-8a93-54d3a1a51587"))
+	(text "BD7" (exclude_from_sim no) (at 254 53.34 0) (effects (font (size 1.53 1.53) (color 35 90 106 1))) (uuid "4c284859-41e3-52e2-8f9f-6addd960feef"))
+	(text "J1.28" (exclude_from_sim no) (at 254 57.15 0) (effects (font (size 1.53 1.53) (color 43 68 87 1))) (uuid "f8f2a5d6-a3af-554f-b004-b79d04c51d74"))
+	(text "J2.23" (exclude_from_sim no) (at 254 64.77 0) (effects (font (size 1.53 1.53) (color 43 68 87 1))) (uuid "c8d10e4e-7840-5afc-b881-02c89b98320d"))
+	(text "VD7" (exclude_from_sim no) (at 254 68.58 0) (effects (font (size 1.53 1.53) (color 35 90 106 1))) (uuid "1374440f-4acf-505a-a01c-0a39829e4a0d"))
+	(text "BA0" (exclude_from_sim no) (at 146.05 91.44 0) (effects (font (size 1.53 1.53) (color 35 90 106 1))) (uuid "d372bbe3-55ab-5ed6-9150-d3502eb8c41e"))
+	(text "J1.30" (exclude_from_sim no) (at 146.05 95.25 0) (effects (font (size 1.53 1.53) (color 43 68 87 1))) (uuid "16c7b5c1-045d-547d-878a-a726bd01cc1f"))
+	(text "J2.21" (exclude_from_sim no) (at 146.05 102.87 0) (effects (font (size 1.53 1.53) (color 43 68 87 1))) (uuid "71e3210d-dce9-544c-bca9-91043ed1220c"))
+	(text "VA0" (exclude_from_sim no) (at 146.05 106.68 0) (effects (font (size 1.53 1.53) (color 35 90 106 1))) (uuid "a96df33d-0cd9-5cad-8bd1-3e23815f1a14"))
+	(text "BA1" (exclude_from_sim no) (at 158.75 91.44 0) (effects (font (size 1.53 1.53) (color 35 90 106 1))) (uuid "83d62e3e-84b2-52ba-800e-b4ef39106a93"))
+	(text "J1.32" (exclude_from_sim no) (at 158.75 95.25 0) (effects (font (size 1.53 1.53) (color 43 68 87 1))) (uuid "7f19d387-f64b-53c2-a46f-8c793ef13bce"))
+	(text "J2.19" (exclude_from_sim no) (at 158.75 102.87 0) (effects (font (size 1.53 1.53) (color 43 68 87 1))) (uuid "4e9cecf1-886b-5f30-a23c-80618865c9ec"))
+	(text "VA1" (exclude_from_sim no) (at 158.75 106.68 0) (effects (font (size 1.53 1.53) (color 35 90 106 1))) (uuid "e7604870-6f19-51d2-b4dc-9f47f6f86916"))
+	(text "BA2" (exclude_from_sim no) (at 171.45 91.44 0) (effects (font (size 1.53 1.53) (color 35 90 106 1))) (uuid "ec41b8c8-1e56-562e-95bc-76bdc20aa1b8"))
+	(text "J1.34" (exclude_from_sim no) (at 171.45 95.25 0) (effects (font (size 1.53 1.53) (color 43 68 87 1))) (uuid "0c93677e-26b5-55cf-9c8b-548281af8463"))
+	(text "J2.17" (exclude_from_sim no) (at 171.45 102.87 0) (effects (font (size 1.53 1.53) (color 43 68 87 1))) (uuid "ed6e9ec6-8e29-59cd-8191-c350cedd7b29"))
+	(text "VA2" (exclude_from_sim no) (at 171.45 106.68 0) (effects (font (size 1.53 1.53) (color 35 90 106 1))) (uuid "bc3550c1-1b81-5d42-8c63-1d02aad3a7ce"))
+	(text "BA3" (exclude_from_sim no) (at 184.15 91.44 0) (effects (font (size 1.53 1.53) (color 35 90 106 1))) (uuid "8d6a2da3-b217-54a0-a0ef-dab86c180e0b"))
+	(text "J1.36" (exclude_from_sim no) (at 184.15 95.25 0) (effects (font (size 1.53 1.53) (color 43 68 87 1))) (uuid "8fe6a389-b656-53a1-8c3f-897174cac058"))
+	(text "J2.15" (exclude_from_sim no) (at 184.15 102.87 0) (effects (font (size 1.53 1.53) (color 43 68 87 1))) (uuid "5d5caed6-dda5-5748-8169-636ffc4ea940"))
+	(text "VA3" (exclude_from_sim no) (at 184.15 106.68 0) (effects (font (size 1.53 1.53) (color 35 90 106 1))) (uuid "ff7cc911-cfd5-5eb9-ba29-fea023871df2"))
+	(text "BA4" (exclude_from_sim no) (at 196.85 91.44 0) (effects (font (size 1.53 1.53) (color 35 90 106 1))) (uuid "8068bc6c-9efd-5c16-9f12-ec0d3a05f620"))
+	(text "J1.38" (exclude_from_sim no) (at 196.85 95.25 0) (effects (font (size 1.53 1.53) (color 43 68 87 1))) (uuid "27beaa6d-ff13-54c5-832c-6d4bb3259993"))
+	(text "J2.13" (exclude_from_sim no) (at 196.85 102.87 0) (effects (font (size 1.53 1.53) (color 43 68 87 1))) (uuid "cf85d701-aa15-5a88-b50c-8ececa2007ff"))
+	(text "VA4" (exclude_from_sim no) (at 196.85 106.68 0) (effects (font (size 1.53 1.53) (color 35 90 106 1))) (uuid "a6a869ff-eb87-5302-beba-94aa60e8a944"))
+	(text "BA5" (exclude_from_sim no) (at 209.55 91.44 0) (effects (font (size 1.53 1.53) (color 35 90 106 1))) (uuid "03047b63-196b-5069-b051-b2b1b9e05f52"))
+	(text "J1.40" (exclude_from_sim no) (at 209.55 95.25 0) (effects (font (size 1.53 1.53) (color 43 68 87 1))) (uuid "d728ba61-fd63-56da-86c3-5c976e650341"))
+	(text "J2.11" (exclude_from_sim no) (at 209.55 102.87 0) (effects (font (size 1.53 1.53) (color 43 68 87 1))) (uuid "57a8ab81-69f5-5170-95a1-40794b0f63b6"))
+	(text "VA5" (exclude_from_sim no) (at 209.55 106.68 0) (effects (font (size 1.53 1.53) (color 35 90 106 1))) (uuid "e81a341d-5526-51a2-8535-2b2052cdb72b"))
+	(text "BA6" (exclude_from_sim no) (at 222.25 91.44 0) (effects (font (size 1.53 1.53) (color 35 90 106 1))) (uuid "19967959-7624-5bf8-a9a8-77836730b803"))
+	(text "J1.42" (exclude_from_sim no) (at 222.25 95.25 0) (effects (font (size 1.53 1.53) (color 43 68 87 1))) (uuid "40857fb1-bd78-5e00-90b8-ffd031e0914d"))
+	(text "J2.9" (exclude_from_sim no) (at 222.25 102.87 0) (effects (font (size 1.53 1.53) (color 43 68 87 1))) (uuid "f7f610f4-ead4-575f-a8cb-e938a391cfb8"))
+	(text "VA6" (exclude_from_sim no) (at 222.25 106.68 0) (effects (font (size 1.53 1.53) (color 35 90 106 1))) (uuid "1d46d78f-d5b4-56e4-9933-f2f20db756b3"))
+	(text "BA7" (exclude_from_sim no) (at 234.95 91.44 0) (effects (font (size 1.53 1.53) (color 35 90 106 1))) (uuid "4aa3eaf1-08f5-55c7-9c13-173672688444"))
+	(text "J1.44" (exclude_from_sim no) (at 234.95 95.25 0) (effects (font (size 1.53 1.53) (color 43 68 87 1))) (uuid "decc6554-72dd-5a40-be21-8b9a71484117"))
+	(text "J2.7" (exclude_from_sim no) (at 234.95 102.87 0) (effects (font (size 1.53 1.53) (color 43 68 87 1))) (uuid "aefec15e-9c67-5c3c-89ad-475b3909f28c"))
+	(text "VA7" (exclude_from_sim no) (at 234.95 106.68 0) (effects (font (size 1.53 1.53) (color 35 90 106 1))) (uuid "f5435b25-b40b-542e-ac2a-7b6c824d6ee9"))
+	(text "BA8" (exclude_from_sim no) (at 247.65 91.44 0) (effects (font (size 1.53 1.53) (color 35 90 106 1))) (uuid "31606ddd-ffb1-5cc8-9817-e866d4348180"))
+	(text "J1.46" (exclude_from_sim no) (at 247.65 95.25 0) (effects (font (size 1.53 1.53) (color 43 68 87 1))) (uuid "6e84447f-ea63-5202-adf9-e2f8fd74267f"))
+	(text "J2.5" (exclude_from_sim no) (at 247.65 102.87 0) (effects (font (size 1.53 1.53) (color 43 68 87 1))) (uuid "1239e095-a160-5fb0-b2e3-4bf687d6e7bf"))
+	(text "VA8" (exclude_from_sim no) (at 247.65 106.68 0) (effects (font (size 1.53 1.53) (color 35 90 106 1))) (uuid "e20fa482-57c4-5044-ba11-8a1ea8d5987e"))
+	(text "BA9" (exclude_from_sim no) (at 260.35 91.44 0) (effects (font (size 1.53 1.53) (color 35 90 106 1))) (uuid "6e2a948c-8ee8-53b5-974e-725fcf1a2fa2"))
+	(text "J1.48" (exclude_from_sim no) (at 260.35 95.25 0) (effects (font (size 1.53 1.53) (color 43 68 87 1))) (uuid "469353d8-079a-5bfe-96b6-d32b68e2b260"))
+	(text "J2.3" (exclude_from_sim no) (at 260.35 102.87 0) (effects (font (size 1.53 1.53) (color 43 68 87 1))) (uuid "50e5a189-8dea-562b-b5f3-824b0f51481b"))
+	(text "VA9" (exclude_from_sim no) (at 260.35 106.68 0) (effects (font (size 1.53 1.53) (color 35 90 106 1))) (uuid "2af884a6-13c2-555f-925a-a391ea27a2f0"))
+	(text "BA10" (exclude_from_sim no) (at 273.05 91.44 0) (effects (font (size 1.53 1.53) (color 35 90 106 1))) (uuid "da27baf0-55f5-5ff7-88d3-a6017aa811ea"))
+	(text "J1.50" (exclude_from_sim no) (at 273.05 95.25 0) (effects (font (size 1.53 1.53) (color 43 68 87 1))) (uuid "81bb84f2-df33-5ab8-980a-faae99813420"))
+	(text "J2.1" (exclude_from_sim no) (at 273.05 102.87 0) (effects (font (size 1.53 1.53) (color 43 68 87 1))) (uuid "cb3d1bc0-4c7f-58ad-b0cf-6ae9a42c319b"))
+	(text "VA10" (exclude_from_sim no) (at 273.05 106.68 0) (effects (font (size 1.53 1.53) (color 35 90 106 1))) (uuid "5e67fd15-09a4-55f8-92e8-6942233da4d2"))
+	(text "VJ0" (exclude_from_sim no) (at 158.75 162.56 0) (effects (font (size 1.53 1.53) (color 35 90 106 1))) (uuid "bf43f839-c411-599e-88e7-92efb9cbc6a0"))
+	(text "J2.3" (exclude_from_sim no) (at 158.75 166.37 0) (effects (font (size 1.53 1.53) (color 43 68 87 1))) (uuid "8cf56bcc-d23a-5d89-a112-44382a2749c3"))
+	(text "J1.48" (exclude_from_sim no) (at 158.75 173.99 0) (effects (font (size 1.53 1.53) (color 43 68 87 1))) (uuid "c6ca112d-859c-58b5-b195-d5fe12dc68ce"))
+	(text "VJ0" (exclude_from_sim no) (at 158.75 177.8 0) (effects (font (size 1.53 1.53) (color 35 90 106 1))) (uuid "69936885-9a15-54d8-893b-a3ec0bb06c2f"))
+	(text "VJ1" (exclude_from_sim no) (at 171.45 162.56 0) (effects (font (size 1.53 1.53) (color 35 90 106 1))) (uuid "89457ed9-747d-50fa-a996-be79e74efb7f"))
+	(text "J2.5" (exclude_from_sim no) (at 171.45 166.37 0) (effects (font (size 1.53 1.53) (color 43 68 87 1))) (uuid "bf136c22-9181-5835-9359-4daa6abcffac"))
+	(text "J1.46" (exclude_from_sim no) (at 171.45 173.99 0) (effects (font (size 1.53 1.53) (color 43 68 87 1))) (uuid "0dd3f750-75bc-51cc-99b5-df382cae3cee"))
+	(text "VJ1" (exclude_from_sim no) (at 171.45 177.8 0) (effects (font (size 1.53 1.53) (color 35 90 106 1))) (uuid "cb3590e0-b6c6-5929-9a93-fd5609298ed3"))
+	(text "VJ2" (exclude_from_sim no) (at 184.15 162.56 0) (effects (font (size 1.53 1.53) (color 35 90 106 1))) (uuid "f3a67ff8-e8e3-5e18-9a07-cb00064eb5a3"))
+	(text "J2.7" (exclude_from_sim no) (at 184.15 166.37 0) (effects (font (size 1.53 1.53) (color 43 68 87 1))) (uuid "1bc10e3d-04ad-56b4-9a05-deb47746ef95"))
+	(text "J1.44" (exclude_from_sim no) (at 184.15 173.99 0) (effects (font (size 1.53 1.53) (color 43 68 87 1))) (uuid "9058b1cc-a27d-544f-9041-02feb42b98ae"))
+	(text "VJ2" (exclude_from_sim no) (at 184.15 177.8 0) (effects (font (size 1.53 1.53) (color 35 90 106 1))) (uuid "1e6b45fd-54b5-5ffb-b76d-486a6b9f0189"))
+	(text "VJ3" (exclude_from_sim no) (at 196.85 162.56 0) (effects (font (size 1.53 1.53) (color 35 90 106 1))) (uuid "147ad8d3-5b5c-5659-bbd0-bc46389f1ef7"))
+	(text "J2.9" (exclude_from_sim no) (at 196.85 166.37 0) (effects (font (size 1.53 1.53) (color 43 68 87 1))) (uuid "81d614f5-cdd3-58e5-9f4c-bf1e762889e7"))
+	(text "J1.42" (exclude_from_sim no) (at 196.85 173.99 0) (effects (font (size 1.53 1.53) (color 43 68 87 1))) (uuid "941a2712-83c0-5be0-99af-ebc590f190b3"))
+	(text "VJ3" (exclude_from_sim no) (at 196.85 177.8 0) (effects (font (size 1.53 1.53) (color 35 90 106 1))) (uuid "a34ceb4c-b746-5c03-b0b2-78b3367097f5"))
+	(text "VJ4" (exclude_from_sim no) (at 209.55 162.56 0) (effects (font (size 1.53 1.53) (color 35 90 106 1))) (uuid "614451a5-1a52-52d1-b1b0-bda573d5f2c8"))
+	(text "J2.11" (exclude_from_sim no) (at 209.55 166.37 0) (effects (font (size 1.53 1.53) (color 43 68 87 1))) (uuid "6b2afb61-43ef-5a9f-b378-7d89a1dc0a38"))
+	(text "J1.40" (exclude_from_sim no) (at 209.55 173.99 0) (effects (font (size 1.53 1.53) (color 43 68 87 1))) (uuid "ce5cc23c-115f-529f-a5cd-0dad57c8ab6d"))
+	(text "VJ4" (exclude_from_sim no) (at 209.55 177.8 0) (effects (font (size 1.53 1.53) (color 35 90 106 1))) (uuid "f40023a0-39dd-5338-ac51-ef90b12213fb"))
+	(text "VJ5" (exclude_from_sim no) (at 222.25 162.56 0) (effects (font (size 1.53 1.53) (color 35 90 106 1))) (uuid "a53ad0be-c56e-514d-b70a-7e70352b3d68"))
+	(text "J2.13" (exclude_from_sim no) (at 222.25 166.37 0) (effects (font (size 1.53 1.53) (color 43 68 87 1))) (uuid "46abacb7-c3a9-51ae-90c8-f8f855e1913c"))
+	(text "J1.38" (exclude_from_sim no) (at 222.25 173.99 0) (effects (font (size 1.53 1.53) (color 43 68 87 1))) (uuid "c360e6c0-2011-57c3-a4ba-77579fbfa24f"))
+	(text "VJ5" (exclude_from_sim no) (at 222.25 177.8 0) (effects (font (size 1.53 1.53) (color 35 90 106 1))) (uuid "d0b32716-eb36-5b8d-b3a1-2efe10bd6c3f"))
+	(text "VJ6" (exclude_from_sim no) (at 234.95 162.56 0) (effects (font (size 1.53 1.53) (color 35 90 106 1))) (uuid "f80f186c-52a8-550d-acbb-27bee092a259"))
+	(text "J2.15" (exclude_from_sim no) (at 234.95 166.37 0) (effects (font (size 1.53 1.53) (color 43 68 87 1))) (uuid "a31da859-cb7e-5493-9ecf-9b7936602ceb"))
+	(text "J1.36" (exclude_from_sim no) (at 234.95 173.99 0) (effects (font (size 1.53 1.53) (color 43 68 87 1))) (uuid "64c63d3b-abec-5676-85f7-9ca0e62c867c"))
+	(text "VJ6" (exclude_from_sim no) (at 234.95 177.8 0) (effects (font (size 1.53 1.53) (color 35 90 106 1))) (uuid "c6e9bb1f-ced9-53d0-805c-dd3decc4a2f5"))
+	(text "VJ7" (exclude_from_sim no) (at 247.65 162.56 0) (effects (font (size 1.53 1.53) (color 35 90 106 1))) (uuid "28b7fe2b-82cc-5a2f-85b6-416fdca85866"))
+	(text "J2.17" (exclude_from_sim no) (at 247.65 166.37 0) (effects (font (size 1.53 1.53) (color 43 68 87 1))) (uuid "f4685e69-7c9b-5cc9-aa25-a0b4dadc7ac4"))
+	(text "J1.34" (exclude_from_sim no) (at 247.65 173.99 0) (effects (font (size 1.53 1.53) (color 43 68 87 1))) (uuid "eb3e385f-1986-5061-8363-9023e577e589"))
+	(text "VJ7" (exclude_from_sim no) (at 247.65 177.8 0) (effects (font (size 1.53 1.53) (color 35 90 106 1))) (uuid "2c5e3525-8131-54ec-9a6b-85aba3d87eaa"))
+	(text "VJ8" (exclude_from_sim no) (at 260.35 162.56 0) (effects (font (size 1.53 1.53) (color 35 90 106 1))) (uuid "9ee9f4e5-82a5-55b5-8a45-3ebe7f0c2b8e"))
+	(text "J2.19" (exclude_from_sim no) (at 260.35 166.37 0) (effects (font (size 1.53 1.53) (color 43 68 87 1))) (uuid "075168bc-429e-5599-a0b0-c26ca96e7908"))
+	(text "J1.32" (exclude_from_sim no) (at 260.35 173.99 0) (effects (font (size 1.53 1.53) (color 43 68 87 1))) (uuid "55c00e90-978d-5af1-8fc7-bb3e8cbe2766"))
+	(text "VJ8" (exclude_from_sim no) (at 260.35 177.8 0) (effects (font (size 1.53 1.53) (color 35 90 106 1))) (uuid "d3843d48-3ffc-5a5c-8d38-48343e3234e7"))
+	(text "VL0" (exclude_from_sim no) (at 171.45 195.58 0) (effects (font (size 1.53 1.53) (color 35 90 106 1))) (uuid "87cf48b4-fa94-54e3-ac99-0f9575c72360"))
+	(text "J2.24" (exclude_from_sim no) (at 171.45 199.39 0) (effects (font (size 1.53 1.53) (color 43 68 87 1))) (uuid "6618b189-4257-5082-ab0d-964afeecef95"))
+	(text "J1.27" (exclude_from_sim no) (at 171.45 207.01 0) (effects (font (size 1.53 1.53) (color 43 68 87 1))) (uuid "cf60a0f3-cb68-5256-a2e0-d29ca313ac77"))
+	(text "VL0" (exclude_from_sim no) (at 171.45 210.82 0) (effects (font (size 1.53 1.53) (color 35 90 106 1))) (uuid "af6e8b36-0450-57d4-9c22-90f9e95596e8"))
+	(text "VL1" (exclude_from_sim no) (at 184.15 195.58 0) (effects (font (size 1.53 1.53) (color 35 90 106 1))) (uuid "2564d312-fd32-5295-a8e6-d2c956161fe7"))
+	(text "J2.26" (exclude_from_sim no) (at 184.15 199.39 0) (effects (font (size 1.53 1.53) (color 43 68 87 1))) (uuid "8a6e907f-9c00-5dd1-951e-036d2a42124d"))
+	(text "J1.25" (exclude_from_sim no) (at 184.15 207.01 0) (effects (font (size 1.53 1.53) (color 43 68 87 1))) (uuid "dbe7da2e-e67d-5f0a-9e80-dfb17263bb53"))
+	(text "VL1" (exclude_from_sim no) (at 184.15 210.82 0) (effects (font (size 1.53 1.53) (color 35 90 106 1))) (uuid "79bbad78-a665-5b58-b9ac-e0cd488cad90"))
+	(text "VL2" (exclude_from_sim no) (at 196.85 195.58 0) (effects (font (size 1.53 1.53) (color 35 90 106 1))) (uuid "2648e173-5519-5997-a7f1-1088b37b8d5d"))
+	(text "J2.28" (exclude_from_sim no) (at 196.85 199.39 0) (effects (font (size 1.53 1.53) (color 43 68 87 1))) (uuid "9782b4f8-8eed-550f-ae0f-ec96b40cbcb2"))
+	(text "J1.23" (exclude_from_sim no) (at 196.85 207.01 0) (effects (font (size 1.53 1.53) (color 43 68 87 1))) (uuid "e2517331-d44d-5a54-8d32-5b81f875dc6d"))
+	(text "VL2" (exclude_from_sim no) (at 196.85 210.82 0) (effects (font (size 1.53 1.53) (color 35 90 106 1))) (uuid "0edce65d-7565-5ab5-b70a-67d8e7c5d28c"))
+	(text "VL3" (exclude_from_sim no) (at 209.55 195.58 0) (effects (font (size 1.53 1.53) (color 35 90 106 1))) (uuid "4f43e99b-5ff8-51e7-89de-16054fe0ab27"))
+	(text "J2.30" (exclude_from_sim no) (at 209.55 199.39 0) (effects (font (size 1.53 1.53) (color 43 68 87 1))) (uuid "acb8a88d-18a3-5c41-aab7-152c5ec440ac"))
+	(text "J1.21" (exclude_from_sim no) (at 209.55 207.01 0) (effects (font (size 1.53 1.53) (color 43 68 87 1))) (uuid "db65545d-952e-57bb-9b3d-c34a3024c9e6"))
+	(text "VL3" (exclude_from_sim no) (at 209.55 210.82 0) (effects (font (size 1.53 1.53) (color 35 90 106 1))) (uuid "f77c60de-5c91-5de7-be69-ef0647d6281f"))
+	(text "VL4" (exclude_from_sim no) (at 222.25 195.58 0) (effects (font (size 1.53 1.53) (color 35 90 106 1))) (uuid "24c99ad6-296d-5491-90a8-a42221d1e353"))
+	(text "J2.32" (exclude_from_sim no) (at 222.25 199.39 0) (effects (font (size 1.53 1.53) (color 43 68 87 1))) (uuid "11f55f91-06f4-5abe-83a6-961d85eb2c2b"))
+	(text "J1.19" (exclude_from_sim no) (at 222.25 207.01 0) (effects (font (size 1.53 1.53) (color 43 68 87 1))) (uuid "a1f1d470-aa94-5283-8aae-2c1c447c7940"))
+	(text "VL4" (exclude_from_sim no) (at 222.25 210.82 0) (effects (font (size 1.53 1.53) (color 35 90 106 1))) (uuid "bd1ed4ad-7c33-5825-ba10-7772c05be97c"))
+	(text "VL5" (exclude_from_sim no) (at 234.95 195.58 0) (effects (font (size 1.53 1.53) (color 35 90 106 1))) (uuid "557971be-61d6-58f8-8eed-6750477159a3"))
+	(text "J2.34" (exclude_from_sim no) (at 234.95 199.39 0) (effects (font (size 1.53 1.53) (color 43 68 87 1))) (uuid "f77a79a2-7258-599b-a310-daa3ec066db9"))
+	(text "J1.17" (exclude_from_sim no) (at 234.95 207.01 0) (effects (font (size 1.53 1.53) (color 43 68 87 1))) (uuid "01ea917c-5904-55a3-8480-662f8de21cd7"))
+	(text "VL5" (exclude_from_sim no) (at 234.95 210.82 0) (effects (font (size 1.53 1.53) (color 35 90 106 1))) (uuid "e3c23209-8b0f-5bce-9841-ef115edf7866"))
+	(text "VL6" (exclude_from_sim no) (at 247.65 195.58 0) (effects (font (size 1.53 1.53) (color 35 90 106 1))) (uuid "ab4c1220-ddfd-519a-9592-d51fd4b801bb"))
+	(text "J2.36" (exclude_from_sim no) (at 247.65 199.39 0) (effects (font (size 1.53 1.53) (color 43 68 87 1))) (uuid "6a81e3b4-6cc7-5eae-b6d2-7cd8b3574b6c"))
+	(text "J1.15" (exclude_from_sim no) (at 247.65 207.01 0) (effects (font (size 1.53 1.53) (color 43 68 87 1))) (uuid "2cf7722c-3742-5a74-ac1c-9bafce69d1f3"))
+	(text "VL6" (exclude_from_sim no) (at 247.65 210.82 0) (effects (font (size 1.53 1.53) (color 35 90 106 1))) (uuid "e64d3cbc-6d6f-5172-89cc-0640bcfccabf"))
+	(bus (pts (xy 118.11 60.96) (xy 300.99 60.96)) (stroke (width 0) (type default)) (uuid "96bc9d9b-be7e-51c3-b071-e7b6bc62f5b0"))
+	(bus (pts (xy 118.11 99.06) (xy 300.99 99.06)) (stroke (width 0) (type default)) (uuid "ae357141-81e6-5c62-a99f-fad3c095cdef"))
+	(bus (pts (xy 118.11 170.18) (xy 300.99 170.18)) (stroke (width 0) (type default)) (uuid "290c9c14-2eb3-5c8f-86bb-47fd89bedc3a"))
+	(bus (pts (xy 118.11 203.2) (xy 300.99 203.2)) (stroke (width 0) (type default)) (uuid "f77e843b-6c01-559d-bce9-88e060c22c38"))
+	(sheet
+		(at 27.94 43.18)
+		(size 90.17 199.39)
+		(stroke
+			(width 0.254)
+			(type solid)
+		)
+		(fill
+			(color 0 0 0 0)
+		)
+		(uuid "da4d831b-cedf-58b0-9f68-ae3eebadb069")
+		(property "Sheetname" "CPU"
+			(at 27.94 41.91 0)
+			(effects
+				(font
+					(size 1.75 1.75)
+				)
+				(justify left bottom)
+			)
+		)
+		(property "Sheetfile" "cpu.kicad_sch"
+			(at 27.94 243.84 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left top)
+			)
+		)
+		(pin "BD[0..7]" bidirectional
+			(at 118.11 60.96 0)
+			(effects
+				(font
+					(size 1.42 1.42)
+				)
+				(justify right)
+			)
+			(uuid "18dc3152-ea59-57ea-ae4e-89c77b79f308")
+		)
+		(pin "BA[0..10]" bidirectional
+			(at 118.11 99.06 0)
+			(effects
+				(font
+					(size 1.42 1.42)
+				)
+				(justify right)
+			)
+			(uuid "be408181-9223-587a-baed-6ffea98dd63c")
+		)
+		(pin "J1_[1..49]" bidirectional
+			(at 118.11 127 0)
+			(effects
+				(font
+					(size 1.42 1.42)
+				)
+				(justify right)
+			)
+			(uuid "9504ef14-1d8e-58df-a000-4b30c8a1f8b7")
+		)
+		(pin "VJ[0..8]" bidirectional
+			(at 118.11 170.18 0)
+			(effects
+				(font
+					(size 1.42 1.42)
+				)
+				(justify right)
+			)
+			(uuid "1a507b3c-9df4-5c89-99ce-ed948467e3ab")
+		)
+		(pin "VL[0..6]" bidirectional
+			(at 118.11 203.2 0)
+			(effects
+				(font
+					(size 1.42 1.42)
+				)
+				(justify right)
+			)
+			(uuid "931fde1c-5e35-5581-af1e-a1e89c9a752a")
+		)
+		(pin "W2_[1..38]" bidirectional
+			(at 118.11 224.79 0)
+			(effects
+				(font
+					(size 1.42 1.42)
+				)
+				(justify right)
+			)
+			(uuid "64aee943-b16f-56b4-8d1d-027aa858d797")
+		)
+		(pin "GND" bidirectional
+			(at 118.11 137.16 0)
+			(effects
+				(font
+					(size 1.42 1.42)
+				)
+				(justify right)
+			)
+			(uuid "24205649-493d-5a9f-b781-1211aa3450c3")
+		)
+		(pin "+5V" bidirectional
+			(at 118.11 234.95 0)
+			(effects
+				(font
+					(size 1.42 1.42)
+				)
+				(justify right)
+			)
+			(uuid "d129f4b1-b43f-5ea7-b6a2-095a4c282da6")
+		)
+		(pin "J1_27" bidirectional
+			(at 118.11 142.24 0)
+			(effects
+				(font
+					(size 1.42 1.42)
+				)
+				(justify right)
+			)
+			(uuid "b3a87928-18a6-5731-ac20-110354b2ad77")
+		)
+		(instances
+			(project "argus"
+				(path "/bc4acfee-be8c-58bc-b338-8a496dd3d6f8"
+					(page "2")
+				)
+			)
+		)
+	)
+	(sheet
+		(at 300.99 43.18)
+		(size 90.17 199.39)
+		(stroke
+			(width 0.254)
+			(type solid)
+		)
+		(fill
+			(color 0 0 0 0)
+		)
+		(uuid "6b47fea5-053e-577a-9c31-6181a5569ac2")
+		(property "Sheetname" "Video"
+			(at 300.99 41.91 0)
+			(effects
+				(font
+					(size 1.75 1.75)
+				)
+				(justify left bottom)
+			)
+		)
+		(property "Sheetfile" "video.kicad_sch"
+			(at 300.99 243.84 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left top)
+			)
+		)
+		(pin "VD[0..7]" bidirectional
+			(at 300.99 60.96 180)
+			(effects
+				(font
+					(size 1.42 1.42)
+				)
+				(justify left)
+			)
+			(uuid "86148d79-4bcf-57e2-ae3a-a883b9f25800")
+		)
+		(pin "VA[0..10]" bidirectional
+			(at 300.99 99.06 180)
+			(effects
+				(font
+					(size 1.42 1.42)
+				)
+				(justify left)
+			)
+			(uuid "7593879d-46cd-5b7f-9c53-aa9a8267f544")
+		)
+		(pin "W1_[1..49]" bidirectional
+			(at 300.99 127 180)
+			(effects
+				(font
+					(size 1.42 1.42)
+				)
+				(justify left)
+			)
+			(uuid "c88288a3-8902-58ed-b3d9-1fca8aeebbaf")
+		)
+		(pin "VJ[0..8]" bidirectional
+			(at 300.99 170.18 180)
+			(effects
+				(font
+					(size 1.42 1.42)
+				)
+				(justify left)
+			)
+			(uuid "c1f3e987-60a2-5293-80c6-bdb1779428b0")
+		)
+		(pin "VL[0..6]" bidirectional
+			(at 300.99 203.2 180)
+			(effects
+				(font
+					(size 1.42 1.42)
+				)
+				(justify left)
+			)
+			(uuid "360e3e78-3b81-5bf1-8185-e7874f8c2616")
+		)
+		(pin "W2_[1..38]" bidirectional
+			(at 300.99 224.79 180)
+			(effects
+				(font
+					(size 1.42 1.42)
+				)
+				(justify left)
+			)
+			(uuid "6e4647f0-0b04-5830-86e7-d5233141c1bb")
+		)
+		(pin "GND" bidirectional
+			(at 300.99 137.16 180)
+			(effects
+				(font
+					(size 1.42 1.42)
+				)
+				(justify left)
+			)
+			(uuid "9aac78a4-ed20-52ab-b2f4-fd4aceadcc76")
+		)
+		(pin "+5V" bidirectional
+			(at 300.99 234.95 180)
+			(effects
+				(font
+					(size 1.42 1.42)
+				)
+				(justify left)
+			)
+			(uuid "11dd970b-8308-5cd2-88e5-d224fe32b893")
+		)
+		(pin "RET163" bidirectional
+			(at 300.99 142.24 180)
+			(effects
+				(font
+					(size 1.42 1.42)
+				)
+				(justify left)
+			)
+			(uuid "c6d034db-d718-5934-b5c3-dcb4b9762f8f")
+		)
+		(instances
+			(project "argus"
+				(path "/bc4acfee-be8c-58bc-b338-8a496dd3d6f8"
+					(page "13")
+				)
+			)
+		)
+	)
+	(label "BD[0..7]"
+		(at 143.51 60.96 180)
+		(effects
+			(font
+				(size 1.22 1.22)
+			)
+			(justify right bottom)
+		)
+		(uuid "45c27c55-4466-5f5c-88bf-e12e92c38f13")
+	)
+	(label "BA[0..10]"
+		(at 143.51 99.06 180)
+		(effects
+			(font
+				(size 1.22 1.22)
+			)
+			(justify right bottom)
+		)
+		(uuid "8e914ec8-d859-51e2-94b0-fa665cb3ed13")
+	)
+	(label "VJ[0..8]"
+		(at 143.51 170.18 180)
+		(effects
+			(font
+				(size 1.22 1.22)
+			)
+			(justify right bottom)
+		)
+		(uuid "22440414-f521-5fd8-8d53-64a7cd77ee7f")
+	)
+	(label "VL[0..6]"
+		(at 143.51 203.2 180)
+		(effects
+			(font
+				(size 1.22 1.22)
+			)
+			(justify right bottom)
+		)
+		(uuid "26fc1760-4394-5a05-8751-df6ef973d27a")
+	)
+	(text "Ribbon 1     /     C-J1 to V-J2"
+		(exclude_from_sim no)
+		(at 209.55 40.64 0)
+		(effects
+			(font
+				(size 2.1 2.1)
+				(bold yes)
+				(color 30 57 86 1)
+			)
+		)
+		(uuid "c4115fd5-21a0-5406-b4d4-36f8617aa76c")
+	)
+	(text "Ribbon 2     /     C-J2 to V-J1"
+		(exclude_from_sim no)
+		(at 209.55 148.59 0)
+		(effects
+			(font
+				(size 2.1 2.1)
+				(bold yes)
+				(color 30 57 86 1)
+			)
+		)
+		(uuid "596b5b30-3cb4-5d2b-8935-ad08491045ff")
+	)
+	(text "Data"
+		(exclude_from_sim no)
+		(at 209.55 46.99 0)
+		(effects
+			(font
+				(size 1.44 1.44)
+				(bold yes)
+				(color 40 89 111 1)
+			)
+		)
+		(uuid "5c3327e6-0aa3-51fa-bf37-3fbb21e7cb20")
+	)
+	(text "Address"
+		(exclude_from_sim no)
+		(at 209.55 81.28 0)
+		(effects
+			(font
+				(size 1.44 1.44)
+				(bold yes)
+				(color 40 89 111 1)
+			)
+		)
+		(uuid "32a275ad-beb2-5d40-9b12-d057563539c3")
+	)
+	(text "Other signals    ·    indexed by CPU pin"
+		(exclude_from_sim no)
+		(at 209.55 124.46 0)
+		(effects
+			(font
+				(size 1.44 1.44)
+				(bold yes)
+				(color 40 89 111 1)
+			)
+		)
+		(uuid "eafd2db3-580a-56ea-b673-d1876399e020")
+	)
+	(text "Ground    ·    J1.2 to J2.49"
+		(exclude_from_sim no)
+		(at 209.55 134.62 0)
+		(effects
+			(font
+				(size 1.44 1.44)
+				(bold yes)
+				(color 40 89 111 1)
+			)
+		)
+		(uuid "2b5b5284-743a-5e98-8a4e-a113bb25a05a")
+	)
+	(text "Vertical count    /    V0–V8"
+		(exclude_from_sim no)
+		(at 209.55 154.94 0)
+		(effects
+			(font
+				(size 1.44 1.44)
+				(bold yes)
+				(color 40 89 111 1)
+			)
+		)
+		(uuid "c972b443-fff7-5791-8c32-5a44ef0d54c1")
+	)
+	(text "VL    /    Multiplexer inputs"
+		(exclude_from_sim no)
+		(at 209.55 190.5 0)
+		(effects
+			(font
+				(size 1.44 1.44)
+				(bold yes)
+				(color 40 89 111 1)
+			)
+		)
+		(uuid "5e044043-59c9-52ad-9c9f-4814ba73d96b")
+	)
+	(text "H0–H8    ·    even pins J2.4–20 and other signals"
+		(exclude_from_sim no)
+		(at 209.55 222.25 0)
+		(effects
+			(font
+				(size 1.44 1.44)
+				(bold yes)
+				(color 40 89 111 1)
+			)
+		)
+		(uuid "b501d6b5-f91a-5ce3-a050-84f8a9c99d38")
+	)
+	(text "+5 V    ·    14 contacts"
+		(exclude_from_sim no)
+		(at 209.55 232.41 0)
+		(effects
+			(font
+				(size 1.44 1.44)
+				(bold yes)
+				(color 40 89 111 1)
+			)
+		)
+		(uuid "71b171fe-1fd9-58b9-b197-4833744eb7d6")
+	)
+	(text "C-J1"
+		(exclude_from_sim no)
+		(at 36.83 57.15 0)
+		(effects
+			(font
+				(size 2.15 2.15)
+				(bold yes)
+				(color 30 57 86 1)
+			)
+			(justify left)
+		)
+		(uuid "fd7e8cd3-4459-5108-b226-48f9f64d5abf")
+	)
+	(text "Ribbon 1"
+		(exclude_from_sim no)
+		(at 36.83 63.5 0)
+		(effects
+			(font
+				(size 1.39 1.39)
+				(color 43 68 87 1)
+			)
+			(justify left)
+		)
+		(uuid "f96fba42-e0d7-545d-bf0c-6ba545c3880f")
+	)
+	(text "2 × 25 pins"
+		(exclude_from_sim no)
+		(at 36.83 67.31 0)
+		(effects
+			(font
+				(size 1.39 1.39)
+				(color 43 68 87 1)
+			)
+			(justify left)
+		)
+		(uuid "13837574-c2b3-584a-86c4-03ce5d075f56")
+	)
+	(text "C-J2"
+		(exclude_from_sim no)
+		(at 36.83 166.37 0)
+		(effects
+			(font
+				(size 2.15 2.15)
+				(bold yes)
+				(color 30 57 86 1)
+			)
+			(justify left)
+		)
+		(uuid "3766d1eb-e10a-5c1d-8304-d1262835e1d7")
+	)
+	(text "Ribbon 2"
+		(exclude_from_sim no)
+		(at 36.83 172.72 0)
+		(effects
+			(font
+				(size 1.39 1.39)
+				(color 43 68 87 1)
+			)
+			(justify left)
+		)
+		(uuid "dca1dda6-ccf6-5367-acf1-7af216b4eacf")
+	)
+	(text "2 × 25 pins"
+		(exclude_from_sim no)
+		(at 36.83 176.53 0)
+		(effects
+			(font
+				(size 1.39 1.39)
+				(color 43 68 87 1)
+			)
+			(justify left)
+		)
+		(uuid "f3f9616d-4676-53e4-accc-1fbe226b1520")
+	)
+	(text "V-J2"
+		(exclude_from_sim no)
+		(at 332.74 57.15 0)
+		(effects
+			(font
+				(size 2.15 2.15)
+				(bold yes)
+				(color 30 57 86 1)
+			)
+			(justify left)
+		)
+		(uuid "21cd36ba-eadb-5f87-85ed-7529c056a3a6")
+	)
+	(text "Ribbon 1"
+		(exclude_from_sim no)
+		(at 332.74 63.5 0)
+		(effects
+			(font
+				(size 1.39 1.39)
+				(color 43 68 87 1)
+			)
+			(justify left)
+		)
+		(uuid "ce6f9771-ea8d-5bc4-8aec-969c15f2c8cf")
+	)
+	(text "2 × 25 pins"
+		(exclude_from_sim no)
+		(at 332.74 67.31 0)
+		(effects
+			(font
+				(size 1.39 1.39)
+				(color 43 68 87 1)
+			)
+			(justify left)
+		)
+		(uuid "28d4ae49-20d2-5d53-bac2-4c59107d286a")
+	)
+	(text "V-J1"
+		(exclude_from_sim no)
+		(at 332.74 166.37 0)
+		(effects
+			(font
+				(size 2.15 2.15)
+				(bold yes)
+				(color 30 57 86 1)
+			)
+			(justify left)
+		)
+		(uuid "2324c68b-ce04-59fd-a6e6-d2198b5e1728")
+	)
+	(text "Ribbon 2"
+		(exclude_from_sim no)
+		(at 332.74 172.72 0)
+		(effects
+			(font
+				(size 1.39 1.39)
+				(color 43 68 87 1)
+			)
+			(justify left)
+		)
+		(uuid "8ba151df-b877-562b-abd7-aff1883cf5b9")
+	)
+	(text "2 × 25 pins"
+		(exclude_from_sim no)
+		(at 332.74 176.53 0)
+		(effects
+			(font
+				(size 1.39 1.39)
+				(color 43 68 87 1)
+			)
+			(justify left)
+		)
+		(uuid "3150474c-243c-5ffd-b82e-3555a56823c2")
+	)
+	(text "Measured data pins"
+		(exclude_from_sim no)
+		(at 36.83 87.63 0)
+		(effects
+			(font
+				(size 1.75 1.75)
+				(bold yes)
+				(color 35 90 106 1)
+			)
+			(justify left)
+		)
+		(uuid "d05c1903-c9a7-5d84-8e74-04d31ba5d7d3")
+	)
+	(text "BD3   ·   C-IC33.11"
+		(exclude_from_sim no)
+		(at 36.83 95.25 0)
+		(effects
+			(font
+				(size 1.39 1.39)
+				(color 43 68 87 1)
+			)
+			(justify left)
+		)
+		(uuid "521fb419-cf5e-5c32-a315-ddc44732a8a4")
+	)
+	(text "BD4   ·   C-IC33.13"
+		(exclude_from_sim no)
+		(at 36.83 99.06 0)
+		(effects
+			(font
+				(size 1.39 1.39)
+				(color 43 68 87 1)
+			)
+			(justify left)
+		)
+		(uuid "6830b989-2904-5be5-9248-743e1f6203e0")
+	)
+	(text "Measured data pins"
+		(exclude_from_sim no)
+		(at 332.74 87.63 0)
+		(effects
+			(font
+				(size 1.75 1.75)
+				(bold yes)
+				(color 35 90 106 1)
+			)
+			(justify left)
+		)
+		(uuid "a2efa894-1bcd-5efe-8521-67abcc2b6a9e")
+	)
+	(text "VD3   ·   V-IC58.18"
+		(exclude_from_sim no)
+		(at 332.74 95.25 0)
+		(effects
+			(font
+				(size 1.39 1.39)
+				(color 43 68 87 1)
+			)
+			(justify left)
+		)
+		(uuid "86e0111e-fb62-5d5d-952e-974b873bd1ad")
+	)
+	(text "VD4   ·   V-IC58.3"
+		(exclude_from_sim no)
+		(at 332.74 99.06 0)
+		(effects
+			(font
+				(size 1.39 1.39)
+				(color 43 68 87 1)
+			)
+			(justify left)
+		)
+		(uuid "23f4a708-dfef-5428-8e6b-9c3fa9fe3bbd")
+	)
+	(polyline
+		(pts
+			(xy 21.59 252.73)
+			(xy 285.75 252.73)
+		)
+		(stroke
+			(width 0.254)
+			(type default)
+			(color 104 135 151 1)
+		)
+		(fill
+			(type none)
+		)
+		(uuid "92bcc5f9-c511-5012-b9c9-0509605c1113")
+	)
+	(text "Cable model"
+		(exclude_from_sim no)
+		(at 26.67 260.35 0)
+		(effects
+			(font
+				(size 1.75 1.75)
+				(bold yes)
+				(color 35 90 106 1)
+			)
+			(justify left)
+		)
+		(uuid "4ff89b8f-ae7c-5e70-a3fe-dcd32adcfe66")
+	)
+	(text "Each ribbon maps CPU pin n to video pin 51 − n."
+		(exclude_from_sim no)
+		(at 26.67 267.97 0)
+		(effects
+			(font
+				(size 1.39 1.39)
+				(color 43 68 87 1)
+			)
+			(justify left)
+		)
+		(uuid "6e4a26aa-1113-582b-8e3e-ccaf0d513f7e")
+	)
+	(text "End-to-end readings confirm the orientation."
+		(exclude_from_sim no)
+		(at 26.67 271.78 0)
+		(effects
+			(font
+				(size 1.39 1.39)
+				(color 43 68 87 1)
+			)
+			(justify left)
+		)
+		(uuid "7180d186-d59b-5582-a6e7-ebb77e59de56")
+	)
+	(text "Individual conductors have not all been measured."
+		(exclude_from_sim no)
+		(at 26.67 275.59 0)
+		(effects
+			(font
+				(size 1.39 1.39)
+				(color 43 68 87 1)
+			)
+			(justify left)
+		)
+		(uuid "dce81826-6e18-51f6-b751-6f099fdf1421")
+	)
+	(text "Reference designators"
+		(exclude_from_sim no)
+		(at 162.56 260.35 0)
+		(effects
+			(font
+				(size 1.75 1.75)
+				(bold yes)
+				(color 35 90 106 1)
+			)
+			(justify left)
+		)
+		(uuid "8ff000b0-dc4e-5dd7-b6d6-6c082a2b3b93")
+	)
+	(text "C- identifies the CPU board. V- identifies the video board."
+		(exclude_from_sim no)
+		(at 162.56 267.97 0)
+		(effects
+			(font
+				(size 1.39 1.39)
+				(color 43 68 87 1)
+			)
+			(justify left)
+		)
+		(uuid "662372ba-9d66-5765-8c5e-f738b8d304b7")
+	)
+	(text "The separate board projects use the original silkscreen references."
+		(exclude_from_sim no)
+		(at 162.56 271.78 0)
+		(effects
+			(font
+				(size 1.39 1.39)
+				(color 43 68 87 1)
+			)
+			(justify left)
+		)
+		(uuid "a8b298ff-20f3-5fb8-a5d1-614a4b2e57ad")
+	)
+	(sheet_instances
+		(path "/"
+			(page "1")
+		)
+	)
+	(text "IC163 return    ·    J1.27 to J2.24"
+		(exclude_from_sim no)
+		(at 209.55 139.7 0)
+		(effects
+			(font
+				(size 1.44 1.44)
+				(bold yes)
+				(color 40 89 111 1)
+			)
+		)
+		(uuid "9d8a7811-a629-556a-b972-0936ba588650")
+	)
+	(wire
+		(pts
+			(xy 118.11 142.24)
+			(xy 300.99 142.24)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "8eaa3628-cac9-5216-911b-776da8b82bee")
+	)
+	(text "CRT counters"
+		(exclude_from_sim no)
+		(at 332.74 193.04 0)
+		(effects
+			(font
+				(size 1.75 1.75)
+				(bold yes)
+				(color 35 90 106 1)
+			)
+			(justify left)
+		)
+		(uuid "50a6843b-051d-56b2-962c-96728ce56d05")
+	)
+	(text "Video  /  Raster counters"
+		(exclude_from_sim no)
+		(at 332.74 200.66 0)
+		(effects
+			(font
+				(size 1.39 1.39)
+				(color 43 68 87 1)
+			)
+			(justify left)
+		)
+		(uuid "ca9f83f5-7764-5510-a0ca-db74a75b736e")
+	)
+	(text "H1–H8    IC148 and IC147"
+		(exclude_from_sim no)
+		(at 332.74 204.47 0)
+		(effects
+			(font
+				(size 1.39 1.39)
+				(color 43 68 87 1)
+			)
+			(justify left)
+		)
+		(uuid "24658d1a-40af-5e7d-98a2-8fdaccf81b69")
+	)
+	(text "V1–V8    IC146 and IC145"
+		(exclude_from_sim no)
+		(at 332.74 208.28 0)
+		(effects
+			(font
+				(size 1.39 1.39)
+				(color 43 68 87 1)
+			)
+			(justify left)
+		)
+		(uuid "054d99c8-2476-56e0-a782-94c602c46f10")
+	)
+	(text "H0 and V0    IC128 and IC129"
+		(exclude_from_sim no)
+		(at 332.74 212.09 0)
+		(effects
+			(font
+				(size 1.39 1.39)
+				(color 43 68 87 1)
+			)
+			(justify left)
+		)
+		(uuid "53ec2fd4-0257-53cc-b56f-293d9617dce2")
+	)
+)

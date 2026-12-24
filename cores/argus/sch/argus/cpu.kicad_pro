@@ -1,0 +1,117 @@
+{
+  "board": {
+    "design_settings": {
+      "defaults": {},
+      "diff_pair_dimensions": [],
+      "drc_exclusions": [],
+      "rules": {},
+      "track_widths": [],
+      "via_dimensions": []
+    }
+  },
+  "boards": [],
+  "libraries": {
+    "pinned_footprint_libs": [],
+    "pinned_symbol_libs": []
+  },
+  "meta": {
+    "filename": "cpu.kicad_pro",
+    "version": 1
+  },
+  "net_settings": {
+    "classes": [],
+    "meta": {
+      "version": 0
+    }
+  },
+  "pcbnew": {
+    "page_layout_descr_file": ""
+  },
+  "sheets": [
+    [
+      "75eb7163-d59e-5edd-8da2-5a3eba96ec25",
+      "Root"
+    ],
+    [
+      "8124de7a-5fa3-5d77-8c2c-9675778696df",
+      "Processor and memory"
+    ],
+    [
+      "727968f8-b508-559a-91a5-7832b2b2addb",
+      "Main CPU"
+    ],
+    [
+      "fb4d6863-5f16-58a0-ac80-b8a7fba65b11",
+      "Program ROM and RAM"
+    ],
+    [
+      "f1959039-53f7-53a2-b163-5e60c8036862",
+      "ROM bank selection"
+    ],
+    [
+      "0e4e28f7-6ff1-55fa-852b-a688f9036122",
+      "I/O decoding"
+    ],
+    [
+      "b539104f-e6b4-5b6b-b719-54c7ad8a34bd",
+      "Objects and video interface"
+    ],
+    [
+      "8abe87b0-7581-5683-a4e1-e1db757c1667",
+      "Sprite list"
+    ],
+    [
+      "9fd6ed3b-a20d-5673-9932-a68b05915f06",
+      "Sprite graphics"
+    ],
+    [
+      "492d93f8-7f84-59d6-b987-04a1438e5f8f",
+      "Sound"
+    ],
+    [
+      "e11f66cd-3f5a-5ae0-8f0a-59b295464091",
+      "Audio output"
+    ],
+    [
+      "7376292e-826b-5257-b95d-8891a43278df",
+      "Video interface"
+    ],
+    [
+      "fad5a147-c6f8-5787-b5ab-20797531efc7",
+      "Cabinet and sound"
+    ],
+    [
+      "40324173-3d2b-54d7-92eb-560b977bc7f7",
+      "Edge connector and inputs"
+    ],
+    [
+      "88b5eb3b-3220-5c7e-a515-201de573d605",
+      "VL bus drivers"
+    ],
+    [
+      "36f06133-f249-55f0-bb08-28002124b501",
+      "Object RAM"
+    ],
+    [
+      "51b85f3b-972f-574d-8ac2-717ef37b50b6",
+      "Image RAM address"
+    ],
+    [
+      "9e940941-aece-559d-85c2-21d519a09039",
+      "Preset counters"
+    ],
+    [
+      "155233e3-454b-57b1-8c9b-c742ec6874fc",
+      "Sprite scan"
+    ],
+    [
+      "ca287a66-9c48-5240-82d6-1ff585d92241",
+      "Timing control"
+    ],
+    [
+      "e86c623e-58b0-563a-91ab-0d4010c91ff6",
+      "DIP switches"
+    ]
+  ],
+  "text_variables": {}
+}

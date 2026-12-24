@@ -1,0 +1,76 @@
+params:
+  - { name: SND_OFFSET, value: "22'h10000" }
+  - { name: FIX_OFFSET, value: "22'h12000" }
+  - { name: DESC_OFFSET, value: "22'h4000" }
+  - { name: SCR_OFFSET, value: "22'h10000" }
+
+clocks:
+  clk:
+    - freq: 6M
+      gate: [ main ]
+      outputs: [ cpu ]
+    - freq: 4M
+      gate: [ snd ]
+      outputs: [ sndcpu ]
+
+audio:
+  gain: 0.625
+  rsum: 1k
+  rsum_feedback_res: true
+  channels:
+    - { name: fm, module: jt03_fm, rsum: 1k }
+    - { name: psga, module: jt03_psg_split, rsum: 5k }
+    - { name: psgb, module: jt03_psg_split, rsum: 5k }
+    - { name: psgc, module: jt03_psg_split, rsum: 5k }
+
+sdram:
+  banks:
+    - buses:
+        - { name: fix, addr_width: 14, data_width: 32, offset: FIX_OFFSET }
+        - { name: main, addr_width: 17, data_width: 8 }
+        - { name: snd, addr_width: 14, data_width: 8, offset: SND_OFFSET }
+    - buses:
+        - { name: idx, addr_width: 15, data_width: 16 }
+        - { name: desc, addr_width: 15, data_width: 16, offset: DESC_OFFSET }
+    - buses:
+        - { name: back, addr_width: 17, data_width: 32 }
+        - { name: scr, addr_width: 15, data_width: 32, offset: SCR_OFFSET }
+    - buses:
+        - { name: obj, addr_width: 17, data_width: 32 }
+
+bram:
+  - name: tx
+    size: 2kB
+    rw: true
+    data_width: 16
+    addr: vram_addr
+    din: vram_din
+    dual_port: { name: charam }
+    ioctl: { save: true, restore: true, order: 0 }
+  - name: bg
+    size: 2kB
+    rw: true
+    data_width: 16
+    addr: vram_addr
+    din: vram_din
+    dual_port: { name: tile }
+    ioctl: { save: true, restore: true, order: 1 }
+  - name: pal
+    size: 2kB
+    rw: true
+    data_width: 16
+    din: vram_din
+    dual_port: { name: color }
+    ioctl: { save: true, restore: true, order: 2 }
+  - name: ink
+    size: 256
+    rw: true
+    data_width: 16
+    din: vram_din
+    dual_port: { name: shade }
+    ioctl: { save: true, restore: true, order: 3 }
+  - name: work
+    size: 8kB
+    rw: true
+    data_width: 8
+    ioctl: { save: true, restore: true, order: 4 }

@@ -5,10 +5,10 @@
 	(uuid "250af5f4-1fb8-4aaa-bf80-421ccba750d1")
 	(paper "A4")
 	(title_block
-		(title "Taito to Jamma Adapter")
-		(date "2023-11-22")
-		(rev "José Tejada G.")
-		(company "www.patreon.com/jotego")
+		(title "Jaleco Argus to JAMMA Adapter")
+		(date "2026-12-24")
+		(rev "1.1")
+		(company "José Tejada G. · www.patreon.com/jotego")
 		(comment 1 "JOTEGO")
 		(comment 2 "JOTEGO")
 	)
@@ -1392,7 +1392,7 @@
 				(pin output line
 					(at -16.51 2.54 0)
 					(length 2.54)
-					(name "RED"
+					(name "GREEN"
 						(effects
 							(font
 								(size 1.27 1.27)
@@ -1407,10 +1407,10 @@
 						)
 					)
 				)
-				(pin input line
+				(pin output line
 					(at -16.51 0 0)
 					(length 2.54)
-					(name "GREEN"
+					(name "BLUE"
 						(effects
 							(font
 								(size 1.27 1.27)
@@ -1554,7 +1554,7 @@
 				(pin output line
 					(at 16.51 2.54 180)
 					(length 2.54)
-					(name "BLUE"
+					(name "RED"
 						(effects
 							(font
 								(size 1.27 1.27)
@@ -2154,7 +2154,7 @@
 	)
 	(wire
 		(pts
-			(xy 171.45 92.71) (xy 185.42 92.71)
+			(xy 171.45 90.17) (xy 185.42 90.17)
 		)
 		(stroke
 			(width 0)
@@ -2344,7 +2344,7 @@
 	)
 	(wire
 		(pts
-			(xy 179.07 90.17) (xy 185.42 90.17)
+			(xy 176.53 92.71) (xy 185.42 92.71)
 		)
 		(stroke
 			(width 0)
@@ -2644,7 +2644,7 @@
 	)
 	(wire
 		(pts
-			(xy 171.45 104.14) (xy 171.45 92.71)
+			(xy 171.45 104.14) (xy 171.45 90.17)
 		)
 		(stroke
 			(width 0)
@@ -3427,7 +3427,7 @@
 		)
 		(uuid "51ef2736-4301-499b-8967-29d8c8a198f4")
 	)
-	(label "VBLUE"
+	(label "VRED"
 		(at 228.6 90.17 180)
 		(effects
 			(font
@@ -3597,8 +3597,8 @@
 		)
 		(uuid "c4b1ee54-fb6a-4f4a-bc9c-158aacc197bc")
 	)
-	(label "VRED"
-		(at 179.07 90.17 0)
+	(label "VBLUE"
+		(at 176.53 92.71 0)
 		(effects
 			(font
 				(size 1.27 1.27)

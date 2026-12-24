@@ -300,7 +300,7 @@
 			(justify mirror)
 		)
 	)
-	(fp_text user "BLUE"
+	(fp_text user "RED"
 		(at -8 -18.12 0)
 		(layer "B.SilkS")
 		(uuid "14edbe65-27c4-44a7-a530-79d00b967120")
@@ -555,7 +555,7 @@
 			)
 		)
 	)
-	(fp_text user "GREEN"
+	(fp_text user "BLUE"
 		(at -4.881428 -12.79 0)
 		(unlocked yes)
 		(layer "F.SilkS")
@@ -613,7 +613,7 @@
 			)
 		)
 	)
-	(fp_text user "RED"
+	(fp_text user "GREEN"
 		(at -5.5 -17.12 0)
 		(unlocked yes)
 		(layer "F.SilkS")

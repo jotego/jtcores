@@ -1,0 +1,109 @@
+{
+  "board": {
+    "design_settings": {
+      "defaults": {},
+      "diff_pair_dimensions": [],
+      "drc_exclusions": [],
+      "rules": {},
+      "track_widths": [],
+      "via_dimensions": []
+    }
+  },
+  "boards": [],
+  "libraries": {
+    "pinned_footprint_libs": [],
+    "pinned_symbol_libs": []
+  },
+  "meta": {
+    "filename": "video.kicad_pro",
+    "version": 1
+  },
+  "net_settings": {
+    "classes": [],
+    "meta": {
+      "version": 0
+    }
+  },
+  "pcbnew": {
+    "page_layout_descr_file": ""
+  },
+  "sheets": [
+    [
+      "fc03c1e3-cf87-5ad2-9518-036840792906",
+      "Root"
+    ],
+    [
+      "317904cb-b386-52f0-9ac7-ea6f14d0fc6d",
+      "CPU interface"
+    ],
+    [
+      "84590f28-33ff-51b1-b9d9-967625f32485",
+      "Video registers"
+    ],
+    [
+      "7e3cabc4-baea-521a-9abe-745e466b3b6e",
+      "Adders"
+    ],
+    [
+      "cebf81e8-b632-559b-8f67-15cfb5c233ab",
+      "RAM and multiplexers"
+    ],
+    [
+      "dfca985f-d70b-58ec-bee0-16be452cac3d",
+      "Object colors"
+    ],
+    [
+      "7ac36202-fc55-5f1b-bb3a-4e9ca70578de",
+      "Palette memory"
+    ],
+    [
+      "aa3146e8-1970-538f-b679-afc025fbdcd6",
+      "Layer selection"
+    ],
+    [
+      "2db0927f-9070-5a8b-b3e6-e3c9eaa716a2",
+      "Pixel generation"
+    ],
+    [
+      "503cbcbb-6bd2-5e0c-a2ad-d690caf9612e",
+      "Tile addressing"
+    ],
+    [
+      "93cf5c30-c712-5d19-8890-1d62e8b71859",
+      "Color arithmetic"
+    ],
+    [
+      "59202ca0-059e-516a-b4a4-b69aa935b5d9",
+      "RGB output"
+    ],
+    [
+      "d77e6e2b-8297-548c-879c-839add3b0a90",
+      "Raster counters"
+    ],
+    [
+      "c171c55a-aba6-51e4-b7a9-b982af87de62",
+      "Scan decoding"
+    ],
+    [
+      "d699479f-7ecb-54e2-87de-8a813bb7d1c9",
+      "Text and tile RAM"
+    ],
+    [
+      "9801996b-4c4e-5225-8995-ffe5fb5871b3",
+      "Display address"
+    ],
+    [
+      "2fdea5b8-31af-5682-8cb8-ab38cddc026e",
+      "Horizontal position"
+    ],
+    [
+      "9496932f-62a1-58d4-902c-8c4b893a512c",
+      "Memory timing"
+    ],
+    [
+      "a1b86958-effc-569e-b658-a3931ebbb972",
+      "Map ROMs"
+    ]
+  ],
+  "text_variables": {}
+}

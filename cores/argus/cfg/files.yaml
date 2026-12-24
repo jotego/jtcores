@@ -1,0 +1,35 @@
+argus:
+  - get:
+      - jtargus_game.v
+      - jtargus_main.v
+      - jtargus_bus.v
+      - jtargus_irq.v
+      - jtargus_ctrl.v
+      - jtargus_sound.v
+      - jtargus_sndbus.v
+      - jtargus_video.v
+      - jtargus_scroll_mmr.v
+      - jtargus_scroll.v
+      - jtargus_objdma.v
+      - jtargus_obj.v
+      - jtargus_priority.v
+      - jtargus_adder.v
+      - jtargus_colmix.v
+jtframe:
+  - get:
+      - jtframe_edge.v
+  - from: cpu
+    get:
+      - jtframe_z80.yaml
+  - from: ram
+    get:
+      - jtframe_ram.v
+      - jtframe_dual_ram.v
+  - from: video
+    get:
+      - jtframe_vtimer.v
+      - jtframe_obj.yaml
+      - jtframe_scroll.yaml
+jt12:
+  - get:
+      - jt03.yaml
