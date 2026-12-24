@@ -201,15 +201,18 @@ func TestGamebubFramebuffer(t *testing.T) {
 func TestGamebubBankController(t *testing.T) {
 	t.Cleanup(macros.Backup())
 	t.Setenv("JTFRAME_SOURCE_COMMIT", "0123abcd")
-	const controller = "jtframe_gamebub_sdram"
+	const mirror = "jtframe_gamebub_sdram_mirror"
+	const interleave = "jtframe_gamebub_sdram_interleave"
 	for _, tc := range []struct {
-		core, target, flags string
-		want                bool
+		core, target, flags, want string
 	}{
-		{"gng", "gamebub", "", true},
-		{"cps2", "gamebub", "", true},
-		{"gng", "gamebub", "JTFRAME_SDRAM_CACHE", false},
-		{"gng", "mister", "", false},
+		{"gng", "gamebub", "", mirror},
+		{"outrun", "gamebub", "", mirror},
+		{"rungun", "gamebub", "", mirror},
+		{"cps2", "gamebub", "", interleave},
+		{"gng", "gamebub", "GAMEBUB_SDRAM_INTERLEAVE", interleave},
+		{"gng", "gamebub", "JTFRAME_SDRAM_CACHE", ""},
+		{"gng", "mister", "", ""},
 	} {
 		t.Run(tc.core+"/"+tc.target+tc.flags, func(t *testing.T) {
 			fl := file_list{args: Args{Corename: tc.core, Target: tc.target, Format: "syn", AddMacro: tc.flags}}
@@ -220,9 +223,13 @@ func TestGamebubBankController(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			selected := !macros.IsSet("JTFRAME_SDRAM_CACHE") && macros.Get("JTFRAME_SDRAM_CONTROLLER") == controller
-			if selected != tc.want || slices.Contains(basenames(files), controller+".sv") != tc.want {
-				t.Fatalf("unexpected bank controller for %s", tc.target)
+			if got := macros.Get("JTFRAME_SDRAM_CONTROLLER"); got != tc.want {
+				t.Fatalf("controller %q, want %q", got, tc.want)
+			}
+			for _, name := range []string{mirror, interleave} {
+				if slices.Contains(basenames(files), name+".sv") != (tc.want == name) {
+					t.Fatalf("incorrect source selection for %s", name)
+				}
 			}
 		})
 	}

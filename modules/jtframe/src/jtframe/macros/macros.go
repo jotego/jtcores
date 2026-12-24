@@ -139,6 +139,9 @@ func derive_macros(core, target string) error {
 	if uses_sdram_cache(core) {
 		Set("JTFRAME_SDRAM_CACHE", "")
 	}
+	if target == "gamebub" {
+		select_gamebub_sdram()
+	}
 	e := make_commit_macro()
 	if e != nil {
 		return e

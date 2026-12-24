@@ -263,15 +263,48 @@ Verilog installed it also compares the MMCM parameters to those declarations.
 
 ### SDRAM
 
-The shared `jtframe_board` keeps its normal four-bank interface.
-[Target defaults](target.def) select [jtframe_gamebub_sdram](hdl/jtframe_gamebub_sdram.sv)
-through `JTFRAME_SDRAM_CONTROLLER`. Other targets default to `jtframe_sdram64`.
-Cores with `sdram.cache-lanes` in `mem.yaml` still use the shared burst
-controller, which drives only chip 0 on Game Bub.
+[JTFRAME](../../src/jtframe/macros/gamebub.go) selects the controller at
+compile time through `JTFRAME_SDRAM_CONTROLLER`. Both bank controllers
+use the usual four-bank interface, with BA0 first, then BA1, BA2 and BA3.
+No core-specific definitions or ROM changes are required.
 
-The bank controller uses both 32 MiB chips. Each chip has four 8 MiB
-physical banks. The logical bank size is 8 MiB by default and 16 MiB
-with `JTFRAME_SDRAM_LARGE`. Downloads and gameplay share this mapping.
+| Core memory configuration | Controller |
+| --- | --- |
+| 32 MiB with a generated bank map | [Mirror](hdl/jtframe_gamebub_sdram_mirror.sv) |
+| `JTFRAME_SDRAM_LARGE` (64 MiB) or a handwritten map | [Interleave](hdl/jtframe_gamebub_sdram_interleave.sv) |
+| `sdram.cache-lanes` | Shared burst controller on chip 0 |
+
+Use `-d GAMEBUB_SDRAM_INTERLEAVE` with `jtcore` or `jtsim` to compare
+a 32 MiB core with the interleaved layout. The ROM and bank files are
+identical for both builds.
+
+#### Mirrored ROM
+
+Each chip has one 8 MiB physical bank per logical bank. A programming
+write to ROM selects both chips with the same bank, row and column.
+A read selects just one chip. Each bank can keep two different rows open,
+even when both rows have the same parity. The controller prefers a row
+hit, then an empty bank, then the less recently used copy. Both chips use
+BL4 if any bank needs a 64-bit read, otherwise BL2.
+
+The [memory generator](../../src/jtframe/mem/gamebub.go) decodes writable
+ranges from the active `rw: true` SDRAM buses in `mem.yaml`. All access
+to these words goes to chip 0, including programming, byte writes and
+read-only aliases such as Out Run's tile maps. The corresponding space
+on chip 1 stays reserved. If a range cannot be resolved at build time,
+the entire logical bank uses chip 0.
+
+Each refresh pulse queues nine refreshes per chip. Chip 1 starts half a
+JTFRAME refresh period later. The controller waits for idle slots and
+parks one chip at a time, forcing a drain after 31 deferred clocks.
+During recovery the other chip can serve ROM reads. RAM requests must
+wait for chip 0 if it is refreshing. The two chips still share the same
+command bus and 16-bit data bus.
+
+#### Interleaved banks
+
+The logical bank size is 8 MiB by default and 16 MiB with
+`JTFRAME_SDRAM_LARGE`. Downloads and gameplay share this mapping.
 
 | Logical bank | Chip | Physical banks |
 | --- | --- | --- |
@@ -279,10 +312,6 @@ with `JTFRAME_SDRAM_LARGE`. Downloads and gameplay share this mapping.
 | BA1 | 0 | 2, 3 |
 | BA2 | 1 | 0, 1 |
 | BA3 | 1 | 2, 3 |
-
-Bank assignment is fixed. When multiple commands are ready the controller
-gives BA0 the highest priority, followed by BA1, BA2 and BA3. A bank
-waiting for the data bus leaves command slots free for row preparation.
 
 Each chip uses the longest read required by its pair of logical banks
 and the 32-bit programming port. A 64-bit `JTFRAME_BA*_LEN` in a pair
@@ -306,14 +335,16 @@ waits for outstanding bank operations to finish, then issues one refresh.
 If any rows are open it precharges both chips first. The eight power-up
 refreshes still run consecutively.
 
+#### Host and memory timing
+
 The host loads ROMs starting at `0x10000000`. `JTFRAME_SDRAM_LARGE` extends the
 ROM window to 64 MiB and moves the optional EEPROM file from `0x12000000`
 to `0x16000000`. DIP switches stay at `0x14000000`. Keep `files.json`
 and the bitstream from the same build together.
 
-The controller converts the [Winbond W9825G6KH-6 timing limits](https://s3.amazonaws.com/snapeda/datasheet/W9825G6KH-6I_Winbond_Electronics.pdf#page=15)
+Both controllers convert the [Winbond W9825G6KH-6 timing limits](https://s3.amazonaws.com/snapeda/datasheet/W9825G6KH-6I_Winbond_Electronics.pdf#page=15)
 to cycles at synthesis time using `JTFRAME_MCLK` from the selected PLL.
-It rounds each delay up to a whole clock, including the 200 µs power-up
+Each rounds the delay up to a whole clock, including the 200 µs power-up
 wait. The 15 ns tRCD and tRP delays take one clock through 66,666,666 Hz
 and two starting at 66,666,667 Hz. `JTFRAME_SDRAM96` selects the clock
 and DQ sampling path independently of that calculation.
@@ -361,7 +392,7 @@ or its layout. The first run without cached banks loads the ROM through
 the controller. Subsequent runs reuse the four standard `sdram_bank*.bin`
 files. Their logical layout is independent of the chip wiring.
 
-The banked path runs [the synthesis controller](hdl/jtframe_gamebub_sdram.sv)
+The banked path runs the same controller selected for synthesis
 against [two W9825G6KH-6 models](ver/gamebub_sdram.h). Each device decodes
 its own chip select, mode register, row commands, bursts and byte masks.
 The models share DQ. They check command spacing in memory clocks at the
@@ -383,11 +414,12 @@ and a C++17 compiler.
 make -f "$JTFRAME/target/gamebub/ver/sim.mk" memory
 ```
 
-The `model` target tests the Verilator adapter, including 1 KiB interleaving,
+The `model` target tests mirrored and interleaved bank files,
 masked writes, adjacent reads, independent burst lengths and the 15 ns
-threshold. The `sdram` target tests the controller at the pins with all four
-BL2/BL4 pairs, with and without auto-precharge. It covers the fastest normal
-and fast PLLs and both sides of the threshold. The full `memory` target
+threshold. The `sdram` target tests both controllers at the pins with all four
+BL2/BL4 pairs, with and without auto-precharge. It checks ROM broadcast,
+RAM ownership, two open rows, staggered refresh and read turnaround.
+The clock sweep covers 40 to 114.583 MHz and both sides of the threshold. The full `memory` target
 also tests SDRAM access times of 3 and 6 ns and the IS61WV25616BLL-10
 SRAM model's byte masks and bus turnaround.
 

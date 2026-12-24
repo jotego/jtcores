@@ -93,6 +93,7 @@ class GamebubSDRAM {
     static constexpr int delay = 1;
 #endif
 
+#ifndef _GAMEBUB_SDRAM_MIRROR
     static int physical_bank(int bank, int word) {
         return ((bank & 1) << 1) | ((word >> 9) & 1);
     }
@@ -100,6 +101,7 @@ class GamebubSDRAM {
     static int physical_word(int word) {
         return ((word >> 10) << 9) | (word & 511);
     }
+#endif
 
 public:
     GamebubSDRAM(int colw, bool verbose)
@@ -109,11 +111,21 @@ public:
     int bank_byte_len() const { return bank_bytes; }
 
     uint16_t read_word(int bank, int word) const {
+#ifdef _GAMEBUB_SDRAM_MIRROR
+        return chips[0].read_word(bank, word);
+#else
         return chips[bank >> 1].read_word(physical_bank(bank, word), physical_word(word));
+#endif
     }
 
     void write_word(int bank, int word, uint16_t value) {
+#ifdef _GAMEBUB_SDRAM_MIRROR
+        // Fast preload initializes both images. Only chip 0 is visible
+        // at RAM addresses. Subsequent bus writes follow the RTL CS pins.
+        for( auto& chip : chips ) chip.write_word(bank, word, value);
+#else
         chips[bank >> 1].write_word(physical_bank(bank, word), physical_word(word), value);
+#endif
     }
 
     void load_bank_bytes(int bank, const uint8_t* data, size_t len, bool swap) {

@@ -16,7 +16,12 @@ int main() {
 #else
     constexpr int rcd = delay;
 #endif
-    GamebubSDRAM ram(10, false);
+#ifdef _GAMEBUB_SDRAM_MIRROR
+    constexpr int colw = 9, first_bank = 1, first_row = 1;
+#else
+    constexpr int colw = 10, first_bank = 3, first_row = 0;
+#endif
+    GamebubSDRAM ram(colw, false);
     uint64_t now = 0;
     auto tick = [&](Command cmd = NOP, int cs = 3, int ba = 0, int addr = 0,
                     int data = 0, int dqm = 0) {
@@ -51,24 +56,24 @@ int main() {
     src[1025] = 0x34;
     src[1027] = 0x56;
     ram.load_bank_bytes(1, src, sizeof src, true);
-    tick(ACT, chip0, 3);
+    tick(ACT, chip0, first_bank, first_row);
     idle(rcd - 1);
-    tick(WR, chip0, 3, 0, 0xabcd, 1);
+    tick(WR, chip0, first_bank, 0, 0xabcd, 1);
     ram.dump_bank_bytes(1, dst, sizeof dst, true);
     assert(dst[1024] == 0xab && dst[1025] == 0x34);
     assert(ram.read_word(0, 512) == 0 && ram.read_word(3, 512) == 0);
 
     // Issue another READ before the first burst has left the DQ pipeline.
     idle(3);
-    tick(RD, chip0, 3);
+    tick(RD, chip0, first_bank);
     idle(delay - 1);
     expect(tick(), 0xab34);
-    expect(tick(RD, chip0, 3, all), 0x56);
+    expect(tick(RD, chip0, first_bank, all), 0x56);
     idle(delay - 1);
     expect(tick(), 0xab34);
     expect(tick(), 0x56);
     idle(4);
-    for( int i = 0; i < 4; ++i ) ram.write_word(3, 0x7ffffc+i, 0xf0+i);
+    for( int i = 0; i < 4; ++i ) ram.write_word(3, ram.bank_byte_len()/2-4+i, 0xf0+i);
     tick(ACT, chip1, 3, 8191);
     idle(rcd - 1);
     tick(RD, chip1, 3, 510);

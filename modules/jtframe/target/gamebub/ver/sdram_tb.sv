@@ -1,6 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Exercise the four JTFRAME request ports through both W9825G6KH devices.
 `timescale 1ns/1ps
+// Page zero of BA0 is writable. All other pages are mirrored ROM.
+module jtframe_gamebub_ram_map #(parameter BANK=0)(input [21:0] addr, output ram);
+    assign ram = BANK==0 && addr[21:9]==0;
+endmodule
+
 module sdram_tb #(
     parameter HF=1, AW=23, AP=0, BL0=2, BL1=4,
     parameter real ACCESS=6.0, PHASE=135.0
@@ -36,7 +41,13 @@ module sdram_tb #(
     always @(posedge clk) fast_data <= sample;
     wire [15:0] result = HF ? fast_data : dout;
 
-    jtframe_gamebub_sdram #(
+`ifdef GAMEBUB_SDRAM_MIRROR
+    localparam MIRROR=1;
+    jtframe_gamebub_sdram_mirror #(
+`else
+    localparam MIRROR=0;
+    jtframe_gamebub_sdram_interleave #(
+`endif
         .AW(AW), .HF(HF), .SHIFTED(!HF), .BA0_AUTOPRECH(AP),
         .BA0_LEN(16), .BA1_LEN(16*BL0), .BA2_LEN(32), .BA3_LEN(16*BL1)
     ) dut(
@@ -58,7 +69,10 @@ module sdram_tb #(
 
     integer activates=0, refreshes=0, transfers=0, modes=0;
     bit [7:0] opened;
-    bit overlap;
+    bit overlap, refresh_read;
+    integer refs0=0, refs1=0, recover=0, pulse_cycle=0;
+    bit refresh_chip;
+    localparam BL = BL0>BL1 ? BL0 : BL1;
     bit [1:0] prev_act, prev_write, prev_bank;
     wire [2:0] cmd = {ras_n,cas_n,we_n};
     wire [2:0] slot = {cs_n[0],ba};
@@ -66,18 +80,32 @@ module sdram_tb #(
     always @(posedge dram_clk) if (!rst) begin
         // Check the two-clock limits at the pins without rounding to ns.
         cycle++;
+        if (rfsh && pulse_cycle==0) pulse_cycle = cycle;
+        if (cycle<recover && cmd!=7) begin
+            if (!cs_n[refresh_chip]) $fatal(1,"Command during tRFC");
+            if (cmd==5) refresh_read = 1;
+        end
         prev_act <= cmd==3'b011 ? ~cs_n : 0;
         prev_write <= cmd==3'b100 ? ~cs_n : 0;
         prev_bank <= ba;
         case (cmd)
             3'b000: begin
                 if (cs_n !== (modes==0 ? 2'b10 : 2'b01) ||
-                    addr !== ((modes==0 ? BL0 : BL1)==4 ? 13'h222 : 13'h221))
+                    addr !== ((MIRROR ? BL : modes==0 ? BL0 : BL1)==4 ? 13'h222 : 13'h221))
                     $fatal(1,"Unexpected mode on chip %0d CS=%b mode=%h",modes,cs_n,addr);
                 modes++;
             end
             3'b001: begin
-                if (cs_n !== 0) $fatal(1,"Missing broadcast");
+                if (MIRROR && !init) begin
+                    if (cs_n==1 && refs1==0 && cycle-pulse_cycle < `JTFRAME_RFSH_M/2)
+                        $fatal(1,"Chip 1 refreshed before its half-period offset");
+                    if (cs_n==2) refs0++;
+                    else if (cs_n==1) refs1++;
+                    else $fatal(1,"Independent refresh expected");
+                    if (cycle<recover) $fatal(1,"Overlapping refresh");
+                    recover = cycle + dut.TRC;
+                    refresh_chip = cs_n[0];
+                end else if (cs_n !== 0) $fatal(1,"Missing broadcast");
                 refreshes++;
             end
             3'b010: begin
@@ -88,18 +116,26 @@ module sdram_tb #(
             end
             3'b011: begin
                 if (|(prev_act & ~cs_n)) $fatal(1,"Consecutive ACT on one chip");
-                if (cs_n !== 1 && cs_n !== 2) $fatal(1,"Bad ACT select");
+                if (cs_n !== 1 && cs_n !== 2 && !(MIRROR && prog_wr && cs_n==0)) $fatal(1,"Bad ACT select");
                 if (cycle < earliest_act[slot]) $fatal(1,"ACT before write recovery and tRP");
                 opened[slot] = 1;
                 activates++;
                 if (|dst || |dok) overlap = 1;
             end
             3'b100,3'b101: begin
-                if (cs_n !== 1 && cs_n !== 2) $fatal(1,"Bad CAS select");
+                if (MIRROR) begin
+                    if (prog_en && ba!==prog_ba) $fatal(1,"Bad programming bank");
+                    if (!prog_en && ack!==(4'b0001 << ba)) $fatal(1,"Bad ACK");
+                    if (ba==0 && (prog_en ? prog_addr : address[0])<512) begin
+                        if (cs_n!==2) $fatal(1,"RAM accessed on chip 1");
+                    end else if (!we_n) begin
+                        if (!prog_wr || cs_n!==0) $fatal(1,"ROM write not broadcast");
+                    end else if (cs_n!==1 && cs_n!==2) $fatal(1,"Bad mirror read");
+                end else if (cs_n !== 1 && cs_n !== 2) $fatal(1,"Bad CAS select");
                 if (!we_n && addr[10]) earliest_act[slot] = cycle + 2 + $rtoi($ceil(15.0/TCK));
-                if (prog_en && slot !== {prog_ba,prog_addr[9]})
+                if (!MIRROR && prog_en && slot !== {prog_ba,prog_addr[9]})
                     $fatal(1,"Programming BA%0d address %h selects CS=%b bank=%d",prog_ba,prog_addr,cs_n,ba);
-                if (!prog_en && ack !== (4'b0001 << {cs_n[0],ba[1]}))
+                if (!MIRROR && !prog_en && ack !== (4'b0001 << {cs_n[0],ba[1]}))
                     $fatal(1,"ACK %b selects CS=%b bank=%d",ack,cs_n,ba);
                 transfers++;
             end
@@ -183,7 +219,7 @@ module sdram_tb #(
         gap = 0;
         max_gap = 0;
         rd[2] = 1;
-        repeat (1500) begin
+        repeat (MIRROR ? 4200 : 1500) begin
             @(negedge clk);
             gap++;
             if (ack[2]) gap = 0;
@@ -191,7 +227,9 @@ module sdram_tb #(
             if (dst[2] && result!==pattern(2,0,0)) $fatal(1,"BA2 data across refresh");
         end
         rd[2] = 0;
-        if (refreshes!=first+17 || max_gap>BL1+dut.TRP+dut.TRC+dut.TRCD+3)
+        if (MIRROR && (refs0!=27 || refs1!=27 || (dut.TRC>=6 && !refresh_read)))
+            $fatal(1,"Independent REF counts %0d/%0d, read during tRFC %b",refs0,refs1,refresh_read);
+        if (refreshes!=first+(MIRROR ? 35 : 17) || max_gap>BL+dut.TRP+dut.TRC+dut.TRCD+3)
             $fatal(1,"Refresh under load: %0d commands, longest BA2 gap %0d",refreshes-first+1,max_gap);
     endtask
 
@@ -227,27 +265,30 @@ module sdram_tb #(
         activates = 0;
         transfers = 0;
         read_all(0);
-        read_all(1);
+        read_all(MIRROR ? 2 : 1);
         read_all(0);
-        if (opened!==8'hff || activates!=8+AP || transfers!=12)
+        if ((opened | (MIRROR && AP ? 8'h10 : 8'h00))!==8'hff || activates!=8+AP || transfers!=12)
             $fatal(1,"Open row reuse %h ACT %0d CAS %0d",opened,activates,transfers);
-        // Force a previous BA1 grant, then request four open rows at once.
-        // Each read reserves the full physical burst, even for a shorter
-        // logical request. Switching from BA1 to BA2 costs one extra clock.
+        // A shorter logical read still reserves the entire physical burst.
+        // Across devices leave exactly one additional turnaround cycle.
         if (!AP) begin
             read_page(1,0);
             fork
                 read_all(0);
                 begin
+                    bit prev_chip;
                     wait(ack!=0);
                     @(negedge clk);
                     if (ack!==1) $fatal(1,"BA0 priority");
-                    repeat (BL0) @(negedge clk);
-                    if (ack!==2) $fatal(1,"BA1 priority or BL0 spacing");
-                    repeat (BL0+1) @(negedge clk);
-                    if (ack!==4) $fatal(1,"BA2 priority or chip turnaround");
-                    repeat (BL1) @(negedge clk);
-                    if (ack!==8) $fatal(1,"BA3 priority or BL1 spacing");
+                    for (integer b=1; b<4; b++) begin
+                        prev_chip = cs_n[0];
+                        repeat (MIRROR ? BL : prev_chip ? BL1 : BL0) @(negedge clk);
+                        if (!ack) begin
+                            @(negedge clk);
+                            if (prev_chip==cs_n[0]) $fatal(1,"Extra gap on same chip");
+                        end else if (prev_chip!=cs_n[0]) $fatal(1,"Missing turnaround");
+                        if (ack!==(4'b1<<b)) $fatal(1,"BA%0d priority or burst spacing",b);
+                    end
                 end
             join
         end
@@ -274,8 +315,8 @@ module sdram_tb #(
             end
         join
         // Refresh can yield to the final read and finish after it.
-        wait(refreshes==17);
-        if (!overlap || refreshes!=17 || transfers!=64)
+        wait(refreshes==(MIRROR ? 26 : 17));
+        if (!overlap || transfers!=64)
             $fatal(1,"Overlap %b refresh %0d transfers %0d",overlap,refreshes,transfers);
         // A stream of reads must leave room for a masked write.
         fork
@@ -302,8 +343,8 @@ module sdram_tb #(
         do @(negedge clk); while (!rdy[0]);
         if (result!==16'h10ce) $fatal(1,"Byte mask readback %h",result);
         check_refresh_latency();
-        $display("PASS Game Bub SDRAM %0d Hz AW=%0d HF=%0d AP=%0d BL=%0d/%0d tAC=%0.1f ns",
-            `JTFRAME_MCLK,AW,HF,AP,BL0,BL1,ACCESS);
+        $display("PASS Game Bub SDRAM %0d Hz mirror=%0d AW=%0d HF=%0d AP=%0d BL=%0d/%0d tAC=%0.1f ns",
+            `JTFRAME_MCLK,MIRROR,AW,HF,AP,BL0,BL1,ACCESS);
         $finish;
     end
     initial #1000000 $fatal(1,"Timeout");

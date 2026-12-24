@@ -45,3 +45,17 @@ func make_gamebub_clocks() (int, error) {
 	Set("GAMEBUB_SPI_HZ", strconv.Itoa(hz.spi))
 	return hz.system, nil
 }
+
+// Handwritten memory maps cannot tell us which addresses are writable.
+func select_gamebub_sdram() {
+	Remove("GAMEBUB_SDRAM_MIRROR")
+	if IsSet("JTFRAME_SDRAM_CACHE") {
+		Remove("GAMEBUB_SDRAM_INTERLEAVE", "JTFRAME_SDRAM_CONTROLLER")
+	} else if IsSet("JTFRAME_SDRAM_LARGE") || !IsSet("JTFRAME_MEMGEN") || IsSet("GAMEBUB_SDRAM_INTERLEAVE") {
+		Set("GAMEBUB_SDRAM_INTERLEAVE", "1")
+		Set("JTFRAME_SDRAM_CONTROLLER", "jtframe_gamebub_sdram_interleave")
+	} else {
+		Set("GAMEBUB_SDRAM_MIRROR", "1")
+		Set("JTFRAME_SDRAM_CONTROLLER", "jtframe_gamebub_sdram_mirror")
+	}
+}

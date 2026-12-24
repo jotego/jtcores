@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Game Bub Rev 4: two W9825G6KH-6 devices share the command and data buses.
 // Uses the jtframe_sdram64 interface expected by jtframe_board_sdram.
-module jtframe_gamebub_sdram #(
+module jtframe_gamebub_sdram_interleave #(
     parameter AW=22, HF=0, SHIFTED=!HF, MISTER=0,
     parameter BA0_LEN=32, BA1_LEN=32, BA2_LEN=32, BA3_LEN=32, PROG_LEN=32,
     parameter BA0_WEN=1, BA1_WEN=0, BA2_WEN=0, BA3_WEN=0,
