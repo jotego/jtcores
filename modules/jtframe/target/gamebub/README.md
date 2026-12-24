@@ -263,6 +263,9 @@ Verilog installed it also compares the MMCM parameters to those declarations.
 
 ### SDRAM
 
+The [SDRAM controller guide](Game-Bub-SDRAM-Controllers.pdf) compares the
+two memory layouts, gameplay benchmarks and FPGA resource costs.
+
 [JTFRAME](../../src/jtframe/macros/gamebub.go) selects the controller at
 compile time through `JTFRAME_SDRAM_CONTROLLER`. Both bank controllers
 use the usual four-bank interface, with BA0 first, then BA1, BA2 and BA3.
