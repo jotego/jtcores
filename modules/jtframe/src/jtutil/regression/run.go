@@ -74,6 +74,13 @@ type job struct {
 
 var errBusy = errors.New("another regression holds the lock")
 
+const (
+	Umask                   = 0007
+	shared_dir  os.FileMode = 0770
+	shared_file os.FileMode = 0660
+	public_file os.FileMode = 0664
+)
+
 func Run(ctx context.Context, opts Options) (e error) {
 	sources := 0
 	for _, set := range []bool{opts.Commit != "", opts.Poll, len(opts.Cores) > 0} {
@@ -145,11 +152,11 @@ func Run(ctx context.Context, opts Options) (e error) {
 }
 
 func lock_regression(root string) (*os.File, error) {
-	e := os.MkdirAll(filepath.Join(root, "log"), 0750)
+	e := os.MkdirAll(filepath.Join(root, "log"), shared_dir)
 	if e != nil {
 		return nil, e
 	}
-	f, e := os.OpenFile(filepath.Join(root, "log", "lock"), os.O_CREATE|os.O_RDWR, 0640)
+	f, e := os.OpenFile(filepath.Join(root, "log", "lock"), os.O_CREATE|os.O_RDWR, shared_file)
 	if e != nil {
 		return nil, e
 	}
@@ -310,6 +317,9 @@ func (r *runner) download(run, zip string) error {
 	out, e := exec.CommandContext(r.ctx, "gh", "run", "download", run, "-R", r.Site.Repository, "-n", name, "-D", dir).CombinedOutput()
 	if e != nil {
 		return fmt.Errorf("gh run download %s: %w\n%s", run, e, out)
+	}
+	if e = os.Chmod(filepath.Join(dir, name), public_file); e != nil {
+		return e
 	}
 	return os.Rename(filepath.Join(dir, name), zip)
 }

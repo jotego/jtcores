@@ -72,7 +72,7 @@ func (r *runner) save_locked() error {
 		return e
 	}
 	path := r.progress_path(r.key)
-	e = os.WriteFile(path+".tmp", append(data, '\n'), 0640)
+	e = os.WriteFile(path+".tmp", append(data, '\n'), shared_file)
 	if e != nil {
 		return e
 	}
@@ -243,7 +243,7 @@ func (r *runner) publish_error(j *job) {
 // temporary folder and a rename, and removes the other result folders.
 // An error keeps new, fail and rejected: it says nothing about the game. ref is never touched
 func (r *runner) publish_slot(game, slot, src string) error {
-	e := os.MkdirAll(game, 0750)
+	e := os.MkdirAll(game, shared_dir)
 	if e != nil {
 		return e
 	}
@@ -262,6 +262,10 @@ func (r *runner) publish_slot(game, slot, src string) error {
 		if e != nil {
 			return e
 		}
+		if e = os.Chmod(tmp, shared_dir|os.ModeSetgid); e != nil {
+			os.RemoveAll(tmp)
+			return e
+		}
 		files, e := os.ReadDir(src)
 		if e != nil {
 			return e
@@ -272,7 +276,6 @@ func (r *runner) publish_slot(game, slot, src string) error {
 				return e
 			}
 		}
-		os.Chmod(tmp, 0750)
 		os.RemoveAll(dst + ".old")
 		if e = os.Rename(dst, dst+".old"); e != nil && !os.IsNotExist(e) {
 			return e
@@ -286,7 +289,7 @@ func (r *runner) publish_slot(game, slot, src string) error {
 }
 
 func copy_file(src, dst string) error {
-	return common.CopyFile(src, dst, 0640)
+	return common.CopyFile(src, dst, shared_file)
 }
 
 func sorted_keys[T any](m map[string]T) []string {

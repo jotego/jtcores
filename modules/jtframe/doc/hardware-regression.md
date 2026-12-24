@@ -334,6 +334,18 @@ Any other result replaces its own folder and removes the others, except that an
 error keeps `new/`, `fail/` and `rejected/`. `ref/` is changed only by the
 review commands, by `mame-frames` and by audio adoption.
 
+Several accounts can share the results: `jtutil regression` and `jtutil
+mame-frames` write them with permissions for the owner and the group only, and
+the group can change them. To keep the same group in everything they create, set
+it once on the storage, with the setgid bit on its folders. Run these commands
+as the owner of the files while no regression is running:
+
+```sh
+chgrp -R <group> "$JOTEGO/regression"
+chmod -R u+rwX,g+rwX,o= "$JOTEGO/regression"
+find "$JOTEGO/regression" -type d -exec chmod g+s {} +
+```
+
 A `log` row has the time, who wrote it (the short commit, `manual` or `mame`),
 the verdict and the CRC32 of `ref/`, or `--------` when there is none:
 

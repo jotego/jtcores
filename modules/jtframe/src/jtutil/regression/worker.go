@@ -269,7 +269,7 @@ func (r *runner) printf(format string, args ...any) {
 func (r *runner) logline(line string) {
 	line = LogTime(time.Now()) + " " + strings.ReplaceAll(line, "\n", " ")
 	fmt.Fprintln(r.Out, line)
-	if f, e := os.OpenFile(filepath.Join(r.Root, "log", r.key+".log"), os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0640); e == nil {
+	if f, e := os.OpenFile(filepath.Join(r.Root, "log", r.key+".log"), os.O_CREATE|os.O_APPEND|os.O_WRONLY, shared_file); e == nil {
 		fmt.Fprintln(f, line)
 		f.Close()
 	}

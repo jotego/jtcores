@@ -16,6 +16,7 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
+	"syscall"
 	"testing"
 	"time"
 )
@@ -229,6 +230,82 @@ func TestRunNewPassFail(t *testing.T) {
 	if len(rows) != 2 || !strings.Contains(rows[0], p.Commit[:7]+"       NEW         --------") ||
 		!strings.Contains(rows[1], " FAIL ") || strings.HasSuffix(rows[1], "--------") {
 		t.Errorf("a2 game log %q", log)
+	}
+}
+
+func TestRunSharesResultsWithTheGroup(t *testing.T) {
+	defer syscall.Umask(syscall.Umask(Umask))
+	lab := new_lab()
+	lab.fail["b1"] = 5
+	lab.audio["a1"] = 2000
+	opts, out := fake_run(t, lab, "m1")
+	if e := os.Mkdir(opts.Root, 0770); e != nil {
+		t.Fatal(e)
+	}
+	if e := os.Chmod(opts.Root, 0770|os.ModeSetgid); e != nil {
+		t.Fatal(e)
+	}
+	run_games(t, opts, out)
+	if e := Accept(opts.Root, []string{"a1", "a2"}, out); e != nil {
+		t.Fatal(e)
+	}
+	lab.color["a2"] = 9
+	os.Remove(filepath.Join(opts.Root, "log", "lock"))
+	logs, _ := filepath.Glob(filepath.Join(opts.Root, "log", "*.json"))
+	os.Remove(logs[0])
+	run_games(t, opts, out)
+	files := 0
+	e := filepath.WalkDir(opts.Root, func(path string, d os.DirEntry, e error) error {
+		if e != nil {
+			return e
+		}
+		info, e := d.Info()
+		if e != nil {
+			return e
+		}
+		want := os.FileMode(0660)
+		if d.IsDir() {
+			want = os.ModeDir | os.ModeSetgid | 0770
+		} else {
+			files++
+		}
+		if info.Mode() != want {
+			t.Errorf("%s is %v, want %v", strings.TrimPrefix(path, opts.Root), info.Mode(), want)
+		}
+		return nil
+	})
+	if e != nil {
+		t.Fatal(e)
+	}
+	for _, name := range []string{"aaa/a1/ref/audio.crc", "aaa/a2/fail/MiSTer.log", "bbb/b1/error", "log/lock"} {
+		if _, e = os.Stat(filepath.Join(opts.Root, name)); e != nil {
+			t.Error(e)
+		}
+	}
+	if files < 10 {
+		t.Errorf("only %d files checked", files)
+	}
+}
+
+func TestDownloadedBuildIsReadableByOtherAccounts(t *testing.T) {
+	defer syscall.Umask(syscall.Umask(Umask))
+	dir := t.TempDir()
+	gh := "#!/bin/sh\nwhile [ $# -gt 1 ]; do\n	case $1 in -n) name=$2;; -D) dir=$2;; esac\n	shift\ndone\necho zip > \"$dir/$name\"\n"
+	if e := os.WriteFile(filepath.Join(dir, "gh"), []byte(gh), 0700); e != nil {
+		t.Fatal(e)
+	}
+	t.Setenv("PATH", dir+":"+os.Getenv("PATH"))
+	r := &runner{Options: Options{Builds: dir}, ctx: t.Context()}
+	zip := filepath.Join(dir, "1234567.zip")
+	if e := r.download("1", zip); e != nil {
+		t.Fatal(e)
+	}
+	info, e := os.Stat(zip)
+	if e != nil {
+		t.Fatal(e)
+	}
+	if info.Mode() != 0664 {
+		t.Errorf("the build is %v, want 0664", info.Mode())
 	}
 }
 
