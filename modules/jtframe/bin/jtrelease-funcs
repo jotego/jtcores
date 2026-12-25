@@ -71,10 +71,6 @@ check_jtbin() {
 		echo "\$JTBIN is not well defined"
 		return 1
 	fi
-	if [[ ! -f "$JTBIN/.github/schematics.py" ]]; then
-		echo "Update JTBIN before releasing. Missing .github/schematics.py" >&2
-		return 1
-	fi
 }
 
 get_valid_zip() {
@@ -160,9 +156,8 @@ clean_jtbin() {
 
 refresh_schematics() {
 	echo "Refreshing schematics"
-	jtframe sch --git || return 1
 	rm -f "$JTBIN"/sch/{adapter,odyssey,rng}.pdf
-	python3 "$JTBIN/.github/schematics.py" --write
+	jtframe sch --git
 }
 
 regenerate_mra() {

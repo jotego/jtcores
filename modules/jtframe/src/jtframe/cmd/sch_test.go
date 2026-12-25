@@ -4,6 +4,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"strings"
 	"testing"
 )
 
@@ -30,7 +31,11 @@ func TestSchematicSelection(t *testing.T) {
 		if err := job.collect(nil); err != nil {
 			t.Fatal(err)
 		}
-		if !reflect.DeepEqual(job.projects, want) {
+		var got []string
+		for _, p := range job.projects {
+			got = append(got, p.Project)
+		}
+		if !reflect.DeepEqual(got, want) {
 			t.Fatalf("got %v, want %v", job.projects, want)
 		}
 	}
@@ -72,5 +77,60 @@ func TestSchematicDuplicateAndFailure(t *testing.T) {
 	t.Setenv("PATH", root)
 	if err := job.export(); err == nil {
 		t.Fatal("ignored missing kicad-cli")
+	}
+}
+
+func TestSchematicIndex(t *testing.T) {
+	folder := t.TempDir()
+	write := func(name, content string) {
+		t.Helper()
+		if err := os.WriteFile(filepath.Join(folder, name), []byte(content), 0644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, name := range []string{"game", "board (2)", "unknown", "missing"} {
+		write(name+".kicad_pro", "")
+	}
+	for _, name := range []string{"game", "board (2)", "unknown", "legacy_file"} {
+		write(name+".pdf", "%PDF-1.6")
+	}
+	write("board (2).kicad_sch", "(kicad_sch (title_block (date \"2026\") (title \"Zócalo   \\\"A\\\"\")))")
+	write("game.kicad_sch", "(kicad_sch (title_block (title \"ignored\")))")
+	write("unknown.kicad_sch", "(kicad_sch (lib_symbols (title \"ignored\")))")
+	job := schematic_export{jtbin: true, output: folder}
+	manifest := filepath.Join(folder, "publish.yaml")
+	data := []byte("- project: game.kicad_pro\n  title: Game | Board\n- board (2).kicad_pro\n- project: unknown.kicad_pro\n- missing.kicad_pro")
+	projects, err := read_projects(manifest, data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	job.projects = projects
+	read := func() string {
+		t.Helper()
+		text, err := os.ReadFile(filepath.Join(folder, "README.md"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return string(text)
+	}
+	if err := job.write_index(); err != nil {
+		t.Fatal(err)
+	}
+	expected := "| Game \\| Board | [game.pdf](game.pdf) |\n" +
+		"| legacy file | [legacy\\_file.pdf](legacy_file.pdf) |\n" +
+		"| unknown | [unknown.pdf](unknown.pdf) |\n" +
+		"| Zócalo \"A\" | [board (2).pdf](board%20%282%29.pdf) |\n"
+	if got := read(); !strings.HasSuffix(got, expected) || strings.Count(got, ".pdf)") != 4 {
+		t.Fatal(got)
+	}
+	original := read()
+	write("bad.pdf", "")
+	if err := job.write_index(); err == nil || read() != original {
+		t.Fatal("invalid PDF replaced the existing index")
+	}
+	for _, bad := range []string{"- project: game.kicad_pro\n  typo: title", "- title: missing", "- project: ../game.kicad_pro"} {
+		if _, err := read_projects(manifest, []byte(bad)); err == nil {
+			t.Errorf("accepted %q", bad)
+		}
 	}
 }

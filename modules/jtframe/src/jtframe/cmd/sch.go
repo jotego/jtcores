@@ -20,9 +20,22 @@ import (
 )
 
 type schematic_export struct {
-	jtbin, dryrun bool
-	output        string
-	projects      []string
+	jtbin, dryrun, index_only bool
+	output                    string
+	projects                  []schematic_project
+}
+
+type schematic_project struct {
+	Project string
+	Title   string
+}
+
+func (p *schematic_project) UnmarshalYAML(decode func(any) error) error {
+	if err := decode(&p.Project); err == nil {
+		return nil
+	}
+	type entry schematic_project
+	return decode((*entry)(p))
 }
 
 var schematic_job schematic_export
@@ -39,11 +52,15 @@ func init() {
 	rootCmd.AddCommand(schCmd)
 	flag := schCmd.Flags()
 	flag.BoolVarP(&schematic_job.jtbin, "git", "g", false, "Save files to $JTBIN/sch")
+	flag.BoolVar(&schematic_job.index_only, "index-only", false, "Rebuild the JTBIN index from existing PDFs without running KiCad")
 	flag.BoolVar(&schematic_job.dryrun, "dryrun", false, "Only show what will be done")
 }
 
 func run_sch(cmd *cobra.Command, args []string) {
 	job := schematic_job
+	if job.index_only && (!job.jtbin || len(args) != 0) {
+		Must(errors.New("--index-only requires --git and no core names"))
+	}
 	job.output = filepath.Join(os.Getenv("JTROOT"), "release", "sch")
 	if job.jtbin {
 		if os.Getenv("JTBIN") == "" {
@@ -52,7 +69,12 @@ func run_sch(cmd *cobra.Command, args []string) {
 		job.output = filepath.Join(os.Getenv("JTBIN"), "sch")
 	}
 	Must(job.collect(args))
-	Must(job.export())
+	if !job.index_only {
+		Must(job.export())
+	}
+	if job.jtbin && len(args) == 0 && !job.dryrun {
+		Must(job.write_index())
+	}
 }
 
 func (job *schematic_export) collect(cores []string) error {
@@ -75,46 +97,29 @@ func (job *schematic_export) collect(cores []string) error {
 			return err
 		}
 		for _, project := range projects {
-			key := strings.ToLower(filepath.Base(project))
+			key := strings.ToLower(project.pdf_name())
 			if previous, found := outputs[key]; job.jtbin && found {
-				return fmt.Errorf("conflicting PDF output for %s and %s", previous, project)
+				return fmt.Errorf("conflicting PDF output for %s and %s", previous, project.Project)
 			}
-			outputs[key] = project
+			outputs[key] = project.Project
 			job.projects = append(job.projects, project)
 		}
 	}
 	return nil
 }
 
-func (job *schematic_export) select_projects(folder string) ([]string, error) {
-	var projects []string
+func (job *schematic_export) select_projects(folder string) ([]schematic_project, error) {
 	if job.jtbin {
 		manifest := filepath.Join(folder, "publish.yaml")
 		data, err := os.ReadFile(manifest)
 		if err == nil {
-			var paths []string
-			if err = yaml.UnmarshalStrict(data, &paths); err != nil {
-				return nil, fmt.Errorf("%s: %w", manifest, err)
-			}
-			if paths == nil {
-				return nil, fmt.Errorf("%s: expected a list of KiCad projects", manifest)
-			}
-			for _, name := range paths {
-				if !fs.ValidPath(name) || !strings.HasSuffix(name, ".kicad_pro") {
-					return nil, fmt.Errorf("%s: invalid project %q", manifest, name)
-				}
-				project := filepath.Join(folder, name)
-				if _, err := os.Stat(project); err != nil {
-					return nil, err
-				}
-				projects = append(projects, project)
-			}
-			return projects, nil
+			return read_projects(manifest, data)
 		}
 		if !errors.Is(err, fs.ErrNotExist) {
 			return nil, err
 		}
 	}
+	var projects []schematic_project
 	err := filepath.WalkDir(folder, func(path string, entry fs.DirEntry, err error) error {
 		if path == folder && errors.Is(err, fs.ErrNotExist) {
 			return nil
@@ -123,11 +128,41 @@ func (job *schematic_export) select_projects(folder string) ([]string, error) {
 			return err
 		}
 		if !entry.IsDir() && strings.HasSuffix(entry.Name(), ".kicad_pro") {
-			projects = append(projects, path)
+			projects = append(projects, schematic_project{Project: path})
 		}
 		return nil
 	})
 	return projects, err
+}
+
+func read_projects(manifest string, data []byte) ([]schematic_project, error) {
+	var projects []schematic_project
+	if err := yaml.UnmarshalStrict(data, &projects); err != nil {
+		return nil, fmt.Errorf("%s: %w", manifest, err)
+	}
+	if projects == nil {
+		return nil, fmt.Errorf("%s: expected a list of KiCad projects", manifest)
+	}
+	for i := range projects {
+		name := projects[i].Project
+		if !fs.ValidPath(name) || !strings.HasSuffix(name, ".kicad_pro") {
+			return nil, fmt.Errorf("%s: invalid project %q", manifest, name)
+		}
+		project := filepath.Join(filepath.Dir(manifest), name)
+		if _, err := os.Stat(project); err != nil {
+			return nil, err
+		}
+		projects[i].Project = project
+	}
+	return projects, nil
+}
+
+func (p schematic_project) pdf_name() string {
+	return strings.TrimSuffix(filepath.Base(p.Project), ".kicad_pro") + ".pdf"
+}
+
+func (p schematic_project) source() string {
+	return strings.TrimSuffix(p.Project, ".kicad_pro") + ".kicad_sch"
 }
 
 func (job *schematic_export) export() error {
@@ -150,9 +185,9 @@ func (job *schematic_export) export() error {
 	return errors.Join(results...)
 }
 
-func (job *schematic_export) export_pdf(project string) error {
-	source := strings.TrimSuffix(project, ".kicad_pro") + ".kicad_sch"
-	pdf := filepath.Join(job.output, strings.TrimSuffix(filepath.Base(project), ".kicad_pro")+".pdf")
+func (job *schematic_export) export_pdf(project schematic_project) error {
+	source := project.source()
+	pdf := filepath.Join(job.output, project.pdf_name())
 	cmd := exec.Command("kicad-cli", "sch", "export", "pdf", source, "--output", pdf)
 	if verbose || job.dryrun {
 		fmt.Println(strings.Join(cmd.Args, " "))
