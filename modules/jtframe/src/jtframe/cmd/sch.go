@@ -5,6 +5,7 @@
 package cmd
 
 import (
+	"errors"
 	"fmt"
 	"io/fs"
 	"jotego/jtframe/common"
@@ -15,14 +16,16 @@ import (
 	"sync"
 
 	"github.com/spf13/cobra"
+	"gopkg.in/yaml.v2"
 )
 
-var jtbin, dryrun bool
-var output_folder string
-
-type kicad_sch struct {
-	path, name string
+type schematic_export struct {
+	jtbin, dryrun bool
+	output        string
+	projects      []string
 }
+
+var schematic_job schematic_export
 
 var schCmd = &cobra.Command{
 	Use:   "sch [core-name...]",
@@ -35,123 +38,133 @@ var schCmd = &cobra.Command{
 func init() {
 	rootCmd.AddCommand(schCmd)
 	flag := schCmd.Flags()
-
-	flag.BoolVarP(&jtbin, "git", "g", false, "Save files to $JTBIN/sch")
-	flag.BoolVar(&dryrun, "dryrun", false, "Only show what will be done")
+	flag.BoolVarP(&schematic_job.jtbin, "git", "g", false, "Save files to $JTBIN/sch")
+	flag.BoolVar(&schematic_job.dryrun, "dryrun", false, "Only show what will be done")
 }
 
 func run_sch(cmd *cobra.Command, args []string) {
-	os.Chdir(os.Getenv("JTROOT"))
-	core_folders := get_core_folder_names(args)
-	make_output_folder()
-	all_sch := find_all_sch(core_folders)
-	extract_in_parallel(all_sch)
-}
-
-func get_core_folder_names(names []string) (folders []string) {
-	if len(names) != 0 {
-		return names
-	}
-	return find_core_folder_names()
-}
-
-func find_core_folder_names() (folders []string) {
-	cores_fs := os.DirFS(common.CoresDir())
-	all_entries, e := fs.ReadDir(cores_fs, ".")
-	Must(e)
-	folders = make([]string, 0, 128)
-	for _, entry := range all_entries {
-		if !entry.IsDir() {
-			continue
+	job := schematic_job
+	job.output = filepath.Join(os.Getenv("JTROOT"), "release", "sch")
+	if job.jtbin {
+		if os.Getenv("JTBIN") == "" {
+			Must(errors.New("set JTBIN before using --git"))
 		}
-		folders = append(folders, entry.Name())
+		job.output = filepath.Join(os.Getenv("JTBIN"), "sch")
 	}
-	return folders
+	Must(job.collect(args))
+	Must(job.export())
 }
 
-func make_output_folder() {
-	if jtbin {
-		output_folder = filepath.Join(os.Getenv("JTBIN"), "sch")
-	} else {
-		output_folder = filepath.Join(os.Getenv("JTROOT"), "release", "sch")
-	}
-	os.MkdirAll(output_folder, 0776)
-}
-
-func find_all_sch(core_folders []string) (all_sch []kicad_sch) {
-	cores_fs := os.DirFS(common.CoresDir())
-	all_sch = make([]kicad_sch, 0, 128)
-	for _, corename := range core_folders {
-		newly_found := parse_folder(cores_fs, filepath.Join(corename, "sch"))
-		all_sch = append(all_sch, newly_found...)
-	}
-	return all_sch
-}
-
-func parse_folder(cores_fs fs.FS, path string) (all_sch []kicad_sch) {
-	entries, e := fs.ReadDir(cores_fs, path)
-	if e != nil {
-		return nil
-	}
-	all_sch = make([]kicad_sch, 0, 4)
-	for _, entry := range entries {
-		if entry.IsDir() {
-			found_sch := parse_folder(cores_fs, filepath.Join(path, entry.Name()))
-			all_sch = append(all_sch, found_sch...)
-			continue
+func (job *schematic_export) collect(cores []string) error {
+	if len(cores) == 0 {
+		entries, err := os.ReadDir(common.CoresDir())
+		if err != nil {
+			return err
 		}
-		if is_KiCAD_project(entry.Name()) {
-			project_path := common.CorePath(path)
-			found_sch := kicad_sch{
-				name: entry.Name(),
-				path: project_path,
+		for _, entry := range entries {
+			if entry.IsDir() {
+				cores = append(cores, entry.Name())
 			}
-			all_sch = append(all_sch, found_sch)
-			continue
 		}
 	}
-	return all_sch
+	outputs := make(map[string]string)
+	for _, core := range cores {
+		folder := common.CorePath(core, "sch")
+		projects, err := job.select_projects(folder)
+		if err != nil {
+			return err
+		}
+		for _, project := range projects {
+			key := strings.ToLower(filepath.Base(project))
+			if previous, found := outputs[key]; job.jtbin && found {
+				return fmt.Errorf("conflicting PDF output for %s and %s", previous, project)
+			}
+			outputs[key] = project
+			job.projects = append(job.projects, project)
+		}
+	}
+	return nil
 }
 
-func is_KiCAD_project(name string) bool {
-	return strings.HasSuffix(name, ".kicad_pro")
+func (job *schematic_export) select_projects(folder string) ([]string, error) {
+	var projects []string
+	if job.jtbin {
+		manifest := filepath.Join(folder, "publish.yaml")
+		data, err := os.ReadFile(manifest)
+		if err == nil {
+			var paths []string
+			if err = yaml.UnmarshalStrict(data, &paths); err != nil {
+				return nil, fmt.Errorf("%s: %w", manifest, err)
+			}
+			if paths == nil {
+				return nil, fmt.Errorf("%s: expected a list of KiCad projects", manifest)
+			}
+			for _, name := range paths {
+				if !fs.ValidPath(name) || !strings.HasSuffix(name, ".kicad_pro") {
+					return nil, fmt.Errorf("%s: invalid project %q", manifest, name)
+				}
+				project := filepath.Join(folder, name)
+				if _, err := os.Stat(project); err != nil {
+					return nil, err
+				}
+				projects = append(projects, project)
+			}
+			return projects, nil
+		}
+		if !errors.Is(err, fs.ErrNotExist) {
+			return nil, err
+		}
+	}
+	err := filepath.WalkDir(folder, func(path string, entry fs.DirEntry, err error) error {
+		if path == folder && errors.Is(err, fs.ErrNotExist) {
+			return nil
+		}
+		if err != nil {
+			return err
+		}
+		if !entry.IsDir() && strings.HasSuffix(entry.Name(), ".kicad_pro") {
+			projects = append(projects, path)
+		}
+		return nil
+	})
+	return projects, err
 }
 
-func extract_in_parallel(all_sch []kicad_sch) {
+func (job *schematic_export) export() error {
+	if !job.dryrun {
+		if err := os.MkdirAll(job.output, 0776); err != nil {
+			return err
+		}
+	}
 	var wg sync.WaitGroup
-	wg.Add(len(all_sch))
-	for _, sch := range all_sch {
-		go run_KiCAD_in_wg(sch, &wg)
+	slots := make(chan struct{}, 4)
+	results := make([]error, len(job.projects))
+	for i, project := range job.projects {
+		slots <- struct{}{}
+		wg.Go(func() {
+			defer func() { <-slots }()
+			results[i] = job.export_pdf(project)
+		})
 	}
 	wg.Wait()
+	return errors.Join(results...)
 }
 
-func run_KiCAD_in_wg(sch kicad_sch, wg *sync.WaitGroup) {
-	sch.make_KiCAD_PDF()
-	wg.Done()
-}
-
-func (sch *kicad_sch) make_KiCAD_PDF() {
-	raw_name := strings.TrimSuffix(sch.name, ".kicad_pro")
-	kicad_sch := filepath.Join(sch.path, raw_name+".kicad_sch")
-	pdf_filename := filepath.Join(output_folder, raw_name+".pdf")
-	cmd_args := []string{
-		"kicad-cli", "sch", "export", "pdf",
-		kicad_sch,
-		"--output", pdf_filename,
+func (job *schematic_export) export_pdf(project string) error {
+	source := strings.TrimSuffix(project, ".kicad_pro") + ".kicad_sch"
+	pdf := filepath.Join(job.output, strings.TrimSuffix(filepath.Base(project), ".kicad_pro")+".pdf")
+	cmd := exec.Command("kicad-cli", "sch", "export", "pdf", source, "--output", pdf)
+	if verbose || job.dryrun {
+		fmt.Println(strings.Join(cmd.Args, " "))
 	}
-	if verbose || dryrun {
-		fmt.Printf("%s\n", strings.Join(cmd_args, " "))
+	if job.dryrun {
+		return nil
 	}
-	if dryrun {
-		return
-	}
-	cmd := exec.Command(cmd_args[0], cmd_args[1:]...)
-	e := cmd.Run()
-	if e != nil {
-		fmt.Println("warning: ", e)
+	if out, err := cmd.CombinedOutput(); err != nil {
+		return fmt.Errorf("%s: %w\n%s", source, err, out)
 	}
 	if verbose {
-		fmt.Printf("- %-20s completed.\n", raw_name)
+		fmt.Printf("- %s completed.\n", pdf)
 	}
+	return nil
 }

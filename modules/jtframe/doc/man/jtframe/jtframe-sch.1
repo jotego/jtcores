@@ -4,6 +4,16 @@
 jtframe-sch \- Export schematic PDFs for a core
 .SH DESCRIPTION
 Produces PDF views of the schematics associated with a core in the release/sch folder
+.PP
+Local exports include every KiCad project below each selected core's sch directory.
+With \fB\-\-git\fR, a core can limit publication by listing relative .kicad_pro
+paths in sch/publish.yaml. Use a YAML sequence, or [] to publish nothing.
+Without this file all projects are included. Each published project needs a
+unique filename across the selected cores.
+.PP
+After exporting the PDFs, jtrelease.sh runs
+\fBpython3 $JTBIN/.github/schematics.py \-\-write\fR to rebuild the index.
+Run the same command without \fB\-\-write\fR to verify the links.
 .SS "Usage:"
 .IP
 jtframe sch [core\-name...] [flags]
