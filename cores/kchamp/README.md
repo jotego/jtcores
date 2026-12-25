@@ -42,7 +42,7 @@ There are MRA files available in the [rom/mra](rom/mra) folder. MRA files are th
 
 ## Binary Files
 
-MiSTerFPGA, MiST, SiDi and MC+/2 platforms are supported. Look for your platform binary files in [JTBIN](https://github.com/jotego). For MiSTerFPGA, the recommended way to get the core binary files is the [update_all](https://github.com/theypsilon/Update_All_MiSTer) script.
+MiSTerFPGA, MiST and SiDi platforms are supported. Look for your platform binary files in [JTBIN](https://github.com/jotego). For MiSTerFPGA, the recommended way to get the core binary files is the [update_all](https://github.com/theypsilon/Update_All_MiSTer) script.
 
 The **Analogue Pocket** version is supported for [Patreon](https://patreon.com/jotego) subscribers only.
 

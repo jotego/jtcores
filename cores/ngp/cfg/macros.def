@@ -35,7 +35,7 @@ JTFRAME_BA1_WEN
 # the <patch offset="0xFF00">00 18</patch> is used to bypass the settings menu
 JTFRAME_IOCTL_RD=12356
 
-[mist|sidi|mcp|mc2]
+[mist|sidi]
 # This core needs 114 M10K blocks just for the CPU
 JTFRAME_SKIP
 

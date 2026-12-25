@@ -354,8 +354,6 @@ fi
 ################# Store output file
 # Determine file extension
 case $TARGET in
-    mc2) EXT=mc2;;
-    mcp) EXT=mcp;;
     pocket) EXT=rbf_r;;
     *) EXT=rbf;;
 esac

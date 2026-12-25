@@ -62,7 +62,7 @@ V        | Core version
 
 ## Values used in the status word by JTFRAME
 
-MiST and MiSTer use 64-bit status words, but MC systems only have 32 bits.
+MiST and MiSTer use 64-bit status words.
 
 bit     |  meaning                | Enabled with macro
 --------|-------------------------|-------------------------------------

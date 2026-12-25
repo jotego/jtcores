@@ -42,7 +42,7 @@ GAME_LGHOST  =0x10
 GAME_SHDANCER=0x20
 GAME_WWALLY  =0x40
 
-[sidi|mist|mc*]
+[sidi|mist]
 # won't fit
 JTFRAME_SKIP
 
