@@ -234,6 +234,7 @@ func TestRunNewPassFail(t *testing.T) {
 }
 
 func TestRunSharesResultsWithTheGroup(t *testing.T) {
+	need_ffmpeg(t)
 	defer syscall.Umask(syscall.Umask(Umask))
 	lab := new_lab()
 	lab.fail["b1"] = 5

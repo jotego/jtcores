@@ -21,9 +21,9 @@ jobs:
     steps:
       - uses: actions/checkout@v5
         with:
+          submodules: true
+          token: ${{ secrets.PAT || github.token }}
           persist-credentials: false
-      - name: Check out sound chips
-        run: git submodule update --init --depth 1 -- modules/jt6295 modules/jt7759 modules/jt539
       - name: Run formal suites
         run: modules/jtframe/bin/formalunit.sh --install --jobs 4 --output "$RUNNER_TEMP/formal"
       - name: Save logs and counterexamples
