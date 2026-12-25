@@ -33,10 +33,6 @@
       "Root"
     ],
     [
-      "8124de7a-5fa3-5d77-8c2c-9675778696df",
-      "Processor and memory"
-    ],
-    [
       "727968f8-b508-559a-91a5-7832b2b2addb",
       "Main CPU"
     ],
@@ -51,10 +47,6 @@
     [
       "0e4e28f7-6ff1-55fa-852b-a688f9036122",
       "I/O decoding"
-    ],
-    [
-      "b539104f-e6b4-5b6b-b719-54c7ad8a34bd",
-      "Objects and video interface"
     ],
     [
       "8abe87b0-7581-5683-a4e1-e1db757c1667",
@@ -75,10 +67,6 @@
     [
       "7376292e-826b-5257-b95d-8891a43278df",
       "Video interface"
-    ],
-    [
-      "fad5a147-c6f8-5787-b5ab-20797531efc7",
-      "Cabinet and sound"
     ],
     [
       "40324173-3d2b-54d7-92eb-560b977bc7f7",
@@ -111,6 +99,22 @@
     [
       "e86c623e-58b0-563a-91ab-0d4010c91ff6",
       "DIP switches"
+    ],
+    [
+      "37b6bad4-60ef-4ffa-bf62-87f84b629271",
+      "Decoupling"
+    ],
+    [
+      "8124de7a-5fa3-5d77-8c2c-9675778696df",
+      "Processor and memory"
+    ],
+    [
+      "b539104f-e6b4-5b6b-b719-54c7ad8a34bd",
+      "Objects and video interface"
+    ],
+    [
+      "fad5a147-c6f8-5787-b5ab-20797531efc7",
+      "Cabinet and sound"
     ]
   ],
   "text_variables": {}

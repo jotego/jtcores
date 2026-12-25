@@ -103,6 +103,10 @@
     [
       "a1b86958-effc-569e-b658-a3931ebbb972",
       "Map ROMs"
+    ],
+    [
+      "d35b2442-3ff1-4115-a87d-fd7188aa8609",
+      "Decoupling"
     ]
   ],
   "text_variables": {}
