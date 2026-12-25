@@ -11,18 +11,17 @@
 # written to its working folder, and tree/<path> for files written to the
 # checkout.
 
-GC_TARGETS_ALL="mist sidi sidi128 mister pocket neptuno"
+GC_TARGETS_ALL="mist sidi sidi128 mister pocket"
 GC_CFGSTR_FORMATS="cfgstr bash quartus cpp iverilog verilator ncverilog synapticad modelsim questasim xcelium"
 # Cores that take long in jtframe mra --md5. They start first.
 GC_SLOW_MRA="cps2 cps3 cps1 s16b cps15 s18 shouse simson riders kiwi"
 # Steps known to fail on both sides at the current tree, as <core>/<column>/
 # <mode>/<step folder>/<step> glob patterns. Any other step that fails on
 # both sides makes gen-compare.sh exit with status 2.
-#   sidi and neptuno have no cfg/sim.yaml
+#   sidi has no cfg/sim.yaml
 #   moo lists modules/jt05415x/hdl/jt054156_mmr.v, which no step writes
 GC_EXPECTED_FAILS=(
     '*/sidi/dbg/sim/sim-files'
-    '*/neptuno/dbg/sim/sim-files'
     'moo/*/*/files-syn/files-syn'
     'moo/*/dbg/sim/sim-files'
 )

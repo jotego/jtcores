@@ -222,7 +222,7 @@ wire pll_locked, clk_pico, ph24;
 `endif
 
 jtframe_mist_clocks u_clocks(
-    .clk_ext    ( CLOCK_27[0]    ),    // 27MHz for MiST, 50MHz for Neptuno
+    .clk_ext    ( CLOCK_27[0]    ),    // 27MHz
 
     // PLL outputs
     .clk96      ( clk96          ),
@@ -504,12 +504,8 @@ u_frame(
     .dial_x         ( dial_x         ),
     .dial_y         ( dial_y         ),
     // Unused in MiST
-    .BUTTON_n       ( 4'hf           ),
     .ps2_clk        (                ),
     .ps2_dout       (                ),
-    .joy1_bus       (                ),
-    .joy2_bus       (                ),
-    .JOY_SELECT     (                ),
     // DIP and OSD settings
     .dip_test       ( dip_test       ),
     .dip_pause      ( dip_pause      ),
@@ -536,7 +532,7 @@ assign UART_TX = game_tx,
     wire pll_locked2, clk_rom2;
 
     jtframe_mist_clocks u_clocks2(
-        .clk_ext    ( CLOCK_27[0]    ),    // 27MHz for MiST, 50MHz for Neptuno
+        .clk_ext    ( CLOCK_27[0]    ),    // 27MHz
 
         // PLL outputs
         .clk96      ( ),

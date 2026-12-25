@@ -34,5 +34,5 @@ SDRAM_FIX
 JTFRAME_ARX=5
 JTFRAME_ARY=4
 
-[mist|sidi|neptuno]
+[mist|sidi]
 JTFRAME_SKIP

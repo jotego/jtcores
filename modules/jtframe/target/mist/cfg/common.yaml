@@ -1,4 +1,4 @@
-# Common files to MiST, SiDi and NeptUNO
+# Common files to MiST and SiDi
 jtframe:
   - from: sound
     unless: [ POCKET ]

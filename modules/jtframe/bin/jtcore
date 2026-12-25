@@ -354,7 +354,6 @@ fi
 ################# Store output file
 # Determine file extension
 case $TARGET in
-    neptuno) EXT=np1;;
     mc2) EXT=mc2;;
     mcp) EXT=mcp;;
     pocket) EXT=rbf_r;;
@@ -369,7 +368,7 @@ if [ $SEED != 1 ]; then
 fi
 
 # Do not use [[ ]] in this if statement !!
-if is_mister_family || test $TARGET = neptuno; then
+if is_mister_family; then
     echo $TARGET
     RBF=$BUILDDIR/$OUTPUTDIR/$corename.rbf
 else

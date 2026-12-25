@@ -534,7 +534,7 @@ func Test_source_overrides(t *testing.T) {
 }
 
 // JTFRAME_MCLK follows the PLL that each target compiles: MiSTer derives it
-// from 50 MHz (target/mister/hdl/pllNNNN), mist, sidi, neptuno and pocket
+// from 50 MHz (target/mister/hdl/pllNNNN), mist, sidi and pocket
 // from 27 MHz (target/mist/hdl/pllNNNN). The sidi128 PLLs ask for exact
 // ratios, but its fit reports show Quartus builds them with the mist
 // counters, so sidi128 shares the 27 MHz values
@@ -553,7 +553,6 @@ func Test_make_clocks_per_target(t *testing.T) {
 		{"jtframe_pll6293", "mist", 6289772 * 8},
 		{"jtframe_pll6671", "mist", 6673295 * 8},
 		{"jtframe_pll6671", "sidi", 6673295 * 8},
-		{"jtframe_pll6671", "neptuno", 6673295 * 8},
 		{"jtframe_pll6671", "pocket", 6673295 * 8},
 		{"jtframe_pll6048", "sidi128", 6048000 * 8},
 		{"jtframe_pll6144", "sidi128", 6144230 * 8},
@@ -562,7 +561,6 @@ func Test_make_clocks_per_target(t *testing.T) {
 		{"jtframe_pll5000", "mister", 40000000},
 		{"jtframe_pll5000", "mist", 40000000},
 		{"jtframe_pll5000", "sidi", 40000000},
-		{"jtframe_pll5000", "neptuno", 40000000},
 		{"jtframe_pll5000", "pocket", 40000000},
 		{"jtframe_pll5000", "sidi128", 40000000},
 	} {

@@ -100,8 +100,7 @@ the button moves it:
 Toggle samples the button once per frame, at the rising edge of `vs`, which
 also filters contact bounces. A button held through reset or through a change
 from Hold to Toggle does not flip the lever: it must be released first. The
-option shows on MiSTer and Pocket. Targets without status bit 62 (MiST, SiDi,
-NeptUNO...) always use Toggle. Dial and mouse emulation see the button, not the
+option shows on MiSTer and Pocket. Targets without status bit 62 (MiST, SiDi...) always use Toggle. Dial and mouse emulation see the button, not the
 lever.
 
 The game maps the lever level to the polarity of its hardware input. For
@@ -140,7 +139,7 @@ then:
 Directions, coins, pause and the 2P gun outputs are not changed. Only players 1
 and 2 are merged: a gun that MiSTer assigns to player 3 or 4 still needs
 `player_1_controller` in `MiSTer.ini`, or a trigger pull before other
-controllers. MiST and NeptUNO do not transport bit 7, so their behaviour does
+controllers. MiST does not transport bit 7, so its behaviour does
 not change.
 
 ## Analogue Pocket

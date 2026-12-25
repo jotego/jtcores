@@ -3,7 +3,7 @@
  * Date: 22-2-2019 */
 
 module jtframe_mist_clocks(
-    input   clk_ext,    // 27MHz for MiST, 50MHz for Neptuno
+    input   clk_ext,    // 27MHz for MiST
 
     // PLL outputs
     output  clk96,
@@ -49,13 +49,7 @@ wire pll0_lock, pll1_lock, pll2_lock, pll_base, clk27;
 
 assign pll_locked = pll0_lock & pll1_lock & pll2_lock;
 
-`ifdef NEPTUNO
-    pll_neptuno u_pllneptuno(
-        .inclk0 ( clk_ext   ),
-        .c0     ( clk27     ),
-        .locked ( pll0_lock )
-    );
-`elsif POCKET
+`ifdef POCKET
     pll_pocket u_pllpocket( // converts 74.25 to 27MHz
         .rst     ( 1'b0      ),
         .refclk  ( clk_ext   ),
