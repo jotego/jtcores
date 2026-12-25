@@ -1,0 +1,48 @@
+name: Improvement
+description: A missing feature in a core, or a game missing from a supported board
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use this form for features of cores that already exist.
+        Requests for new arcade systems go to the discussions.
+  - type: input
+    id: core
+    attributes:
+      label: Core
+      description: Core name, or JTFRAME when it applies to every core
+      placeholder: jtcps1
+    validations:
+      required: true
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Platform
+      multiple: true
+      options:
+        - All
+        - MiSTer
+        - Analogue Pocket
+        - SiDi128
+        - SiDi
+        - MiST
+        - NeptUNO
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: request
+    attributes:
+      label: What is missing
+    validations:
+      required: true
+  - type: textarea
+    id: original
+    attributes:
+      label: Behaviour of the original hardware
+      description: How the arcade board or cabinet does it, with links to manuals, schematics or videos
+  - type: textarea
+    id: notes
+    attributes:
+      label: Other information

@@ -1,0 +1,11 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Questions and help
+    url: https://github.com/jotego/jtcores/discussions
+    about: How to install or set up a core, controllers and video settings
+  - name: New core requests
+    url: https://github.com/jotego/jtcores/discussions
+    about: Ask for an arcade system that is not supported yet
+  - name: Supported games and core downloads
+    url: https://github.com/jotego/jtbin
+    about: Compiled cores and the list of games. ROM files are never provided
