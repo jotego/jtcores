@@ -1,16 +1,19 @@
 FROM ubuntu:24.04
 LABEL maintainer=jotego@gmail.com
 
-RUN apt-get update
-RUN ln -fs /usr/share/zoneinfo/Europe/Madrid /etc/localtime
-RUN apt-get install --yes --quiet git curl gawk
-RUN apt-get install --yes --quiet ca-certificates libgnutls30
-RUN apt-get install --yes --quiet ftp figlet xmlstarlet flex
-RUN apt-get install --yes --quiet rsync
-
-# Python
-RUN apt-get install --yes --quiet python3 python-is-python3 pipx python3-png && \
-    ln -sfn /usr/bin/python3 /usr/bin/python
+RUN apt-get update && \
+    ln -fs /usr/share/zoneinfo/Europe/Madrid /etc/localtime && \
+    DEBIAN_FRONTEND=noninteractive apt-get install --yes --quiet \
+        git curl gawk ca-certificates libgnutls30 \
+        ftp figlet xmlstarlet flex rsync \
+        python3 python-is-python3 pipx python3-png \
+        build-essential zlib1g-dev gperf bison \
+        as31 locales libglib2.0-0 xxd && \
+    ln -sfn /usr/bin/python3 /usr/bin/python && \
+    locale-gen en_US.UTF-8 && \
+    echo LC_ALL=en_US.UTF-8 >> /etc/environment && \
+    echo LANG=en_US.UTF-8 >> /etc/environment && \
+    rm -rf /var/lib/apt/lists/*
 
 # Go
 RUN ARCH=$(uname -m) && \
@@ -40,29 +43,18 @@ RUN go mod download
 WORKDIR /
 RUN rm --recursive --force jtframe jtutil
 
-# iverilog compilation
-RUN apt-get install --yes --quiet build-essential git zlib1g-dev
-RUN apt-get install --yes --quiet flex gperf bison
-
 # Assembler tools
 RUN pipx install 'git+https://github.com/kevinpt/opbasm.git'
-RUN apt-get install --yes --quiet as31
-RUN cd /tmp; git clone https://github.com/jotego/asl.git; cd asl; make -j; cp alink asl p2bin p2hex pbind plist /usr/local/bin
+RUN cd /tmp && \
+    git clone --depth 1 https://github.com/jotego/asl.git && \
+    cd asl && \
+    cp Makefile.def.tmpl Makefile.def && \
+    make -j && \
+    cp alink asl p2bin p2hex pbind plist /usr/local/bin && \
+    cd / && \
+    rm -rf /tmp/asl
 
 # JT core environment
 RUN mkdir /jtbin; echo export JTBIN=/jtbin >> $HOME/.bashrc
-
-# Locales
-RUN apt-get update
-RUN apt-get install locales locales-all
-RUN locale-gen en_US.UTF-8
-RUN echo LC_ALL=en_US.UTF-8 >> /etc/environment
-RUN echo LANG=en_US.UTF-8 >> /etc/environment
-
-# Needed by Quartus 17
-RUN apt-get install --yes libglib2.0-0
-
-# Needed by xjtcore.sh
-RUN apt-get install --yes xxd
 
 ENTRYPOINT ["bash"]

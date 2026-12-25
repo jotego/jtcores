@@ -1,21 +1,21 @@
 FROM jotego/jtcore-base
 LABEL maintainer=jotego@gmail.com
 
-RUN apt install -y autoconf help2man
+RUN apt-get update && \
+    apt-get install --yes autoconf help2man gettext parallel libbz2-dev && \
+    rm -rf /var/lib/apt/lists/*
 
 # Verilator
 RUN git clone --branch v5.050 --depth 1 https://github.com/verilator/verilator.git /tmp/verilator
 RUN cd /tmp/verilator; autoconf; ./configure --prefix=/usr/local/verilator
 RUN cd /tmp/verilator; make -j $((`nproc`*4/5)) && make install; echo Done
 RUN rm -rf /tmp/verilator
-RUN apt install --yes gettext parallel
 
 # Do not set VERILATOR_ROOT with binary package installs of Verilator.
 # Verilator 5.050 expects this variable unset for installed trees.
 ENV PATH=$PATH:/usr/local/verilator/bin:/usr/local/go/bin
 
 # Icarus Verilog
-RUN apt install --yes libbz2-dev
 RUN git clone --branch v13_0 --depth 1 https://github.com/steveicarus/iverilog.git
 RUN cd iverilog && bash autoconf.sh && ./configure && make -j $((`nproc`*4/5)) && make install
 RUN cd ..; rm -rf iverilog
