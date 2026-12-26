@@ -1,0 +1,9 @@
+$JTFRAME/hdl/sound/jtframe_rcmix.v
+$JTFRAME/hdl/clocking/jtframe_frac_cen.v
+$JTFRAME/hdl/sound/jtframe_sndchain.v
+$JTFRAME/hdl/sound/jtframe_st2mono.v
+$JTFRAME/hdl/sound/jtframe_limsum.v
+$JTFRAME/hdl/sound/jtframe_limmul.v
+$JTFRAME/hdl/sound/jtframe_pole.v
+$JTFRAME/hdl/sound/jtframe_dcrm.v
+$JTFRAME/hdl/sound/jtframe_fir.v
