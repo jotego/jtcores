@@ -141,7 +141,8 @@ Letter | Option
    D   | SNES                                       |
    E   | PCE 2BTN/6BTN                              |
    F   | PCE Multitap                               |
-   G   | PSX Digital Normal                         |
+   G   | PSX Digital Only (no analog sticks)        |
+   H   | PSX Analog (enable analog mode)            |
 ----------------------------------------------------|
 
 Your selection:    """
