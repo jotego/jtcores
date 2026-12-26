@@ -30,6 +30,7 @@ type fake_lab struct {
 	blank map[string]int   // blank frames per setname
 	dead  map[string]bool  // boards whose Main is not running
 	hang  map[string]bool  // boards whose deploy never ends
+	peaks map[string]uint32
 	loads []string
 	clean map[string]int // Clean calls per setname
 }
@@ -96,10 +97,16 @@ func (b *fake_board) Fetch(ctx context.Context, id, dir string) error {
 	b.lab.mu.Lock()
 	shade := b.lab.color[id]
 	level, audio := b.lab.audio[id]
+	count, peaks := b.lab.peaks[id]
 	blank := b.lab.blank[id]
 	b.lab.mu.Unlock()
 	if audio {
 		if e = fake_audio(dir, cab.LastFrame(), level); e != nil {
+			return e
+		}
+	}
+	if peaks {
+		if e := os.WriteFile(filepath.Join(dir, "audio.peak"), []byte(fmt.Sprintln(count)), 0640); e != nil {
 			return e
 		}
 	}

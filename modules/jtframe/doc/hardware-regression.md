@@ -110,16 +110,17 @@ Commands on the capture UIO range:
 | Opcode | Transfer | Meaning |
 | --- | --- | --- |
 | `0x93 AUD_CTRL` | write one byte | bit 0 set: start, accepted only when idle; it clears the flags, sequence number and record count, and restarts at the ring base. Bit 0 clear: stop. |
-| `0x95 AUD_STATUS` | read 8 words | see below |
+| `0x95 AUD_STATUS` | read 8 words, optionally 10 | see below |
 
 | Word | Content |
 | --- | --- |
 | 0 | `0xA0D1` |
 | 1 | version 1 in the high byte; log2 of the ring size in records in the low byte |
-| 2 | bit 0 running, bit 1 FIFO overrun, bit 2 fault, bit 3 idle |
+| 2 | bit 0 running, bit 1 FIFO overrun, bit 2 fault, bit 3 idle, bit 4 peak counter available |
 | 3 | ring base address bits 31..16 |
 | 4, 5 | records written since start, low word first: always whole bursts |
 | 6, 7 | `clk_sys` cycles per 1,024 samples, low word first |
+| 8, 9 | when word 2 bit 4 is set, replay sample intervals with `snd_peak`, low word first |
 
 CAP CAPS word 4 bit 0 advertises audio capture.
 
@@ -214,7 +215,7 @@ queue:
    refresh rate of the cores)
 5. check that the status is protocol 3 for this game, fetch
    `/tmp/jtcap/<setname>/*.png` and check that every capture frame is there
-6. when the core recorded audio, fetch `audio.pcm` and `audio.idx` too and
+6. when the core recorded audio, fetch `audio.pcm`, `audio.idx` and the optional `audio.peak` and
    reduce them to `audio.crc` and `audio.flac` (see below)
 
 An operational error is retried once, preferably on another board, and is then
@@ -319,6 +320,25 @@ means the gain in the `audio` section of the core's `cfg/mem.yaml` must change f
 Each mixer channel saturates before `game_vol` is applied, so a higher core gain
 must leave every game of the core below 0 dBFS at the mixer: the peak minus the
 gain of its `game_vol`. Quieter games beyond that need gain selected per game.
+
+### Mixer saturation
+
+During the CAB replay the capture block counts sample intervals in which
+`snd_peak` was asserted, once per interval even if several channels clipped.
+The count starts at zero on AUD_CTRL start. It excludes the pre-roll and
+post-roll and includes frames before the first video checkpoint. A channel,
+the sum or the final multiplier can saturate even when filtering leaves
+the recorded peak well below 0 dBFS.
+
+After draining the FIFO, Main reads the two extra status words when available
+and writes the decimal count to `audio.peak`. Older readers can still read
+eight words. With an older Main or RBF the file is absent and the review
+table shows a dash. Zero means the counter was present and saw no peaks.
+
+`jtutil regression` stores the count in the `# snd_peak` header of `audio.crc`
+and in the progress JSON under `snd_peak`. A nonzero count triggers a
+warning in the summary and suppresses automatic volume suggestions for
+that game. The count does not affect PCM checksums or the pass verdict.
 
 ### Start-up pops
 

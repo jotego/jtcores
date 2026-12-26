@@ -112,7 +112,6 @@ jttrack_snd u_sound(
     .psg        ( psg       ),
     .vlm        ( vlm       ),
     .rdac       ( rdac      ),
-    .vlm_rcen   ( vlm_rcen  ),
     .psg_rcen   ( psg_rcen  ),
     .rdac_rcen  ( rdac_rcen ),
     .debug_view (debug_view )

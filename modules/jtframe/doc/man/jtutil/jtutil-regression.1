@@ -75,6 +75,11 @@ also reruns its ERROR games.
 The results can be read and changed by the group of
 \fB$JOTEGO/regression\fR
 when its folders have the setgid bit.
+.SS Mixer saturation
+With a compatible Main and RBF, the run log and review page show
+\fBsnd_peak\fR, the number of replay sample intervals with mixer overload.
+A dash indicates missing telemetry. A nonzero count suppresses volume
+recommendations for the game and leaves the comparison verdict unchanged.
 .SS Lab file
 Values specific to one lab live in
 \fB$JOTEGO/regression.yaml\fR,
