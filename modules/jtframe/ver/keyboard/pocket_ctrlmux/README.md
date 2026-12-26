@@ -10,3 +10,8 @@ analogue sticks and the analogue enable of each controller reach the player it
 was paired to, that unpaired players and SNAC pads read a centred stick, and
 that a controller without sticks reads zero after the conversion in
 `jtframe_pocket_joystick`.
+
+The SNAC pad then reports sticks: they must reach player 3, the player it was
+paired to, and not player 1 (its port number), and the sticks of SNAC pad 2,
+which is not paired, must reach no player. When the pad goes back to digital
+mode, player 3 reads a centred stick with the enable low.

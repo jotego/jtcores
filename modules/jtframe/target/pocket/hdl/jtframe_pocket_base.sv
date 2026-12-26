@@ -148,6 +148,8 @@ module jtframe_pocket_base #(parameter
 
     // SNAC Controller inputs
     input      [15:0]  snac_p1, snac_p2, snac_p3, snac_p4,
+    input      [31:0]  snac_joy1, snac_joy2,
+    input      [ 1:0]  snac_joy_en,
     output reg [ 7:0]  snac_cfg
 );
 
@@ -476,6 +478,11 @@ jtframe_pocket_ctrlmux u_controllers(
     .cont3_joy  ( cont3_joy  ),
     .cont4_joy  ( cont4_joy  ),
     .analog_en  ( analog_en  ),
+    .snac1_joy  ( snac_joy1  ),
+    .snac2_joy  ( snac_joy2  ),
+    .snac3_joy  ( 32'h80808080 ),
+    .snac4_joy  ( 32'h80808080 ),
+    .snac_en    ( { 2'd0, snac_joy_en } ),
     .plyr1      ( cont1      ),
     .plyr2      ( cont2      ),
     .plyr3      ( cont3      ),
