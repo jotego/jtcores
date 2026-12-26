@@ -76,6 +76,20 @@ the output time. Its `vpp` of 0.25 and two extra bits give a combined factor
 of one. The values for `jt89`, `jt12` and `jtcus30` preserve their previous
 effective gains of 0.66, 2.6 and 2.0 respectively.
 
+## Audio checks in `jtframe mem`
+
+Generation and lint fail if an active channel's normalized gain truncates
+to zero. The smallest nonzero gain is 1/128 (`0x01`). Omit `gain` to use
+unity. In an `audio.pcb` table, set the corresponding entry in `pres` to
+zero to mute an absent source. At least one source must remain active.
+
+Each configured RC pole must produce a nonzero coefficient. At 192 kHz the
+unsigned pole coefficient reaches zero at 48 kHz. Check component units
+when the reported cutoff is unexpectedly high. Omit unused poles, or use
+`{ r: 0, c: 0 }` as an explicit bypass slot in a switched `rc_en` bank.
+An FIR must have at least one nonzero tap after Q15 conversion. Individual
+zero taps and filters with zero DC gain are valid.
+
 ## Switchable filters (`rc_en`)
 
 `rc_en: true` makes a channel's filter switchable at runtime, modelling a 4066 that gates a cap in/out. It exposes a `<name>_rcen` game output and selects the pole by it: `rcen ? pole : 0` (0 = filter off). With `rc_en` the two-pole limit is lifted — list more poles and each pair becomes one switchable filter, with `<name>_rcen` widening to `[N-1:0]`.

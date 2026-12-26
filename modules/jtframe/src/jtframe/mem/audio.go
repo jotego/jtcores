@@ -6,6 +6,7 @@ package mem
 
 import (
 	"bufio"
+	"errors"
 	"fmt"
 	"math"
 	"os"
@@ -48,7 +49,8 @@ func Make_audio(cfg *MemConfig, core, outpath string) error {
 	if len(cfg.Audio.PCB) > 8 {
 		return fmt.Errorf("audio.pcb supports up to 8 entries")
 	}
-	if e = fill_PCB_configurations(cfg.Audio.PCB, cfg.Audio.Gain); e != nil {
+	global_gain := float64(cfg.Audio.Gain)
+	if e = fill_PCB_configurations(cfg.Audio.PCB, global_gain); e != nil {
 		return e
 	}
 	cfg.Audio.PCB = pad_PCB_configurations(cfg.Audio.PCB)
@@ -107,7 +109,7 @@ func Make_audio(cfg *MemConfig, core, outpath string) error {
 		}
 		ch.gain = math.Ldexp(ch.gain, mod.SumBits)
 	}
-	if e = normalize_channels(cfg.Audio.Channels, cfg.Audio.Gain, cfg.verbose); e != nil {
+	if e = normalize_channels(cfg.Audio.Channels, global_gain, cfg.verbose); e != nil {
 		return e
 	}
 	const MaxCh = 6
@@ -187,17 +189,17 @@ func calc_a(rc AudioRC, fs float64, bits int, rout float64) (string, int, error)
 	if e != nil {
 		return "", 0, e
 	}
-	if r == 0 || c == 0 {
-		return "00", 0, nil
+	if r <= 0 || c <= 0 {
+		return "", 0, fmt.Errorf("RC values must be positive (r=%q, c=%q)", rc.R, rc.C)
 	}
 	fc := math.Round(1.0 / (2 * math.Pi * r * c))
-	if fc > fs*.49 {
-		return "0000", int(fc), nil
+	var a float64
+	if fc < fs/4 {
+		wc := math.Tan(math.Pi * fc / fs)
+		a = math.Round((1.0 - wc) / (wc + 1.0) * (math.Pow(2, float64(bits)) - 1.0))
 	}
-	wc := math.Tan(math.Pi * fc / fs)
-	a := math.Round((1.0 - wc) / (wc + 1.0) * (math.Pow(2, float64(bits)) - 1.0))
-	if wc > 1.0 {
-		a = 0
+	if a == 0 {
+		return "", int(fc), fmt.Errorf("zero RC coefficient at %.0f Hz (r=%s, c=%s, sample rate %.0f Hz), check units or omit the pole", fc, rc.R, rc.C, fs)
 	}
 	return fmt.Sprintf("%04X", int(a)&0xffff), int(fc), nil
 }
@@ -348,6 +350,7 @@ func make_fir(core, outpath string, ch *AudioCh, fs float64) error {
 	defer f.Close()
 	scanner := bufio.NewScanner(f)
 	cnt := 0
+	nonzero := false
 	for scanner.Scan() {
 		line := strings.TrimSpace(scanner.Text())
 		comment := strings.Index(line, "#")
@@ -364,14 +367,18 @@ func make_fir(core, outpath string, ch *AudioCh, fs float64) error {
 		if cnt == 127 {
 			return fmt.Errorf("Too many coefficients in FIR file %s. jtframe_fir takes up to 127", ch.Fir)
 		}
-		if c < -1 || c >= 1 {
+		if math.IsNaN(c) || c < -1 || c >= 1 {
 			return fmt.Errorf("FIR coefficient %g in %s does not fit in Q15", c, ch.Fir)
 		}
 		coeff[cnt] = int(c * scale)
+		nonzero = nonzero || coeff[cnt] != 0
 		cnt += 1
 	}
 	if e = scanner.Err(); e != nil {
 		return e
+	}
+	if !nonzero {
+		return fmt.Errorf("audio channel %s: FIR %s has no nonzero Q15 coefficients", ch.Name, ch.Fir)
 	}
 	// Save the file
 	fname = ch.Fir
@@ -391,28 +398,36 @@ func make_fir(core, outpath string, ch *AudioCh, fs float64) error {
 	return os.WriteFile(fname, []byte(hex.String()), 0664)
 }
 
-func make_rc(ch *AudioCh, fs float64) (e error) {
+func make_rc(ch *AudioCh, fs float64) error {
 	const bits = 15
 	if ch.Fir != "" {
+		if len(ch.RC) != 0 {
+			return fmt.Errorf("audio channel %s: fir cannot be combined with rc", ch.Name)
+		}
 		ch.Pole = fmt.Sprintf("%d'h00", bits*2)
 		ch.Filters = 1 // the FIR one
 		return nil
 	}
+	if !ch.Rc_en && len(ch.RC) > 2 {
+		return fmt.Errorf("audio channel %s: more than two poles require rc_en", ch.Name)
+	}
+	var errs []error
 	ch.Filters = 0
-	for k := 0; k < len(ch.RC); {
-		p0 := "00"
-		p1 := "00"
-		if k < len(ch.RC) {
-			if p0, ch.Fcut[0], e = calc_a(ch.RC[k], fs, bits, ch.rout); e != nil {
-				return e
+	for k := 0; k < len(ch.RC); k += 2 {
+		poles := [2]string{"00", "00"}
+		for i, rc := range ch.RC[k:min(k+2, len(ch.RC))] {
+			if ch.Rc_en && rc.R == "0" && rc.C == "0" {
+				ch.Fcut[i] = 0
+				continue
 			}
-		}
-		if k+1 < len(ch.RC) {
-			if p1, ch.Fcut[1], e = calc_a(ch.RC[k+1], fs, bits, ch.rout); e != nil {
-				return e
+			a, fc, err := calc_a(rc, fs, bits, ch.rout)
+			if err != nil {
+				errs = append(errs, fmt.Errorf("audio channel %s rc[%d]: %w", ch.Name, k+i, err))
+				continue
 			}
+			poles[i], ch.Fcut[i] = a, fc
 		}
-		hex := fmt.Sprintf("{%d'h%s,%d'h%s}", bits, p1, bits, p0)
+		hex := fmt.Sprintf("{%d'h%s,%d'h%s}", bits, poles[1], bits, poles[0])
 		if ch.Rc_en {
 			if k == 0 && len(ch.RC) < 3 {
 				ch.Pole = fmt.Sprintf("%s%s_rcen?%s : ", ch.Pole, ch.Name, hex)
@@ -423,15 +438,11 @@ func make_rc(ch *AudioCh, fs float64) (e error) {
 			ch.Pole = hex
 		}
 		ch.Filters += 1
-		k += 2
-		if !ch.Rc_en {
-			break
-		} // only first two poles taken unless rc_en is set to true
 	}
 	if ch.Rc_en {
 		ch.Pole = fmt.Sprintf("%s%d'h0", ch.Pole, bits*2)
 	}
-	return nil
+	return errors.Join(errs...)
 }
 
 func fill_audio_clock(cfg *Audio) {
@@ -445,14 +456,17 @@ func fill_audio_clock(cfg *Audio) {
 
 func fill_global_pole(cfg *Audio, fs float64) (e error) {
 	const bits = 15
-	if cfg.RC.R == "" || cfg.RC.C == "" {
+	if cfg.RC.R == "" && cfg.RC.C == "" {
 		// add a pole at 20kHz for all cores
 		cfg.RC.R = "8k"
 		cfg.RC.C = "1n"
 	}
 	cfg.GlobalPole, cfg.GlobalFcut, e = calc_a(cfg.RC, fs, bits, 0)
+	if e != nil {
+		return fmt.Errorf("audio.rc: %w", e)
+	}
 	cfg.GlobalPole = fmt.Sprintf("%d'h%s", bits, cfg.GlobalPole)
-	return e
+	return nil
 }
 
 func fill_PCB_configurations(pcbs []AudioPCB, global float64) (e error) {
@@ -460,9 +474,8 @@ func fill_PCB_configurations(pcbs []AudioPCB, global float64) (e error) {
 		global = 1.0
 	}
 	for k, _ := range pcbs {
-		e = pcbs[k].derive_gains(global)
-		if e != nil {
-			return e
+		if e = pcbs[k].derive_gains(global); e != nil {
+			return fmt.Errorf("audio.pcb[%d]: %w", k, e)
 		}
 	}
 	return nil
@@ -482,7 +495,7 @@ func pad_PCB_configurations(pcbs []AudioPCB) []AudioPCB {
 
 func (pcb *AudioPCB) derive_gains(global float64) error {
 	if pcb.Gain != 0 {
-		global *= pcb.Gain
+		global *= float64(pcb.Gain)
 	}
 	gains, e := pcb.extract_gains()
 	if e != nil {
@@ -496,6 +509,9 @@ func (pcb *AudioPCB) derive_gains(global float64) error {
 }
 
 func (pcb *AudioPCB) extract_gains() ([]float64, error) {
+	if len(pcb.Pres) > len(pcb.Rsums) {
+		return nil, fmt.Errorf("more preamp gains than summing resistors")
+	}
 	gains, e := pcb.calc_opamp_gain()
 	if e != nil {
 		return nil, e
@@ -535,9 +551,12 @@ func (pcb *AudioPCB) make_gaincfg(all_gains []float64) (e error) {
 		if k > 5 {
 			return fmt.Errorf("Too many channels in Audio.PCB")
 		}
+		if k < len(pcb.Pres) && pcb.Pres[k] == 0 {
+			continue
+		}
 		asint[k], e = float2gain(gain)
 		if e != nil {
-			return fmt.Errorf("%w for gain=%.2f, (Rfb=%s)", e, gain, pcb.Rfb)
+			return fmt.Errorf("channel %d (rfb=%s): %w", k, pcb.Rfb, e)
 		}
 	}
 	gainstr := ""
@@ -629,13 +648,15 @@ func normalize_channels(all_channels []AudioCh, global float64, verbose bool) er
 		global = 1.0
 	}
 	all_gains := extract_gains(all_channels)
-	normalize_gains(all_gains, global)
+	if err := normalize_gains(all_gains, global); err != nil {
+		return err
+	}
 	for k, _ := range all_gains {
 		ch := &all_channels[k]
 		ch.gain = all_gains[k]
 		intg, e := float2gain(ch.gain)
 		if e != nil {
-			return e
+			return fmt.Errorf("audio channel %s: %w", ch.Name, e)
 		}
 		ch.Gain = fmt.Sprintf("8'h%02X", intg)
 		if verbose {
@@ -660,6 +681,9 @@ func normalize_gains(all_gains []float64, global_gain float64) (e error) {
 			gmax = gain
 		}
 	}
+	if len(all_gains) != 0 && gmax <= 0 {
+		return fmt.Errorf("cannot normalize audio with no positive gain")
+	}
 	for k, _ := range all_gains {
 		all_gains[k] = all_gains[k] / gmax * global_gain
 	}
@@ -670,6 +694,9 @@ func float2gain(gain float64) (int, error) {
 	const FRAC_BITS = 7 // must match jtframe_sndchain.WD
 	const INTEGER = 1 << FRAC_BITS
 	intg := int(gain * INTEGER)
+	if intg == 0 {
+		return 0, fmt.Errorf("gain %.8g converts to 0x00 (minimum 1/%d)", gain, INTEGER)
+	}
 	if (intg &^ 0xff) != 0 {
 		return 0, fmt.Errorf("Error: cannot fit audio gain in 8 bits\n")
 	}

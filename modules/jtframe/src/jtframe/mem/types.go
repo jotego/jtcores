@@ -224,11 +224,23 @@ type AudioModule struct {
 	Rout       string `yaml:"rout"` // output impedance
 }
 
+type audioGain float64
+
+func (g *audioGain) UnmarshalYAML(unmarshal func(any) error) error {
+	if err := unmarshal((*float64)(g)); err != nil {
+		return err
+	}
+	if !(*g > 0) {
+		return fmt.Errorf("audio gain must be positive when specified")
+	}
+	return nil
+}
+
 type AudioPCB struct {
 	Rfb   string    `yaml:"rfb"`   // feedback resistor of final opamp
 	Rsums []string  `yaml:"rsums"` // summing resistor for each channel
 	Pres  []float64 `yaml:"pres"`  // pre-gains
-	Gain  float64   `yaml:"gain"`  // multiplies audio.gain for this PCB
+	Gain  audioGain `yaml:"gain"`  // multiplies audio.gain for this PCB
 	// Derived, not in YAML
 	Gaincfg string `yaml:"-"`
 }
@@ -238,7 +250,7 @@ type Audio struct {
 	RC                AudioRC   `yaml:"rc"`
 	Rsum              string    `yaml:"rsum"`
 	Rsum_feedback_res bool      `yaml:"rsum_feedback_res"`
-	Gain              float64   `yaml:"gain"` // additional global gain
+	Gain              audioGain `yaml:"gain"` // additional global gain
 	Channels          []AudioCh `yaml:"channels"`
 	// Fractional divider information to generate 192kHz clock
 	FracW      int        `yaml:"-"`
