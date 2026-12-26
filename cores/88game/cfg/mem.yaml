@@ -18,7 +18,7 @@ audio:
   rsum: 10k
   rsum_feedback_res: true
   channels:
-    - { name: fm,  module: jt51,   rsum: 1.45k,   rc: [{ r: .9, c: 30n }] }
+    - { name: fm,  module: jt51,   rsum: 1.45k,   rc: [{ r: 1rout, c: 2.2n }, { r: 656, c: 33n }] }
     - { name: pcm, module: jt7759, rsum: 5.1k, sallen-key: { R1: 5.6k, R2: 10k, R3: 5.6k, C1: 22n, C2: 4.7n } }
 sdram:
   banks:

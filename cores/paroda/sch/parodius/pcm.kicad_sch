@@ -16565,7 +16565,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "0.1uF"
+		(property "Value" "1nF"
 			(at 115.824 145.542 0)
 			(effects
 				(font
@@ -16593,6 +16593,15 @@
 			)
 		)
 		(property "Description" ""
+			(at 115.57 143.51 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Marking" "102K"
 			(at 115.57 143.51 0)
 			(effects
 				(font
@@ -17332,7 +17341,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "0.1uF"
+		(property "Value" "1nF"
 			(at 120.904 266.192 0)
 			(effects
 				(font
@@ -17360,6 +17369,15 @@
 			)
 		)
 		(property "Description" ""
+			(at 120.65 264.16 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Marking" "102K"
 			(at 120.65 264.16 0)
 			(effects
 				(font
