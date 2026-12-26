@@ -1,7 +1,7 @@
-# Double Dribble A6 speech diagnostic
+# Double Dribble A6 audio diagnostic
 
 This standalone MC6809E program repeatedly plays one VLM5030 phrase from
-the original E7 ROM. It mutes the YM2203 FM operators and PSG channels.
+the original E7 ROM. It can also isolate YM2203 tones while holding the VLM in reset.
 It uses no stack or shared RAM and does not report a successful sound ROM
 self-test to the game. The other CPUs can remain at their boot checks.
 The game screen is not a diagnostic indicator.
@@ -16,6 +16,7 @@ Source `setprj.sh` at the repository root and change to
 ./build.sh
 ./sim.sh
 ./sim.sh 4
+./sim.sh ym
 ./sim.sh all
 ```
 
@@ -25,7 +26,7 @@ ROM inputs. It uses the original E7 from `$MAME_ROMS/ddribble.zip` or
 cold start without a host. A digit tests attaching the recorder during
 speech, stopping, selecting that phrase, reading its pointer and body
 from E7, changing DAC output and returning to idle. The full suite runs
-the cold start and all ten selections with up to `JOBS` parallel processes
+the cold start and all ten selections and the YM test with up to `JOBS` parallel processes
 (default 4). MAME's Double Dribble driver substitutes random data for
 the busy line, so it cannot validate playback timing.
 
@@ -72,3 +73,17 @@ a common PCB ground. Save both channels as samples from the same
 acquisition. Compare their AC spectra only where the input has enough
 energy. This isolates the R14/C19 and R13/C15 network and follower
 from the VLM DAC, input coupling and final mixer.
+
+## YM2203 levels
+
+Start with the speaker volume down. Send a single uppercase letter in
+place of the phrase digit. A, B and C drive the respective PSG output at
+level 15, period 224 (499 Hz), with the 4066 filters open. F keys the last
+operator of FM channel 1, G keys all four in phase. Both use algorithm 7,
+no feedback, TL 0, block 5, F-number 656 (498 Hz). S mutes both sources.
+The tone repeats its marker every 100 ms. Run `./sim.sh ym` to verify
+selection, isolation, frequency, level and return to silence.
+
+Measure FM on the buffered YM3014 output D4 pin 14 and PSG on YM2203 C6
+pins 20, 19 and 18 for A, B and C respectively. Keep the board load in
+place. For the ratio after summing, compare the isolated tones at C4 pin 7.

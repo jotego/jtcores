@@ -1,5 +1,6 @@
 #include "Vjtddrbl_sound.h"
 #include <array>
+#include <algorithm>
 #include <cstdio>
 #include <fstream>
 #include <stdexcept>
@@ -21,7 +22,11 @@ void check(bool ok, const char *what) {
 }
 
 int main(int argc, char **argv) {
-    int selected = argc==1 ? -1 : std::stoi(argv[1]);
+    const bool tones=argc>1 && std::string(argv[1])=="ym";
+    const std::string keys="ABCFG";
+    unsigned tone=0;
+    int count=0, edges=0, lastLevel=0, firstEdge=0, lastEdge=0, lo=0, hi=0;
+    int selected = argc==1 ? -1 : tones ? 0 : std::stoi(argv[1]);
     check(selected>=-1 && selected<=9, "choose a slot 0 to 9");
     auto a6=rom<65536>("ddrbl-a6-64k.bin");
     auto e7=rom<131072>("e7.bin");
@@ -55,7 +60,20 @@ int main(int argc, char **argv) {
         }
         dut.vlm_data=e7[dut.vlm_addr];
         dut.eval();
-        if (tick>ms*10) {
+        if (tones && count==1 && tick-request>10*ms) {
+            std::array<int,4> levels={dut.psga,dut.psgb,dut.psgc,int16_t(dut.fm_snd)};
+            int lane=std::min(tone,3u);
+            for (int j=0;j<4;j++) if (j!=lane) check(std::abs(levels[j])<4,"leakage");
+            check(!dut.vlm_cs && !dut.psga_rcen && !dut.psgb_rcen && !dut.psgc_rcen,"tone isolation");
+            int v=levels[lane];
+            lo=std::min(lo,v);
+            hi=std::max(hi,v);
+            if (v>0 && lastLevel<=0) {
+                if (!edges++) firstEdge=tick;
+                lastEdge=tick;
+            }
+            lastLevel=v;
+        } else if (tick>ms*10 && (!tones || pauses<3)) {
             check(!(dut.psga || dut.psgb || dut.psgc), "PSG output");
             check(std::abs(int16_t(dut.fm_snd))<4, "FM output");
         }
@@ -76,12 +94,39 @@ int main(int argc, char **argv) {
             switch (marker>>4) {
             case 4:
                 check(marker==0x4a && selected>=0, "unexpected pause");
+                if (tones && tone==keys.size()) {
+                    if (++pauses==6) {
+                        check(!dut.psga && !dut.psgb && !dut.psgc && std::abs(int16_t(dut.fm_snd))<4,"mute");
+                        dut.final();
+                        return 0;
+                    }
+                    break;
+                }
                 if (++pauses==1) changes=bytes=0;
                 if (pauses==3) {
                     check(bytes==0 && changes<3, "speech during pause");
-                    command='0'+selected;
+                    command=tones ? keys[tone] : '0'+selected;
                     slot=selected;
                     request=tick;
+                }
+                break;
+            case 8:
+                check(tones && tone<keys.size() && n==11+tone, "wrong YM selection");
+                if (++count==1) {
+                    request=tick;
+                    lo=hi=edges=lastLevel=0;
+                } else if (count==2) {
+                    check(edges>10, "missing tone");
+                    double freq=double(hz)*(edges-1)/(lastEdge-firstEdge);
+                    printf("%c %.2f Hz, range %d to %d\n",keys[tone],freq,lo,hi);
+                    fflush(stdout);
+                    check(freq>450 && freq<550, "tone frequency");
+                    int target=tone<3 ? 255 : tone==3 ? 16384 : 65536;
+                    check(hi-lo>target*0.95 && hi-lo<=target, "tone amplitude");
+                    count=0;
+                    if (++tone==keys.size()) {
+                        command='S';
+                    } else command=keys[tone];
                 }
                 break;
             case 1:

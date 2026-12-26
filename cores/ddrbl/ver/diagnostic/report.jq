@@ -1,6 +1,6 @@
 def marker_name:
     { "1":"start", "2":"busy", "3":"end", "4":"pause",
-      "5":"no BSY", "6":"BSY timeout", "7":"playing" }[tostring];
+      "5":"no BSY", "6":"BSY timeout", "7":"playing", "8":"tone" }[tostring];
 
 [.events[] | select(.address >= 256 and .address < 512)
  | .code = (.address - 256)
@@ -17,7 +17,7 @@ def marker_name:
             | .begin = null
           elif $e.state != "playing" then .begin = null
           else . end;
-        [$e.time_us, (if $e.state == "pause" then "S" else $e.slot end), $e.state,
+        [$e.time_us, (if $e.state == "tone" then "ABCFG"[($e.slot-11):($e.slot-10)] elif $e.state == "pause" then "S" else $e.slot end), $e.state,
          (if .duration then "\(.duration) ms" else "" end)] | @tsv
     )
   end
