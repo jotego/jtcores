@@ -8,6 +8,11 @@ mustbe.machines=["argus"]
 [buttons]
 names=[{ machine="argus", names="Shoot,Bomb" }]
 
+[Audio]
+volume = [
+    { setname="argus", value=0x3A },
+]
+
 [ROM]
 regions=[
     { name="maincpu", no_offset=true },
