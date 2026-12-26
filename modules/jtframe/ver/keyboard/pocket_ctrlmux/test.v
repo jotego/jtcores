@@ -6,7 +6,9 @@ wire        rst, clk;
 reg  [15:0] cont1=0, cont2=0, cont3=0, cont4=0, snac1=0, snac2=0, snac3=0, snac4=0;
 reg  [31:0] cont1_joy=32'h11223344, cont2_joy=32'h55667788,
             cont3_joy=32'h99aabbcc, cont4_joy=32'hddeeff01;
-reg  [ 3:0] analog_en=4'b1011;
+reg  [ 3:0] analog_en=4'b1011, snac_en=4'b0000;
+reg  [31:0] snac1_joy=32'h80808080, snac2_joy=32'h80808080,
+            snac3_joy=32'h80808080, snac4_joy=32'h80808080;
 wire [31:0] plyr1_joy, plyr2_joy, plyr3_joy, plyr4_joy;
 wire [15:0] plyr1, plyr2, plyr3, plyr4,
             joy1, joy2, joy3, joy4,
@@ -51,6 +53,19 @@ initial begin
     check_ana(32'h70605040,32'h81828384,32'd0,32'd0);
 
     analog_en = 4'b1111;
+    settle();
+    check_sticks(32'hf0e0d0c0,32'h01020304,CENTRE,cont3_joy,4'b1011);
+    check_ana(32'h70605040,32'h81828384,32'd0,32'h192a3b4c);
+
+    snac1_joy = 32'h2a3b4c5d;
+    snac2_joy = 32'h11111111;
+    snac_en   = 4'b0011;
+    settle();
+    check_sticks(32'hf0e0d0c0,32'h01020304,32'h2a3b4c5d,cont3_joy,4'b1111);
+    check_ana(32'h70605040,32'h81828384,32'haabbccdd,32'h192a3b4c);
+
+    snac1_joy = CENTRE;
+    snac_en   = 4'b0010;
     settle();
     check_sticks(32'hf0e0d0c0,32'h01020304,CENTRE,cont3_joy,4'b1011);
     check_ana(32'h70605040,32'h81828384,32'd0,32'h192a3b4c);
@@ -110,6 +125,11 @@ jtframe_pocket_ctrlmux uut(
     .cont3_joy  ( cont3_joy ),
     .cont4_joy  ( cont4_joy ),
     .analog_en  ( analog_en ),
+    .snac1_joy  ( snac1_joy ),
+    .snac2_joy  ( snac2_joy ),
+    .snac3_joy  ( snac3_joy ),
+    .snac4_joy  ( snac4_joy ),
+    .snac_en    ( snac_en   ),
     .plyr1      ( plyr1     ),
     .plyr2      ( plyr2     ),
     .plyr3      ( plyr3     ),

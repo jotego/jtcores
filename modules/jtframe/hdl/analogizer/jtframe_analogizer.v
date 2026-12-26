@@ -17,6 +17,9 @@ module jtframe_analogizer(
     output  [15:0] snac_p2,
     output  [15:0] snac_p3,
     output  [15:0] snac_p4,
+    output  [31:0] snac_joy1,
+    output  [31:0] snac_joy2,
+    output  [ 1:0] snac_joy_en,
     // SNAC Pocket cartridge port interface
     input   [ 7:4] cart0_in,
     input          cartp30_in, 
@@ -73,7 +76,11 @@ openFPGA_Pocket_Analogizer_SNAC u_snac_controller(
     .conf_AB          ( conf_AB          ),
     .game_cont_type   ( snac_cont[4:0]   ),
     .p1_btn_state     ( snac_p1          ),
+    .p1_joy_state     ( snac_joy1        ),
     .p2_btn_state     ( snac_p2          ),
+    .p2_joy_state     ( snac_joy2        ),
+    .p1_joy_ana       ( snac_joy_en[0]   ),
+    .p2_joy_ana       ( snac_joy_en[1]   ),
     .p3_btn_state     ( snac_p3          ),
     .p4_btn_state     ( snac_p4          ),
     // .busy             (                  ),
@@ -137,6 +144,9 @@ assign  snac_p1       = 0;
 assign  snac_p2       = 0;
 assign  snac_p3       = 0;
 assign  snac_p4       = 0;
+assign  snac_joy1     = 32'h80808080;
+assign  snac_joy2     = 32'h80808080;
+assign  snac_joy_en   = 0;
 assign  cart3_out     = 0;
 assign  cart3_dir     = 0;
 assign  cart2_out     = 0;

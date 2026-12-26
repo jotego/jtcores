@@ -154,6 +154,8 @@ module jtframe_pocket #(parameter
     output            yc_en,
     // SNAC Controller inputs
     input     [15:0]  snac_p1, snac_p2, snac_p3, snac_p4,
+    input     [31:0]  snac_joy1, snac_joy2,
+    input     [ 1:0]  snac_joy_en,
     output    [ 7:0]  snac_cfg,
 //////////// board
     output          rst,      // synchronous reset
@@ -403,7 +405,10 @@ jtframe_pocket_base #(
     .snac_p1        ( snac_p1       ),
     .snac_p2        ( snac_p2       ),
     .snac_p3        ( snac_p3       ),
-    .snac_p4        ( snac_p4       )
+    .snac_p4        ( snac_p4       ),
+    .snac_joy1      ( snac_joy1     ),
+    .snac_joy2      ( snac_joy2     ),
+    .snac_joy_en    ( snac_joy_en   )
 );
 
 jtframe_board #(
