@@ -65,28 +65,29 @@ type UcChunk struct {
 type UcDesc struct {
 	Incs []string `yaml:"include"`
 	Cfg  struct {
-		EntryLen     int         `yaml:"entry_len"`
-		Entries      int         `yaml:"entries"`
-		CycleK       int         `yaml:"cycle_factor"`
-		Implicit     bool        `yaml:"implicit"`
-		BusError     string      `yaml:"bus_error"`
-		Latch        bool        `yaml:"latch_ucode"`
-		IgnoreCycles bool        `yaml:"ignore_cycles"` // use to indicate that cycle information is still not ready and should not be used
-		Strict       bool        `yaml:"strict"`        // no automatic padding. Any cycle or bus error fails
-		End          []string    `yaml:"end"`           // tokens that end an instruction path (default: ni, halt)
-		Decode       UcDecodeCfg `yaml:"decode"`
-		Modes        []UcModeSel `yaml:"modes"`
-		Jumps        []UcJump    `yaml:"jumps"`
-		Bus          UcBusCfg    `yaml:"bus"`
-		Rep          UcRepCfg    `yaml:"rep"`
-		Conds        []UcCond    `yaml:"conds"`
-		JsrDepth     int         `yaml:"jsr_depth"` // return levels in the RTL (default 1)
-		Rom          string      `yaml:"rom"`       // "external": the RTL instantiates the ROM
-		Fields       []UcField   `yaml:"fields"`    // declared fields: fixed layout
-		Flags        []string    `yaml:"flags"`     // declared one-bit signals
-		Layout       string      `yaml:"layout"`    // "packed": each entry takes only its own length
-		RomAw        int         `yaml:"rom_aw"`    // fixed microcode address width
-		Auto         struct {    // Automatic assignment of start address to procedures
+		EntryLen      int         `yaml:"entry_len"`
+		Entries       int         `yaml:"entries"`
+		CycleK        int         `yaml:"cycle_factor"`
+		Implicit      bool        `yaml:"implicit"`
+		BusError      string      `yaml:"bus_error"`
+		Latch         bool        `yaml:"latch_ucode"`
+		IgnoreCycles  bool        `yaml:"ignore_cycles"`     // use to indicate that cycle information is still not ready and should not be used
+		PartialMnemos bool        `yaml:"partial_mnemonics"` // allow inherited groups to be narrowed to this profile
+		Strict        bool        `yaml:"strict"`            // no automatic padding. Any cycle or bus error fails
+		End           []string    `yaml:"end"`               // tokens that end an instruction path (default: ni, halt)
+		Decode        UcDecodeCfg `yaml:"decode"`
+		Modes         []UcModeSel `yaml:"modes"`
+		Jumps         []UcJump    `yaml:"jumps"`
+		Bus           UcBusCfg    `yaml:"bus"`
+		Rep           UcRepCfg    `yaml:"rep"`
+		Conds         []UcCond    `yaml:"conds"`
+		JsrDepth      int         `yaml:"jsr_depth"` // return levels in the RTL (default 1)
+		Rom           string      `yaml:"rom"`       // "external": the RTL instantiates the ROM
+		Fields        []UcField   `yaml:"fields"`    // declared fields: fixed layout
+		Flags         []string    `yaml:"flags"`     // declared one-bit signals
+		Layout        string      `yaml:"layout"`    // "packed": each entry takes only its own length
+		RomAw         int         `yaml:"rom_aw"`    // fixed microcode address width
+		Auto          struct {    // Automatic assignment of start address to procedures
 			Min int // base address at which assignment starts
 			Max int // bits set to 1 can be used for automatic addressing
 		} `yaml:"auto"`
@@ -429,6 +430,24 @@ func (desc *UcDesc) fill_bus_error(code []string, op_dups map[int]bool) error {
 	return nil
 }
 
+func partial_mnemo_chunk(chunk UcChunk, op_names, defined map[string]bool) (UcChunk, bool) {
+	if chunk.Name != "" || chunk.Mnemo == nil {
+		return chunk, true
+	}
+	filtered := make([]string, 0, len(chunk.Mnemo))
+	for _, each := range chunk.Mnemo {
+		if op_names[each] && !defined[each] {
+			filtered = append(filtered, each)
+			defined[each] = true
+		}
+	}
+	if len(filtered) == 0 {
+		return chunk, false
+	}
+	chunk.Mnemo = filtered
+	return chunk, true
+}
+
 func read_yaml(fpath string) (desc UcDesc, e error) {
 	buf, e := os.ReadFile(fpath)
 	if e != nil {
@@ -462,6 +481,19 @@ func read_yaml(fpath string) (desc UcDesc, e error) {
 		}
 		desc.merge_ext_cfg(&inc)
 		desc.Ops = append(inc.Ops, desc.Ops...)
+		var op_names, defined map[string]bool
+		if desc.Cfg.PartialMnemos {
+			op_names = make(map[string]bool)
+			defined = make(map[string]bool)
+			for _, op := range desc.Ops {
+				op_names[op.Name] = true
+			}
+			for _, chunk := range desc.Chunks {
+				for _, name := range chunk.Mnemo {
+					defined[name] = true
+				}
+			}
+		}
 	next_chunk:
 		for k, _ := range inc.Chunks {
 			if inc.Chunks[k].Name != "" {
@@ -470,6 +502,13 @@ func read_yaml(fpath string) (desc UcDesc, e error) {
 					desc.Chunks = append(desc.Chunks, inc.Chunks[k]) // copy it
 					continue next_chunk
 				}
+			}
+			if desc.Cfg.PartialMnemos {
+				filtered, keep := partial_mnemo_chunk(inc.Chunks[k], op_names, defined)
+				if keep {
+					desc.Chunks = append(desc.Chunks, filtered)
+				}
+				continue next_chunk
 			}
 			// Copy it if there is no definition for any of the OPs listed
 			for _, opName := range inc.Chunks[k].Mnemo {
@@ -529,6 +568,11 @@ func (desc *UcDesc) make(modname, fname string) (e error) {
 	}
 	if e = check_mnemos(desc, opts.Verbose); e != nil {
 		return e
+	}
+	if desc.Cfg.PartialMnemos {
+		if e = check_op_chunks(desc); e != nil {
+			return e
+		}
 	}
 	code, e := expand_all(desc)
 	if e != nil {
