@@ -6,7 +6,7 @@ wire clk48=clk, rst48=rst;
 reg signed [15:0] fm;
 wire signed [15:0] snd;
 reg [7:0] psga, psgb, psgc;
-wire [7:0] snd_vol=128;
+wire [7:0] snd_vol=64;
 wire psga_rcen=0, psgb_rcen=0, psgc_rcen=0, mute=0;
 reg [5:0] snd_en=0;
 wire [5:0] snd_vu;

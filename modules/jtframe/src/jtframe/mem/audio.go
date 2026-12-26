@@ -50,6 +50,13 @@ func Make_audio(cfg *MemConfig, core, outpath string) error {
 		return fmt.Errorf("audio.pcb supports up to 8 entries")
 	}
 	global_gain := float64(cfg.Audio.Gain)
+	if !(global_gain >= 0 && global_gain < 4) {
+		return fmt.Errorf("audio.gain must be positive and below 4")
+	}
+	cfg.Audio.Boost = global_gain >= 2
+	if cfg.Audio.Boost {
+		global_gain /= 2
+	}
 	if e = fill_PCB_configurations(cfg.Audio.PCB, global_gain); e != nil {
 		return e
 	}

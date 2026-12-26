@@ -27,7 +27,8 @@ module jtframe_rcmix #(parameter
     WS3=STEREO3==1?  W3*2:W3,
     WS4=STEREO4==1?  W4*2:W4,
     WS5=STEREO5==1?  W5*2:W5,
-    HP0=0,HP1=0,HP2=0,HP3=0,HP4=0,HP5=0
+    HP0=0,HP1=0,HP2=0,HP3=0,HP4=0,HP5=0,
+    BOOST=0
 )(
     input                   rst,
     input                   clk,
@@ -136,7 +137,7 @@ jtframe_limsum #(.WI(WOUT),.WO(WOUT+1),.K(6)) u_right(
     .peak   ( pks_r )
 );
 
-jtframe_limmul #(.WI(WOUT+1),.WO(WOUT)) u_gain(
+jtframe_limmul #(.WI(WOUT+1),.WO(WOUT),.WD(7-BOOST)) u_gain(
     .rst    ( rst   ),
     .clk    ( clk   ),
     .cen    ( cen   ),
@@ -176,7 +177,7 @@ generate
             .peak   ( pks_l )
         );
 
-        jtframe_limmul #(.WI(WOUT+1),.WO(WOUT)) u_gain(
+        jtframe_limmul #(.WI(WOUT+1),.WO(WOUT),.WD(7-BOOST)) u_gain(
             .rst    ( rst   ),
             .clk    ( clk   ),
             .cen    ( cen   ),

@@ -84,6 +84,16 @@ the output time. Its `vpp` of 0.25 and two extra bits give a combined factor
 of one. The values for `jt89`, `jt12` and `jtcus30` preserve their previous
 effective gains of 0.66, 2.6 and 2.0 respectively.
 
+## Mixer gain
+
+`audio.gain` defaults to 1 and accepts positive values below 4. At 2 or
+above, the generator halves the normalized channel gains (including PCB
+tables) and doubles the final volume multiplier before saturation. This
+keeps the channel coefficients in unsigned Q1.7. The effective step is
+1/64 in this range. Check the quietest channel after quantization and
+check `snd_peak` with the actual MRA volume. Per-PCB multipliers still
+have to fit the chosen range.
+
 ## Audio checks in `jtframe mem`
 
 Generation and lint fail if an active channel's normalized gain truncates

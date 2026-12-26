@@ -37,6 +37,8 @@ jtframe_rcmix #(
     .FIR5("{{$ch5.Firhex}}"),{{end}}
     {{- range $i, $ch := .Channels }}{{ with $ch.HPole }}
     .HP{{$i}}({{.}}),{{ end }}{{ end }}
+    {{- if .Boost }}
+    .BOOST(1),{{ end }}
     .STEREO0( {{if $ch0.Stereo }}1{{else}}0{{end}}),
     .STEREO1( {{if $ch1.Stereo }}1{{else}}0{{end}}),
     .STEREO2( {{if $ch2.Stereo }}1{{else}}0{{end}}),

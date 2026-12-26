@@ -16,6 +16,7 @@ always #5 clk = ~clk;
 
 // ---------------------------------------------------------------- stimulus
 integer cyc=0, frame=0, nsamples=0;
+reg  snd_peak=0;
 reg  sample=0, cab_frame_start=0, ddr_ok=1;
 reg  [2:0] cab_state=1;
 reg [15:0] snd_l=0, snd_r=0;
@@ -119,7 +120,7 @@ wire        uio_finish, uio_bad_word, response_enable;
 wire [15:0] uio_command, response_word;
 wire [ 6:0] uio_words;
 wire [95:0] uio_payload;
-wire [127:0] aud_status;
+wire [159:0] aud_status;
 
 jtframe_mister_uio transport(
     .rst                ( rst             ),
@@ -158,6 +159,7 @@ jtframe_mister_audcap #(.BASE(BASE),.RING_AW(RING_AW)) uut(
     .cab_frame_index  ( frame[14:0]-15'd1  ),
     .cab_state        ( cab_state          ),
     .sample           ( sample             ),
+    .snd_peak         ( snd_peak           ),
     .snd_l            ( snd_l              ),
     .snd_r            ( snd_r              ),
     .ddr_ok           ( ddr_ok             ),
@@ -180,7 +182,7 @@ jtframe_mister_audcap #(.BASE(BASE),.RING_AW(RING_AW)) uut(
 );
 
 // ---------------------------------------------------------------- Main side
-reg [127:0] st;
+reg [159:0] st;
 wire        running = st[32], overrun = st[33], fault = st[34], idle = st[35];
 wire [31:0] committed = st[95:64], period = st[127:96];
 
@@ -198,7 +200,7 @@ task read_status;
     integer i;
 begin
     begin_tx(AUD_STATUS);
-    for(i=0;i<8;i=i+1) begin word(0); st[i*16+:16] = response_word; end
+    for(i=0;i<10;i=i+1) begin word(0); st[i*16+:16] = response_word; end
     end_tx;
 end
 endtask
@@ -306,10 +308,22 @@ initial begin
 
     // capture across the CAB start, several frames and ring wraps
     start_capture;
+    snd_peak = 1;
     run(5, 0);
+    snd_peak = 0;
+    read_status;
+    assert_msg(st[36] && st[159:128]==0, "pre-roll ignored");
     cab_state = 2;
+    wait(tb_tag!=0);
+    @(negedge sample);
+    snd_peak = 1;
+    repeat(3) @(negedge sample);
+    repeat(2) @(negedge clk);
+    snd_peak = 0;
+    @(negedge sample);
     run(80, 0);
     stop_capture(0);
+    assert_msg(st[159:128]==4, "three held samples and a short pulse");
     assert_msg(got > 3*RING, "ring wrapped");
     assert_msg(got >= ns_stop-base_sample && got <= ns_stop-base_sample+2, "every sample recorded");
     assert_msg(period == 1024*P, "sample period");
@@ -327,6 +341,7 @@ initial begin
     start_capture;
     run(20, 0);
     stop_capture(0);
+    assert_msg(st[159:128]==0, "restart clears peak counter");
     assert_msg(got > RING, "second capture");
     video_on = 1;
 
@@ -372,8 +387,11 @@ initial begin
     run(6, 0);
     finish = 1;
     wait(cab_state==3);
+    repeat(2) @(negedge clk);
+    snd_peak=1;
     run(4, 0);
     stop_capture(0);
+    assert_msg(st[159:128]==0, "post-roll ignored");
     assert_msg(tb_tag==frame[14:0]+15'd1, "tag after the last interval");
     finish = 0;
 

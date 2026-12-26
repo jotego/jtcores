@@ -252,6 +252,31 @@ func TestZeroAudioPoles(t *testing.T) {
 	}
 }
 
+func TestMixerGainRange(t *testing.T) {
+	for _, tc := range []struct {
+		gain  audioGain
+		boost bool
+		code  string
+	}{
+		{0, false, "80"}, {1.999, false, "FF"}, {2, true, "80"},
+		{2.6, true, "A6"}, {3.999, true, "FF"}, {4, false, ""}, {-1, false, ""},
+	} {
+		cfg := MemConfig{Audio: Audio{Gain: tc.gain, Channels: []AudioCh{{Name: "fm", Rsum: "1k"}},
+			PCB: []AudioPCB{{Rfb: "1k", Rsums: []string{"1k"}}}}}
+		err := Make_audio(&cfg, "test", t.TempDir())
+		if tc.code == "" {
+			if err == nil || !strings.Contains(err.Error(), "audio.gain") {
+				t.Errorf("gain %g: %v", tc.gain, err)
+			}
+			continue
+		}
+		a := cfg.Audio
+		if err != nil || a.Boost != tc.boost || a.Channels[0].Gain != "8'h"+tc.code || a.PCB[0].Gaincfg != "48'h"+tc.code {
+			t.Errorf("gain %g: boost %v, channel %s, pcb %s, err %v", tc.gain, a.Boost, a.Channels[0].Gain, a.PCB[0].Gaincfg, err)
+		}
+	}
+}
+
 func TestZeroAudioGain(t *testing.T) {
 	for _, buf := range []string{"audio: {gain: 0}", "audio: {pcb: [{gain: 0}]}"} {
 		if err := common.UnmarshalYAML([]byte(buf), &MemConfig{}); err == nil || !strings.Contains(err.Error(), "gain") {

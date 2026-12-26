@@ -15,11 +15,11 @@ module jtframe_mister_audcap #(
     input       [ 6:0] uio_words,
     input       [ 7:0] uio_payload,
     input              uio_bad_word,
-    output     [127:0] uio_status,
+    output     [159:0] uio_status,
     input              cab_frame_start,
     input       [14:0] cab_frame_index,
     input       [ 2:0] cab_state,
-    input              sample,
+    input              sample, snd_peak,
     input       [15:0] snd_l,
     input       [15:0] snd_r,
     input              ddr_ok,
@@ -42,13 +42,14 @@ module jtframe_mister_audcap #(
 );
 
 localparam [15:0] AUD_CTRL=16'h0093;
-localparam [ 2:0] CAB_ARMED=1, CAB_DONE=3;
+localparam [ 2:0] CAB_ARMED=1, CAB_RUNNING=2, CAB_DONE=3;
 localparam [ 7:0] RING_W=RING_AW[7:0];
 
 reg         running, overrun, fault, sample_l, aud_own, cab_done_l;
 reg  [14:0] tag;
 reg  [15:0] seq;
-reg  [31:0] committed;
+reg  [31:0] committed, peak_count;
+reg         peak_seen;
 reg  [ 9:0] scnt;
 reg  [31:0] cycles, period;
 
@@ -68,8 +69,8 @@ wire        strobe    = sample && !sample_l;
 wire        ctrl_cmd  = uio_finish && uio_command==AUD_CTRL && uio_words==7'd2 && !uio_bad_word;
 wire        aud_free  = aud_own ? !burst : !vcap_lock;
 
-assign uio_status = { period, committed, BASE[31:16],
-                      12'd0, idle, fault, overrun, running,
+assign uio_status = { peak_count, period, committed, BASE[31:16],
+                      11'd0, 1'b1, idle, fault, overrun, running,
                       8'd1, RING_W, 16'hA0D1 };
 
 assign ddr_sel      = vcap_sel || running || fill!=0 || burst;
@@ -99,6 +100,7 @@ always @(posedge clk) begin
         running <= 0; overrun <= 0; fault <= 0;
         sample_l <= 0; aud_own <= 0; cab_done_l <= 0;
         tag <= 0; seq <= 0; committed <= 0;
+        peak_count <= 0; peak_seen <= 0;
         scnt <= 0; cycles <= 0; period <= 0;
         wr_ptr <= 0; rd_ptr <= 0;
         burst <= 0; beat <= 0; bidx <= 0;
@@ -121,6 +123,15 @@ always @(posedge clk) begin
         if(cab_frame_start)      tag <= cab_frame_index + 15'd1;
         if(cab_state==CAB_DONE && !cab_done_l) tag <= tag + 15'd1;
         if(cab_state==CAB_ARMED) tag <= 0;
+
+        if(!running || tag==0 || cab_state!=CAB_RUNNING) begin
+            peak_seen <= 0;
+        end else if(strobe) begin
+            if(snd_peak || peak_seen) peak_count <= peak_count + 1'd1;
+            peak_seen <= 0;
+        end else if(snd_peak) begin
+            peak_seen <= 1;
+        end
 
         if(running && strobe) begin
             if(fifo_full) begin
@@ -170,6 +181,8 @@ always @(posedge clk) begin
                     overrun   <= 0;
                     seq       <= 0;
                     committed <= 0;
+                    peak_count <= 0;
+                    peak_seen  <= 0;
                     bidx      <= 0;
                 end
             end else begin

@@ -261,6 +261,7 @@ type Audio struct {
 	PCB        []AudioPCB `yaml:"pcb"`
 	PCB_offset int        `yaml:"pcb_offset"` // header byte with the PCB index
 	// Derived information
+	Boost      bool   `yaml:"-"`
 	GlobalPole string `yaml:"-"`
 	GlobalFcut int    `yaml:"-"`
 	Stereo     bool   `yaml:"-"`

@@ -13,6 +13,7 @@ clocks:
       outputs: [ vlm ]
 
 audio:
+  gain: 2.0
   rsum: 10k
   rsum_feedback_res: true
   channels:
