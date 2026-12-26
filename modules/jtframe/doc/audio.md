@@ -71,6 +71,14 @@ keeps the same 10-bit alignment. Use `jt03_psg_split` for each separate
 Both use the same estimated unloaded level of 1.42 Vpp and output resistance
 of 189 ohms. Include the load in the board's resistor model.
 
+The 10-bit `vlm5030` uses an effective `vpp` of 0.323. This is the median
+of three speech measurements at the DAC pin on Double Dribble, before
+the board preamp. See the [calibration procedure](../../../cores/ddrbl/ver/audiorc/README.md).
+Use the board's own `pre` and filter network when adding a new design.
+The existing Yie Ar Kung-Fu and Super Basketball family mixes were tuned
+with `vpp` at 0.5. Their original `pre` values of 1 and 2.74 have been
+scaled by 0.5/0.323 to preserve those mixes pending measurements.
+
 For `jt6295`, the four-way multiplexed DAC gives each voice one quarter of
 the output time. Its `vpp` of 0.25 and two extra bits give a combined factor
 of one. The values for `jt89`, `jt12` and `jtcus30` preserve their previous

@@ -27,7 +27,7 @@ jt5205:   { data_width: 12, vpp: 1.0, rout: 100k }
 jt6295:   { data_width: 14, vpp: 0.25, rout: 100k, sum_bits: 2 }
 
 jt89:     { data_width: 11, vpp: 0.165, sum_bits: 2 } # vpp is a guess
-vlm5030:  { data_width: 10, vpp: 0.5, rout: 81.25    }
+vlm5030:  { data_width: 10, vpp: 0.323, rout: 81.25    }
 HUC6280:  { data_width: 24,           stereo: true   }
 # jt051649, vpp and rout are a guess, it uses an external DAC
 # 051671

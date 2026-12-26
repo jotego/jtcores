@@ -16,11 +16,10 @@ audio:
   rsum: 10k
   rsum_feedback_res: true
   channels:
-    - { name: fm,   module: jt03_fm, rsum: 5.6k, rc: [{ r: 0.81k, c: 33n }] }
-    # equivalent per-channel Rsum = 38k to have -11.6dB at the LA6358 output
-    - { name: psga, module: jt03_psg_split, rsum: 38k, rc_en: true, rc: [{ r: 0.78k, c: 150n }] }
-    - { name: psgb, module: jt03_psg_split, rsum: 38k, rc_en: true, rc: [{ r: 0.78k, c: 150n }] }
-    - { name: psgc, module: jt03_psg_split, rsum: 38k, rc_en: true, rc: [{ r: 0.78k, c: 150n }] }
+    - { name: fm,   module: jt03_fm, rsum: 10.4k, rc: [{ r: 0.81k, c: 33n }] }
+    - { name: psga, module: jt03_psg_split, rsum: 36.3k, rc_en: true, rc: [{ r: 0.78k, c: 150n }] }
+    - { name: psgb, module: jt03_psg_split, rsum: 36.3k, rc_en: true, rc: [{ r: 0.78k, c: 150n }] }
+    - { name: psgc, module: jt03_psg_split, rsum: 36.3k, rc_en: true, rc: [{ r: 0.78k, c: 150n }] }
     - name: vlm
       module: vlm5030
       rsum: 3.3k

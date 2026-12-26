@@ -357,6 +357,8 @@ func TestAudioAccumulatorCalibration(t *testing.T) {
 		bits int
 		gain string
 	}{
+		{"vlm5030", 0, "0.323"},
+		{"jt03_fm", 0, "0.5"},
 		{"jt89", 2, "0.66"},
 		{"jt6295", 2, "1"},
 		{"jt12", 3, "2.6"},
