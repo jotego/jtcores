@@ -97,12 +97,15 @@ jtrastan_mmr u_mmr(
 // According to accurate PCB measurements
 jtframe_vtimer #(
     .VB_START   ( 9'd239          ),
-    .VB_END     ( 9'd239+9'd23    ),
-    .VS_START   ( 9'd239+9'd7     ),
+    .VS_START   ( 9'd243          ),
+    .VS_END     ( 9'd247          ),
+    .VB_END     ( 9'd261          ),
     .HB_END     ( 9'hA            ),
     .HB_START   ( 9'h14A          ),
-    .HCNT_END   ( 9'd319+9'd104   ),
-    .HS_START   ( 9'd320+9'd44    )
+    .HS_START   ( 9'd374          ),
+    .HS_END     ( 9'd390          ),
+    .H_VSYNC    ( 9'd374          ),
+    .HCNT_END   ( 9'd423          )
 ) u_vtimer(
     .clk        ( clk       ),
     .pxl_cen    ( pxl_cen   ),
