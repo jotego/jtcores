@@ -14,6 +14,8 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+
+	"jotego/jtframe/macros"
 )
 
 func Test_sallen_key_fir(t *testing.T) {
@@ -228,6 +230,91 @@ func TestMake_rc(t *testing.T) {
 		t.Errorf("Invalid pole encoding %s", ch.Pole)
 	}
 	t.Logf("ch.Pole=%s", ch.Pole)
+}
+
+func TestAudioSumBits(t *testing.T) {
+	old := audio_modules
+	t.Cleanup(func() { audio_modules = old })
+	audio_modules = nil
+	t.Setenv("JTFRAME", filepath.Join("..", "..", ".."))
+	t.Cleanup(macros.Backup())
+	macros.MakeFromMap(map[string]string{"JTFRAME_MCLK": "48000000"})
+	for _, feedback := range []bool{false, true} {
+		cfg := MemConfig{Audio: Audio{
+			Rsum: "1k", Rsum_feedback_res: feedback,
+			Channels: []AudioCh{
+				{Name: "sum", Module: "jt03_psg", Rsum: "1k"},
+				{Name: "single", Module: "jt03_psg_split", Rsum: "1k"},
+				{Name: "half", Module: "jt03_psg", Rsum: "1k", Pre: "0.5"},
+				{Name: "raw", Data_width: 8, Vpp: "0.284", Rsum: "1k"},
+			},
+			PCB: []AudioPCB{{Rfb: "1k", Rsums: []string{"1k", "1k", "1k", "1k"}}},
+		}}
+		if err := Make_audio(&cfg, "test", t.TempDir()); err != nil {
+			t.Fatal(err)
+		}
+		for i, want := range []string{"8'h80", "8'h20", "8'h40", "8'h20"} {
+			ch := cfg.Audio.Channels[i]
+			if ch.Gain != want {
+				t.Errorf("feedback=%t %s gain = %s, want %s", feedback, ch.Name, ch.Gain, want)
+			}
+		}
+		if got := cfg.Audio.PCB[0].Gaincfg; got != "48'h80_80_80_80" {
+			t.Errorf("unexpected PCB gains %s", got)
+		}
+	}
+}
+
+func TestAudioAccumulatorCalibration(t *testing.T) {
+	old := audio_modules
+	t.Cleanup(func() { audio_modules = old })
+	audio_modules = nil
+	t.Setenv("JTFRAME", filepath.Join("..", "..", ".."))
+	t.Cleanup(macros.Backup())
+	macros.MakeFromMap(map[string]string{"JTFRAME_MCLK": "48000000"})
+	for _, tc := range []struct {
+		name string
+		bits int
+		gain string
+	}{
+		{"jt89", 2, "0.66"},
+		{"jt6295", 2, "1"},
+		{"jt12", 3, "2.6"},
+		{"jtcus30", 3, "2"},
+	} {
+		cfg := MemConfig{Audio: Audio{Rsum: "1k", Rsum_feedback_res: true, Channels: []AudioCh{
+			{Name: "sum", Module: tc.name, Rsum: "1k"},
+			{Name: "reference", Data_width: 16, Vpp: tc.gain, Rsum: "1k"},
+		}}}
+		if err := Make_audio(&cfg, "test", t.TempDir()); err != nil {
+			t.Fatal(err)
+		}
+		mod := audio_modules[tc.name]
+		if mod.SumBits != tc.bits || cfg.Audio.Channels[0].gain != cfg.Audio.Channels[1].gain {
+			t.Errorf("%s: vpp=%s sum_bits=%d, want effective gain %s with %d bits", tc.name, mod.Vpp, mod.SumBits, tc.gain, tc.bits)
+		}
+	}
+}
+
+func TestInvalidSumBits(t *testing.T) {
+	old := audio_modules
+	t.Cleanup(func() { audio_modules = old })
+	audio_modules = nil
+	root := t.TempDir()
+	t.Setenv("JTFRAME", root)
+	dir := filepath.Join(root, "hdl", "sound")
+	if err := os.MkdirAll(dir, 0755); err != nil {
+		t.Fatal(err)
+	}
+	for _, bits := range []int{-1, 8, 9} {
+		buf := fmt.Sprintf("bad: {data_width: 8, sum_bits: %d}", bits)
+		if err := os.WriteFile(filepath.Join(dir, "audio_mod.yaml"), []byte(buf), 0644); err != nil {
+			t.Fatal(err)
+		}
+		if err := load_audio_modules(); err == nil || !strings.Contains(err.Error(), "sum_bits") || !strings.Contains(err.Error(), "bad") {
+			t.Errorf("sum_bits=%d: got %v", bits, err)
+		}
+	}
 }
 
 func Test_normalize_gains(t *testing.T) {

@@ -7,20 +7,12 @@
 # jt49:  1 kOhm load resistor -> 0.92V -> vpp = 0.18
 # using 1 kOhm for vpp, as it is more typical
 # AY-3-8910 could have different VPP than YM2149
-# each channel is vpp: 0.2 but as jt49 merges the channel without
-# saturation, it adds extra bits that will result in less gain in the
-# jtframe mixer. For now, setting vpp to 0.6 (0.2*3 channels). Real
-# circuit probably has a compressed output, and different profile depending
-# on whether the channels are joined or not and the load resistor side.
-# it must be measured at some point
 # AY-3-8910
-jt49:     { data_width: 10, unsigned: true, dcrm: true, vpp: 0.6 }
+jt49:     { data_width: 10, unsigned: true, dcrm: true, vpp: 0.184, sum_bits: 2 }
 # MSM5232 - once outputs are combined
 jt5232:   { data_width: 16, unsigned: true, vpp: 1.0 }
-# YM2203's PSG output stage seems to be a source follower, gm=3.95mS -> Rout=253 Ohm
-# output is 1.2Vpp, rather than the AY's 1V
-jt03_psg: { data_width: 10, unsigned: true, dcrm: true, vpp: 0.72, rout: 253 }
-jt03_psg_split: { data_width: 8, unsigned: true, dcrm: true, vpp: 0.23 }
+jt03_psg: { data_width: 10, unsigned: true, dcrm: true, vpp: 0.284, rout: 189, sum_bits: 2 }
+jt03_psg_split: { data_width: 8, unsigned: true, dcrm: true, vpp: 0.284, rout: 189 }
 # jt007232: resistor DAC is external
 jt007232: { data_width: 11, vpp: 1.0       }
 jt007232_stereo: { data_width: 11, vpp: 1.0, stereo: true }
@@ -32,12 +24,9 @@ jt7759:   { data_width:  9, vpp: 1.0       }
 # rout (100k) from data sheet
 jt5205:   { data_width: 12, vpp: 1.0, rout: 100k }
 # jt6295: rout is a guess, should be confirmed
-# vpp: 1.0 according to data sheet
-# internal 12bit DAC, multiplexed for 4 channels, reduces
-# gain by 4, equivalent to the extra 2 bits from jt6295's accumulator
-jt6295:   { data_width: 14, vpp: 1.0, rout: 100k  }
+jt6295:   { data_width: 14, vpp: 0.25, rout: 100k, sum_bits: 2 }
 
-jt89:     { data_width: 11, vpp: 0.66      } # vpp is a guess
+jt89:     { data_width: 11, vpp: 0.165, sum_bits: 2 } # vpp is a guess
 vlm5030:  { data_width: 10, vpp: 0.5, rout: 81.25    }
 HUC6280:  { data_width: 24,           stereo: true   }
 # jt051649, vpp and rout are a guess, it uses an external DAC
@@ -61,10 +50,7 @@ jtopl2:   { data_width: 16, rout: 6.5k, vpp: 0.5 }
 jt2413:   { data_width: 16, rout: 6.5k, vpp: 0.5 }
 # FM chips with internal DAC
 # jt12: is audio output rail to rail? Other YM DAC are 1/4VDD to 3/4 VDD
-# the DAC is time multiplexed, so each channel maximum amplitude is 1/6
-# but jt12 uses 12 bits instead of 9, so it's already attenuating by 1/32
-# in order to compensate for it, 0.5*32/6=2.6
-jt12:     { data_width: 16, rout: 6.5k, vpp: 2.6, stereo: true   }
+jt12:     { data_width: 16, rout: 6.5k, vpp: 0.325, sum_bits: 3, stereo: true   }
 
 # Namco
 # data_width is probably too much, pre tries to compensate that a bit
@@ -76,7 +62,7 @@ jt12:     { data_width: 16, rout: 6.5k, vpp: 2.6, stereo: true   }
 # different from samples? Is it more like a wave table at high sampling rate?
 # CUS30 goes into CUS99, which is the real DAC, should the module name here
 # be CUS99 instead of CUS30?
-jtcus30:  { data_width: 13, rout: 47k, stereo: true, vpp: 2.0 }
+jtcus30:  { data_width: 13, rout: 47k, stereo: true, vpp: 0.25, sum_bits: 3 }
 
 # SEGA
 # place holder values

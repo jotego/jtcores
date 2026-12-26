@@ -105,6 +105,7 @@ func Make_audio(cfg *MemConfig, core, outpath string) error {
 			}
 			ch.gain *= f
 		}
+		ch.gain = math.Ldexp(ch.gain, mod.SumBits)
 	}
 	if e = normalize_channels(cfg.Audio.Channels, cfg.Audio.Gain, cfg.verbose); e != nil {
 		return e
@@ -211,7 +212,17 @@ func load_audio_modules() error {
 	if e != nil {
 		return e
 	}
-	return common.UnmarshalYAML(buf, &audio_modules)
+	var modules map[string]AudioModule
+	if e := common.UnmarshalYAML(buf, &modules); e != nil {
+		return e
+	}
+	for name, mod := range modules {
+		if mod.SumBits < 0 || mod.SumBits >= mod.Data_width {
+			return fmt.Errorf("audio module %s: sum_bits must be nonnegative and less than data_width (%d), got %d", name, mod.Data_width, mod.SumBits)
+		}
+	}
+	audio_modules = modules
+	return nil
 }
 
 // The buffer in a unity-gain Sallen-Key stage gives this denominator:

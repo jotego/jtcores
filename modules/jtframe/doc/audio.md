@@ -49,6 +49,33 @@ If the filter is of second order without an amplifier separating each filter pol
 
 ![second-order filter in a single stage](images/rc-equivalent.png)
 
+## Accumulator width and gain
+
+Set `sum_bits` in [audio_mod.yaml](../hdl/sound/audio_mod.yaml) to the number
+of extra high bits retained in the output when a module combines voices.
+The default is zero. The value must be smaller than `data_width`. Leave it at
+zero when the output is scaled or clipped back to the original range.
+Low bits padded for alignment do not count.
+
+The mixer aligns samples by their most significant bit. Each extra high bit
+therefore halves the contribution of one voice. Before normalizing all gains,
+`jtframe mem` multiplies the resistor network gain by
+`pre * vpp * 2^sum_bits`. Keep `vpp` relative to the 5 V supply for one voice,
+including any attenuation from analog multiplexing. Explicit `audio.pcb`
+tables have their own gain calculation.
+
+Use `jt03_psg` for the combined 10-bit YM2203 output. Three 8-bit voices
+need two extra bits, giving a factor of four. The maximum-of-three mode
+keeps the same 10-bit alignment. Use `jt03_psg_split` for each separate
+8-bit output, for instance when voices have independently switched filters.
+Both use the same estimated unloaded level of 1.42 Vpp and output resistance
+of 189 ohms. Include the load in the board's resistor model.
+
+For `jt6295`, the four-way multiplexed DAC gives each voice one quarter of
+the output time. Its `vpp` of 0.25 and two extra bits give a combined factor
+of one. The values for `jt89`, `jt12` and `jtcus30` preserve their previous
+effective gains of 0.66, 2.6 and 2.0 respectively.
+
 ## Switchable filters (`rc_en`)
 
 `rc_en: true` makes a channel's filter switchable at runtime, modelling a 4066 that gates a cap in/out. It exposes a `<name>_rcen` game output and selects the pole by it: `rcen ? pole : 0` (0 = filter off). With `rc_en` the two-pole limit is lifted — list more poles and each pair becomes one switchable filter, with `<name>_rcen` widening to `[N-1:0]`.

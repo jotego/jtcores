@@ -216,6 +216,7 @@ type AudioCh struct {
 // AudioModule holds the properties of a sound module in audio_mod.yaml
 type AudioModule struct {
 	Data_width int    `yaml:"data_width"`
+	SumBits    int    `yaml:"sum_bits"`
 	Unsigned   bool   `yaml:"unsigned"`
 	Stereo     bool   `yaml:"stereo"`
 	DCrm       bool   `yaml:"dcrm"`
