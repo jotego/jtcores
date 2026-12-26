@@ -12,7 +12,6 @@ clocks:
       gate: [ vlm ]
       outputs: [ vlm ]
 
-# analog output network detailed in doc/RC_FILTER.md (Audio output network)
 audio:
   rsum: 10k
   rsum_feedback_res: true
@@ -22,8 +21,12 @@ audio:
     - { name: psga, module: jt03_psg_split, rsum: 38k, rc_en: true, rc: [{ r: 0.78k, c: 150n }] }
     - { name: psgb, module: jt03_psg_split, rsum: 38k, rc_en: true, rc: [{ r: 0.78k, c: 150n }] }
     - { name: psgc, module: jt03_psg_split, rsum: 38k, rc_en: true, rc: [{ r: 0.78k, c: 150n }] }
-    # first opamp: 5.1, equivalent filter to the 2nd order one in schematics
-    - { name: vlm,  module: vlm5030, rsum: 3.3k, pre: 5.1, dcrm: true, rc: [{ r: 10.07k, c: 47n }] }
+    - name: vlm
+      module: vlm5030
+      rsum: 3.3k
+      pre: 4.83
+      highpass: { r: 4.7k, c: 86.6n }
+      rc: [{ r: 10.4k, c: 47n }]
 
 params:
   - { name: SND_OFFSET, value: "22'h4000" }

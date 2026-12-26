@@ -98,6 +98,7 @@ audio:
       data_width: 16
       stereo: true
       unsigned: false
+      highpass: { r: 4.7k, c: 100n }
       rc_en: true
       rc:
         - { r: 1k, c: 33n }

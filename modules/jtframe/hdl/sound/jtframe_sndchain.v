@@ -12,7 +12,8 @@ module jtframe_sndchain #(parameter
     // do not set
     WS  = STEREO==1?2*W :W,
     WO  = 16,
-    WOS = STEREO==1?2*WO:WO
+    WOS = STEREO==1?2*WO:WO,
+    parameter [WC-1:0] HP=0
 )(
     input                       rst,
     input                       clk,
@@ -24,7 +25,8 @@ module jtframe_sndchain #(parameter
     output reg                  peak     // overflow (signal clipped)
 );
 
-localparam WM  = WOS+9,
+localparam WF  = WO + (HP!=0 ? 1 : 0),
+           WM  = WF+9,
            WD  = 7;    // decimal part
 
 reg  signed [WOS-1:0] scld;
@@ -41,9 +43,30 @@ initial begin
     end
 end
 
+localparam LANES = STEREO==1 ? 2 : 1;
+wire signed [LANES*WF-1:0] filtered;
+
+generate
+    if( HP!=0 ) begin : highpass
+        genvar lane;
+        for(lane=0; lane<LANES; lane=lane+1) begin : channel
+            jtframe_pole #(.WS(WO),.WA(WC),.HIGHPASS(1)) u_hp(
+                .rst    ( rst                      ),
+                .clk    ( clk                      ),
+                .sample ( cen                      ),
+                .a      ( HP                       ),
+                .sin    ( p2[lane*WO+:WO]          ),
+                .sout   ( filtered[lane*WF+:WF]    )
+            );
+        end
+    end else begin : bypass
+        assign filtered = p2;
+    end
+endgenerate
+
 assign sgain  = {1'b0,gain};
-assign mul_r  = $signed(p2[    0+:WO])*sgain;
-assign mul_l  = $signed(p2[WOS-1-:WO])*sgain;
+assign mul_r  = $signed(filtered[0+:WF])*sgain;
+assign mul_l  = $signed(filtered[LANES*WF-1-:WF])*sgain;
 assign over_r = over(mul_r[WM-1:WO+WD-1]),
        over_l = over(mul_l[WM-1:WO+WD-1]);
 

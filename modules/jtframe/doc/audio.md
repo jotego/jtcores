@@ -36,7 +36,7 @@ This covers the usual situation of having two JT49 instances in a core. This mod
 
 # Audio Parameters in mem.yaml
 
-Schematic information can be translated to parameters in `mem.yaml` to automatically compute low-pass filters and gain balance.
+Schematic information can be translated to parameters in `mem.yaml` to automatically compute low-pass and high-pass filters and gain balance.
 
 ![Filter example](images/rsum1.png)
 
@@ -89,6 +89,25 @@ when the reported cutoff is unexpectedly high. Omit unused poles, or use
 `{ r: 0, c: 0 }` as an explicit bypass slot in a switched `rc_en` bank.
 An FIR must have at least one nonzero tap after Q15 conversion. Individual
 zero taps and filters with zero DC gain are valid.
+
+## AC coupling (`highpass`)
+
+A channel can add one fixed high-pass pole to model an AC coupling network.
+Use the effective resistance seen by the capacitor. The cutoff is
+`1/(2πRC)`, with the same units and coefficient resolution as `rc`.
+
+```yaml
+- name: voice
+  module: vlm5030
+  rsum: 3.3k
+  highpass: { r: 4.7k, c: 100n }
+```
+
+The mixer subtracts a one-pole low-pass output from its time-aligned input.
+This stage follows the channel's RC or FIR filter and precedes gain and
+clipping. It remains enabled when `rc_en` switches the low-pass poles.
+Omit `highpass` to bypass it without additional hardware or latency.
+Keep `dcrm` for unsigned sources that require centering.
 
 ## Switchable filters (`rc_en`)
 

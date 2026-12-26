@@ -194,6 +194,8 @@ type AudioCh struct {
 	Rout      string          `yaml:"-"`   // output impedance, from the module
 	Pre       string          `yaml:"pre"` // pre-amplifier gain
 	Vpp       string          `yaml:"vpp"` // peak-to-peak voltage range, 1.0=>5V
+	Highpass  *AudioRC        `yaml:"highpass"`
+	HPole     string          `yaml:"-"`
 	RC        []AudioRC       `yaml:"rc"`
 	Fir       string          `yaml:"fir"` // CSV file containing filter coefficients
 	SallenKey *AudioSallenKey `yaml:"sallen-key"`

@@ -619,3 +619,29 @@ func TestMissingAudioModulesIsAnError(t *testing.T) {
 		t.Error("expected an error for a missing audio_mod.yaml")
 	}
 }
+
+func TestChannelHighpass(t *testing.T) {
+	hp := AudioRC{R: "4.7k", C: "86.6n"}
+	lp := AudioRC{R: "10.07k", C: "47n"}
+	for _, ch := range []AudioCh{
+		{Name: "plain"},
+		{Name: "fixed", RC: []AudioRC{lp, lp}},
+		{Name: "switch", RC: []AudioRC{lp, lp, lp}, Rc_en: true},
+		{Name: "fir", Fir: "example.csv"},
+	} {
+		base := ch
+		if err := make_rc(&base, 192000); err != nil || base.HPole != "" {
+			t.Fatalf("bypass %+v: %v", base, err)
+		}
+		ch.Highpass = &hp
+		if err := make_rc(&ch, 192000); err != nil || ch.HPole != "15'h7E5E" || ch.Pole != base.Pole || ch.Filters != base.Filters {
+			t.Fatalf("highpass %+v: %v", ch, err)
+		}
+	}
+	for _, bad := range []AudioRC{{}, {R: "1k"}, {R: "0", C: "0"}, {R: "10k", C: "47p"}, {R: "1M", C: "10u"}, {R: "1k", C: "5x"}} {
+		ch := AudioCh{Name: "voice", Highpass: &bad}
+		if err := make_rc(&ch, 192000); err == nil || !strings.Contains(err.Error(), "voice highpass") {
+			t.Errorf("%+v: %v", bad, err)
+		}
+	}
+}

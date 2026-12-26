@@ -400,6 +400,17 @@ func make_fir(core, outpath string, ch *AudioCh, fs float64) error {
 
 func make_rc(ch *AudioCh, fs float64) error {
 	const bits = 15
+	ch.HPole = ""
+	if ch.Highpass != nil {
+		a, fc, err := calc_a(*ch.Highpass, fs, bits, ch.rout)
+		if err != nil {
+			return fmt.Errorf("audio channel %s highpass: %w", ch.Name, err)
+		}
+		if fc == 0 {
+			return fmt.Errorf("audio channel %s highpass: cutoff rounds to zero Hz", ch.Name)
+		}
+		ch.HPole = fmt.Sprintf("%d'h%s", bits, a)
+	}
 	if ch.Fir != "" {
 		if len(ch.RC) != 0 {
 			return fmt.Errorf("audio channel %s: fir cannot be combined with rc", ch.Name)
