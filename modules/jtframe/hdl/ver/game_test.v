@@ -44,6 +44,7 @@ module game_test(
     input   [ 9:0]  joystick4,
 
     // Analog inputs
+    input   [15:0]  joyana_t1, joyana_t2, joyana_t3, joyana_t4,
     input   [15:0]  joyana_l1,
     input   [15:0]  joyana_l2,
     input   [15:0]  joyana_l3,
@@ -607,6 +608,10 @@ u_game(
 
     .dial_x (2'd0), .dial_y(2'd0),
 
+    .joyana_t1    ( joyana_t1        ),
+    .joyana_t2    ( joyana_t2        ),
+    .joyana_t3    ( joyana_t3        ),
+    .joyana_t4    ( joyana_t4        ),
     .joyana_l1    ( joyana_l1        ),
     .joyana_l2    ( joyana_l2        ),
     .joyana_l3    ( joyana_l3        ),

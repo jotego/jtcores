@@ -109,6 +109,7 @@ jtharier_cab u_cab(
 
     .joystick1  ( joystick1[5:0] ),
     .joyana_l1  ( joyana_l1      ),
+    .triggers   ( joyana_t1      ),
     .joyana_r1  ( joyana_r1      ),
     .adc        ( adc            ),
 
