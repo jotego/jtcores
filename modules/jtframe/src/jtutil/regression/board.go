@@ -115,7 +115,7 @@ func (b *ssh_board) Status(ctx context.Context) (st BoardStatus, e error) {
 
 func (b *ssh_board) Fetch(ctx context.Context, id, dir string) error {
 	var out bytes.Buffer
-	e := b.run(ctx, 2*time.Minute, "cd /tmp/jtcap/"+sh_quote(id)+" && tar cf - *.png $(ls audio.pcm audio.idx 2>/dev/null)", &out)
+	e := b.run(ctx, 2*time.Minute, "cd /tmp/jtcap/"+sh_quote(id)+" && tar cf - *.png $(ls audio.pcm audio.idx audio.peak 2>/dev/null)", &out)
 	if e != nil {
 		return e
 	}
@@ -129,7 +129,7 @@ func (b *ssh_board) Fetch(ctx context.Context, id, dir string) error {
 			return e
 		}
 		name := filepath.Base(hdr.Name)
-		if hdr.Typeflag != tar.TypeReg || name != hdr.Name || !strings.HasSuffix(name, ".png") && name != "audio.pcm" && name != "audio.idx" {
+		if hdr.Typeflag != tar.TypeReg || name != hdr.Name || !strings.HasSuffix(name, ".png") && name != "audio.pcm" && name != "audio.idx" && name != "audio.peak" {
 			return fmt.Errorf("unexpected %s in the capture stream", hdr.Name)
 		}
 		data, e := io.ReadAll(tr)

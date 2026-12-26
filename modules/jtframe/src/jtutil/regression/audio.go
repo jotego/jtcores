@@ -47,7 +47,17 @@ func reduce_audio(ctx context.Context, dir string, from, last uint64) (note stri
 	if _, e := os.Stat(idx_path); os.IsNotExist(e) {
 		return "", nil
 	}
+	peak_path := filepath.Join(dir, "audio.peak")
+	count, e := read_peak_count(peak_path)
+	if e != nil {
+		return "", e
+	}
 	discard := func() error {
+		if count != nil {
+			if e := os.Remove(peak_path); e != nil {
+				return e
+			}
+		}
 		if e := os.Remove(pcm_path); e != nil {
 			return e
 		}
@@ -56,6 +66,9 @@ func reduce_audio(ctx context.Context, dir string, from, last uint64) (note stri
 	starts, total, e := read_audio_idx(idx_path)
 	if e != nil {
 		return "", e
+	}
+	if count != nil && uint64(*count) > total {
+		return "", fmt.Errorf("audio.peak exceeds the recording length")
 	}
 	if total == 0 {
 		return "", discard()
@@ -94,6 +107,13 @@ func reduce_audio(ctx context.Context, dir string, from, last uint64) (note stri
 		fmt.Fprintf(&crc, "# frames %d-%d: no audible block, 0%% audible\n", from, last)
 	}
 	fmt.Fprintf(&crc, "# start-up peak %d in the first 100 ms\n", start_peak(pcm[4*starts[1]:4*starts[last+1]]))
+	if count != nil {
+		samples := starts[last+1] - starts[1]
+		if uint64(*count) > samples {
+			return "", fmt.Errorf("audio.peak exceeds the replay length")
+		}
+		fmt.Fprintf(&crc, "# snd_peak %d of %d replay samples\n", *count, samples)
+	}
 	fmt.Fprintf(&crc, "# frame samples crc32 of 16-bit stereo samples at %d Hz\n", audio_rate)
 	for _, f := range frames {
 		fmt.Fprintf(&crc, "%d %d %08x\n", f.frame, f.samples, f.crc)
@@ -107,6 +127,38 @@ func reduce_audio(ctx context.Context, dir string, from, last uint64) (note stri
 		return "", e
 	}
 	return note, discard()
+}
+
+func read_peak_count(path string) (*uint32, error) {
+	data, err := os.ReadFile(path)
+	if os.IsNotExist(err) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	n, err := strconv.ParseUint(strings.TrimSpace(string(data)), 10, 32)
+	if err != nil {
+		return nil, fmt.Errorf("audio.peak: %w", err)
+	}
+	count := uint32(n)
+	return &count, nil
+}
+
+func audio_snd_peak(path string) *uint32 {
+	f, err := os.Open(path)
+	if err != nil {
+		return nil
+	}
+	defer f.Close()
+	sc := bufio.NewScanner(f)
+	for sc.Scan() && strings.HasPrefix(sc.Text(), "#") {
+		var count uint32
+		if _, err := fmt.Sscanf(sc.Text(), "# snd_peak %d", &count); err == nil {
+			return &count
+		}
+	}
+	return nil
 }
 
 func read_audio_idx(path string) (map[uint64]uint64, uint64, error) {

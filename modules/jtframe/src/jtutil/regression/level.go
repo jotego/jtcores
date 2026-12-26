@@ -18,13 +18,15 @@ import (
 // audio_level is the loudness of a result folder, read from the first line of
 // audio.crc. Folders from before that line are measured from audio.flac
 type audio_level struct {
+	SndPeak             *uint32
 	LUFS, Peak, Audible float64 // LUFS is NaN for silence
 }
 
 type review_level struct {
-	Name                    string
-	Loudness, Peak, Audible string
-	Changed                 bool // the loudness moved by more than level_changed
+	Name                             string
+	Loudness, Peak, Audible, SndPeak string
+	Clipped                          bool
+	Changed                          bool // the loudness moved by more than level_changed
 }
 
 const level_changed = 0.5
@@ -33,7 +35,7 @@ var level_cache sync.Map // audio.flac path and mtime -> audio_level
 
 func slot_level(dir string) (audio_level, bool) {
 	if lufs, audible, peak, ok := audio_header(filepath.Join(dir, audio_crc_name)); ok && (math.IsNaN(lufs) || !math.IsNaN(peak)) {
-		return audio_level{lufs, peak, audible}, true
+		return audio_level{LUFS: lufs, Peak: peak, Audible: audible, SndPeak: audio_snd_peak(filepath.Join(dir, audio_crc_name))}, true
 	}
 	flac := filepath.Join(dir, audio_flac_name)
 	st, e := os.Stat(flac)
@@ -52,13 +54,18 @@ func slot_level(dir string) (audio_level, bool) {
 		return audio_level{}, false
 	}
 	m := measure_loudness(pcm, audio_out_rate)
-	l := audio_level{m.lufs, m.peak, m.audible_ratio()}
+	l := audio_level{LUFS: m.lufs, Peak: m.peak, Audible: m.audible_ratio()}
 	level_cache.Store(key, l)
 	return l, true
 }
 
 func (l audio_level) row(name string) review_level {
 	r := review_level{Name: name, Loudness: "silent", Peak: "-", Audible: fmt.Sprintf("%.0f%%", 100*l.Audible)}
+	r.SndPeak = "–"
+	if l.SndPeak != nil {
+		r.SndPeak = fmt.Sprint(*l.SndPeak)
+		r.Clipped = *l.SndPeak > 0
+	}
 	if !math.IsNaN(l.LUFS) {
 		r.Loudness = fmt.Sprintf("%.1f LUFS", l.LUFS)
 	}

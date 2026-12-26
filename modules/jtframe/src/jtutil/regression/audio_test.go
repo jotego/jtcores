@@ -57,6 +57,60 @@ func need_ffmpeg(t *testing.T) {
 	}
 }
 
+func TestMixerPeakCount(t *testing.T) {
+	need_ffmpeg(t)
+	lab := new_lab()
+	lab.audio["a1"] = 10
+	lab.peaks = map[string]uint32{"a1": 65539}
+	opts, out := fake_run(t, lab, "m1")
+	p := run_games(t, opts, out)
+	game := filepath.Join(opts.Root, "aaa", "a1")
+	got := p.Games["aaa/a1"].SndPeak
+	if got == nil || *got != 65539 || p.Games["aaa/a2"].SndPeak != nil {
+		t.Fatalf("peak count: %+v", p.Games)
+	}
+	if _, err := os.Stat(filepath.Join(game, "new", "audio.peak")); !os.IsNotExist(err) {
+		t.Error("audio.peak left in capture")
+	}
+	rows := review_levels(game, "new")
+	if len(rows) != 1 || rows[0].SndPeak != "65539" || !rows[0].Clipped {
+		t.Fatalf("peak review: %+v", rows)
+	}
+	if err := os.Rename(filepath.Join(game, "new"), filepath.Join(game, "ref")); err != nil {
+		t.Fatal(err)
+	}
+	lab.peaks["a1"] = 0
+	if err := os.Remove(filepath.Join(opts.Root, "log", p.Commit[:7]+".json")); err != nil {
+		t.Fatal(err)
+	}
+	p = run_games(t, opts, out)
+	g := p.Games["aaa/a1"]
+	if g.Result != Pass || g.SndPeak == nil || *g.SndPeak != 0 {
+		t.Fatalf("same PCM, no clips: %+v", g)
+	}
+	quiet := &game_audio{LUFS: -33, Peak: -12, GameVol: 128}
+	games := []GameResult{{Core: "aaa", Setname: "a1", Audio: quiet, SndPeak: got}, {Core: "aaa", Setname: "a2", Audio: quiet, SndPeak: g.SndPeak}, {Core: "aaa", Setname: "a3"}}
+	report := format_github_summary(Summary{Games: games}, "")
+	if !strings.Contains(report, "1 of 2 measured games") || !strings.Contains(report, "| `aaa/a1` | 65539 |") || strings.Contains(report, "setname=\"a1\"") || !strings.Contains(report, "setname=\"a2\"") {
+		t.Fatal(report)
+	}
+}
+
+func TestInvalidMixerPeakCount(t *testing.T) {
+	for _, raw := range []string{"", "-1", "3 4", "4294967296", "3202"} {
+		dir := t.TempDir()
+		if err := fake_audio(dir, 1, 1); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(dir, "audio.peak"), []byte(raw), 0640); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := reduce_audio(t.Context(), dir, 1, 1); err == nil || !strings.Contains(err.Error(), "audio.peak") {
+			t.Errorf("%q: %v", raw, err)
+		}
+	}
+}
+
 func TestReduceAudio(t *testing.T) {
 	need_ffmpeg(t)
 	dir := t.TempDir()
