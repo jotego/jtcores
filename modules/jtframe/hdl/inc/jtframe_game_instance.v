@@ -5,10 +5,6 @@
 // Game instantiation. Shared by all target top-level modules
 
 
-`ifndef MISTER
-localparam [15:0] joyana_t1 = 16'd0, joyana_t2 = 16'd0, joyana_t3 = 16'd0, joyana_t4 = 16'd0;
-`endif
-
 localparam STARTW=4;
 
 wire [16:0]  sram_addr;

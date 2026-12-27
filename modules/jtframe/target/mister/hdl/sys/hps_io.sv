@@ -57,7 +57,6 @@ module hps_io #(parameter CONF_STR="", CONF_STR_BRAM=1, PS2DIV=0, WIDE=0, VDNUM=
 	output reg [15:0] joystick_r_analog_4,
 	output reg [15:0] joystick_r_analog_5,
 
-	// Analog triggers 0..255, released at power-up.
 	output reg  [7:0] joystick_lt_analog_0 = 0,
 	output reg  [7:0] joystick_lt_analog_1 = 0,
 	output reg  [7:0] joystick_lt_analog_2 = 0,
@@ -482,7 +481,6 @@ always@(posedge clk_sys) begin : uio_block
 							endcase
 						end
 
-				// 0x46: player, {RT, LT}
 				'h46: case(byte_cnt)
 							1: atrig_idx <= io_din[7:0];
 							2: case(atrig_idx)

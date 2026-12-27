@@ -177,6 +177,7 @@ module jtframe_pocket #(parameter
     output   [3:0]  coin, game_start,
     output          game_service,
     output          game_tilt,
+    output  [15:0]  joyana_t1, joyana_t2, joyana_t3, joyana_t4,
     output  [15:0]  joyana_l1, joyana_r1, joyana_l2, joyana_r2, joyana_l3, joyana_r3, joyana_l4, joyana_r4,
     // Paddle
     output  [ 7:0]  paddle_1,  paddle_2,  paddle_3,  paddle_4,
@@ -333,6 +334,10 @@ jtframe_pocket_base #(
     .mouse_idx      ( bd_mouse_idx  ),
     .mouse_st       ( bd_mouse_st   ),
     // Analog joystick
+    .joyana_t1      ( joyana_t1     ),
+    .joyana_t2      ( joyana_t2     ),
+    .joyana_t3      ( joyana_t3     ),
+    .joyana_t4      ( joyana_t4     ),
     .joyana_l1      ( joyana_l1     ),
     .joyana_r1      ( joyana_r1     ),
     .joyana_l2      ( joyana_l2     ),

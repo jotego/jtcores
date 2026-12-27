@@ -34,6 +34,7 @@ module jtframe_pocket_ctrlmux(
     input      [31:0] cont2_joy,
     input      [31:0] cont3_joy,
     input      [31:0] cont4_joy,
+    input      [15:0] cont1_trig, cont2_trig, cont3_trig, cont4_trig,
     input      [ 3:0] analog_en,
     // Assigned controllers output
     output reg [15:0] plyr1,
@@ -44,6 +45,7 @@ module jtframe_pocket_ctrlmux(
     output reg [31:0] plyr2_joy,
     output reg [31:0] plyr3_joy,
     output reg [31:0] plyr4_joy,
+    output reg [15:0] plyr1_trig, plyr2_trig, plyr3_trig, plyr4_trig,
     output reg [ 3:0] plyr_en,
     // Debug
     input      [ 7:0] debug_bus
@@ -58,7 +60,7 @@ localparam [2:0] SNAC1 = 3'd4;
 localparam [2:0] SNAC2 = 3'd5;
 localparam [2:0] SNAC3 = 3'd6;
 localparam [2:0] SNAC4 = 3'd7;
-localparam [31:0] CENTRE = 32'h80808080;
+localparam [47:0] CENTRE = 48'h0000_80808080;
 
 wire  [7:0] act_en;
 reg   [2:0] act_p1, act_p2, act_p3, act_p4;
@@ -149,27 +151,26 @@ function [15:0] controller( input [15:0] c1, input [15:0] c2, input [15:0] c3, i
     endcase
 endfunction
 
-function [31:0] stick( input [31:0] c1, input [31:0] c2, input [31:0] c3, input [31:0] c4,
-                       input [ 2:0] act );
+function [47:0] stick( input [2:0] act );
     case ( act )
-        CONT1: stick = c1;
-        CONT2: stick = c2;
-        CONT3: stick = c3;
-        CONT4: stick = c4;
+        CONT1: stick = {cont1_trig, cont1_joy};
+        CONT2: stick = {cont2_trig, cont2_joy};
+        CONT3: stick = {cont3_trig, cont3_joy};
+        CONT4: stick = {cont4_trig, cont4_joy};
         default : stick = CENTRE;
     endcase
 endfunction
 
 always @( posedge clk ) begin
-    plyr1_joy <= stick( cont1_joy, cont2_joy, cont3_joy, cont4_joy, act_p1 );
-    plyr2_joy <= stick( cont1_joy, cont2_joy, cont3_joy, cont4_joy, act_p2 );
-    plyr3_joy <= stick( cont1_joy, cont2_joy, cont3_joy, cont4_joy, act_p3 );
-    plyr4_joy <= stick( cont1_joy, cont2_joy, cont3_joy, cont4_joy, act_p4 );
+    {plyr1_trig, plyr1_joy} <= stick( act_p1 );
+    {plyr2_trig, plyr2_joy} <= stick( act_p2 );
+    {plyr3_trig, plyr3_joy} <= stick( act_p3 );
+    {plyr4_trig, plyr4_joy} <= stick( act_p4 );
     plyr_en <= { act_en[act_p4], act_en[act_p3], act_en[act_p2], act_en[act_p1] };
 
-    if( !paired[1] ) begin plyr2_joy <= CENTRE; plyr_en[1] <= 1'b0; end
-    if( !paired[2] ) begin plyr3_joy <= CENTRE; plyr_en[2] <= 1'b0; end
-    if( !paired[3] ) begin plyr4_joy <= CENTRE; plyr_en[3] <= 1'b0; end
+    if( !paired[1] ) begin {plyr2_trig, plyr2_joy} <= CENTRE; plyr_en[1] <= 1'b0; end
+    if( !paired[2] ) begin {plyr3_trig, plyr3_joy} <= CENTRE; plyr_en[2] <= 1'b0; end
+    if( !paired[3] ) begin {plyr4_trig, plyr4_joy} <= CENTRE; plyr_en[3] <= 1'b0; end
 end
 
 always @( posedge clk ) begin

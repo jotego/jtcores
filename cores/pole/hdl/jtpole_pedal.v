@@ -25,7 +25,8 @@ reg  [7:0] ramp, scaled;
 reg        lvbl_l;
 wire [8:0] ana9;
 
-wire [7:0] travel = trigger==0 ? ana : {1'b0, trigger[7:1]} + {7'd0, trigger[0]};
+wire trigger_active = trigger >= (DEAD << 1);
+wire [7:0] travel = trigger_active ? {1'b0, trigger[7:1]} + {7'd0, trigger[0]} : ana;
 assign ana9 = { 1'b0, travel } + { 4'd0, travel[7:3] };   // x 1.125: 128 -> 0x90
 
 always @* begin
@@ -40,7 +41,7 @@ always @(posedge clk) begin
     end else begin
         lvbl_l <= lvbl;
         if( !lvbl && lvbl_l ) begin
-            if( !button && trigger==0 )
+            if( !button && !trigger_active )
                 ramp <= ramp >= FULL-STEP ? FULL : ramp + STEP;
             else
                 ramp <= ramp <= STEP ? 8'd0 : ramp - STEP;

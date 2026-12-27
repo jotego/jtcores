@@ -290,15 +290,14 @@ always @(posedge clk, posedge rst) begin
     end
 end
 
-`ifdef MISTER
-wire [7:0] gas_trigger   = dac_trig[15:8];
-wire [7:0] brake_trigger = dac_trig[7:0];
-`else
-wire [7:0] gas_trigger   = dacana1b[7] ? 8'd0 : {dacana1b[6:0], dacana1b[6]};
-wire [7:0] brake_trigger = dacana1[15] ? 8'd0 : {dacana1[14:8], dacana1[14]};
-`endif
-wire gas_button   = !joystick1[4] && (ctrl_type!=1 || dac_trig[15:8]==0);
-wire brake_button = !joystick1[5] && (ctrl_type!=1 || dac_trig[7:0]==0);
+wire rt_active = dac_trig[15:8] >= 8'd16;
+wire lt_active = dac_trig[7:0]  >= 8'd16;
+wire [7:0] gas_trigger   = rt_active ? dac_trig[15:8] :
+                           dacana1b[7] ? 8'd0 : {dacana1b[6:0], dacana1b[6]};
+wire [7:0] brake_trigger = lt_active ? dac_trig[7:0] :
+                           dacana1[15] ? 8'd0 : {dacana1[14:8], dacana1[14]};
+wire gas_button   = !joystick1[4] && (ctrl_type!=1 || !rt_active);
+wire brake_button = !joystick1[5] && (ctrl_type!=1 || !lt_active);
 
 always @(*) begin
     ppi_cs   = 0;

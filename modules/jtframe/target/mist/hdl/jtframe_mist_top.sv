@@ -167,6 +167,7 @@ wire        ioctl_wr;
 wire        ioctl_ram;
 wire [ 1:0] dial_x, dial_y;
 
+wire [15:0] joyana_t1 = 16'd0, joyana_t2 = 16'd0, joyana_t3 = 16'd0, joyana_t4 = 16'd0;
 wire [15:0] joyana_l1, joyana_l2, joyana_l3, joyana_l4,
             joyana_r1, joyana_r2, joyana_r3, joyana_r4;
 

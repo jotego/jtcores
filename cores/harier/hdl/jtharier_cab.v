@@ -109,9 +109,9 @@ always @(posedge clk) begin
                 an_y <= an_y_raw;
             end
             if( adc==3'd3 || adc==3'd4 ) begin
-                an_gas   <= triggers[15:8]!=0 ? triggers[15:8] :
+                an_gas   <= triggers[15:8] >= 8'd16 ? triggers[15:8] :
                             (bt_gas   | enduro_gas[7])   ? 8'hff : { enduro_gas[6:0],   1'b0 };
-                an_brake <= triggers[7:0]!=0  ? triggers[7:0]  :
+                an_brake <= triggers[7:0]  >= 8'd16 ? triggers[7:0]  :
                             (bt_brake | enduro_brake[7]) ? 8'hff : { enduro_brake[6:0], 1'b0 };
             end
         end

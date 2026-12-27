@@ -64,6 +64,7 @@ module jtframe_pocket_base #(parameter
     output     [15:0] joystick2,
     output     [15:0] joystick3,
     output     [15:0] joystick4,
+    output reg [15:0] joyana_t1, joyana_t2, joyana_t3, joyana_t4,
     output     [15:0] joyana_l1,
     output     [15:0] joyana_r1,
     output     [15:0] joyana_l2,
@@ -179,6 +180,7 @@ wire        key_en;
 // Controllers
 wire [15:0] cont1_key,  cont2_key,  cont3_key,  cont4_key,
             cont1_trig, cont2_trig, cont3_trig, cont4_trig,
+            plyr1_trig, plyr2_trig, plyr3_trig, plyr4_trig,
             cont1,      cont2,      cont3,      cont4;
 wire [31:0] cont1_joy,  cont2_joy,  cont3_joy,  cont4_joy,
             plyr1_joy,  plyr2_joy,  plyr3_joy,  plyr4_joy;
@@ -305,6 +307,13 @@ jtframe_sync #(.W(24)) u_button_map(
     .raw        ( button_map_rom ),
     .sync       ( button_map     )
 );
+
+always @(posedge clk_sys) begin
+    joyana_t1 <= plyr_en[0] ? plyr1_trig : 16'd0;
+    joyana_t2 <= plyr_en[1] ? plyr2_trig : 16'd0;
+    joyana_t3 <= plyr_en[2] ? plyr3_trig : 16'd0;
+    joyana_t4 <= plyr_en[3] ? plyr4_trig : 16'd0;
+end
 
 jtframe_pocket_joystick u_joystick(
     .clk_sys    ( clk_sys   ),
@@ -475,6 +484,10 @@ jtframe_pocket_ctrlmux u_controllers(
     .cont2_joy  ( cont2_joy  ),
     .cont3_joy  ( cont3_joy  ),
     .cont4_joy  ( cont4_joy  ),
+    .cont1_trig ( cont1_trig ),
+    .cont2_trig ( cont2_trig ),
+    .cont3_trig ( cont3_trig ),
+    .cont4_trig ( cont4_trig ),
     .analog_en  ( analog_en  ),
     .plyr1      ( cont1      ),
     .plyr2      ( cont2      ),
@@ -484,6 +497,10 @@ jtframe_pocket_ctrlmux u_controllers(
     .plyr2_joy  ( plyr2_joy  ),
     .plyr3_joy  ( plyr3_joy  ),
     .plyr4_joy  ( plyr4_joy  ),
+    .plyr1_trig ( plyr1_trig ),
+    .plyr2_trig ( plyr2_trig ),
+    .plyr3_trig ( plyr3_trig ),
+    .plyr4_trig ( plyr4_trig ),
     .plyr_en    ( plyr_en    ),
     .debug_bus  ( debug_bus  )
 );

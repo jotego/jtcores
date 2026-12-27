@@ -61,7 +61,9 @@ input   [15:0] joyana_r1, joyana_r2, joyana_r3, joyana_r4,
 input   [15:0] joyana_t1, joyana_t2, joyana_t3, joyana_t4,
 ```
 
-On MiSTer, each `joyana_tN` carries unsigned RT in bits 15–8 and LT in bits 7–0, from 0 (released) to 255. Other targets supply zero.
+On MiSTer and Pocket, `joyana_tN` carries `{RT, LT}` for player N. Each trigger is unsigned from 0 (released) to 255 (fully pressed). MiST and SiDi supply zero.
+
+The driving cores use RT for gas and LT for brake. Each pedal falls back to its stick and button controls for readings below 16. Out Run and Super Hang-On use this mapping in `A.Triggers` mode.
 
 Analogue sticks uses 2-complement bytes to signal information: right and bottom are possitive (127 is the maximum). Left and top are negative (FFh minimum, 80h maximum)
 
