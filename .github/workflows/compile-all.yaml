@@ -147,6 +147,14 @@ jobs:
           name: release-mrpocket-${{ matrix.core }}
           path: release
           retention-days: 1
+      - name: Upload MiSTer reports
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: reports-mister-${{ matrix.core }}
+          path: log/reports
+          if-no-files-found: ignore
+          retention-days: 1
 
   sidis:
     runs-on: ubuntu-latest
@@ -190,9 +198,16 @@ jobs:
           path: release
           pattern: release-*
           merge-multiple: true
+      - name: Download MiSTer reports
+        uses: actions/download-artifact@v7
+        with:
+          path: reports
+          pattern: reports-mister-*
+          merge-multiple: true
       - name: Set zip file name
         run: |
           echo ARTIFACT_NAME=`git rev-parse --short HEAD`.zip >> "$GITHUB_ENV"
+          echo REPORTS_NAME=`git rev-parse --short HEAD`-reports >> "$GITHUB_ENV"
           echo COMMIT_DATE=$(git show -s --format=%ci 2> /dev/null) >> "$GITHUB_ENV"
       - name: Bundle resource statistics
         run: |
@@ -212,3 +227,9 @@ jobs:
         with:
           name: ${{ env.ARTIFACT_NAME }}
           path: ${{ env.ARTIFACT_NAME }}
+      - name: Upload MiSTer reports
+        uses: actions/upload-artifact@v6
+        with:
+          name: ${{ env.REPORTS_NAME }}
+          path: reports
+          if-no-files-found: ignore

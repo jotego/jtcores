@@ -72,6 +72,7 @@ check_framework() {
     "$JTFRAME/bin/jtbin2mr-test.sh"
     "$JTFRAME/bin/simunit-all-test.sh"
     "$JTFRAME/devops/reg-cabs-test.sh"
+    "$JTFRAME/devops/save-reports-test.sh"
     "$JTFRAME/devops/reg-cabs.sh" --check
     "$JTFRAME/devops/go-checks.sh"
     (cd "$JTFRAME/src/jtframe" && go test ./...)

@@ -5,13 +5,13 @@ server (`http://gitea.jotego.es/jotego/jtcores`) runs the lighter checks on
 pull requests with `.gitea/workflows/pull-request.yaml`. Core compilations
 stay on GitHub.
 
-| Check          | Commands                                                                                                  | GitHub workflow       |
-|----------------|-----------------------------------------------------------------------------------------------------------|-----------------------|
-| `beta`         | `beta-checks.sh`                                                                                          | `beta-checks.yml`     |
-| `affected`     | jotego/jtcheck, comment on the pull request                                                               | `affected-cores.yaml` |
-| `framework`    | jtsim/cabinet/jtbin2mr/reg-cabs/simunit-all tests, `reg-cabs.sh --check`, `go-checks.sh`, `go test ./...` | `framework.yaml`      |
-| `simunit-KofN` | `simunit-all.sh --shard K/N`, rotation suite in shard N                                                   | `simunit.yaml`        |
-| `lint`         | `lint-all.sh`, `lint-mra.sh`                                                                              | `linter.yaml`         |
+| Check          | Commands                                                                                                               | GitHub workflow       |
+|----------------|------------------------------------------------------------------------------------------------------------------------|-----------------------|
+| `beta`         | `beta-checks.sh`                                                                                                       | `beta-checks.yml`     |
+| `affected`     | jotego/jtcheck, comment on the pull request                                                                            | `affected-cores.yaml` |
+| `framework`    | jtsim/cabinet/jtbin2mr/reg-cabs/save-reports/simunit-all tests, `reg-cabs.sh --check`, `go-checks.sh`, `go test ./...` | `framework.yaml`      |
+| `simunit-KofN` | `simunit-all.sh --shard K/N`, rotation suite in shard N                                                                | `simunit.yaml`        |
+| `lint`         | `lint-all.sh`, `lint-mra.sh`                                                                                           | `linter.yaml`         |
 
 `go-checks.sh` fails when a Go file in `jtframe` or `jtutil` is not
 gofmt-clean, or when `go vet` or staticcheck report anything. staticcheck is
