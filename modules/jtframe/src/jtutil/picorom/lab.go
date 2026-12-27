@@ -10,6 +10,7 @@ package picorom
 
 import (
 	"fmt"
+	"jotego/jtframe/common"
 	"os"
 	"path/filepath"
 
@@ -24,9 +25,9 @@ type LabUnit struct {
 }
 
 type LabPower struct {
-	Type      string `yaml:"type"`      // shelly-gen2 or manual (default)
+	Type      string `yaml:"type"` // shelly-gen2 or manual (default)
 	Url       string `yaml:"url"`
-	Id        string `yaml:"id"`        // expected device id, checked before every switch
+	Id        string `yaml:"id"` // expected device id, checked before every switch
 	Switch    int    `yaml:"switch"`
 	Interface string `yaml:"interface"` // optional network interface for the HTTP requests
 }
@@ -44,9 +45,9 @@ type Lab struct {
 
 // DefaultLabPath is $JOTEGO/picorom.yaml
 func DefaultLabPath() (string, error) {
-	jotego := os.Getenv("JOTEGO")
-	if jotego == "" {
-		return "", fmt.Errorf("JOTEGO is not set: the lab configuration is $JOTEGO/picorom.yaml (or use --lab)")
+	jotego, e := common.Jotego()
+	if e != nil {
+		return "", fmt.Errorf("%w: the lab configuration is $JOTEGO/picorom.yaml (or use --lab)", e)
 	}
 	return filepath.Join(jotego, "picorom.yaml"), nil
 }
@@ -56,9 +57,16 @@ func DefaultLabPath() (string, error) {
 func LoadLab(path string) (*Lab, error) {
 	lab := &Lab{Path: path}
 	data, e := os.ReadFile(path)
-	if os.IsNotExist(e) { return lab, nil }
-	if e != nil { return nil, e }
-	e = yaml.UnmarshalStrict(data, lab); if e != nil { return nil, fmt.Errorf("%s: %w", path, e) }
+	if os.IsNotExist(e) {
+		return lab, nil
+	}
+	if e != nil {
+		return nil, e
+	}
+	e = yaml.UnmarshalStrict(data, lab)
+	if e != nil {
+		return nil, fmt.Errorf("%s: %w", path, e)
+	}
 	return lab, nil
 }
 

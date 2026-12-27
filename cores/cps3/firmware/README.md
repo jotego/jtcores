@@ -71,20 +71,21 @@ jtsim -time 20 -load -w
 
 ## Copy to MiSTer
 
-`build.py` can deploy the generated files to `mister.home` after a successful
+`build.py` can deploy the generated files to a MiSTer after a successful
 build. This is disabled by default. To enable it, define `MISTERPASSWD` with the
-MiSTer root password before running the build:
+MiSTer root password before running the build. The host comes from `MRHOST` or,
+without it, from the first entry of `boards:` in `$JOTEGO/regression.yaml`:
 
 ```bash
-MISTERPASSWD=... ./build.py
+MISTERPASSWD=... MRHOST=<host> ./build.py
 ```
 
 When `MISTERPASSWD` is set, `build.py` runs `copy_to_mister()` and copies:
 
-- `build/cps3_bios_test.zip` to `root@mister.home:/media/fat/games/mame/`
-- `build/cps3_bios_test.mra` to `root@mister.home:/media/fat/_JTBIN/`
+- `build/cps3_bios_test.zip` to `root@$MRHOST:/media/fat/games/mame/`
+- `build/cps3_bios_test.mra` to `root@$MRHOST:/media/fat/_JTBIN/`
 - `$JTROOT/release/mister/jtcps3.rbf` to
-  `root@mister.home:/media/fat/_JTBIN/cores/`, only if the RBF exists
+  `root@$MRHOST:/media/fat/_JTBIN/cores/`, only if the RBF exists
 
 The copy uses `sshpass -e scp`, so the password is passed through the `SSHPASS`
 environment variable created internally by the script.

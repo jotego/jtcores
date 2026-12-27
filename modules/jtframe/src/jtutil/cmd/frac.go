@@ -23,17 +23,22 @@ var fracCmd = &cobra.Command{
 	Use:   "frac input-frequency output-frequency",
 	Short: "Find n/m factors to generate a fractional clock divider",
 	Long:  man_blurb("jtutil-frac", "Find n/m factors to generate a fractional clock divider."),
-	Run: func(cmd *cobra.Command, args []string) {
+	RunE: func(cmd *cobra.Command, args []string) error {
 		in, e := strconv.ParseFloat(args[0], 64)
-		must(e)
+		if e != nil {
+			return e
+		}
 		out, e := strconv.ParseFloat(args[1], 64)
-		must(e)
+		if e != nil {
+			return e
+		}
 		if out > in {
 			x := out
 			out = in
 			in = x
 		}
 		fracRun(in, out)
+		return nil
 	},
 	Args: cobra.MinimumNArgs(2),
 }

@@ -1,6 +1,14 @@
+/* SPDX-FileCopyrightText: 2026 Jose Tejada Gomez
+ * SPDX-License-Identifier: GPL-3.0-or-later */
+
 package mem
 
-import "testing"
+import (
+	"strings"
+	"testing"
+
+	"jotego/jtframe/macros"
+)
 
 func TestParseFreqScientific(t *testing.T) {
 	cfg := ClockCfg{Freq: "8e6"}
@@ -88,5 +96,15 @@ func TestFindFactorsRejectsFreqWithMulAboveOne(t *testing.T) {
 	cfg := ClockCfg{Mul: 2, freq: 10e6}
 	if e := cfg.find_factors(48e6); e == nil {
 		t.Fatalf("expected freq with mul above one to be rejected")
+	}
+}
+
+// A frequency that no divider reaches is reported, not a division by zero
+func TestSetFactorsReportsZeroDivider(t *testing.T) {
+	macros.MakeFromMap(map[string]string{"JTFRAME_MCLK": "48000000"})
+	cen_cfg := ClockCfg{ClkName: "clk", OutStr: "fast_cen", Mul: 1, freq: 100e6, ratio: 1}
+	e := cen_cfg.set_factors()
+	if e == nil || !strings.Contains(e.Error(), "fast_cen") {
+		t.Errorf("expected an error naming the clock enable, got %v", e)
 	}
 }

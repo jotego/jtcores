@@ -7,38 +7,38 @@ package mem
 import (
 	"fmt"
 	"math"
-	"os"
 	"strconv"
 	"strings"
 
 	"jotego/jtframe/macros"
 )
 
-func make_clocks(cfg *MemConfig) {
+func make_clocks(cfg *MemConfig) error {
 	for base_clk, cen_entries := range cfg.Clocks {
 		for k, cen_cfg := range cen_entries {
-			cen_cfg.parse_settings(base_clk)
+			if e := cen_cfg.parse_settings(base_clk); e != nil {
+				return e
+			}
 			cen_entries[k] = cen_cfg
 		}
 	}
+	return nil
 }
 
-func (cen_cfg *ClockCfg) parse_settings(base_clk string) {
+func (cen_cfg *ClockCfg) parse_settings(base_clk string) error {
 	if e := cen_cfg.parse_freq(); e != nil {
-		fmt.Printf("Error: %s for clock %s in mem.yaml\n", e.Error(), base_clk)
-		os.Exit(1)
+		return fmt.Errorf("Error: %s for clock %s in mem.yaml", e.Error(), base_clk)
 	}
 	cen_cfg.set_name(base_clk)
 	cen_cfg.set_output_string()
 
 	cen_cfg.W = len(cen_cfg.Outputs)
 	if cen_cfg.W == 0 {
-		fmt.Printf("Error: no outputs specified for clock enable in mem.yaml")
-		os.Exit(1)
+		return fmt.Errorf("Error: no outputs specified for clock enable in mem.yaml")
 	}
 	cen_cfg.set_gate_signal()
 	// Either the mul/div pair or the frequency may be specified
-	cen_cfg.set_factors()
+	return cen_cfg.set_factors()
 }
 
 func (cen_cfg *ClockCfg) set_name(base_clk string) {
@@ -101,27 +101,18 @@ func (cen_cfg *ClockCfg) set_gate_signal() {
 	}
 }
 
-func (cen_cfg *ClockCfg) set_factors() {
+func (cen_cfg *ClockCfg) set_factors() error {
 	fmhz := macros.GetInt("JTFRAME_MCLK")
 	cen_cfg.KHz = int(float64(fmhz) * cen_cfg.ratio / 1000)
-	max := func(a, b int) int {
-		if a > b {
-			return a
-		} else {
-			return b
-		}
-	}
-
 	if e := cen_cfg.find_factors(float64(fmhz) * cen_cfg.ratio); e != nil {
-		fmt.Printf("Error: %s\n", e.Error())
-		os.Exit(1)
+		return fmt.Errorf("Error: %w", e)
+	}
+	if cen_cfg.Div == 0 || cen_cfg.Mul == 0 {
+		return fmt.Errorf("Cannot build clock enable signal %s", cen_cfg.OutStr)
 	}
 	cen_cfg.WC = int(math.Ceil(math.Log2(float64(max(cen_cfg.Div, cen_cfg.Mul))))) + 1
 	cen_cfg.Comment = fmt.Sprintf("%d = %d*%d/%d", int(int(float64(fmhz)*cen_cfg.ratio)*cen_cfg.Mul/cen_cfg.Div), int(float64(fmhz)*cen_cfg.ratio), cen_cfg.Mul, cen_cfg.Div)
-	if cen_cfg.Div == 0 || cen_cfg.Mul == 0 {
-		fmt.Printf("Cannot build clock enable signal %s\n", cen_cfg.OutStr)
-		os.Exit(1)
-	}
+	return nil
 }
 
 func (cen_cfg *ClockCfg) find_factors(fin float64) error {
@@ -147,8 +138,8 @@ func (cen_cfg *ClockCfg) parse_freq() error {
 	if s == "" {
 		return nil
 	}
-	if strings.HasSuffix(s, "Hz") {
-		s = strings.TrimSpace(strings.TrimSuffix(s, "Hz"))
+	if before, ok := strings.CutSuffix(s, "Hz"); ok {
+		s = strings.TrimSpace(before)
 		if s == "" {
 			return fmt.Errorf("empty frequency value")
 		}
@@ -193,27 +184,22 @@ func (cen_cfg *ClockCfg) parse_freq() error {
 }
 
 func find_div_for_mul(fin, fout float64, mul int) int {
-	best_d := 0.0
-	best := float64(fin)
-
-	for d := 1.0; d < 1024*64; d++ {
-		f := fin * float64(mul) / d
-		err := math.Abs(fout - f)
-		if err < best {
-			best_d = d
-			best = err
-		}
-	}
-	return int(best_d)
+	_, d := best_fraction(fin, fout, func(float64) float64 { return float64(mul) })
+	return d
 }
 
 func find_div(fin, fout float64) (int, int) {
-	best_n, best_d := 0.0, 0.0
-	best := float64(fin)
 	ratio := fout / fin
+	return best_fraction(fin, fout, func(d float64) float64 { return math.Round(ratio * d) })
+}
 
+// best_fraction finds the divider d, up to 64k, that brings fin*n/d
+// closest to fout, where n depends on d
+func best_fraction(fin, fout float64, numerator func(float64) float64) (int, int) {
+	best_n, best_d := 0.0, 0.0
+	best := fin
 	for d := 1.0; d < 1024*64; d++ {
-		n := math.Round(ratio * d)
+		n := numerator(d)
 		f := fin * n / d
 		err := math.Abs(fout - f)
 		if err < best {

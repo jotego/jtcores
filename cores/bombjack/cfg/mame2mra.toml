@@ -1,0 +1,33 @@
+[global]
+author=["Chris Watson"]
+overrule=[ {rotate=270} ]
+
+[parse]
+sourcefile=[ "bombjack.cpp" ]
+skip.machines=[ "calorie" ]
+
+[Audio]
+volume = [
+    { machine="bombjack", value=0x35 },
+]
+
+[buttons]
+names=[ { names="Jump" } ]
+
+[dipsw]
+delete=[{names=["Bonus Life (Unused)"]}]
+rename=[{name="Enemies Number & Speed", to="Enemies"}]
+extra=[
+    { name="*Flip fix", options="Off,On", bits="16" },
+]
+
+[ROM]
+regions=[
+    { name="maincpu"                                                        },
+    { name="bgmaps",   start="MAP_START",         rom_len=0x2000, mirror=true },
+    { name="audiocpu", start="JTFRAME_BA1_START"                            },
+    { name="fgtiles",  start="JTFRAME_BA2_START", width=32, sequence=[2,1,0,0], len=0x8000, mirror=true },
+    { name="bgtiles",  start="SCR_START",         width=32, sequence=[2,1,0,0] },
+    { name="sprites",  start="JTFRAME_BA3_START", width=32, sequence=[2,1,0,0] },
+]
+order=[ "maincpu", "bgmaps", "audiocpu", "fgtiles", "bgtiles", "sprites" ]

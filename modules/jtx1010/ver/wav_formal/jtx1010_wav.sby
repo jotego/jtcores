@@ -1,0 +1,24 @@
+[tasks]
+prove
+cover
+
+[options]
+prove: mode prove
+prove: depth 5
+cover: mode cover
+cover: depth 16
+
+[engines]
+prove: smtbmc bitwuzla
+cover: smtbmc bitwuzla
+
+[script]
+plugin -i slang
+read_slang --formal --top jtx1010_wav jtframe_ram.v jtx1010_wav.sv properties.sv
+prep -top jtx1010_wav
+check -assert
+
+[files]
+../../../jtframe/hdl/ram/jtframe_ram.v
+../../hdl/jtx1010_wav.sv
+properties.sv

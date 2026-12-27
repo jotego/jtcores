@@ -128,6 +128,7 @@ lint
 AGENTS.md
 .jtsandbox
 seed/
+!modules/jtframe/src/jtutil/seed/
 scenes/
 /cores/*/ver/**
 !/cores/*/ver/**/

@@ -22,7 +22,22 @@ module jtframe_dwnld #(
     parameter        BALUT_LEN = 5,
     parameter        BALUT_REVERSE = 1, // header offset bytes are low/high when set
     parameter        LUTSH     = 0, // bit shift to apply to ioctl_addr for BALUT comparisons
-    parameter        XL        = 0
+    parameter        XL        = 0,
+    // Per-entry destination tables, active with BALUT!=0 and BALUT_MAP=1 (at most 8 entries).
+    // Entry k is the k-th start in the header table (entry 0 is the first one). Defaults keep today's behaviour.
+    // A byte at file offset A (without header) belongs to the last entry k with A >= start[k]. All BALUT_LEN
+    // entries are used: an absent region gets the start of the next one, so that the later entry wins.
+    // Its bank is BALUT_BA[k] and its in-bank byte address A-start[k]+BALUT_OFS[k]. With BALUT_ILV[k]=b!=0,
+    // bit b of that address is added to the bank and removed from the address: {addr[26:b+1],addr[b-1:0]}.
+    // PROM entries use the file offset as prog_addr, like the legacy path.
+    // Requirements: BALUT_LEN<=8 and XL=0. The first data byte must come at least two clock cycles after
+    // the last header-table byte (the table goes through two register stages), which only matters when
+    // HEADER equals the table size (2*BALUT_LEN).
+    parameter        BALUT_MAP = 0,   // 1: tables and entry-0 threshold active (bytes before entry 0 go to bank 0, offset 0)
+    parameter [8*3-1:0]  BALUT_BA  = { 3'd7,3'd6,3'd5,3'd4,3'd3,3'd2,3'd1,3'd0 }, // 3 bits per entry, bank of entry k at [3*k+:3]
+    parameter [8*27-1:0] BALUT_OFS = 0, // 27 bits per entry, byte offset in the bank of entry k at [27*k+:27]
+    parameter [7:0]      BALUT_PROM= XL ? 8'h00 : 8'hf0, // bit k set: entry k goes to prom_we (default: entries >=4, >=8 with XL)
+    parameter [8*5-1:0]  BALUT_ILV = 0  // 5 bits per entry at [5*k+:5]: address bit that selects the bank, 0 = no interleave
 )(
     input                clk,
     input                ioctl_rom,
@@ -53,11 +68,16 @@ initial begin
         $display("BALUT must be 0-3");
         $finish;
     end
+    if( BALUT_MAP!=0 && (XL!=0 || BALUT_LEN>8) ) begin
+        $display("ERROR: %m BALUT_MAP needs XL=0 and BALUT_LEN<=8 (got XL=%0d BALUT_LEN=%0d)", XL, BALUT_LEN);
+        $finish;
+    end
 end
 `endif
 
 localparam BA_EN   = BA1_START!=~27'd0 || BA2_START!=~27'd0 || BA3_START!=~27'd0 || BALUT!=0,
-           PROM_EN = PROM_START!=~27'd0;
+           PROM_EN = PROM_START!=~27'd0,
+           MAP_EN  = BALUT_MAP!=0 && BALUT!=0 && BA_EN;
 /* verilator lint_on  WIDTH */
 reg  [ 7:0] data_out;
 wire        is_prom;
@@ -96,7 +116,6 @@ end
 /////////////////////////////////////////////////
 // Normal operation
 reg  [ 2:0] bank;
-reg  [26:0] offset;
 reg  [26:0] eff_addr;
 reg [2*9*8-1:0] ba_start=0; // 16 bits per offset
 reg [SDRAMW-1:1] pend_addr;
@@ -122,7 +141,6 @@ initial begin
     prog_we   = 0;
     prom_we   = 0;
     bank      = 0;
-    offset    = 0;
     eff_addr  = 0;
     pend_we   = 0;
     pend_addr = 0;
@@ -146,51 +164,132 @@ always @(posedge clk) begin
     part_addr1  <= part_addr;
 end
 
-always @(*) begin
-    case( bank )
-        3'd0: offset = 0;
-        3'd1: offset = BALUT==0 ? BA1_START : header_offset(ba_start[16+:16]);
-        3'd2: offset = BALUT==0 ? BA2_START : header_offset(ba_start[32+:16]);
-        3'd3: offset = BALUT==0 ? BA3_START : header_offset(ba_start[48+:16]);
-        3'd4: offset = XL && BALUT!=0 ? header_offset(ba_start[64+:16]) : 27'd0;
-        3'd5: offset = XL && BALUT!=0 ? header_offset(ba_start[80+:16]) : 27'd0;
-        3'd6: offset = XL && BALUT!=0 ? header_offset(ba_start[96+:16]) : 27'd0;
-        3'd7: offset = XL && BALUT!=0 ? header_offset(ba_start[112+:16]) : 27'd0;
-        default: offset = 0;
-    endcase // bank
-    eff_addr = use_part_addr-offset;
-end
-
 generate
-    if( BALUT==0 || !BA_EN ) begin
-        always @(use_part_addr) begin
-            bank = !BA_EN ? 3'd0 : ( /* verilator lint_off UNSIGNED */
-                    use_part_addr >= BA3_START ? 3'd3 : (
-                    use_part_addr >= BA2_START ? 3'd2 : (
-                    use_part_addr >= BA1_START ? 3'd1 : 3'd0 ))); /* verilator lint_on UNSIGNED */
+    if( !MAP_EN ) begin : legacy
+        reg [26:0] offset;
+
+        always @(*) begin
+            case( bank )
+                3'd0: offset = 0;
+                3'd1: offset = BALUT==0 ? BA1_START : header_offset(ba_start[16+:16]);
+                3'd2: offset = BALUT==0 ? BA2_START : header_offset(ba_start[32+:16]);
+                3'd3: offset = BALUT==0 ? BA3_START : header_offset(ba_start[48+:16]);
+                3'd4: offset = XL && BALUT!=0 ? header_offset(ba_start[64+:16]) : 27'd0;
+                3'd5: offset = XL && BALUT!=0 ? header_offset(ba_start[80+:16]) : 27'd0;
+                3'd6: offset = XL && BALUT!=0 ? header_offset(ba_start[96+:16]) : 27'd0;
+                3'd7: offset = XL && BALUT!=0 ? header_offset(ba_start[112+:16]) : 27'd0;
+                default: offset = 0;
+            endcase // bank
+            eff_addr = use_part_addr-offset;
         end
-        assign is_prom = PROM_EN && use_part_addr>=PROM_START;
-    end else begin
-        // header table containing each bank start offset shifted by LUTSH bits
+
+        if( BALUT==0 || !BA_EN ) begin
+            always @(use_part_addr) begin
+                bank = !BA_EN ? 3'd0 : ( /* verilator lint_off UNSIGNED */
+                        use_part_addr >= BA3_START ? 3'd3 : (
+                        use_part_addr >= BA2_START ? 3'd2 : (
+                        use_part_addr >= BA1_START ? 3'd1 : 3'd0 ))); /* verilator lint_on UNSIGNED */
+            end
+            assign is_prom = PROM_EN && use_part_addr>=PROM_START;
+        end else begin
+            // header table containing each bank start offset shifted by LUTSH bits
+            always @(posedge clk) begin
+                if ( ioctl_wr && ioctl_rom && header && ioctl_addr[6:0]<(BALUT_LEN<<1) ) begin
+                    ba_start[balut_bit_addr+:8] <= ioctl_dout;
+                end
+            end
+            /* verilator lint_off WIDTHEXPAND */
+            always @* begin
+                bank = 0;
+                if( use_part_addr >= header_offset(ba_start[16+:16]) ) bank = 1;
+                if( use_part_addr >= header_offset(ba_start[32+:16]) ) bank = 2;
+                if( use_part_addr >= header_offset(ba_start[48+:16]) ) bank = 3;
+                if( XL && BALUT_LEN>4 && use_part_addr >= header_offset(ba_start[64+:16]) ) bank = 4;
+                if( XL && BALUT_LEN>5 && use_part_addr >= header_offset(ba_start[80+:16]) ) bank = 5;
+                if( XL && BALUT_LEN>6 && use_part_addr >= header_offset(ba_start[96+:16]) ) bank = 6;
+                if( XL && BALUT_LEN>7 && use_part_addr >= header_offset(ba_start[112+:16]) ) bank = 7;
+            end
+            assign is_prom = (!XL && BALUT_LEN>4 && use_part_addr >= header_offset(ba_start[64+:16])) ||
+                             ( XL && BALUT_LEN>8 && use_part_addr >= header_offset(ba_start[128+:16]));
+            /* verilator lint_on WIDTHEXPAND */
+        end
+    end else begin : regmap
+        // Per-entry destination tables (BALUT_MAP=1)
+        // Stage 1, in parallel with part_addr1: compare ioctl_addr with the
+        // registered entry thresholds and register the selected entry's
+        // delta, bank, PROM flag and interleave masks.
+        // Stage 2: one subtraction, the interleave bit removal and the usual
+        // prog_* registers.
+        localparam integer TBL_BYTES = BALUT_LEN<<1;
+
+        reg  [8*28-1:0] thr;        // entry start + HEADER, all ones for k>=BALUT_LEN
+        reg  [8*27-1:0] delta;      // entry start - BALUT_OFS
+        reg  [ 7:0] ge;
+        reg  [26:0] sel_delta, sel_keep, sel_ilv, rel_addr;
+        reg  [ 2:0] sel_ba;
+        reg         sel_prom, tbl_wr;
+        wire [27:0] ioctl_addr_x = { 1'b0, ioctl_addr };
+        integer     k;
+
+        assign is_prom = sel_prom;
+
+        // header table, as in the legacy BALUT path
         always @(posedge clk) begin
-            if ( ioctl_wr && ioctl_rom && header && ioctl_addr[6:0]<(BALUT_LEN<<1) ) begin
+            tbl_wr <= 0;
+            if ( ioctl_wr && ioctl_rom && header && ioctl_addr[6:0]<TBL_BYTES[6:0] ) begin
                 ba_start[balut_bit_addr+:8] <= ioctl_dout;
+                tbl_wr <= 1;
             end
         end
-        /* verilator lint_off WIDTHEXPAND */
-        always @* begin
-            bank = 0;
-            if( use_part_addr >= header_offset(ba_start[16+:16]) ) bank = 1;
-            if( use_part_addr >= header_offset(ba_start[32+:16]) ) bank = 2;
-            if( use_part_addr >= header_offset(ba_start[48+:16]) ) bank = 3;
-            if( XL && BALUT_LEN>4 && use_part_addr >= header_offset(ba_start[64+:16]) ) bank = 4;
-            if( XL && BALUT_LEN>5 && use_part_addr >= header_offset(ba_start[80+:16]) ) bank = 5;
-            if( XL && BALUT_LEN>6 && use_part_addr >= header_offset(ba_start[96+:16]) ) bank = 6;
-            if( XL && BALUT_LEN>7 && use_part_addr >= header_offset(ba_start[112+:16]) ) bank = 7;
+
+        always @(posedge clk) begin
+            for( k=0; k<8; k=k+1 ) begin
+                thr[28*k+:28] <= k>=BALUT_LEN ? ~28'd0 :
+                                 { 1'b0, header_offset(ba_start[16*k+:16]) } + { 1'b0, HEADER };
+                delta[27*k+:27] <= header_offset(ba_start[16*k+:16]) - BALUT_OFS[27*k+:27];
+            end
         end
-        assign is_prom = (!XL && BALUT_LEN>4 && use_part_addr >= header_offset(ba_start[64+:16])) ||
-                         ( XL && BALUT_LEN>8 && use_part_addr >= header_offset(ba_start[128+:16]));
-        /* verilator lint_on WIDTHEXPAND */
+
+        always @* begin
+            for( k=0; k<8; k=k+1 ) ge[k] = ioctl_addr_x >= thr[28*k+:28];
+        end
+
+        // the last entry whose start has been reached wins
+        // bytes before entry 0 go to bank 0, offset 0
+        always @(posedge clk) begin
+            sel_delta <= 0;
+            sel_ba    <= 0;
+            sel_prom  <= 0;
+            sel_keep  <= ~27'd0;
+            sel_ilv   <= 0;
+            for( k=0; k<8; k=k+1 ) begin
+                if( ge[k] ) begin
+                    sel_delta <= delta[27*k+:27];
+                    sel_ba    <= BALUT_BA[3*k+:3];
+                    sel_prom  <= BALUT_PROM[k];
+                    // address bits below the interleave bit stay in place
+                    sel_keep  <= BALUT_ILV[5*k+:5]==0 ? ~27'd0 : ~(~27'd0 << BALUT_ILV[5*k+:5]);
+                    sel_ilv   <= BALUT_ILV[5*k+:5]==0 ?   27'd0 :   27'd1 << BALUT_ILV[5*k+:5];
+                end
+            end
+        end
+
+        // interleave: bit ILV of the in-bank address selects the bank
+        // (bank = BALUT_BA + bit) and is removed from the address
+        always @* begin
+            rel_addr = use_part_addr - sel_delta;
+            eff_addr = (rel_addr & sel_keep) | ((rel_addr>>1) & ~sel_keep);
+            bank     = sel_ba + { 2'd0, |(rel_addr & sel_ilv) };
+        end
+
+`ifdef SIMULATION
+        always @(posedge clk) begin
+            if( tbl_wr && ioctl_wr && ioctl_rom && !header ) begin
+                $display("ERROR: %m data byte right after the header table. Needs two clock cycles in between");
+                $finish;
+            end
+        end
+`endif
     end
 endgenerate
 

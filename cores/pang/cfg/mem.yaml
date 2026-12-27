@@ -1,3 +1,11 @@
+clocks:
+  clk24:
+    - freq: 8M
+      outputs:
+        - cen8
+        - fm
+        - cen2
+        - pcm
 audio:
   channels:
     # PCM had its own potentiometer, before it the gain is 0.1

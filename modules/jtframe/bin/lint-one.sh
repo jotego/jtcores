@@ -67,7 +67,7 @@ parse_args() {
             -d|--def) shift
                 add_to_both -d $1;;
             -u|--undef) shift
-                add_to_both --undef $1;;
+                add_to_both -u $1;;
             --nodbg)
                 add_to_jtframe $1
                 add_to_jtsim -d JTFRAME_RELEASE;;

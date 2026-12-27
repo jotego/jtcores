@@ -8,6 +8,7 @@ clocks:
         - cen_pcm
 
 audio:
+  gain: 1.99
   channels:
     - { name: pcm, module: jt6295, rsum: 20k, fir: fir_192k_4k.csv }
 

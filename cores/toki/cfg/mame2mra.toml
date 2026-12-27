@@ -54,3 +54,8 @@ regions=[
 ]
 
 order=[ "maincpu", "audiocpu", "oki", "adpcm1", "adpcm2", "chars", "bgtiles", "fgtiles", "sprites", "proms" ]
+
+[Audio]
+volume = [
+    { machine="cabal", value=0x31 },
+]

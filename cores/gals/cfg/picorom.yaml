@@ -24,7 +24,7 @@ bustest:
       - {name: "io_rd", addr: 0x800000, access: "read.w", expect: "DSW1 0x800000, no wait"}
     checklist:
       - "Jumpers: unknown (no schematic). The PAMERA-SUB card overlays CPU 0x000000-0x03FFFF on the main board program sockets"
-      - "Board version decides the sockets; check box 83 first. galpanic (ver."
+      - "Board version decides the sockets; check it first. galpanic (ver."
       - "2.0, the core default) has the program on the PAMERA-SUB daughter card: MAME puts subic5 at even (D15-D8) and subic6 at odd, but the galpanica entry names them the other way round (pm112.subic6 even), so confirm which chip drives D15-D8 (68000 DIP pins 54-61 = D15-D8) with a continuity tester before placing the blue PicoROM."
       - "ULA-protected boards without the sub card: galpanicc has pm109p in IC6 (even) / pm110p in IC5 (odd), 27C010; galpanicb has pm110.4m2 (even) / pm109.4m1 (odd), 4-Mbit 32-pin 27C040 (64 KiB mode still works there)."
       - "Protected boards (CALC1 ULA present) have a ULA watchdog: then add watchdog read.w 0xE00000 (the core models it, 180 frames, only for galpanicb/c) and run the matching core set."

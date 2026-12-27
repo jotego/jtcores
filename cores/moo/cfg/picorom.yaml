@@ -2,7 +2,7 @@
 # jtutil picorom bustest show|gen|sim|run|report moo <set>
 bustest:
   moomesa:
-    board: "Wild West C.O.W.-Boys of Moo Mesa (Konami GX151; box 23 is a BOOTLEG, see notes)"
+    board: "Wild West C.O.W.-Boys of Moo Mesa (Konami GX151; bootleg boards differ, see notes)"
     cpu: m68k
     cpu_hz: 16000000
     rom:
@@ -24,11 +24,11 @@ bustest:
       - {name: "tile", addr: 0x1a0000, access: "read.w", expect: "056832 tile RAM 0x1A0000; may wait for the 056832 slot on the PCB"}
     checklist:
       - "The program sockets take 27C020 (MAME 151b01.q5 / 151eab02.q6; KiCad symbol says 27C010) (32-pin): a 32-pin PicoROM needs an adapter."
-      - "Jumpers: original board: none known on Q5/Q6. Bootleg (box 23): single 16-bit program EPROM moo03.rom (MAME ROM_LOAD16_WORD_SWAP, 512 KiB), see notes"
-      - "BOX 23 IS A BOOTLEG (placas.ods: 'Bootleg'), i.e."
+      - "Jumpers: original board: none known on Q5/Q6. Bootleg: single 16-bit program EPROM moo03.rom (MAME ROM_LOAD16_WORD_SWAP, 512 KiB), see notes"
+      - "A BOOTLEG board, i.e."
       - "MAME moomesabl: its 68000 program is ONE 16-bit EPROM moo03.rom (ROM_LOAD16_WORD_SWAP, 512 KiB, probably 40-pin 27C4002-style) plus moo04.rom at 0x100000, so the PicoROM pair cannot replace it directly: a 40-pin 16-bit to two-PicoROM adapter is needed (even lane = D15-D8, odd = D7-D0), with the board's A1.. driving PicoROM A0..."
       - "The bootleg also replaces the Z80/054539 sound with an OKI6295 and MAME marks it NOT_WORKING."
       - "Its main memory map (moobl_map) matches the original for every address used here (ROM 0x000000, control2 0x0DE000, inputs 0x0DA000, RAM 0x180000, sprites 0x190000, tile RAM 0x1A0000, palette 0x1C0000), so the same image applies."
-      - "The original board (box 81, borrowed) has Q5/Q6 27C020 32-pin sockets where the PicoROMs fit directly."
+      - "The original board has Q5/Q6 27C020 32-pin sockets where the PicoROMs fit directly."
       - "The jtsim reference uses the original moomesa set (the core skips bootlegs) and the moo core is still in development."
       - "Do not touch: 0x0CE000 (protection, triggers DMA), 0x0D4000 (sound IRQ), 0x0D6000 (054321 sound latches), 0x0C0000/0x0D8000 (056832 regs), 0x0C2000 (053246 regs, OBJ DMA)."

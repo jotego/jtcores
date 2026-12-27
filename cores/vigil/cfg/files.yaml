@@ -13,10 +13,6 @@ jtframe:
   - from: cpu
     get:
       - jtframe_z80.yaml
-  - from: clocking
-    get:
-      - jtframe_cen24.v
-      - jtframe_cen48.v
   - from: ram
     get:
       - jtframe_obj_buffer.v

@@ -6,7 +6,6 @@ s16:
     - jts16_mcu_romresp.v
     - jts16_shadow.v
     - jts16_snd.v
-    - jts16_cen.v
     - tilemap.yaml
     - jts16_colmix.v
     - jts16_video.v

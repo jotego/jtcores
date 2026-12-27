@@ -85,7 +85,7 @@ func (p GiteaPublisher) Publish(summary Summary, previous string) (string, error
 			}
 		}
 	}
-	body := formatGitHubSummary(summary, marker)
+	body := format_github_summary(summary, marker)
 	payload := map[string]string{"title": "MiSTer regression: " + summary.RunID[:12], "body": body}
 	path, method := "/issues", "POST"
 	if number > 0 {
@@ -140,4 +140,3 @@ func (p GiteaPublisher) request(method, path string, payload, result any) error 
 	}
 	return json.NewDecoder(io.LimitReader(response.Body, 8<<20)).Decode(result)
 }
-

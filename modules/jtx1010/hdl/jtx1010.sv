@@ -58,12 +58,20 @@ assign dout = wav_cs ? cpu_wav :
 
 localparam KEYON=0, WAV=1;
 wire keyoff;
+wire cpu_control = mmr_we && addr[6:0]=={ch,3'd0};
+reg  control_dirty = 0;
+
+always_ff @(posedge clk) begin
+    if( cen && st==31 ) control_dirty <= 0;
+    else if( st==0 && !cen ) control_dirty <= cpu_control;
+    else if( cpu_control ) control_dirty <= 1;
+end
 
 
 always_comb begin
     kon     = cfg[WAV] ? cfg[KEYON] & ~keyoff: cfg[KEYON];
     cfg_din ={cfg[7:1],kon};
-    cfg_we  = up && st==5'o30 && !kon;
+    cfg_we  = up && st==5'o30 && !kon && !control_dirty && !cpu_control;
 end
 
 jtframe_dual_ram #(.AW(7)) u_mmr(

@@ -6,7 +6,6 @@ package cmd
 
 import (
 	"errors"
-	"fmt"
 	"os"
 
 	"github.com/spf13/cobra"
@@ -31,7 +30,9 @@ func Execute() {
 	err := rootCmd.Execute()
 	if err != nil {
 		var coded interface{ ExitCode() int }
-		if errors.As(err, &coded) { os.Exit(coded.ExitCode()) }
+		if errors.As(err, &coded) {
+			os.Exit(coded.ExitCode())
+		}
 		os.Exit(1)
 	}
 }
@@ -46,7 +47,7 @@ func add_wav_cmd() {
 		Use:   "wav [test.vcd]",
 		Short: "Creates a WAV file from the given VCD dump",
 		Long:  man_blurb("jtutil-wav", "Create a WAV file from the given VCD dump."),
-		Run:   wav.RunWavCmd,
+		RunE:  wav.RunWavCmd,
 		Args:  cobra.MaximumNArgs(1),
 	}
 	wavCmd.Flags().StringP("signal", "s", "", "All signals with partial matches to this name will be dumped")
@@ -54,12 +55,18 @@ func add_wav_cmd() {
 	rootCmd.AddCommand(wavCmd)
 }
 
-func must(e ...error) {
-	if e == nil || len(e) == 0 || e[0] == nil {
-		return
-	}
-	for _, each_error := range e {
-		fmt.Println(each_error)
-	}
-	os.Exit(1)
+// exit_status ends jtutil with a given exit code. Commands that have already
+// reported the problem set cmd.SilenceErrors, so nothing else is printed
+type exit_status struct {
+	msg  string
+	code int
+}
+
+func (e exit_status) Error() string { return e.msg }
+func (e exit_status) ExitCode() int { return e.code }
+
+// silent_exit returns an exit code without an error message
+func silent_exit(cmd *cobra.Command, code int, msg string) error {
+	cmd.SilenceErrors = true
+	return exit_status{msg, code}
 }

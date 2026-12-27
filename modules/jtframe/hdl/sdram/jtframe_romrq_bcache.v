@@ -46,6 +46,10 @@ module jtframe_romrq_bcache #(parameter
     output reg [DW-1:0] dout
 );
 
+// address bit of the second 32-bit entry of a 64-bit burst:
+// 8-bit requests address bytes, 16/32-bit requests address words
+localparam HALF = DW==8 ? 2 : 1;
+
 reg [AW-1:0] addr_req;
 
 reg [AW-1:0] cached_addr0, cached_addr1, addr_l;
@@ -55,7 +59,11 @@ reg          hit0, hit1;
 reg          dend, double, cache_ok;
 wire [AW-1:0] shifted;
 
-assign sdram_addr = offset + { {SDRAMW-AW{1'b0}}, addr_req>>(DW==8)};
+// byte buses address half as many SDRAM words, so they can span the whole bank
+localparam AWW = DW==8 ? AW-1 : AW;
+wire [AWW-1:0] word_addr = addr_req[AW-1-:AWW];
+
+assign sdram_addr = offset + { {SDRAMW-AWW{1'b0}}, word_addr };
 assign data_ok    = cache_ok && {hit1,hit0}==hitl && (hit1 || hit0);
 
 always @(*) begin
@@ -93,7 +101,7 @@ always @(posedge clk) begin
                 cached_addr1 <= cached_addr0;
                 cached_data0[31:16] <= din;
                 if( double )
-                    cached_addr0[1] <= ~cached_addr0[1];
+                    cached_addr0[HALF] <= ~cached_addr0[HALF];
                 else
                     cached_addr0 <= addr_l;
                 good <= { good[0], 1'b1 };
@@ -155,6 +163,19 @@ jtframe_romrq_stats u_stats(
     .din_ok ( din_ok    ),
     .data_ok( data_ok   )
 );
+`endif
+
+`ifdef SIMULATION
+// A double burst (64 bits) wraps inside a 4-word block of the SDRAM address,
+// so the second cache entry is only right if offset is a multiple of 4 words
+always @(posedge clk) begin
+    if( !rst && DOUBLE!=0 && req && offset[1:0]!=0 ) begin
+        $display("ERROR: %m offset %X must be a multiple of 4 words with DOUBLE=1 (JTFRAME_BAn_LEN=64)", offset);
+`ifndef JTFRAME_SIM_SDRAM_NONSTOP
+        $finish;
+`endif
+    end
+end
 `endif
 
 `ifdef SIMULATION

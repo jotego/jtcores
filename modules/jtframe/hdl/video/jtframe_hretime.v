@@ -84,7 +84,7 @@ reg  [ AW-1:0] wptr=0, rptr=0;
 reg  [ HW-1:0] wcnt=0, rcnt=0, nactive=0;
 reg  [ACCW-1:0] acc=0;
 reg  [SAW-1:0] sync_wp=0;
-reg  hs_l=0, ce_slow=0, started=0, fifo_de=0, de_l=0, hs_dly=0, vs_dly=0;
+reg  hs_l=0, ce_slow=0, started=0, fifo_de=0, de_l=0, hs_dly=0, vs_dly=0, hs_b=0, vs_b=0;
 // OSD parameters latched at hsync, aligned with FIFO/accumulator reset
 reg               enable_l=0;
 reg               div_alt_l=0;
@@ -132,8 +132,8 @@ wire bypass = ~enable_l,
 // ce_slow never fires on consecutive clocks (period >= 2*STEP)
 
 assign ce_out = bypass ? ce_in : ce_slow,
-       hs_out = bypass ? hs_in : hs_dly,
-       vs_out = bypass ? vs_in : vs_dly,
+       hs_out = bypass ? hs_b  : hs_dly,
+       vs_out = bypass ? vs_b  : vs_dly,
        de_out = bypass ? de_l  : fifo_de,
        dout   = bypass ? din_l : fifo_dout;
 
@@ -167,6 +167,8 @@ always @(posedge clk) begin
     if( ce_in ) begin
         din_l <= din;
         de_l  <= de_in;
+        hs_b  <= hs_in; // same delay as the colour and DE
+        vs_b  <= vs_in;
     end
 end
 

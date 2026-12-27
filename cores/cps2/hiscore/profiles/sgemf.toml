@@ -1,0 +1,8 @@
+fingerprint = "caf11df84fd3fedbf466fac1c091d25f8410080ed08897e420deca2e043dd4c5"
+
+eeprom = [0x001f42, 0x001ff4, 0x00201e, 0x00203e, 0x0020d8, 0x0020dc]
+
+hooks = [
+    { address = 0x01cf9e, symbol = "sgemf_defaults", sha256 = "2f4a2ff756ef077287acaa9b797eddd8a54abd6555444855a06d69965b810eca" },
+    { address = 0x01c862, symbol = "sgemf_name_store", sha256 = "609c272b7a44c71c10c60e40196865b8373cf005bd9bd09702082f1edfaf1cb3" },
+]

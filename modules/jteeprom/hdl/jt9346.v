@@ -29,7 +29,52 @@ module jt9346 #(
     // chip interface
     input           sclk,       // serial clock
     input           sdi,         // serial data in
+    output          sdo,         // serial data out and ready/not busy signal
+    input           scs,         // chip select, active high. Goes low in between instructions
+    // Dump access
+    input           dump_clk,
+    input  [AW-1:0] dump_addr,
+    input           dump_we,
+    input  [DW-1:0] dump_din,
+    output [DW-1:0] dump_dout,
+    // NVRAM contents changed
+    input           dump_clr,   // Clear the flag
+    output          dump_flag   // There was a write
+);
+
+jt9346_configurable #(.AW(AW), .CW(CW), .DW(DW)) u_eeprom(
+    .rst       ( rst       ),
+    .clk       ( clk       ),
+    .sclk      ( sclk      ),
+    .sdi       ( sdi       ),
+    .sdo       ( sdo       ),
+    .scs       ( scs       ),
+    .short_cmd ( 1'b0      ),
+    .dump_clk  ( dump_clk  ),
+    .dump_addr ( dump_addr ),
+    .dump_we   ( dump_we   ),
+    .dump_din  ( dump_din  ),
+    .dump_dout ( dump_dout ),
+    .dump_clr  ( dump_clr  ),
+    .dump_flag ( dump_flag )
+);
+
+endmodule
+
+module jt9346_configurable #(
+    parameter
+    AW=6,   // Memory address bits
+    CW=AW,  // bits between the 2-bit op command and the data
+    DW=16,
+    CW_SHORT=CW // Optional alternate command length
+) (
+    input           rst,        // system reset
+    input           clk,        // system clock
+    // chip interface
+    input           sclk,       // serial clock
+    input           sdi,         // serial data in
     output      reg sdo,         // serial data out and ready/not busy signal
+    input           short_cmd,  // Select CW_SHORT at the command start bit
     input           scs,         // chip select, active high. Goes low in between instructions
     // Dump access
     input           dump_clk,
@@ -43,7 +88,9 @@ module jt9346 #(
 );
 
 
-reg           erase_en, write_all;
+localparam SHORT_AW = CW_SHORT < AW ? CW_SHORT : AW;
+
+reg           erase_en, write_all, short_active;
 reg           sdi_l;
 reg           last_sclk, mem_we;
 reg  [   1:0] dout_up;
@@ -56,6 +103,10 @@ reg  [   1:0] op;
 reg  [   6:0] st;
 wire [DW-1:0] next_data = { newdata[DW-2:0], sdi };
 wire [CW+1:0] full_op = { op, addr };
+wire [CW+1:0] next_op = { full_op[CW:0], sdi };
+wire [1:0]    command = short_active ? next_op[CW_SHORT+:2] : next_op[CW+:2];
+wire [1:0]    subcommand = short_active ? next_op[CW_SHORT-1-:2] : next_op[CW-1-:2];
+wire          bulk_end = short_active ? &addr[SHORT_AW-1:0] : &addr[AW-1:0];
 
 `ifdef SIMULATION
 wire [AW-1:0] next_addr = {addr[AW-2:0], sdi};
@@ -102,6 +153,7 @@ jt9346_dual_ram #(.DW(DW), .AW(AW)) u_ram(
 always @(posedge clk, posedge rst) begin
     if( rst ) begin
         erase_en <= 0;
+        short_active <= 0;
         newdata  <= {DW{1'b1}};
         mem_we   <= 0;
         st       <= IDLE;
@@ -121,7 +173,9 @@ always @(posedge clk, posedge rst) begin
         else if(mem_we) dump_flag <= 1;
 
         dout_up <= dout_up>>1;
-        if( !scs ) begin
+        // A selected runtime width bounds the self-timed bulk operation.
+        // Dropping CS after the command does not cancel its pending writes.
+        if( !scs && !(CW_SHORT!=CW && st==WRITE_ALL) ) begin
             st <= IDLE;
         end else begin
             if( sclk_posedge && scs ) sdi_l <= sdi;
@@ -130,14 +184,16 @@ always @(posedge clk, posedge rst) begin
                     sdo    <= 1; // ready
                     if( sclk_posedge && scs && sdi && !sdi_l ) begin
                         st <= RX;
-                        rx_cnt <= 16'h1 << (CW+1);
+                        short_active <= CW_SHORT!=CW && short_cmd;
+                        rx_cnt <= 16'h1 << ((CW_SHORT!=CW && short_cmd ? CW_SHORT : CW)+1);
                     end
                 end
                 RX: if( sclk_posedge && scs ) begin
                     rx_cnt <= rx_cnt>>1;
-                    { op, addr } <= { full_op[CW:0], sdi };
+                    { op, addr } <= next_op;
                     if( rx_cnt[0] ) begin
-                        case( full_op[CW:CW-1] ) // op is in bits 6:5
+                        if( short_active ) addr <= {{(CW-CW_SHORT){1'b0}},next_op[CW_SHORT-1:0]};
+                        case( command )
                             2'b10: begin
                                 st      <= READ;
                                 sdo     <= 0;
@@ -158,7 +214,7 @@ always @(posedge clk, posedge rst) begin
                                 st <= WAIT;
                             end
                             2'b00:
-                                case( full_op[CW-2:CW-3] )
+                                case( subcommand )
                                     2'b11: begin
                                         `REPORT_ERASEEN
                                         erase_en <= 1'b1;
@@ -174,6 +230,11 @@ always @(posedge clk, posedge rst) begin
                                             `REPORT_ERASEALL
                                             sdo     <= 0; // busy
                                             newdata <= {DW{1'b1}};
+                                            if( CW_SHORT!=CW ) begin
+                                                addr    <= 0;
+                                                mem_din <= {DW{1'b1}};
+                                                mem_we  <= 1;
+                                            end
                                             st      <= WRITE_ALL;
                                         end else begin
                                             st <= WAIT;
@@ -220,9 +281,16 @@ always @(posedge clk, posedge rst) begin
                     st <= IDLE;
                 end
                 WRITE_ALL: begin
-                    addr   <= addr+1'd1;
-                    mem_we <= 1;
-                    if( &addr ) st <= WAIT;
+                    // The preceding cycle already armed the last write.
+                    // Do not advance to the first word outside the short window.
+                    if( CW_SHORT!=CW && bulk_end ) begin
+                        st  <= WAIT;
+                        sdo <= 1;
+                    end else begin
+                        addr   <= addr+1'd1;
+                        mem_we <= 1;
+                        if( &addr ) st <= WAIT;
+                    end
                 end
                 WAIT: begin
                     if (!scs) st<=IDLE;
@@ -253,7 +321,9 @@ module jt9346_dual_ram #(parameter DW=8, AW=10) (
     `endif
 );
 
+/* verilator lint_off MULTIDRIVEN */
 (* ramstyle = "no_rw_check" *) reg [DW-1:0] mem[0:(2**AW)-1];
+/* verilator lint_on MULTIDRIVEN */
 
 `ifdef SIMULATION
 integer rstcnt;

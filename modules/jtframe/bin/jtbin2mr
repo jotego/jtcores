@@ -38,7 +38,9 @@ Usage:
 
 jtbin2mr [build hash]
 
--m, --mr        MiSTer host name or IP address
+-m, --mr        MiSTer host name or IP address. Without it, the host comes from
+                the MRHOST variable or else from the first entry of boards: in
+                \$JOTEGO/regression.yaml
 -g, --git       Uses JTBIN as the source folder, rather than \$JTROOT/release
 -h, --help      Help
 -v, --verbose
@@ -146,12 +148,27 @@ function select_source {
 
 function set_mister_defaults {
     if [ -z "$MRHOST" ]; then
-        MRHOST=mister.home
+        MRHOST=$(first_lab_board)
     fi
 
     if [ -z "$MRUSER" ]; then
         MRUSER=root
     fi
+}
+
+# First entry of boards: in the lab file, as a flow list [a, b] or a block list
+function first_lab_board {
+    local file=${JOTEGO:+$JOTEGO/regression.yaml}
+    if [ -z "$file" ] || [ ! -f "$file" ]; then return; fi
+    awk '
+        function clean(s) { gsub(/["\047 \t]/, "", s); return s }
+        inlist && /^[ \t]*-/ { sub(/^[ \t]*-/, ""); sub(/#.*/, ""); print clean($0); exit }
+        inlist && /^[^ \t#]/ { exit }
+        /^boards:/ {
+            rest = $0; sub(/^boards:[ \t]*/, "", rest); sub(/#.*/, "", rest)
+            if (rest ~ /^\[/) { sub(/^\[/, "", rest); split(rest, a, /[],]/); print clean(a[1]); exit }
+            inlist = 1
+        }' "$file"
 }
 
 function gather_files {
@@ -175,6 +192,10 @@ function copy_to_mister {
     if [ -n "$V" ]; then echo -e "\nCopying the files to MiSTer"; fi
     if [ "$SKIP_SD" = 0 ] && [ -d "$SDCARD" ]; then
         copy_to_sd_card
+    elif [ -z "$MRHOST" ]; then
+        echo "No MiSTer host: pass -m, set MRHOST, or set JOTEGO and list boards: in \$JOTEGO/regression.yaml"
+        rm -rf "$TEMP"
+        exit 1
     elif ping -c 1 -q "$MRHOST" > /dev/null; then
         copy_over_network
     else

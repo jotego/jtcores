@@ -1,0 +1,22 @@
+[tasks]
+prove
+cover
+
+[options]
+prove: mode prove
+prove: depth 6
+cover: mode cover
+cover: depth 20
+
+[engines]
+smtbmc bitwuzla
+
+[script]
+plugin -i slang
+read_slang --formal --top jtframe_hd6309_arith jtframe_hd6309_arith.v divider.sv
+prep -top jtframe_hd6309_arith
+check -assert
+
+[files]
+../../../hdl/cpu/jtframe_hd6309_arith.v
+divider.sv

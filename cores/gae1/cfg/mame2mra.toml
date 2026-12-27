@@ -118,3 +118,11 @@ regions=[
 order=[
     "maincpu", "gfx", "oki", "snd0"
 ]
+
+[Audio]
+volume = [
+    { machine="bigkarnk", value=0x72 },
+    { machine="biomtoy", value=0xFF },
+    { machine="squash", value=0xFF },
+    { machine="thoop", value=0x96 },
+]

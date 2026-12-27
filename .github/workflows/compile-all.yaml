@@ -2,7 +2,17 @@ name: Compile all
 
 on:
   workflow_dispatch:
+    inputs:
+      targets:
+        description: 'all: every platform. mister: MiSTer only, for a quicker regression build'
+        type: choice
+        options: [ all, mister ]
+        default: all
   workflow_call:
+    inputs:
+      targets:
+        type: string
+        default: all
   repository_dispatch:
     types: rebuild
   schedule:
@@ -80,13 +90,14 @@ jobs:
 
   compile_cores13:
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     defaults:
       run:
         shell: bash
     needs:
       - check_schedule
       - list_cores
-    if: ${{ github.repository != 'jotego/jtcores-private' && needs.check_schedule.outputs.should_compile == 'true' }}
+    if: ${{ github.repository != 'jotego/jtcores-private' && needs.check_schedule.outputs.should_compile == 'true' && inputs.targets != 'mister' }}
     strategy:
       fail-fast: false
       matrix:
@@ -109,6 +120,7 @@ jobs:
 
   mister-pocket:
     runs-on: ubuntu-latest
+    timeout-minutes: 160
     defaults:
       run:
         shell: bash
@@ -128,7 +140,7 @@ jobs:
       - id: compile
         run: |
           # Compilation on Quartus 20.1
-          docker run -e BETAKEY=${{ secrets.BETAKEY }} --network host -v `pwd`:/jtcores jotego/jtcore20 /jtcores/modules/jtframe/devops/xjtcore.sh ${{matrix.core}} mister pocket
+          docker run -e BETAKEY=${{ secrets.BETAKEY }} --network host -v `pwd`:/jtcores jotego/jtcore20 /jtcores/modules/jtframe/devops/xjtcore.sh ${{matrix.core}} ${{ inputs.targets == 'mister' && 'mister' || 'mister pocket' }}
       - id: upload
         uses: actions/upload-artifact@v6
         with:
@@ -138,13 +150,14 @@ jobs:
 
   sidis:
     runs-on: ubuntu-latest
+    timeout-minutes: 120
     defaults:
       run:
         shell: bash
     needs:
       - check_schedule
       - list_cores
-    if: ${{ github.repository != 'jotego/jtcores-private' && needs.check_schedule.outputs.should_compile == 'true' }}
+    if: ${{ github.repository != 'jotego/jtcores-private' && needs.check_schedule.outputs.should_compile == 'true' && inputs.targets != 'mister' }}
     strategy:
       fail-fast: false
       matrix:

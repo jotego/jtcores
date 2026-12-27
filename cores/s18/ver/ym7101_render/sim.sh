@@ -16,11 +16,12 @@ directory; baseline HDL is taken from the explicitly identified source tree and
 renamed there so both implementations can be elaborated together.
 
 Defaults:
-  baseline: /nobackup/tasks/jtcores-180/baseline/source (SHA 3dc6b88e...)
+  baseline: none, give a checkout of SHA 3dc6b88e... with --baseline-dir
+            or YM7101_BASELINE_DIR
   candidate: cores/s18/hdl in this checkout (including ym7101_raster.v)
   frame timing: $JTFRAME/hdl/video/jtframe_vtimer.v
   production S16 timing: cores/s16/hdl/jts16_vtimer.v
-  build: /nobackup/tasks/jtcores-180/render
+  build: $TMPDIR/jtcores-<uid>/ym7101_render (/tmp without TMPDIR)
 
 Set JTFRAME by sourcing setprj.sh before running this script.
 EOF
@@ -143,9 +144,9 @@ build_runner() {
 }
 
 main() {
-    local base_default=/nobackup/tasks/jtcores-180/baseline/source
+    local base_default=
     local sha_default=3dc6b88e0204fd3abbb462b34f428757f8596e94
-    local build_default=/nobackup/tasks/jtcores-180/render
+    local build_default=${TMPDIR:-/tmp}/jtcores-$(id -u)/ym7101_render
     local started status dry_run=0 use_staged=0
     local -a run_args=()
     local COPY_START=active COPY_START_EXPLICIT=0
@@ -277,6 +278,7 @@ main() {
         CPU_START_DELAY96=2
     fi
     command -v verilator >/dev/null || die "verilator not found"
+    [[ -n "$BASELINE_DIR" ]] || die "give the baseline checkout with --baseline-dir or YM7101_BASELINE_DIR"
     BASELINE_DIR=$(resolve_path "$BASELINE_DIR")
     CANDIDATE_DIR=$(resolve_path "$CANDIDATE_DIR")
     BUILD_DIR=$(mkdir -p "$BUILD_DIR" && resolve_path "$BUILD_DIR")

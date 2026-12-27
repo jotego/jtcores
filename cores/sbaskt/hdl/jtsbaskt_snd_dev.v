@@ -11,6 +11,7 @@ module jtsbaskt_snd_dev #(
     input               clk,
     input               snd_cen,    // 3.5MHz
     input               psg_cen,    // 1.7MHz
+    input               vlm_cen,
     // Sound CPU
     output      [15:0]  A,
     input       [ 7:0]  din,
@@ -44,7 +45,7 @@ module jtsbaskt_snd_dev #(
     output     [15:0]   pcm_addr, // only 8kB ROMs actually used
     input      [ 7:0]   pcm_data,
     input      [ 7:0]   debug_bus,
-    input               pcm_ok,
+    output              pcm_cs,
     // sound output
     output     signed [10:0] psg,
     output     signed [ 9:0] vlm,
@@ -66,13 +67,16 @@ assign vlm_mux = ~vlm_sel ? vlm_data :
                ~vlm_me_b ? pcm_data : 8'hff;
 assign pcm_addr[15:13]=0;
 assign irq_ack = ~iorq_n & ~m1_n;
-assign vlm_ceng = snd_cen & ( vlm_me_b | pcm_ok );
+assign vlm_ceng = vlm_cen & ~rst;
+assign pcm_cs   = ~vlm_me_b;
 assign rom_addr = A[13:0];
 
 always @(posedge clk, posedge rst) begin
     if( rst ) begin
         latch    <= 0;
         psg_data <= 0;
+        vlm_data <= 0;
+        rdac     <= 0;
         cnt      <= 0;
     end else begin
         if( psg_cen     ) cnt<=cnt+1'd1;
@@ -112,7 +116,9 @@ vlm5030_gl u_vlm(
     .i_oscen ( vlm_ceng     ),
     .i_start ( vlm_st       ),
     .i_vcu   ( 1'b0         ),
+    .i_vref  ( 1'b1         ),
     .i_tst1  ( 1'b0         ),
+    .i_tst3  ( 1'b1         ),
     .o_tst2  (              ),
     .o_tst4  (              ),
     .i_d     ( vlm_mux      ),

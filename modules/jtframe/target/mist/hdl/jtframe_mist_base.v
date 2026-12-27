@@ -109,7 +109,6 @@ module jtframe_mist_base #(parameter
 
     output [ 3:0]   but_coin,   // buttons, active high
     output [ 3:0]   but_start,
-    // PS2 pins are outputs if NEPTUNO isn't defined
     inout           ps2_kbd_clk,
     inout           ps2_kbd_data,
     // Sound
@@ -123,14 +122,6 @@ module jtframe_mist_base #(parameter
     output          I2S_DATA,
     output          SPDIF,
 
-    // Direct joystick connection (Neptuno / MC)
-    input   [5:0]   joy1_bus,
-    input   [5:0]   joy2_bus,
-    output          JOY_SELECT,
-    
-   // Buttons for MC2(+)
-    input    [ 3:0] BUTTON_n,
-        
     // ROM load from SPI
     output [25:0]   ioctl_addr,
     output [ 7:0]   ioctl_dout,
@@ -295,7 +286,6 @@ wire  [7:0] i2c_din;
 wire        i2c_ack;
 wire        i2c_end;
 
-`ifndef NEPTUNO
     wire [1:0]  buttons;
     assign but_coin    = 4'd0;
     assign but_start   = 4'd0;
@@ -389,23 +379,6 @@ wire        i2c_end;
         .mouse_strobe   ( mouse_st  ),
         .mouse_idx      ( mouse_idx )
     );
-`else
-    assign cab_hold_reset = 1'b0;
-    assign cab_active = 1'b0;
-    assign cab_inputs = 21'd0;
-    assign cab_dipsw_valid = 1'b0;
-    assign cab_dipsw = 32'd0;
-    assign cab_dump_pause = 1'b0;
-    assign video_read_consume = 1'b0;
-    assign video_pixel_addr = 10'd0;
-    assign video_rx_strobe = 1'b0;
-    assign video_rx_cmd = 8'd0;
-    assign video_rx_byte = 8'd0;
-    assign video_rx_index = 5'd0;
-    assign video_cab_frame = 32'd0;
-    assign ypbpr     = 0;
-    assign no_csync  = 1;
-`endif
 // Simulation:
 `else // these inputs are not used in simulation:
     assign joystick1 = 32'd0;
@@ -439,7 +412,6 @@ wire        i2c_end;
     assign ypbpr = 1'b0;
 `endif
 
-`ifndef NEPTUNO
     data_io #(.ROM_DIRECT_UPLOAD(1'b1), .USE_QSPI(QSPI)) u_datain (
         .clkref_n           ( 1'b0              ),
         .SPI_SCK            ( SPI_SCK           ),
@@ -481,69 +453,6 @@ wire        i2c_end;
         .hdd0_ena           (                   ),
         .hdd1_ena           (                   )
     );
-
-    assign JOY_SELECT=0;
-`else
-    // Neptuno
-    wire [8:0]  nept_controls;
-    assign but_coin    = nept_controls[7:4];
-    assign but_start   = nept_controls[3:0];
-    // Mouse not supported
-    assign mouse_st    = 0;
-    assign mouse_dx    = 0;
-    assign mouse_dy    = 0;
-    assign mouse_idx   = 0;
-    assign mouse_f     = 0;
-
-    jtframe_neptuno_io u_neptuno_io(
-        .sdram_init     ( sdram_init    ),
-        .clk_sys        ( clk_sys       ),
-        .clk_rom        ( clk_rom       ),
-        .hs             ( game_hs       ),
-
-        .SPI_SCK        ( SPI_SCK       ),
-        .SPI_SS2        ( SPI_SS2       ),
-        .SPI_DI         ( SPI_DI        ),
-        .SPI_DO         ( SPI_DO        ),
-
-        // Config string
-        .cfg_addr       ( cfg_addr      ),
-        .cfg_dout       ( cfg_dout      ),
-
-        .ioctl_download ( ioctl_download),
-        .ioctl_index    ( ioctl_index   ),
-        .ioctl_wr       ( ioctl_wr      ),
-        .ioctl_addr     ( ioctl_addr    ),
-        .ioctl_dout     ( ioctl_dout    ),
-
-        .core_mod       ( core_mod      ),
-        .status         ( status        ),
-        .scan2x_enb     ( scan2x_enb    ),
-
-        // DB9 Joysticks
-        .joy1_bus       ( joy1_bus      ),
-        .joy2_bus       ( joy2_bus      ),
-        .JOY_SELECT     ( JOY_SELECT    ),
-        
-        .BUTTON_n       ( BUTTON_n      ),
-        
-        // keyboard
-        .ps2_kbd_clk    ( ps2_kbd_clk   ),
-        .ps2_kbd_data   ( ps2_kbd_data  ),
-
-        .joystick1      (joystick1[11:0]),
-        .joystick2      (joystick2[11:0]),
-        .controls       ( nept_controls )
-    );
-
-    assign joystick1[31:12] = 0;
-    assign joystick2[31:12] = 0;
-    assign joystick3        = 0;
-    assign joystick4        = 0;
-    assign joyana_l1        = 0;
-    assign joyana_r1        = 0;
-    assign ioctl_upload     = 0;
-`endif
 
 reg [1:0] scanlines;
 reg       bw_en, blend_en;

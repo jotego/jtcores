@@ -6,42 +6,52 @@ package cmd
 
 import (
 	"encoding/json"
-	"encoding/xml"
 	"fmt"
-	"github.com/spf13/cobra"
+	"jotego/jtframe/mra"
 	"os"
 	"path/filepath"
 	"sort"
 	"strings"
+
+	"github.com/spf13/cobra"
 )
 
 func init() {
 	md5Cmd := &cobra.Command{
 		Use:   "md5",
-		Short: "Update the MD5 sum value of all MRA files in $JTBIN/md5.md",
+		Short: "Write md5.md with the MD5 sums of the MRA files in $JTBIN",
 		Long:  man_blurb("jtutil-md5", "Update the MD5 sum values recorded for MRA files."),
-		Run:   run_md5_command,
+		RunE:  run_md5_command,
 	}
 
-	jtbin := os.Getenv("JTBIN")
 	md5Cmd.Flags().StringP("compare", "c", "", "json file to compare with")
-	md5Cmd.Flags().StringP("path", "p", jtbin, "path to the mra folder to explore")
+	md5Cmd.Flags().StringP("path", "p", "", "path to the mra folder to explore (default $JTBIN)")
 	rootCmd.AddCommand(md5Cmd)
 }
 
-func run_md5_command(cmd *cobra.Command, args []string) {
+func run_md5_command(cmd *cobra.Command, args []string) error {
+	cmd.SilenceUsage = true
 	mrapath, _ := cmd.Flags().GetString("path")
-	newfile, e := list_md5(mrapath)
-	must(e, fmt.Errorf("while listing md5"))
-	reference, _ := cmd.Flags().GetString("compare")
-	if reference != "" {
-		diff, e := compare(newfile, reference)
-		must(e)
-		if len(diff) != 0 {
-			report_comparison(diff)
-			os.Exit(1)
-		}
+	if mrapath == "" {
+		mrapath = os.Getenv("JTBIN")
 	}
+	newfile, e := list_md5(mrapath)
+	if e != nil {
+		return fmt.Errorf("while listing md5: %w", e)
+	}
+	reference, _ := cmd.Flags().GetString("compare")
+	if reference == "" {
+		return nil
+	}
+	diff, e := compare(newfile, reference)
+	if e != nil {
+		return e
+	}
+	if len(diff) != 0 {
+		report_comparison(diff)
+		return silent_exit(cmd, 1, "MD5 sums differ")
+	}
+	return nil
 }
 
 func list_md5(mrafolder string) (filename string, e error) {
@@ -78,19 +88,13 @@ func (clc *md5Collector) collect_all_mra() (e error) {
 			return nil
 		}
 		// get the information
-		var game MRA
 		buf, e := os.ReadFile(fname)
 		if e != nil {
 			return e
 		}
-		xml.Unmarshal(buf, &game)
-		if slc, _ := clc.bycore[game.Rbf]; slc == nil {
-			clc.bycore[game.Rbf] = make([]*MRA, 1)
-			clc.bycore[game.Rbf][0] = &game
-		} else {
-			clc.bycore[game.Rbf] = append(clc.bycore[game.Rbf], &game)
-		}
-		all = append(all, &game)
+		game, _ := mra.ParseMRA(buf) // incomplete files are listed too
+		clc.bycore[game.Rbf] = append(clc.bycore[game.Rbf], game)
+		all = append(all, game)
 		return nil
 	}
 	e = filepath.WalkDir(clc.mrafolder, get_mradata)
@@ -151,21 +155,9 @@ type md5Collector struct {
 
 type MRACollection []*MRA
 
-type MRA struct {
-	Name    string   `xml:"name"`
-	Setname string   `xml:"setname"`
-	Rbf     string   `xml:"rbf"`
-	Rom     []MRAROM `xml:"rom"`
-	Dip     struct {
-		Default string `xml:"default,attr"`
-	} `xml:"switches"`
-}
+type MRA = mra.MRA
 
-type MRAROM struct {
-	Index int    `xml:"index,attr"`
-	Zip   string `xml:"zip,attr"`
-	Md5   string `xml:"asm_md5,attr"`
-}
+type MRAROM = mra.MRAROM
 
 func compare(newfile, reference string) (diff []string, e error) {
 	var new, ref MRACollection
@@ -202,7 +194,7 @@ func compare_md5(new, ref MRACollection) (diff []string) {
 		if refset == nil {
 			continue
 		}
-		if newset.Rom[0].Md5 != refset.Rom[0].Md5 {
+		if first_md5(newset) != first_md5(refset) {
 			diff = append(diff, newset.Setname)
 		}
 	}
@@ -210,6 +202,13 @@ func compare_md5(new, ref MRACollection) (diff []string) {
 		diff = nil
 	}
 	return diff
+}
+
+func first_md5(mra *MRA) string {
+	if len(mra.Rom) == 0 {
+		return ""
+	}
+	return mra.Rom[0].Md5
 }
 
 func find_by_setname(all_mra MRACollection, name string) *MRA {

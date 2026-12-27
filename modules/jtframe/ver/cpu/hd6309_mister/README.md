@@ -53,21 +53,26 @@ Source `setprj.sh` from the repository root. For each mode, record the SHA-256
 of `mc6809i.v` and `jtframe_hd6309_arith.v`; the build script copies the sources
 into an isolated build directory and records hashes for every HDL source.
 
+The script needs `MISTER_TEMPLATE`, a checkout of MiSTer's Template_MiSTer,
+and `SKILL_DIR`, the folder of the mister-module-test skill that holds the test
+transport RTL. `quartus_sh` is taken from `PATH` or `$QUARTUS_ROOTDIR/bin`
+unless `QUARTUS_SH` is set. `BUILD_DIR` defaults to a new folder under `$TMPDIR`.
+
 ```bash
 source setprj.sh
 HARNESS=modules/jtframe/ver/cpu/hd6309_mister
+export MISTER_TEMPLATE=<Template_MiSTer checkout> SKILL_DIR=<mister-module-test skill>
 TARGET_INSTRUCTIONS=99999975 NATIVE_MODE=0 \
-  BUILD_DIR=/nobackup/tasks/jtcores-147/hd6309_mister_emu \
+  BUILD_DIR=<output folder>/hd6309_mister_emu \
   bash "$HARNESS/scripts/build_hd6309_mister.sh"
 TARGET_INSTRUCTIONS=99999975 NATIVE_MODE=1 \
-  BUILD_DIR=/nobackup/tasks/jtcores-147/hd6309_mister_native \
+  BUILD_DIR=<output folder>/hd6309_mister_native \
   bash "$HARNESS/scripts/build_hd6309_mister.sh"
 ```
 
-Build a temporary module-test Main from `/nobackup/tasks/jtcores-skills-2/firmware`
+Build a temporary module-test Main from the mister-module-test firmware
 (commit `e8b4ea0d56e2328282382fea34b2349025483ff5`). For each mode, run
-`/home/jtejada/jtcores-skills/skills/mister-module-test/scripts/host_module_test.py`
-with its RBF, the temporary Main binary, a distinct output path, and a timeout
+the skill's `scripts/host_module_test.py` with its RBF, the temporary Main binary, a distinct output path, and a timeout
 long enough for the 100-million-instruction capture. The helper captures the
 active stock Main/core, loads the test RBF temporarily, retrieves the result,
 restarts stock Main, reloads the captured core, and checks restoration. Keep

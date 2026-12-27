@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 Jose Tejada Gomez
+ * SPDX-License-Identifier: GPL-3.0-or-later */
+
 package vcd
 
 import (
@@ -7,7 +10,7 @@ import (
 )
 
 func Test_expandFrameDiffBraces(t *testing.T) {
-	got := expandFrameDiffBraces("wr_{a,b}")
+	got := expand_frame_diff_braces("wr_{a,b}")
 	if len(got) != 2 {
 		t.Fatalf("expected 2 expansions, got %d", len(got))
 	}
@@ -17,7 +20,7 @@ func Test_expandFrameDiffBraces(t *testing.T) {
 }
 
 func Test_parseFrameDiffRanges(t *testing.T) {
-	ranges, err := parseFrameDiffRanges("", 2)
+	ranges, err := parse_frame_diff_ranges("", 2)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -25,7 +28,7 @@ func Test_parseFrameDiffRanges(t *testing.T) {
 		t.Fatalf("unexpected default range: %#v", ranges)
 	}
 
-	ranges, err = parseFrameDiffRanges("10-12,15,20-", 2)
+	ranges, err = parse_frame_diff_ranges("10-12,15,20-", 2)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -88,18 +91,18 @@ b11 #
 		t.Fatal(err)
 	}
 
-	ln, ss := LoadVCD(path)
+	ln, ss, _ := LoadVCD(path)
 	defer ln.Close()
 
-	frameSig := findFrameCountSignal(ss)
-	if frameSig == nil {
+	frame_sig := find_frame_count_signal(ss)
+	if frame_sig == nil {
 		t.Fatal("frame_cnt not found")
 	}
-	scopeRoot, err := resolveFrameDiffScope(ss, "u_obj")
+	scope_root, err := resolve_frame_diff_scope(ss, "u_obj")
 	if err != nil {
 		t.Fatal(err)
 	}
-	selected, err := selectFrameDiffSignals(ss, scopeRoot, "u_obj/*")
+	selected, err := select_frame_diff_signals(ss, scope_root, "u_obj/*")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -107,7 +110,7 @@ b11 #
 		t.Fatalf("unexpected selected signals: %d", len(selected))
 	}
 
-	frames, err := collectFrameDiffData(ln, ss, frameSig, selected, nil)
+	frames, err := collect_frame_diff_data(ln, ss, frame_sig, selected, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -168,14 +171,14 @@ $end
 		t.Fatal(err)
 	}
 
-	ln, ss := LoadVCD(path)
+	ln, ss, _ := LoadVCD(path)
 	defer ln.Close()
 
-	scopeRoot, err := resolveFrameDiffScope(ss, "u_obj/data")
+	scope_root, err := resolve_frame_diff_scope(ss, "u_obj/data")
 	if err != nil {
 		t.Fatal(err)
 	}
-	when, err := parseFrameDiffWhen(ss, scopeRoot, "wr_en==1")
+	when, err := parse_frame_diff_when(ss, scope_root, "wr_en==1")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -185,7 +188,7 @@ $end
 	if when.expected != 1 {
 		t.Fatalf("unexpected when value: %d", when.expected)
 	}
-	when, err = parseFrameDiffWhen(ss, scopeRoot, "TOP.game_test.u_obj.wr_en==0")
+	when, err = parse_frame_diff_when(ss, scope_root, "TOP.game_test.u_obj.wr_en==0")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -196,7 +199,7 @@ $end
 		t.Fatalf("unexpected explicit when value: %d", when.expected)
 	}
 	for _, expr := range []string{"wr_en", "wr_en==2", "wr_en!=1", "missing==1"} {
-		if _, err := parseFrameDiffWhen(ss, scopeRoot, expr); err == nil {
+		if _, err := parse_frame_diff_when(ss, scope_root, expr); err == nil {
 			t.Fatalf("expected %q to fail", expr)
 		}
 	}
@@ -250,29 +253,29 @@ b00000101 "
 		t.Fatal(err)
 	}
 
-	ln, ss := LoadVCD(path)
+	ln, ss, _ := LoadVCD(path)
 	defer ln.Close()
 
-	frameSig := findFrameCountSignal(ss)
-	if frameSig == nil {
+	frame_sig := find_frame_count_signal(ss)
+	if frame_sig == nil {
 		t.Fatal("frame_cnt not found")
 	}
-	scopeRoot, err := resolveFrameDiffScope(ss, "u_obj/data")
+	scope_root, err := resolve_frame_diff_scope(ss, "u_obj/data")
 	if err != nil {
 		t.Fatal(err)
 	}
-	selected, err := selectFrameDiffSignals(ss, scopeRoot, "u_obj/data")
+	selected, err := select_frame_diff_signals(ss, scope_root, "u_obj/data")
 	if err != nil {
 		t.Fatal(err)
 	}
 	if len(selected) != 1 {
 		t.Fatalf("unexpected selected signals: %d", len(selected))
 	}
-	when, err := parseFrameDiffWhen(ss, scopeRoot, "wr_en==1")
+	when, err := parse_frame_diff_when(ss, scope_root, "wr_en==1")
 	if err != nil {
 		t.Fatal(err)
 	}
-	frames, err := collectFrameDiffData(ln, ss, frameSig, selected, when)
+	frames, err := collect_frame_diff_data(ln, ss, frame_sig, selected, when)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -336,18 +339,18 @@ $end
 		t.Fatal(err)
 	}
 
-	ln, ss := LoadVCD(path)
+	ln, ss, _ := LoadVCD(path)
 	defer ln.Close()
 
-	scopeRoot, err := resolveFrameDiffScope(ss, "u_obj/wr_*")
+	scope_root, err := resolve_frame_diff_scope(ss, "u_obj/wr_*")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if scopeRoot != "TOP.game_test.u_obj" {
-		t.Fatalf("unexpected scope root: %q", scopeRoot)
+	if scope_root != "TOP.game_test.u_obj" {
+		t.Fatalf("unexpected scope root: %q", scope_root)
 	}
 
-	selected, err := selectFrameDiffSignals(ss, scopeRoot, "u_obj/wr_*")
+	selected, err := select_frame_diff_signals(ss, scope_root, "u_obj/wr_*")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -360,7 +363,7 @@ $end
 }
 
 func Test_splitFrameDiffPattern(t *testing.T) {
-	scope, glob, err := splitFrameDiffPattern("u_video.u_obj/wr_*")
+	scope, glob, err := split_frame_diff_pattern("u_video.u_obj/wr_*")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -373,7 +376,7 @@ func Test_splitFrameDiffPattern(t *testing.T) {
 }
 
 func Test_splitFrameDiffPatternRejectsMultipleSlashes(t *testing.T) {
-	_, _, err := splitFrameDiffPattern("u_video/u_obj/wr_*")
+	_, _, err := split_frame_diff_pattern("u_video/u_obj/wr_*")
 	if err == nil {
 		t.Fatal("expected an error for multiple / separators")
 	}
@@ -413,18 +416,18 @@ $end
 		t.Fatal(err)
 	}
 
-	ln, ss := LoadVCD(path)
+	ln, ss, _ := LoadVCD(path)
 	defer ln.Close()
 
-	scopeRoot, err := resolveFrameDiffScope(ss, "u_video.u_obj/wr_*")
+	scope_root, err := resolve_frame_diff_scope(ss, "u_video.u_obj/wr_*")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if scopeRoot != "TOP.game_test.u_video.u_obj" {
-		t.Fatalf("unexpected scope root: %q", scopeRoot)
+	if scope_root != "TOP.game_test.u_video.u_obj" {
+		t.Fatalf("unexpected scope root: %q", scope_root)
 	}
 
-	selected, err := selectFrameDiffSignals(ss, scopeRoot, "u_video.u_obj/wr_*")
+	selected, err := select_frame_diff_signals(ss, scope_root, "u_video.u_obj/wr_*")
 	if err != nil {
 		t.Fatal(err)
 	}

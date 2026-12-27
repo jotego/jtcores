@@ -123,7 +123,7 @@ func TestCapturePrecisionUsesWireTruncationAtCodeBoundaries(t *testing.T) {
 		bits  int
 		want  uint8
 	}{{7, 5, 0}, {8, 5, 1}, {15, 4, 0}, {16, 4, 1}} {
-		if got := quantizeCaptureChannel(tc.value, tc.bits); got != tc.want {
+		if got := quantize_capture_channel(tc.value, tc.bits); got != tc.want {
 			t.Errorf("quantizeCaptureChannel(%d,%d) = %d, want %d", tc.value, tc.bits, got, tc.want)
 		}
 	}
@@ -169,22 +169,28 @@ func TestNativeColorPrecisionIgnoresOnlyUncapturedLowBits(t *testing.T) {
 			mame := color.RGBA{R: base.R | lowBitMask(bits), G: base.G | lowBitMask(bits), B: base.B | lowBitMask(bits), A: 255}
 			left := image.NewRGBA(image.Rect(0, 0, 2, 2))
 			right := image.NewRGBA(image.Rect(0, 0, 2, 2))
-			for y := 0; y < 2; y++ {
-				for x := 0; x < 2; x++ {
+			for y := range 2 {
+				for x := range 2 {
 					left.SetRGBA(x, y, base)
 					right.SetRGBA(x, y, mame)
 				}
 			}
 			a, err := SignatureImageAtCapturePrecision(1, left, bits)
-			if err != nil { t.Fatal(err) }
+			if err != nil {
+				t.Fatal(err)
+			}
 			b, err := SignatureImageAtCapturePrecision(2, right, bits)
-			if err != nil { t.Fatal(err) }
+			if err != nil {
+				t.Fatal(err)
+			}
 			if a.Pixels != b.Pixels || !ImagesEqualAtCapturePrecision(left, right, bits) {
 				t.Fatal("differences confined to unrepresented RGB888 low bits did not match")
 			}
 			right.SetRGBA(0, 0, color.RGBA{R: base.R - uint8(1<<(8-bits)), G: base.G, B: base.B, A: 255})
 			c, err := SignatureImageAtCapturePrecision(3, right, bits)
-			if err != nil { t.Fatal(err) }
+			if err != nil {
+				t.Fatal(err)
+			}
 			if a.Pixels == c.Pixels || ImagesEqualAtCapturePrecision(left, right, bits) {
 				t.Fatal("difference in a represented native color bit was accepted")
 			}
@@ -202,8 +208,10 @@ func TestNativeColorPrecisionIgnoresOnlyUncapturedLowBits(t *testing.T) {
 }
 
 func lowBitMask(bits int) uint8 {
-	if bits >= 8 { return 0 }
-	return uint8((1 << (8-bits)) - 1)
+	if bits >= 8 {
+		return 0
+	}
+	return uint8((1 << (8 - bits)) - 1)
 }
 
 func TestMameFrameTimeoutUsesRefreshRate(t *testing.T) {
@@ -234,7 +242,9 @@ func TestMameComparisonFrameLimitStaysInsideVisibleStartupBypass(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			frames, seconds, err := mame_comparison_frame_limit(tc.checkpoint, tc.rate)
 			if tc.wantErr {
-				if err == nil { t.Fatalf("frame limit = %d for %d frames at %gHz; want error", frames, tc.checkpoint, tc.rate) }
+				if err == nil {
+					t.Fatalf("frame limit = %d for %d frames at %gHz; want error", frames, tc.checkpoint, tc.rate)
+				}
 				return
 			}
 			if err != nil || frames != tc.wantFrames || seconds != tc.wantSecs {
@@ -251,8 +261,8 @@ func signature_test_frame(t *testing.T, frame int, value color.RGBA) FrameSignat
 func signature_test_frame_size(t *testing.T, frame, width, height int, value color.RGBA) FrameSignature {
 	t.Helper()
 	img := image.NewRGBA(image.Rect(0, 0, width, height))
-	for y := 0; y < height; y++ {
-		for x := 0; x < width; x++ {
+	for y := range height {
+		for x := range width {
 			img.SetRGBA(x, y, value)
 		}
 	}

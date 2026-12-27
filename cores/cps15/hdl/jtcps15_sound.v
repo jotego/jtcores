@@ -41,9 +41,8 @@ module jtcps15_sound(
     input             prog_we,
 
     // Sound output
-    output signed [15:0] left,
-    output signed [15:0] right,
-    output               sample
+    output reg signed [15:0] qsnd_l,
+    output reg signed [15:0] qsnd_r
 );
 
 `ifndef NOSOUND
@@ -67,6 +66,7 @@ reg         [23:0] cpu2dsp;
 reg                dsp_irq; // UR6B in schematics
 reg         [ 1:0] dsp_datasel;
 reg  signed [15:0] reg_left, reg_right, pre_l, pre_r;
+wire signed [15:0] left, right;
 
 // DSP16 wires
 wire [15:0] dsp_ab, dsp_pbus_out;
@@ -98,9 +98,14 @@ jtcps15_qsnd_cen u_dspcen(
     .l_in        ( pre_l       ),
     .r_in        ( pre_r       ),
     .l_out       ( left        ),
-    .r_out       ( right       ),
-    .resample48  ( sample      )
+    .r_out       ( right       )
 );
+
+// the DSP output only changes every 4000 clk96 cycles; jtframe_rcmix runs on clk48
+always @(posedge clk48) begin
+    qsnd_l <= left;
+    qsnd_r <= right;
+end
 
 `ifdef SIMULATION
 wire bank_access = rom_cs & A[15];
@@ -206,7 +211,7 @@ jtframe_ram #(.AW(13)) u_z80ram( // 8 kB!
 );
 
 jtframe_kabuki #(LATCH) u_kabuki(
-    .clk        ( clk48       ),    // Uses same clock as u_prom_we
+    .clk        ( clk48       ),    // Uses the clock of the header strobes
     .m1_n       ( m1_n        ),
     .mreq_n     ( mreq_n      ),
     .rd_n       ( rd_n        ),
@@ -405,9 +410,10 @@ jtdsp16 u_dsp16(
 assign main_busakn = 1'b1;
 assign main_waitn  = 1'b1;
 assign qsnd_cs     = 1'b0;
-assign left        = 16'sd0;
-assign right       = 16'sd0;
-assign sample      = 1'b0;
+initial begin
+    qsnd_l = 16'sd0;
+    qsnd_r = 16'sd0;
+end
 
 initial begin
     volume     = 13'd0;
@@ -549,7 +555,6 @@ module jtcps15_qsnd_cen(
     input signed [15:0] r_in,
     output reg signed [15:0] l_out,
     output reg signed [15:0] r_out,
-    output reg  resample48,
     // clock enable
     output reg  qsnd_cen
 );
@@ -558,14 +563,12 @@ wire [13:0] MAXCNT = 14'd3999;
 
 reg [13:0] cnt;
 reg        sleep;
-reg [ 1:0] resample;
 
 always @(posedge clk96, posedge rst) begin
     if( rst ) begin
         cnt      <= 14'd0;
         sleep    <= 0;
         qsnd_cen <= 1;
-        resample <= 0;
         l_out    <= 16'd0;
         r_out    <= 16'd0;
     end else begin
@@ -573,19 +576,13 @@ always @(posedge clk96, posedge rst) begin
         if( cnt == MAXCNT ) begin
             sleep    <= 0;
             cnt      <= 14'd0;
-            resample <= 2'b11;
             l_out    <= l_in;
             r_out    <= r_in;
         end else begin
             cnt      <= cnt + 14'd1;
-            resample <= resample<<1;
             if( base_sample ) sleep <= 1;
         end
     end
-end
-
-always @(posedge clk48) begin
-    resample48 <= resample[1];
 end
 
 endmodule

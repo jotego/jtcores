@@ -8,6 +8,7 @@ import (
 	"bufio"
 	"encoding/binary"
 	"fmt"
+	"jotego/jtframe/common"
 	"log"
 	"os"
 	"os/exec"
@@ -17,21 +18,8 @@ import (
 	"strings"
 )
 
-func store(data []byte, data_size *int, val int64) {
-	data[*data_size] = byte(val & 0xff)
-	val >>= 8
-	*data_size++
-	data[*data_size] = byte(val & 0xff)
-	*data_size++
-}
-
-func basename(s string) string {
-	i := strings.LastIndex(s, ".")
-	if i == -1 {
-		return s
-	} else {
-		return s[0:i]
-	}
+func store(data []byte, val int64) []byte {
+	return append(data, byte(val&0xff), byte((val>>8)&0xff))
 }
 
 func swap_bits(d *byte, bit0, bit1 int) {
@@ -67,7 +55,6 @@ func encrypt_data(data []byte, code int) {
 
 // convert the hex dump produced by opbasm (Open PicoBlaze Assembler)
 // to an 8-bit hex format
-//
 func pico2hex(filename string, encrypt int16) []byte {
 	file, err := os.Open(filename)
 	if err != nil {
@@ -76,8 +63,7 @@ func pico2hex(filename string, encrypt int16) []byte {
 	defer file.Close()
 
 	scanner := bufio.NewScanner(file)
-	data := make([]byte, 4096)
-	data_size := 0
+	data := make([]byte, 0, 4096)
 	var rest int64
 	bytecnt := 0
 	rest = 0
@@ -90,28 +76,26 @@ func pico2hex(filename string, encrypt int16) []byte {
 		switch bytecnt & 3 {
 		case 0:
 			{
-				store(data[:], &data_size, val)
+				data = store(data, val)
 				rest = (val >> 16) & 3 // 2 bits left
 			}
 		case 1:
 			{
 				val = (val << 2) | (rest & 3) // 20 bits
-				store(data[:], &data_size, val)
+				data = store(data, val)
 				rest = (val >> 16) & 0xf // 4 bits left
 			}
 		case 2:
 			{
 				val = (val << 4) | (rest & 0xf) // 22 bits
-				store(data[:], &data_size, val)
+				data = store(data, val)
 				rest = (val >> 16) & 0x3f // 6 bits left
 			}
 		case 3:
 			{
 				val = (val << 6) | (rest & 0x3f) // 24 bits
-				store(data[:], &data_size, val)
-				val = val >> 16
-				data[data_size] = byte(val & 0xff)
-				data_size++
+				data = store(data, val)
+				data = append(data, byte((val>>16)&0xff))
 				rest = 0
 			}
 		}
@@ -119,18 +103,18 @@ func pico2hex(filename string, encrypt int16) []byte {
 	}
 
 	if encrypt != 0 {
-		encrypt_data(data[0:data_size], int(encrypt))
+		encrypt_data(data, int(encrypt))
 	}
-	return data[0:bytecnt]
+	return data
 }
 
 func dump_bin(fname string, data []byte) {
 	f, err := os.Create(fname)
-	defer f.Close()
 	if err != nil {
 		fmt.Println("Error creating binary file: ", err)
 		return
 	}
+	defer f.Close()
 	err = binary.Write(f, binary.LittleEndian, data)
 	if err != nil {
 		fmt.Println("Error creating binary file: ", err)
@@ -138,9 +122,9 @@ func dump_bin(fname string, data []byte) {
 	}
 }
 
-func picoasm(filename string, cfg Mame2MRA, args Args) []byte {
+func picoasm(filename string, args *Args) []byte {
 	olddir, _ := os.Getwd()
-	path := filepath.Join(os.Getenv("CORES"), args.Core, "cheat")
+	path := common.CorePath(args.Core, "cheat")
 	// Check if the cheat folder exists
 	f, e := os.Open(path)
 	folder_ok := e == nil
@@ -148,7 +132,7 @@ func picoasm(filename string, cfg Mame2MRA, args Args) []byte {
 	e = os.Chdir(path)
 	defer os.Chdir(olddir)
 	if e != nil {
-		if folder_ok || Verbose { // only warns when the core/cheat folder exists but the file was not present
+		if folder_ok || args.Verbose { // only warns when the core/cheat folder exists but the file was not present
 			log.Printf("Warning: cannot open %s/%s\n", path, filename)
 		}
 		return nil

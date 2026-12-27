@@ -7,7 +7,7 @@ module jtriders_colmix(
     input             clk,
     input             pxl_cen,
 
-    input             lgtnfght, glfgreat,
+    input             lgtnfght, glfgreat, blswhstl,
 
     // Base Video
     input             lhbl,
@@ -90,8 +90,6 @@ assign k251_din  = glfgreat ? cpu_dout[13:8]: cpu_dout[5:0];
 assign hit       =&lyro_pxl[1+:8];
 
 always @* begin
-    // LUT generated with
-    // jtutil bright --dark --brw 4 --rout 50 --bpp 5
     case( {dimpol, dimmod} )
         3,2: dim_cmn[1] = ~shad;
         1,0: dim_cmn[1] =  shad;
@@ -101,7 +99,7 @@ always @* begin
         2,0: dim_cmn[0] = brit;
     endcase
     if(lgtnfght) dim_cmn = {1'b1, brit};
-    if(glfgreat) dim_cmn = {~shad,1'b0};
+    if(glfgreat | blswhstl) dim_cmn = {~shad,1'b0};
 end
 
 function [7:0] conv58(input [4:0] cin );

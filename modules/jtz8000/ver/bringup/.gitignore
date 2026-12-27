@@ -1,0 +1,17 @@
+z8002.uc
+z8002.vh
+z8002_param.vh
+z8002_dec.vh
+ucode.log
+test.p
+test.bin
+test.lst
+sim.vvp
+trace.txt
+bus.txt
+z8002_fields.vh
+sim.log
+dab.hex
+dab.vvp
+z8002_cfg.vh
+z8002_dict.vh

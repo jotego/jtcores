@@ -372,6 +372,7 @@ end
 jts18_io u_ioctl(
     .rst        ( rst           ),
     .clk        ( clk           ),
+    .cen        ( 1'b0          ),
     .addr       ( {A[13],A[5:1]}),
     .din        ( cpu_dout[7:0] ),
     .dout       ( io5296_dout   ),
@@ -398,6 +399,7 @@ jts18_io u_ioctl(
     .aux0       (               ),
     .aux1       ( vid16_en      ),
     .aux2       ( vdp_en        ),
+    .ckot       (               ),
     // Debug
     .debug_bus  ( debug_bus     ),
     .st_dout    ( st_io         )

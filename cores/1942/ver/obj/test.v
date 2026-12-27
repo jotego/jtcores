@@ -23,13 +23,9 @@ initial begin
     #100 rst=0;
 end
 
-jtframe_cen48 u_cen(
-    .clk    ( clk       ),
-    .cen12  (           ),
-    .cen6   ( cen6      ),
-    .cen3   (           ),
-    .cen1p5 (           )
-);
+reg  [2:0] cencnt=0;
+assign cen6 = cencnt==0;
+always @(posedge clk) cencnt <= cencnt+3'd1;
 
 jtgng_timer u_timer(
     .clk       ( clk      ),

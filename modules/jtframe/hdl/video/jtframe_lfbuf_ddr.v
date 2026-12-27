@@ -54,9 +54,18 @@ module jtframe_lfbuf_ddr #(parameter
 );
 
 wire          frame, fb_clr, fb_done, line, scr_we, fb_blank;
-wire [HW-1:0] fb_addr, rd_addr;
+wire [HW-1:0] fb_addr, rd_addr, ln_last;
 wire [  15:0] fb_din, fb_dout;
 wire [VW-1:0] vread;
+
+`ifdef JTFRAME_LF_OPAQUE
+    reg [HW-1:0] last=0;
+    assign ln_last = last;
+    always @(posedge clk) if(ln_we) last <= ln_addr;
+`else
+    assign ln_last = {HW{1'b1}};
+`endif
+
 
 jtframe_lfbuf_ddr_ctrl #(.HW(HW),.VW(VW)) u_ctrl (
     .rst        ( rst       ),
@@ -69,6 +78,7 @@ jtframe_lfbuf_ddr_ctrl #(.HW(HW),.VW(VW)) u_ctrl (
     .fb_keep    ( fb_keep   ),
     .vrender    ( vread     ),
     .ln_v       ( ln_v      ),
+    .ln_last    ( ln_last   ),
     // data written to external memory
     .frame      ( frame     ),
     .fb_blank   ( fb_blank  ),

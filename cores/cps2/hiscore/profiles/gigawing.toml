@@ -1,0 +1,8 @@
+fingerprint = "c67cd6d5086b28ae1f74eef21ad7cd20844122bbf69fb6568b57cd72545f5e94"
+
+eeprom = [0x001370, 0x001428, 0x00144c, 0x00146c, 0x001500, 0x001504]
+
+hooks = [
+    { address = 0x065330, symbol = "_gigawing_restore_exit", sha256 = "fe62c461116a03e090b0706cb18d87ad26e1a48e307fbc14785fb476cca0cb1d" },
+    { address = 0x0650f8, symbol = "_gigawing_completion_exit", sha256 = "d7ffa43b435736aaad51fc3f4c522b25c4c22b7e80fc4768c5b28ae7760722d0" },
+]

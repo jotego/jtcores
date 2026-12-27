@@ -1,0 +1,13 @@
+include:
+  - { core: cps1, file: sdram.yaml }
+  - { core: cps15, file: audio.yaml }
+clocks:
+  clk48:
+    - freq: 8M
+      outputs:
+        - cen8
+download:
+  prom: [ firmware, scorecode ]
+bram:
+  # High-score MRAs are available on MiSTer.
+  - { name: score, size: 4kB, data_width: 16, rw: true, when: [MISTER] }

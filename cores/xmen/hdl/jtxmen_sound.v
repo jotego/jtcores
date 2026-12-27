@@ -48,7 +48,7 @@ wire                m1_n, mreq_n, rd_n, wr_n, iorq_n, rfsh_n, nmi_n,
                     latch_intn, int_n, nmi_trig, nmi_clr;
 reg                 ram_cs, fm_cs,  k39_cs, mem_acc,
                     nmi_clrr, bank_we, k21_cs;
-wire  signed [15:0] fm_l, fm_r;
+wire  signed [15:0] fm_l, fm_r, pcm_l, pcm_r;
 
 assign int_n    = latch_intn;
 assign nmi_trig = fm_intn;
@@ -164,11 +164,33 @@ jt539_single #(.VOLSHIFT(1)) u_k54539(
     .aux_l      ( fm_l      ),
     .aux_r      ( fm_r      ),
     // Sound output
-    .left       ( k539_l    ),
-    .right      ( k539_r    ),
+    .left       ( pcm_l     ),
+    .right      ( pcm_r     ),
     // debug
     .debug_bus  ( debug_bus ),
     .st_dout    ( st_dout   )
+);
+
+jtframe_limmul u_gain_l(
+    .rst        ( rst       ),
+    .clk        ( clk       ),
+    .cen        ( 1'b1      ),
+    .sin        ( pcm_l     ),
+    .gain       ( 8'h5C     ),
+    .peaked     ( 1'b0      ),
+    .mul        ( k539_l    ),
+    .peak       (           )
+);
+
+jtframe_limmul u_gain_r(
+    .rst        ( rst       ),
+    .clk        ( clk       ),
+    .cen        ( 1'b1      ),
+    .sin        ( pcm_r     ),
+    .gain       ( 8'h5C     ),
+    .peaked     ( 1'b0      ),
+    .mul        ( k539_r    ),
+    .peak       (           )
 );
 
 jt054321 u_54321(

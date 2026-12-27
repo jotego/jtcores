@@ -1,0 +1,8 @@
+fingerprint = "bfe452fbfc61d963e9639dd7f02c25d4e06255bd0e868a432c35dcd38402d255"
+
+eeprom = [0x0041ea, 0x0042f4, 0x004318, 0x004338, 0x0043da, 0x0043de]
+
+hooks = [
+    { address = 0x019012, symbol = "score_serial_defaults", sha256 = "05bc82c76fe2dbf19ae4aa4c6913a3d87489e6405561c2478bca31f600790ee9" },
+    { address = 0x00f66a, symbol = "avsp_name_complete", sha256 = "e4d97ce566a9f2049d55a46e2968d4883f322eb8135f548fdfc61d4b35348d8a" },
+]

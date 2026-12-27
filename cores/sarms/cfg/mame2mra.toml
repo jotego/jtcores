@@ -17,7 +17,7 @@ skip.Setnames=[
 
 [Audio]
 volume = [
-    { machine="sidearms", value=0x41 },
+    { machine="sidearms", value=0x1A },
 ]
 
 [buttons]

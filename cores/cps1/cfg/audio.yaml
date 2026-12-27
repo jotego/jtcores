@@ -1,0 +1,15 @@
+# CPS1 A-board audio (88617A and later drawings): YM2151 through the YM3012 and
+# the MSM6295 (VOICE) into one summing op-amp, 10k feedback
+audio:
+  # loudest channel (PCM) at the largest gain that fits, so the levels stay
+  # within about 1 dB of the former mixer (FM x0.5, PCM x1.5 at FX level 2)
+  gain: 1.99
+  rsum: 10k
+  rsum_feedback_res: true
+  channels:
+    - { name: fm,  module: jt51,   rsum: 56k, rc: [{ r: 1rout, c: 3.3n }] }
+    # pre keeps PCM/FM at 3.0 (the level of the former mixer) at FX level 2,
+    # where jtcps1_sound scales PCM by 2/3. The PCB ratio would be 11.2
+    - { name: pcm, module: jt6295, rsum: 10k, pre: 0.4, rc_en: true,
+        rc: [ { r: 10k, c: 22n }, { r: 0, c: 0 },          # pcm_rcen[0]: 88617A (723 Hz)
+              { r: 1k,  c: 39n }, { r: 10k, c: 3.8n } ] }  # pcm_rcen[1]: revised board (4.1 kHz Sallen-Key as two real poles)

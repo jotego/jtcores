@@ -124,8 +124,10 @@ assign sort_a     = sort_glfgreat(lyra_data);
 assign sort_b     = sort_glfgreat(lyrb_data);
 
 function [31:0] sort_glfgreat( input [31:0] raw);
+begin
     sort_glfgreat = raw;
     sort_glfgreat[23:8] = {raw[15:8],raw[23:16]};
+end
 endfunction
 
 /* verilator tracing_off */
@@ -348,6 +350,7 @@ jtriders_colmix u_colmix(
     .pxl_cen    ( pxl_cen   ),
     .lgtnfght   ( 1'b0      ),
     .glfgreat   ( 1'b1      ),
+    .blswhstl   ( 1'b0      ),
 
     // Base Video
     .lhbl       ( lhbl      ),

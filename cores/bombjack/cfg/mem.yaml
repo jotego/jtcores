@@ -1,0 +1,89 @@
+params:
+  - { name: MAP_OFFSET, value: "`MAP_START>>1" }
+  - { name: SCR_OFFSET, value: "(`SCR_START-`JTFRAME_BA2_START)>>1" }
+clocks:
+  clk:
+    - freq: 4M
+      outputs: [ cen_4 ]
+    - freq: 3024000
+      outputs: [ cen_3, psg_cen ]
+audio:
+  rsum: 22k
+  channels:
+    - { name: psg0, data_width: 11, unsigned: true, rsum: 10k, dcrm: true }
+    - { name: psg1, data_width: 11, unsigned: true, rsum: 10k, dcrm: true }
+    - { name: psg2, data_width: 11, unsigned: true, rsum: 10k, dcrm: true }
+sdram:
+  banks:
+    - buses:
+      - name: main
+        addr_width: 16
+        data_width: 8
+    - buses:
+      - name: snd
+        addr_width: 14
+        data_width: 8
+    - buses:
+      - name: char
+        addr_width: 15
+        data_width: 32
+        cs: LVBL
+      - name: scr
+        addr_width: 15
+        data_width: 32
+        offset: SCR_OFFSET
+        cs: LVBL
+    - buses:
+      - name: obj
+        addr_width: 15
+        data_width: 32
+bram:
+  - name: map
+    size: 8k
+    data_width: 8
+    addr: map_addr
+    dout: map_data
+    rom:
+      offset: MAP_OFFSET
+  - name: ram
+    size: 4k
+    data_width: 8
+    rw: true
+    addr: main_addr[11:0]
+    din: cpu_dout
+  - name: vram
+    size: 2k
+    data_width: 16
+    rw: true
+    addr: main_addr[9:0]
+    din: "{2{cpu_dout}}"
+    simfile: {}
+    ioctl: { save: true, restore: true, order: 0 }
+    dual_port:
+      name: vrd
+      addr: vrd_addr
+      dout: vrd_data
+  - name: oram
+    size: 128
+    data_width: 32
+    rw: true
+    addr: main_addr[6:2]
+    din: "{4{cpu_dout}}"
+    simfile: {}
+    ioctl: { save: true, restore: true, order: 1 }
+    dual_port:
+      name: ord
+      addr: ord_addr
+      dout: ord_data
+  - name: pal
+    size: 256
+    data_width: 16
+    rw: true
+    addr: main_addr[7:1]
+    din: "{2{cpu_dout}}"
+    simfile: {}
+    ioctl: { save: true, restore: true, order: 2 }
+    dual_port:
+      name: prd
+      addr: prd_addr
+      dout: prd_data

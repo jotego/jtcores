@@ -8,7 +8,7 @@ module jtframe_wait_on_shared(
     output reg        mwait=0, swait=0
 );
 
-reg sbsy=0, mbsy;
+reg sbsy=0;
 
 always @(posedge clk)
     if(rst) begin
@@ -16,9 +16,8 @@ always @(posedge clk)
         swait <= 0;
         sbsy  <= 0;
     end else begin
-        mwait <= sbsy & mreq;
+        mwait <= sreq & mreq & sbsy;
         swait <= sreq & mreq & ~sbsy;
-        if( !swait )
-            sbsy <= sreq & ~mreq;
+        sbsy  <= sreq & (~mreq | sbsy);
     end
 endmodule

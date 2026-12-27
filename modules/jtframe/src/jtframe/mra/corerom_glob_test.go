@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 Jose Tejada Gomez
+ * SPDX-License-Identifier: GPL-3.0-or-later */
+
 package mra
 
 import (
@@ -92,7 +95,7 @@ func make_interleave_maps(t *testing.T, reg_cfg *RegCfg) []string {
 	}
 	pos := 0
 	make_interleave_groups("sprites", roms, reg_cfg, &root, &MachineXML{}, Mame2MRA{}, &pos)
-	interleave := root.GetNode("interleave")
+	interleave := root.Child("interleave")
 	if interleave == nil {
 		t.Fatal("missing generated interleave")
 	}

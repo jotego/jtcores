@@ -6,7 +6,8 @@ package bustest
 
 import (
 	"fmt"
-	"sort"
+	"maps"
+	"slices"
 	"strings"
 )
 
@@ -36,9 +37,7 @@ func register(b Backend) { backends[b.Name()] = b }
 func GetBackend(name string) (Backend, error) {
 	b, ok := backends[name]
 	if !ok {
-		var names []string
-		for k := range backends { names = append(names, k) }
-		sort.Strings(names)
+		names := slices.Sorted(maps.Keys(backends))
 		return nil, fmt.Errorf("no bustest backend for cpu %q (available: %s)", name, strings.Join(names, ", "))
 	}
 	return b, nil

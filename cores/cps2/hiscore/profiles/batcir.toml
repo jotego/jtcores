@@ -1,0 +1,8 @@
+fingerprint = "b81fe306fc0ee1666f7036b6ed5328a1d2ea53bc2848f12c6d9aad2eacc89820"
+
+eeprom = [0x013fee, 0x014040, 0x014066, 0x01408a, 0x014132, 0x014136]
+
+hooks = [
+    { address = 0x0206c4, symbol = "batcir_restore_exit", sha256 = "729be0d1b50a99bf6ef154a288d3d5e5e09c2130a755b33941137775c74eb439" },
+    { address = 0x020272, symbol = "batcir_completion_exit", sha256 = "f24c99ce8509b67b340c5c85d6c7916a33782497799f3215e11ed3f2535255a1" },
+]

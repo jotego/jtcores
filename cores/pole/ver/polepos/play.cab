@@ -1,0 +1,20 @@
+# Pole Position gameplay. A coin during the attract race demo (it ends the
+# demo and credits), the game starts on its own about 220 frames into the
+# title. Gas from 1150; the car leaves the grid at about 1400, steers right
+# then left, changes gear and brakes. From frame 1640 the gas is released and
+# jtsim -d POLE_RAILS=1640 (sim aid, MAME cheats "Always drive at Maximum
+# Speed" + "Invincibility") keeps the car on the road: it qualifies, and the
+# race starts at about 3900 (MAME, same schedule: mrails/play2.lua)
+860
+12 coin
+278
+250 b1
+30 b1 right
+30 b1
+30 b1 left
+30 b1
+6 b1 b3
+34 b1
+20 b1 b2
+40 b1
+=4700

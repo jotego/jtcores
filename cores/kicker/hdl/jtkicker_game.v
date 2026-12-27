@@ -27,7 +27,6 @@ assign { dipsw_c, dipsw_b, dipsw_a } = dipsw[19:0];
 assign dip_flip = ~dipsw_c[0];
 assign debug_view = {4'hf, dipsw_c};
 assign scr_cs = LVBL;
-assign pcm_cs = 1;
 assign is_scr = ioctl_addr[21:0] >= SCR_START && ioctl_addr[21:0]<OBJ_START;
 assign is_obj = ioctl_addr[21:0] >= OBJ_START && ioctl_addr[21:0]<PCM_START;
 assign vramrw_din = {2{cpu_dout}};
@@ -89,9 +88,10 @@ end
     .dipsw_c        ( dipsw_c       ),
     // Sound
 `ifdef PCM
+    .vlm_cen        ( vlm_cen       ),
     .pcm_addr       ( pcm_addr      ),
     .pcm_data       ( pcm_data      ),
-    .pcm_ok         ( pcm_ok        ),
+    .pcm_cs         ( pcm_cs        ),
     .vlm            ( vlm           ),
     .ti1            ( ti1           )
 `else
@@ -102,6 +102,7 @@ end
 
 `ifndef PCM
     assign pcm_addr = 0;
+    assign pcm_cs   = 1;
 `endif
 
 `VIDEO_MODULE u_video(

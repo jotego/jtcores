@@ -181,7 +181,7 @@ always @(posedge clk, negedge rstn ) begin
         bank     <= 0;
         dac1     <= 8'h80;
         dac0     <= 8'h80;
-        snd      <= 0;
+        snd      <= 11'h100;
         cab_dout <= 0;
         irq      <= 0;
         lvbl_l   <= 0;

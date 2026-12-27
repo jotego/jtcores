@@ -1,0 +1,8 @@
+fingerprint = "7afcb85de4b5f62f9ad3138349fd6ee6d0a1ae82032979aaca50de4e145ee37d"
+
+eeprom = [0x008a82, 0x008b34, 0x008b5e, 0x008b7e, 0x008c18, 0x008c1c]
+
+hooks = [
+    { address = 0x01c93c, symbol = "megaman2_defaults", sha256 = "2893039622e16745ae7893fc6e8871b46c2529093f3e50ababb51dcdfa53d4b5" },
+    { address = 0x01c26e, symbol = "megaman2_finalize", sha256 = "d9838a18476cca9c667a1599f4de761cd638b17c6302a516de914b8497ff0ba2" },
+]

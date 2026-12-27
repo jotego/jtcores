@@ -43,7 +43,7 @@ bustest:
       - "The program sockets take 27C512 (MAME epr-11299.a4 / epr-11298.a1) (28-pin): a 32-pin PicoROM needs an adapter."
       - "Jumpers: 171-5358 ROM board: check the 27C256/27C512 size jumpers next to the program sockets (not in our schematics). If the board is a 171-5521 instead (shinobi4/shinobi6: epr-11360.a7 / epr-11359.a5), the program pair is 27C010 32-pin at A7 (even) / A5 (odd) and a 32-pin PicoROM fits directly."
       - "MAIN PURPOSE: check the 315-5195 DTACK_SEL rule of cores/s16b/README.md (D[3:2] 10/01/00 -> 0/1/2 waits, 11 -> EDAK). rom/rom2/rom3 read the same kind of EPROM through regions 0/1/2 with DTACK 10/01/00, so they should read 42/46/50 if the rule holds."
-      - "BOARD VERSION: box 44 is not identified."
+      - "BOARD VERSION: not identified."
       - "MAME Shinobi System 16B sets: shinobi5 (171-5358, plain 68000, 27C512 at A4/A1+A5/A2) -- the spec target; shinobi3 (171-5358, MC-8123 sound CPU only, main 68000 plain); shinobi2 (171-5358, FD1094 317-0049 main CPU: firmware will not run unless a plain 68000 is fitted); shinobi4/shinobi6 (171-5521, 27C010 epr-11360.a7/epr-11359.a5)."
       - "The firmware image is identical for all of them (region 0 at 0, code in the lower 64 KiB); only the socket names and the ROM chip change."
       - "28-PIN: on a 171-5358 the program sockets are 28-pin 27C512, so the 32-pin PicoROMs do not fit directly; the never-tried 28-pin PicoROMs or a 32-to-28 adapter are needed (VCC on 28-pin pin 28, A15 on pin 1)."

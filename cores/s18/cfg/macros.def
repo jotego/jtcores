@@ -14,7 +14,9 @@ JTFRAME_ROTATE
 MCU_START=0x2000
 
 JTFRAME_HEADER=32
+# NVRAM: the 16kB of work RAM. Debug builds also dump the palette after it
 JTFRAME_IOCTL_RD=16384
+debug JTFRAME_IOCTL_RD+=4096
 JTFRAME_OSD_TEST
 
 # inputs
@@ -40,7 +42,7 @@ GAME_LGHOST  =0x10
 GAME_SHDANCER=0x20
 GAME_WWALLY  =0x40
 
-[sidi|mist|neptuno|mc*]
+[sidi|mist]
 # won't fit
 JTFRAME_SKIP
 

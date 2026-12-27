@@ -9,23 +9,27 @@ that allow the selection between different modules for the same CPU.
 
 CPU selection is done via verilog [macros](macros.md).
 
-Resource utilization based on MiST
+Resource utilization based on MiST (Cyclone III), except the rows marked
+EP4CE22 (Cyclone IV E EP4CE22F17C6, Quartus 20.1). Cyclone IV E logic elements
+are the same 4-input LEs as Cyclone III ones.
 
-Processor   | Logic Cells  |  BRAM |  Remarks
-------------|--------------|-------|-----------------
-M68000      |  5171        |    6  |  fx68k
-i8751       |  4019        |    5  |  jtframe_8751mcu (Oregano version)
-i8751       |  2631        |    5  |  jtframe_8751mcu (jt8051 version)
-M6809       |  2992        |    0  |  mc6809i
-Konami CPU  |  2521        |    2  |  JTKCPU
-Z80         |  2476        |    2  |  jtframe_sysz80 (T80s)
-jt680x      |  1556        |    0  |  6801 variant (ucode synthesized as logic)
-jt680x      |   516        |   19  |  6801 variant (ucode synthesized as BRAM)
-6801_core.sv|  1039        |    0  |  3rd party 6801 core
-6502        |   832        |    0  |  T65 (VHDL)
-6502        |   937        |    0  |  chip_6502 (Andrew Holme)
-PicoBlaze   |   950        |    0  |  PauloBlaze
-MCS48       |   657        |    3  |  T48 (VHDL)
+Processor    | Logic Cells | BRAM | Remarks
+-------------|------------:|-----:|-------------------------------------------------------------------------
+M68000       |        5171 |    6 | fx68k
+i8751        |        4019 |    5 | jtframe_8751mcu (Oregano version)
+i8751        |        2631 |    5 | jtframe_8751mcu (jt8051 version)
+M6809        |        2992 |    0 | mc6809i
+Konami CPU   |        2521 |    2 | JTKCPU
+Z80          |        2476 |    2 | jtframe_sysz80 (T80s)
+jt680x       |        1556 |    0 | 6801 variant (ucode synthesized as logic)
+jt680x       |         516 |   19 | 6801 variant (ucode synthesized as BRAM)
+6801_core.sv |        1039 |    0 | 3rd party 6801 core
+6502         |         832 |    0 | T65 (VHDL)
+6502         |         937 |    0 | chip_6502 (Andrew Holme)
+PicoBlaze    |         950 |    0 | PauloBlaze
+MCS48        |         657 |    3 | T48 (VHDL)
+Z8002        |        4021 |    8 | jtz8000 (EP4CE22, Quartus 20.1)
+Z8002 x2     |        8038 |    8 | jtz8000_dual, two CPUs sharing one microcode ROM (EP4CE22, Quartus 20.1)
 
 ## M68000
 
@@ -45,6 +49,16 @@ These two modules offer a Z80 CPU plus:
 - A connected RAM (or NVRAM)
 - Automatic interrupt clear if CLR_INT parameter is set
 - Automatic wait cycles inserted on M1 falling edge if M1_WAIT is set larger than zero
+
+## Z8000
+
+jtz8000 is a microcoded Zilog Z8002 (non-segmented Z8000) generated with
+`jtframe ucode`. Use `jtz8000` for one CPU, or `jtz8000_dual` for two CPUs that
+share one microcode ROM. Its `cen` input gives four microcode steps per CPU
+clock, with at least one idle clock between enables. The latency wrapper
+replays the steps lost while memory is late only if `cen` runs at clk/4 or
+slower. See [modules/jtz8000/README.md](../../jtz8000/README.md) for the ports,
+the bus timing and the resource details on Cyclone IV E and Cyclone V.
 
 ## 6502
 

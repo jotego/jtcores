@@ -8,13 +8,14 @@ package bustest
 
 import (
 	"fmt"
+	"maps"
 	"os"
-	"path/filepath"
-	"sort"
+	"slices"
 	"strings"
 
-	"gopkg.in/yaml.v2"
 	"jotego/jtframe/common"
+
+	"gopkg.in/yaml.v2"
 )
 
 // Access is one timed bus operation, or a setup/watchdog write
@@ -29,9 +30,9 @@ type Access struct {
 
 type Rom struct {
 	CpuBase   int    `yaml:"cpu_base"`
-	Even      string `yaml:"even"`       // socket holding D15-D8 (16-bit buses)
-	Odd       string `yaml:"odd"`        // socket holding D7-D0 (16-bit buses)
-	Socket    string `yaml:"socket"`     // single socket (8-bit buses)
+	Even      string `yaml:"even"`   // socket holding D15-D8 (16-bit buses)
+	Odd       string `yaml:"odd"`    // socket holding D7-D0 (16-bit buses)
+	Socket    string `yaml:"socket"` // single socket (8-bit buses)
 	Chip      string `yaml:"chip"`
 	Pins      int    `yaml:"pins"`       // DIP pins of the program sockets
 	CommsLane string `yaml:"comms_lane"` // socket that serves the markers: even (default) or odd
@@ -51,10 +52,10 @@ type RomPatch struct {
 
 // Sim holds the jtsim options a board needs
 type Sim struct {
-	Ms       int        `yaml:"ms"`       // simulated time limit (default 60)
-	Download int        `yaml:"download"` // send the first N bytes through the simulated download instead of jtutil sdram
-	Defs     []string   `yaml:"defs"`     // extra jtsim -d macros
-	CpuPath  string     `yaml:"cpu_path"` // Verilator path prefix of the CPU, if not the backend default
+	Ms       int        `yaml:"ms"`        // simulated time limit (default 60)
+	Download int        `yaml:"download"`  // send the first N bytes through the simulated download instead of jtutil sdram
+	Defs     []string   `yaml:"defs"`      // extra jtsim -d macros
+	CpuPath  string     `yaml:"cpu_path"`  // Verilator path prefix of the CPU, if not the backend default
 	RomPatch []RomPatch `yaml:"rom_patch"` // byte changes to rom.bin before jtsim (e.g. disable a decryption flag)
 }
 
@@ -81,12 +82,13 @@ type cfg_file struct {
 
 // LoadSpec reads cores/<core>/cfg/picorom.yaml and returns the set's test
 func LoadSpec(core, set string) (*Spec, error) {
-	sets, e := load_cfg(core); if e != nil { return nil, e }
+	sets, e := load_cfg(core)
+	if e != nil {
+		return nil, e
+	}
 	s, ok := sets[set]
 	if !ok {
-		var names []string
-		for k := range sets { names = append(names, k) }
-		sort.Strings(names)
+		names := slices.Sorted(maps.Keys(sets))
 		return nil, fmt.Errorf("no bustest for %s in %s. Available: %s", set,
 			common.ConfigFilePath(core, "picorom.yaml"), strings.Join(names, ", "))
 	}
@@ -96,35 +98,58 @@ func LoadSpec(core, set string) (*Spec, error) {
 
 func load_cfg(core string) (map[string]*Spec, error) {
 	path := common.ConfigFilePath(core, "picorom.yaml")
-	data, e := os.ReadFile(path); if e != nil { return nil, e }
+	data, e := os.ReadFile(path)
+	if e != nil {
+		return nil, e
+	}
 	var f cfg_file
-	e = yaml.UnmarshalStrict(data, &f); if e != nil { return nil, fmt.Errorf("%s: %w", path, e) }
+	e = yaml.UnmarshalStrict(data, &f)
+	if e != nil {
+		return nil, fmt.Errorf("%s: %w", path, e)
+	}
 	return f.Bustest, nil
 }
 
 // Sets lists the bustest sets of a core
 func Sets(core string) ([]string, error) {
-	sets, e := load_cfg(core); if e != nil { return nil, e }
-	var names []string
-	for k := range sets { names = append(names, k) }
-	sort.Strings(names)
+	sets, e := load_cfg(core)
+	if e != nil {
+		return nil, e
+	}
+	names := slices.Sorted(maps.Keys(sets))
 	return names, nil
 }
 
 func (s *Spec) validate() error {
 	where := fmt.Sprintf("%s bustest %s", common.ConfigFilePath(s.Core, "picorom.yaml"), s.Set)
-	if s.Cpu == "" { s.Cpu = "m68k" }
-	if _, e := GetBackend(s.Cpu); e != nil { return fmt.Errorf("%s: %w", where, e) }
-	if s.CpuHz <= 0 { return fmt.Errorf("%s: cpu_hz missing", where) }
-	if len(s.Cases) == 0 { return fmt.Errorf("%s: no cases", where) }
-	if s.Rom.CommsLane == "" { s.Rom.CommsLane = "even" }
-	if s.Sim.Ms == 0 { s.Sim.Ms = 60 }
+	if s.Cpu == "" {
+		s.Cpu = "m68k"
+	}
+	if _, e := GetBackend(s.Cpu); e != nil {
+		return fmt.Errorf("%s: %w", where, e)
+	}
+	if s.CpuHz <= 0 {
+		return fmt.Errorf("%s: cpu_hz missing", where)
+	}
+	if len(s.Cases) == 0 {
+		return fmt.Errorf("%s: no cases", where)
+	}
+	if s.Rom.CommsLane == "" {
+		s.Rom.CommsLane = "even"
+	}
+	if s.Sim.Ms == 0 {
+		s.Sim.Ms = 60
+	}
 	for _, c := range append(append([]Access{}, s.Cases...), s.Init...) {
-		if !valid_access(c.Access) { return fmt.Errorf("%s: case %q has access %q", where, c.Name, c.Access) }
+		if !valid_access(c.Access) {
+			return fmt.Errorf("%s: case %q has access %q", where, c.Name, c.Access)
+		}
 	}
 	names := map[string]bool{"baseline": true} // the test adds the baseline case
 	for _, c := range s.Cases {
-		if c.Name == "" || names[c.Name] { return fmt.Errorf("%s: case names must be unique, not empty and not baseline (%q)", where, c.Name) }
+		if c.Name == "" || names[c.Name] {
+			return fmt.Errorf("%s: case names must be unique, not empty and not baseline (%q)", where, c.Name)
+		}
 		names[c.Name] = true
 	}
 	// bracket marker codes must stay below the start/end/fatal markers
@@ -139,7 +164,8 @@ func (s *Spec) validate() error {
 
 func valid_access(a string) bool {
 	switch a {
-	case "read.w", "write.w", "read.b", "write.b": return true
+	case "read.w", "write.w", "read.b", "write.b":
+		return true
 	}
 	return false
 }
@@ -147,5 +173,5 @@ func valid_access(a string) bool {
 // OutDir is cores/<core>/ver/<set>_bustest: a jtsim folder for the core,
 // ignored by Git, that also keeps the generated images and the PCB runs
 func (s *Spec) OutDir() string {
-	return filepath.Join(os.Getenv("JTROOT"), "cores", s.Core, "ver", s.Set+"_bustest")
+	return common.CorePath(s.Core, "ver", s.Set+"_bustest")
 }

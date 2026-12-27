@@ -40,3 +40,8 @@ order=[
     "maincpu", "audiocpu", "oki",
     "fgtiles", "bgtiles", "sprites",
 ]
+
+[Audio]
+volume = [
+    { machine="wwfsstar", value=0xBB },
+]

@@ -10,7 +10,7 @@ mustbe.machines=[
 
 [Audio]
 volume = [
-    { machine="midres", value=0xFF },
+    { machine="midres", value=0xD6 },
 ]
 
 [buttons]
@@ -20,7 +20,6 @@ Names = [
 
 [dipsw]
 bitcnt = 16
-base = 17
 delete=[{names=["Unused","Unknown","Coin*"]}]
 rename = [
     { name="Enemy Power Decrease on Continue", to="Player strength"},

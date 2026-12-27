@@ -1,0 +1,164 @@
+mnemonic,operands,mode,size,condition,cycles_fixed,cycles_per_iter,iter_var,pdf_page,source,mame_mnemonic,mame_form,mame_cycles,note
+ADCB,"Rbd,Rbs",R,b,-,5,0,-,274,refman,adcb,"adcb %rb3,%rb2",5,
+ADD,"Rd,Rs",R,w,-,4,0,-,274,refman,add,"add %rw3,%rw2",4,
+ADD,"Rd,#data",IM,w,-,7,0,-,274,refman,add,"add %rw3,%#w1",7,
+ADD,"Rd,@Rs",IR,w,-,7,0,-,274,refman,add,"add %rw3,@%rw2",7,
+ADD,"Rd,address",DA,w,-,9,0,-,274,refman,add,"add %rw3,%a1",9,
+ADD,"Rd,addr(Rs)",X,w,-,10,0,-,274,refman,add,"add %rw3,%a1(%rw2)",10,
+ADDB,"Rbd,Rbs",R,b,-,4,0,-,274,refman,addb,"addb %rb3,%rb2",4,
+ADDB,"Rbd,#data",IM,b,-,7,0,-,274,refman,addb,"addb %rb3,%#b3",7,
+ADDB,"Rbd,@Rs",IR,b,-,7,0,-,274,refman,addb,"addb %rb3,@%rw2",7,
+ADDL,"RRd,RRs",R,l,-,8,0,-,274,refman,addl,"addl %rl3,%rl2",8,
+ADDL,"RRd,#data",IM,l,-,14,0,-,274,refman,addl,"addl %rl3,%#l1",14,
+ADDL,"RRd,address",DA,l,-,15,0,-,274,refman,addl,"addl %rl3,%a1",15,
+AND,"Rd,Rs",R,w,-,4,0,-,274,refman,and,"and %rw3,%rw2",4,
+AND,"Rd,#data",IM,w,-,7,0,-,274,refman,and,"and %rw3,%#w1",7,
+ANDB,"Rbd,#data",IM,b,-,7,0,-,274,refman,andb,"andb %rb3,%#b3",7,
+BIT,"Rd,#b",R,w,-,4,0,-,274,refman,bit,"bit %rw2,%3",4,static bit number
+BIT,"@Rd,#b",IR,w,-,8,0,-,274,refman,bit,"bit @%rw2,%3",8,
+BIT,"address,#b",DA,w,-,10,0,-,274,refman,bit,"bit %a1,%3",10,
+BIT,"addr(Rd),#b",X,w,-,11,0,-,274,refman,bit,"bit %a1(%rw2),%3",11,
+BITB,"Rbd,#b",R,b,-,4,0,-,274,refman,bitb,"bitb %rb2,%3",4,
+CALL,@Rd,IR,w,-,10,0,-,274,refman,call,call %rw2,10,"MAME disassembles the IR form as ""call %rw2"""
+CALL,address,DA,w,-,12,0,-,274,refman,call,call %a1,12,
+CALR,address,RA,w,-,10,0,-,274,refman,calr,calr %d2,10,
+CLR,Rd,R,w,-,7,0,-,274,refman,clr,clr %rw2,7,
+CLR,@Rd,IR,w,-,8,0,-,274,refman,clr,clr @%rw2,8,
+CLR,address,DA,w,-,11,0,-,274,refman,clr,clr %a1,11,
+CLR,addr(Rd),X,w,-,12,0,-,274,refman,clr,clr %a1(%rw2),12,
+CLRB,Rbd,R,b,-,7,0,-,274,refman,clrb,clrb %rb2,7,
+COM,Rd,R,w,-,7,0,-,274,refman,com,com %rw2,7,
+CP,"Rd,Rs",R,w,-,4,0,-,274,refman,cp,"cp %rw3,%rw2",4,"CP R,src"
+CP,"Rd,#data",IM,w,-,7,0,-,274,refman,cp,"cp %rw3,%#w1",7,"CP R,src"
+CP,"@Rd,#data",IR,w,-,11,0,-,274,refman,cp,"cp @%rw2,%#w1",11,"CP dst,IM (memory compared with immediate)"
+CP,"Rd,@Rs",IR,w,-,7,0,-,274,refman,cp,"cp %rw3,@%rw2",7,"CP R,src"
+CP,"Rd,address",DA,w,-,9,0,-,274,refman,cp,"cp %rw3,%a1",9,"CP R,src"
+CP,"address,#data",DA,w,-,14,0,-,274,refman,cp,"cp %a1,%#w2",14,"CP dst,IM"
+CP,"Rd,addr(Rs)",X,w,-,10,0,-,274,refman,cp,"cp %rw3,%a1(%rw2)",10,"CP R,src"
+CP,"addr(Rd),#data",X,w,-,15,0,-,274,refman,cp,"cp %a1(%rw2),%#w2",15,"CP dst,IM"
+CPB,"Rbd,#data",IM,b,-,7,0,-,274,refman,cpb,"cpb %rb3,%#b3",7,
+CPL,"RRd,RRs",R,l,-,8,0,-,274,refman,cpl,"cpl %rl3,%rl2",8,
+CPL,"RRd,#data",IM,l,-,14,0,-,274,refman,cpl,"cpl %rl3,%#l1",14,
+CPL,"RRd,address",DA,l,-,15,0,-,274,refman,cpl,"cpl %rl3,%a1",15,
+CPL,"RRd,addr(Rs)",X,l,-,16,0,-,274,refman,cpl,"cpl %rl3,%a1(%rw2)",16,X form static-only in Pole Position
+DAB,Rbd,R,b,-,5,0,-,275,refman,dab,dab %rb2,5,
+DEC,"Rd,#n",R,w,-,4,0,-,275,refman,dec,"dec %rw2,%+3",4,n=1..16; time independent of n
+DEC,"@Rd,#n",IR,w,-,11,0,-,275,refman,dec,"dec @%rw2,%+3",11,
+DEC,"address,#n",DA,w,-,13,0,-,275,refman,dec,"dec %a1,%+3",13,
+DEC,"addr(Rd),#n",X,w,-,14,0,-,275,refman,dec,"dec %a1(%rw2),%+3",14,
+DECB,"Rbd,#n",R,b,-,4,0,-,275,refman,decb,"decb %rb2,%+3",4,
+DIV,"RRd,Rs",R,w,-,107,0,-,275,refman,div,"div %rl3,%rw2",107,case 1 (quotient fits 16 bits); p99 table agrees (NS 107)
+DIV,"RRd,Rs",R,w,div_zero,13,0,-,100,refman,div,"div %rl3,%rw2",107,"case 2, divisor zero: DERIVED 107-94 from p100 note 2"
+DIV,"RRd,Rs",R,w,overflow_case3,25,0,-,100,refman,div,"div %rl3,%rw2",107,"case 3, quotient outside 17-bit range: DERIVED 107-82 from p100 note 2 (""overflow conditions"")"
+DIV,"RRd,Rs",R,w,overflow_case4,107,0,-,98,refman,div,"div %rl3,%rw2",107,"case 4 (quotient fits 17 but not 16 bits): ASSUMED full 107; p98 says the quotient and remainder are still produced, so the shortened overflow path is taken to be case 3 only (inference)"
+DIV,"RRd,#data",IM,w,-,107,0,-,275,refman,div,"div %rl3,%#w1",107,case 1 (quotient fits 16 bits); p99 table agrees (NS 107)
+DIV,"RRd,#data",IM,w,div_zero,13,0,-,100,refman,div,"div %rl3,%#w1",107,"case 2, divisor zero: DERIVED 107-94 from p100 note 2"
+DIV,"RRd,#data",IM,w,overflow_case3,25,0,-,100,refman,div,"div %rl3,%#w1",107,"case 3, quotient outside 17-bit range: DERIVED 107-82 from p100 note 2 (""overflow conditions"")"
+DIV,"RRd,#data",IM,w,overflow_case4,107,0,-,98,refman,div,"div %rl3,%#w1",107,"case 4 (quotient fits 17 but not 16 bits): ASSUMED full 107; p98 says the quotient and remainder are still produced, so the shortened overflow path is taken to be case 3 only (inference)"
+DJNZ,"Rd,address",RA,w,taken,11,0,-,276,refman,djnz,"djnz %rw1,%d0",11,p101 and p276 print a single value 11; taken = not taken rests on that single value
+DJNZ,"Rd,address",RA,w,not_taken,11,0,-,276,refman,djnz,"djnz %rw1,%d0",11,p101 and p276 print a single value 11; taken = not taken rests on that single value
+EI,int,none,w,-,7,0,-,276,refman,ei,ei %i3,7,
+EX,"Rd,Rs",R,w,-,6,0,-,276,refman,ex,"ex %rw3,%rw2",6,
+EX,"Rd,@Rs",IR,w,-,12,0,-,276,refman,ex,"ex %rw3,@%rw2",12,
+EXTS,RRd,R,w,-,11,0,-,276,refman,exts,exts %rl2,11,word->long sign extend (word column)
+EXTSB,Rd,R,b,-,11,0,-,276,refman,extsb,extsb %rw2,11,
+INC,"Rd,#n",R,w,-,4,0,-,276,refman,inc,"inc %rw2,%+3",4,n=1..16; time independent of n
+INC,"address,#n",DA,w,-,13,0,-,276,refman,inc,"inc %a1,%+3",13,
+INC,"addr(Rd),#n",X,w,-,14,0,-,276,refman,inc,"inc %a1(%rw2),%+3",14,static-only in Pole Position
+INCB,"Rbd,#n",R,b,-,4,0,-,276,refman,incb,"incb %rb2,%+3",4,
+IRET,,none,w,-,13,0,-,276,refman,iret,iret,13,
+JP,"cc,@Rd",IR,w,taken,10,0,-,276,refman,jp,"jp %c3,@%rl2",10,p115: 10/7
+JP,"cc,@Rd",IR,w,not_taken,7,0,-,276,refman,jp,"jp %c3,@%rl2",10,p115: 10/7
+JP,"cc,address",DA,w,taken,7,0,-,276,refman,jp,"jp %c3,%a1",7,p115: 7/7
+JP,"cc,address",DA,w,not_taken,7,0,-,276,refman,jp,"jp %c3,%a1",7,p115: 7/7
+JR,"cc,address",RA,w,taken,6,0,-,276,refman,jr,"jr %c1,%d1",6,p116 and p276 print a single value 6; taken = not taken rests on that single value
+JR,"cc,address",RA,w,not_taken,6,0,-,276,refman,jr,"jr %c1,%d1",6,p116 and p276 print a single value 6; taken = not taken rests on that single value
+LD,"Rd,Rs",R,w,-,3,0,-,277,refman,ld,"ld %rw3,%rw2",3,p117
+LD,"Rd,#data",IM,w,-,7,0,-,277,refman,ld,"ld %rw3,%#w1",7,p120
+LD,"@Rd,#data",IR,w,-,11,0,-,277,refman,ld,"ld @%rw2,%#w1",11,p120
+LD,"@Rd,Rs",IR,w,-,8,0,-,277,refman,ld,"ld @%rw2,%rw3",8,store; p118
+LD,"Rd,@Rs",IR,w,-,7,0,-,277,refman,ld,"ld %rw3,@%rw2",7,p117
+LD,"Rd,address",DA,w,-,9,0,-,277,refman,ld,"ld %rw3,%a1",9,p117
+LD,"address,#data",DA,w,-,14,0,-,277,refman,ld,"ld %a1,%#w2",14,p120
+LD,"address,Rs",DA,w,-,11,0,-,277,refman,ld,"ld %a1,%rw3",11,store; p118
+LD,"Rd,addr(Rs)",X,w,-,10,0,-,277,refman,ld,"ld %rw3,%a1(%rw2)",10,p118
+LD,"addr(Rd),#data",X,w,-,15,0,-,277,refman,ld,"ld %a1(%rw2),%#w2",15,p121
+LD,"addr(Rd),Rs",X,w,-,12,0,-,277,refman,ld,"ld %a1(%rw2),%rw3",12,store; p119
+LD,"Rd,Rs(Rx)",BX,w,-,14,0,-,277,refman,ld,"ld %rw3,%rw2(%rw5)",14,p118
+LDA,"Rd,address",DA,w,-,12,0,-,277,refman,lda,"lda p%rw3,%a1",12,
+LDAR,"Rd,address",RA,w,-,15,0,-,277,refman,ldar,"ldar p%rw3,%p1",15,static-only in Pole Position
+LDB,"Rbd,Rbs",R,b,-,3,0,-,277,refman,ldb,"ldb %rb3,%rb2",3,p117
+LDB,"Rbd,#data",IM,b,-,5,0,-,277,refman,ldb,"ldb %rb1,%#b1",5,short form 1100 Rd data (byte only); the long form 00 100000 is 7 (p120)
+LDB,"@Rd,Rbs",IR,b,-,8,0,-,277,refman,ldb,"ldb @%rw2,%rb3",8,store; p118
+LDB,"Rbd,@Rs",IR,b,-,7,0,-,277,refman,ldb,"ldb %rb3,@%rw2",7,p117
+LDB,"Rbd,address",DA,b,-,9,0,-,277,refman,ldb,"ldb %rb3,%a1",9,p117
+LDB,"address,#data",DA,b,-,14,0,-,277,refman,ldb,"ldb %a1,%#b5",14,p120
+LDB,"address,Rbs",DA,b,-,11,0,-,277,refman,ldb,"ldb %a1,%rb3",11,store; p118
+LDB,"Rbd,addr(Rs)",X,b,-,10,0,-,277,refman,ldb,"ldb %rb3,%a1(%rw2)",10,p118
+LDB,"addr(Rd),Rbs",X,b,-,12,0,-,277,refman,ldb,"ldb %a1(%rw2),%rb3",11,store; p119 also 12; MAME 11
+LDB,"Rbd,Rs(Rx)",BX,b,-,14,0,-,277,refman,ldb,"ldb %rb3,%rw2(%rw5)",14,p118
+LDCTL,"PSAPOFF,Rs",R,w,-,7,0,-,277,refman,ldctl,"ldctl psapoff,%rw2",7,"LDCTL CTLR,src"
+LDCTL,"REFRESH,Rs",R,w,-,7,0,-,277,refman,ldctl,"ldctl refresh,%rw2",7,"LDCTL CTLR,src"
+LDL,"RRd,RRs",R,l,-,5,0,-,277,refman,ldl,"ldl %rl3,%rl2",5,p117
+LDL,"RRd,#data",IM,l,-,11,0,-,277,refman,ldl,"ldl %rl3,%#l1",11,p120
+LDL,"@Rd,RRs",IR,l,-,11,0,-,277,refman,ldl,"ldl @%rw2,%rl3",11,store; p118
+LDL,"RRd,@Rs",IR,l,-,11,0,-,277,refman,ldl,"ldl %rl3,@%rw2",11,p117
+LDL,"RRd,address",DA,l,-,12,0,-,277,refman,ldl,"ldl %rl3,%a1",12,p117
+LDL,"address,RRs",DA,l,-,14,0,-,277,refman,ldl,"ldl %a1,%rl3",15,store; p119 also 14; MAME 15
+LDL,"RRd,addr(Rs)",X,l,-,13,0,-,277,refman,ldl,"ldl %rl3,%a1(%rw2)",13,p118
+LDL,"addr(Rd),RRs",X,l,-,15,0,-,277,refman,ldl,"ldl %a1(%rw2),%rl3",14,store; p119 also 15; MAME 14
+LDM,"@Rd,Rs,#n",IR,w,-,11,3,n,278,refman,ldm,"ldm @%rw2,%rw5,#%n",11,store; n=1..16 registers; p140 11+3n
+LDM,"Rd,@Rs,#n",IR,w,-,11,3,n,278,refman,ldm,"ldm %rw5,@%rw2,#%n",11,load; n=1..16 registers; p139 11+3n
+LDM,"Rd,address,#n",DA,w,-,14,3,n,278,refman,ldm,"ldm %rw5,%a2,#%n",14,load; p139 14+3n
+LDM,"address,Rs,#n",DA,w,-,14,3,n,278,refman,ldm,"ldm %a2,%rw5,#%n",14,store; p140 14+3n
+MULT,"RRd,Rs",R,w,-,70,0,-,278,refman,mult,"mult %rl3,%rw2",70,word MULT: no data dependence other than zero multiplier (p150); the +7 per one-bit term applies to MULTL only
+MULT,"RRd,Rs",R,w,mult_zero,18,0,-,150,refman,mult,"mult %rl3,%rw2",70,multiplier (source) zero (p150 second table)
+MULT,"RRd,#data",IM,w,-,70,0,-,278,refman,mult,"mult %rl3,%#w1",70,word MULT: no data dependence other than zero multiplier (p150); the +7 per one-bit term applies to MULTL only
+MULT,"RRd,#data",IM,w,mult_zero,18,0,-,150,refman,mult,"mult %rl3,%#w1",70,multiplier (source) zero (p150 second table)
+MULT,"RRd,address",DA,w,-,71,0,-,278,refman,mult,"mult %rl3,%a1",71,word MULT: no data dependence other than zero multiplier (p150); the +7 per one-bit term applies to MULTL only
+MULT,"RRd,address",DA,w,mult_zero,19,0,-,150,refman,mult,"mult %rl3,%a1",71,multiplier (source) zero (p150 second table)
+MULT,"RRd,addr(Rs)",X,w,-,72,0,-,278,refman,mult,"mult %rl3,%a1(%rw2)",72,word MULT: no data dependence other than zero multiplier (p150); the +7 per one-bit term applies to MULTL only
+MULT,"RRd,addr(Rs)",X,w,mult_zero,20,0,-,150,refman,mult,"mult %rl3,%a1(%rw2)",72,multiplier (source) zero (p150 second table)
+NEG,Rd,R,w,-,7,0,-,278,refman,neg,neg %rw2,7,
+NOP,,none,w,-,7,0,-,278,refman,nop,nop,7,polepos2b
+OR,"Rd,Rs",R,w,-,4,0,-,278,refman,or,"or %rw3,%rw2",4,
+OR,"Rd,#data",IM,w,-,7,0,-,278,refman,or,"or %rw3,%#w1",7,
+ORB,"Rbd,Rbs",R,b,-,4,0,-,278,refman,orb,"orb %rb3,%rb2",4,
+ORB,"Rbd,#data",IM,b,-,7,0,-,278,refman,orb,"orb %rb3,%#b3",7,
+POP,"Rd,@Rs",R,w,-,8,0,-,279,refman,pop,"pop %rw3,@%rw2",8,"mode is the destination (POP dst,IR)"
+POPL,"RRd,@Rs",R,l,-,12,0,-,279,refman,popl,"popl %rl3,@%rw2",12,mode is the destination
+PUSH,"@Rd,Rs",R,w,-,9,0,-,279,refman,push,"push @%rw2,%rw3",9,"mode is the source (PUSH IR,src)"
+PUSHL,"@Rd,RRs",R,l,-,12,0,-,279,refman,pushl,"pushl @%rw2,%rl3",12,mode is the source
+RES,"@Rd,#b",IR,w,-,11,0,-,279,refman,res,"res @%rw2,%3",11,
+RES,"address,#b",DA,w,-,13,0,-,279,refman,res,"res %a1,%3",13,
+RET,cc,none,w,taken,10,0,-,279,refman,ret,ret %c3,10,p172: 10/7
+RET,cc,none,w,not_taken,7,0,-,279,refman,ret,ret %c3,10,p172: 10/7
+RLDB,"Rbl,Rbs",R,b,-,9,0,-,279,refman,rldb,"rldb %rb3,%rb2",9,static-only in Pole Position
+SET,"Rd,#b",R,w,-,4,0,-,280,refman,set,"set %rw2,%3",4,
+SET,"address,#b",DA,w,-,13,0,-,280,refman,set,"set %a1,%3",13,
+SLL,"Rd,#n",R,w,-,13,3,"max(n,1)",280,refman,sll,"s%*l %rw2,%$3",13,n = shift count; p194 note 1: n=0 takes as long as n=1; same formula for byte/word and long
+SLLL,"RRd,#n",R,l,-,13,3,"max(n,1)",280,refman,slll,"s%*ll %rl2,%$3",13,n = shift count; p194 note 1: n=0 takes as long as n=1; same formula for byte/word and long
+SRA,"Rd,#n",R,w,-,13,3,"max(n,1)",281,refman,sra,"s%*a %rw2,%$3",13,n = shift count; p196 note 1: n=0 takes as long as n=1; same formula for byte/word and long
+SRAL,"RRd,#n",R,l,-,13,3,"max(n,1)",281,refman,sral,"s%*al %rl2,%$3",13,n = shift count; p196 note 1: n=0 takes as long as n=1; same formula for byte/word and long
+SRL,"Rd,#n",R,w,-,13,3,"max(n,1)",281,refman,srl,"s%*l %rw2,%$3",13,n = shift count; p198 note 1: n=0 takes as long as n=1; same formula for byte/word and long
+SRLB,"Rbd,#n",R,b,-,13,3,"max(n,1)",281,refman,srlb,"s%*lb %rb2,%$3",13,n = shift count; p198 note 1: n=0 takes as long as n=1; same formula for byte/word and long
+SRLL,"RRd,#n",R,l,-,13,3,"max(n,1)",281,refman,srll,"s%*ll %rl2,%$3",13,n = shift count; p198 note 1: n=0 takes as long as n=1; same formula for byte/word and long
+SUB,"Rd,Rs",R,w,-,4,0,-,281,refman,sub,"sub %rw3,%rw2",4,
+SUB,"Rd,#data",IM,w,-,7,0,-,281,refman,sub,"sub %rw3,%#w1",7,
+SUB,"Rd,@Rs",IR,w,-,7,0,-,281,refman,sub,"sub %rw3,@%rw2",7,
+SUB,"Rd,address",DA,w,-,9,0,-,281,refman,sub,"sub %rw3,%a1",9,
+SUB,"Rd,addr(Rs)",X,w,-,10,0,-,281,refman,sub,"sub %rw3,%a1(%rw2)",10,
+SUBB,"Rbd,Rbs",R,b,-,4,0,-,281,refman,subb,"subb %rb3,%rb2",4,
+SUBB,"Rbd,#data",IM,b,-,7,0,-,281,refman,subb,"subb %rb3,%#b3",7,
+SUBL,"RRd,RRs",R,l,-,8,0,-,281,refman,subl,"subl %rl3,%rl2",8,
+SUBL,"RRd,#data",IM,l,-,14,0,-,281,refman,subl,"subl %rl3,%#l1",14,
+TEST,Rd,R,w,-,7,0,-,281,refman,test,test %rw2,7,
+TEST,address,DA,w,-,11,0,-,281,refman,test,test %a1,11,
+TEST,addr(Rd),X,w,-,12,0,-,281,refman,test,test %a1(%rw2),12,
+TESTB,Rbd,R,b,-,7,0,-,281,refman,testb,testb %rb2,7,
+TESTB,@Rd,IR,b,-,8,0,-,281,refman,testb,testb @%rw2,8,
+XOR,"Rd,Rs",R,w,-,4,0,-,282,refman,xor,"xor %rw3,%rw2",4,
+XOR,"Rd,#data",IM,w,-,7,0,-,282,refman,xor,"xor %rw3,%#w1",7,
+XOR,"Rd,@Rs",IR,w,-,7,0,-,282,refman,xor,"xor %rw3,@%rw2",7,
+NVI_ACK,,none,w,-,10,0,-,25,datasheet,-,-,-,"interrupt acknowledge machine cycle: T1 T2 5xTWA T3 T4 T5 = 10 clocks with no extra waits; identifier sampled in T3 (datasheet z8001_cpu.pdf PDF 25 Fig. 14; refman PDF 245 Fig. 9-6, whose text calls the transaction 8 clocks minimum). Excludes the aborted IF1 before it and status saving after it; see README for the DERIVED full entry estimate"
+RESET,,none,w,-,9,0,-,29,datasheet,-,-,-,"RESET high to first IF1: 3 idle clocks, FCW read at 0002 (3), PC read at 0004 (3) (datasheet z8001_cpu.pdf PDF 29 text, PDF 30 Fig. 19). RESET must be low >=5 clocks; reset disables refresh"

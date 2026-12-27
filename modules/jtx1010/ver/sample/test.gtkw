@@ -2,10 +2,6 @@
 [*] GTKWave Analyzer v3.3.116 (w)1999-2023 BSI
 [*] Fri Feb 20 09:21:59 2026
 [*]
-[dumpfile] "/home/jtejada/jtcores/modules/jtx1010/ver/sample/test.fst"
-[dumpfile_mtime] "Fri Feb 20 08:25:22 2026"
-[dumpfile_size] 783089674
-[savefile] "/home/jtejada/jtcores/modules/jtx1010/ver/sample/test.gtkw"
 [timestart] 9153740000000
 [size] 2532 1005
 [pos] -77 -24

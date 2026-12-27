@@ -7,87 +7,89 @@ package mra
 import (
 	"bufio"
 	"fmt"
+	"io"
 	"log"
-
 	"os"
-	"path/filepath"
 	"strings"
 
-	"jotego/jtframe/macros"
 	"jotego/jtframe/common"
+	"jotego/jtframe/macros"
 )
 
-func Reduce(xml_in string) (error) {
-	src, e := collect_sources()
-	if e!=nil { return e }
-	filter(xml_in, src)
-	return nil
+func Reduce(xml_in string, verbose bool) error {
+	src, e := collect_sources(verbose)
+	if e != nil {
+		return e
+	}
+	fin, e := os.Open(xml_in)
+	if e != nil {
+		return e
+	}
+	defer fin.Close()
+	return filter(fin, os.Stdout, src)
 }
 
-func collect_sources() ([]string,error) {
+func collect_sources(verbose bool) ([]string, error) {
 	sources := make([]string, 0, 16)
-	cores := filepath.Join(os.Getenv("JTROOT"), "cores")
+	cores := common.CoresDir()
 	cores_dir, e := os.ReadDir(cores)
-	if e != nil { return nil,e }
+	if e != nil {
+		return nil, e
+	}
 	for _, each := range cores_dir {
 		if each.IsDir() && each.Name() != "." {
 			core := each.Name()
 			blank_target := ""
 			toml_path := common.ConfigFilePath(core, "mame2mra.toml")
-			def_path  := common.ConfigFilePath(core, "macros.def")
-			if !common.FileExists(toml_path) { continue }
-			if !common.FileExists(def_path) {
-				log.SetFlags(0)
-				log.Println("Skipping",each.Name()," despite having TOML file as .def file was not found")
+			def_path := common.ConfigFilePath(core, "macros.def")
+			if !common.FileExists(toml_path) {
 				continue
 			}
-			macros.MakeMacros(core, blank_target )
-			cfg, e := ParseTomlFile( core ); if e!=nil { return nil,e }
+			if !common.FileExists(def_path) {
+				log.SetFlags(0)
+				log.Println("Skipping", each.Name(), " despite having TOML file as .def file was not found")
+				continue
+			}
+			if e := macros.MakeMacros(core, blank_target); e != nil {
+				return nil, fmt.Errorf("%s: %w", core, e)
+			}
+			cfg, e := ParseTomlFile(core)
+			if e != nil {
+				return nil, e
+			}
 			sources = append(sources, cfg.Parse.Sourcefile...)
 		}
 	}
-	if Verbose {
+	if verbose {
 		log.SetFlags(0)
 		log.Println("Source files:\n", sources)
 	}
 	return sources, nil
 }
 
-func filter(xml_in string, src []string) {
-	fin, err := os.Open(xml_in)
-	defer fin.Close()
-	if err != nil {
-		fmt.Println("ERROR: cannot open ", xml_in)
-		os.Exit(1)
-	}
+// filter copies the machines whose source file matches src, as Extract does
+func filter(fin io.Reader, fout io.Writer, src []string) error {
 	scan := bufio.NewScanner(fin)
+	scan.Buffer(make([]byte, 0, 64*1024), 1024*1024)
 	dump := true
 	for scan.Scan() {
 		line := scan.Text()
-		if strings.Index(line, "<machine") != -1 {
-			words := strings.Fields(line)
-			matched := false
-			for _, each := range words {
-				kv := strings.Split(each, "=")
-				if kv[0] == "sourcefile" && len(kv) > 0 {
-					v := filepath.Base(strings.Trim(kv[1], "\">"))
-
-					for _, s := range src {
-						if s == v {
-							matched = true
-							break
-						}
-					}
+		if strings.Contains(line, "<machine") {
+			dump = false
+			for _, each := range strings.Fields(line) {
+				kv := strings.SplitN(each, "=", 2)
+				if kv[0] == "sourcefile" && len(kv) > 1 {
+					dump = match_sourcefile(src, strings.Trim(kv[1], "\"/>"))
 					break
 				}
 			}
-			dump = matched
 		}
 		if dump {
-			fmt.Println(line)
+			fmt.Fprintln(fout, line)
 		}
-		if strings.Index(line, "</machine>") != -1 {
+		if strings.Contains(line, "</machine>") {
 			dump = true
 		}
 	}
+	return scan.Err()
 }

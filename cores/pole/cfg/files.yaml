@@ -1,0 +1,28 @@
+pole:
+  - get:
+    - "*.v"
+jtz8000:
+  - get:
+    - jtz8000.yaml
+jtnamco:
+  - get:
+    - jtnamco.yaml
+jtframe:
+  - get:
+    - jt74.v
+    - jt7497.v
+    - jtframe_watchdog.v
+  - from: cpu
+    get:
+      - jtframe_z80.yaml
+  - from: video
+    get:
+      - jtframe_vtimer.v
+      - jtframe_linebuf.v
+  - from: ram
+    get:
+      - jtframe_obj_buffer.v
+      - jtframe_rpwp_ram.v
+  - from: video/tilemap
+    get:
+      - jtframe_tilemap.v

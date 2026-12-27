@@ -1,0 +1,8 @@
+fingerprint = "4ddc5c676caae3c39e58c7d454b57d2ccd475048ca8d0305cbd8ad4def2a0919"
+
+eeprom = [0x00156c, 0x001614, 0x001636, 0x00165a, 0x001702, 0x001706]
+
+hooks = [
+    { address = 0x0362dc, symbol = "ddtod_defaults", sha256 = "841c62c957e49160b5683e358dde4a7e3ace15bb14dd1b70a0ea68f025e9dbed" },
+    { address = 0x036514, symbol = "ddtod_sort", sha256 = "775ff64455cc448da22557e1fdf861c3dc82c2d7de7fa92ee10fd8545af023db" },
+]

@@ -7,6 +7,7 @@ package mmr
 import (
 	"bytes"
 	"fmt"
+	"jotego/jtframe/common"
 	"math"
 	"os"
 	"path/filepath"
@@ -16,7 +17,6 @@ import (
 	"text/template"
 
 	"github.com/Masterminds/sprig/v3" // more template functions
-	"gopkg.in/yaml.v2"
 )
 
 type mmr_gen struct {
@@ -33,7 +33,7 @@ type mmr_entry struct {
 
 type MMRInclude struct {
 	Core string
-	Name interface{} `yaml:"name"`
+	Name any `yaml:"name"`
 }
 
 type MMRdef struct {
@@ -44,9 +44,9 @@ type MMRdef struct {
 	No_core_name bool `yaml:"no_core_name"`
 	Dw           int
 	// Added by jtframe
-	AMSB   int
-	Module string
-	Seq    []int
+	AMSB   int    `yaml:"-"`
+	Module string `yaml:"-"`
+	Seq    []int  `yaml:"-"`
 }
 
 type Register struct {
@@ -55,8 +55,8 @@ type Register struct {
 	At         string
 	Event      string
 	// Added by jtframe
-	Chunks    []Chunk
-	EventCond string
+	Chunks    []Chunk `yaml:"-"`
+	EventCond string  `yaml:"-"`
 }
 
 type Chunk struct {
@@ -72,14 +72,14 @@ const (
 )
 
 type checker interface {
-	check(bytenum, lsb, msb int)
+	check(bytenum, lsb, msb int) error
 }
 
 func GetMMRPath(name string, module bool) (mmrpath string) {
 	return filepath.Join(get_root(module), name, "cfg", "mmr.yaml")
 }
 
-func Generate(corename string, verbose, module bool) (e error) {
+func Generate(corename string, module bool) (e error) {
 	fname := GetMMRPath(corename, module)
 	buf, e := os.ReadFile(fname)
 	if e != nil {
@@ -90,7 +90,7 @@ func Generate(corename string, verbose, module bool) (e error) {
 		hdl_path: filepath.Join(get_root(module), corename, "hdl"),
 	}
 	var entries []mmr_entry
-	e = yaml.Unmarshal(buf, &entries)
+	e = common.UnmarshalYAML(buf, &entries)
 	if e != nil {
 		return e
 	}
@@ -98,7 +98,9 @@ func Generate(corename string, verbose, module bool) (e error) {
 	if e != nil {
 		return e
 	}
-	sanity_check(mmr.cfg)
+	if e = sanity_check(mmr.cfg); e != nil {
+		return e
+	}
 	e = mmr.generate()
 	if e != nil {
 		return e
@@ -111,7 +113,7 @@ func get_root(module bool) string {
 	if module {
 		return os.Getenv("MODULES")
 	}
-	return os.Getenv("CORES")
+	return common.CoresDir()
 }
 
 func (mmr *mmr_gen) expand(entries []mmr_entry, includes map[string]bool) (cfg []MMRdef, e error) {
@@ -165,7 +167,7 @@ func (mmr *mmr_gen) loadImportedFromCore(core string, includes map[string]bool) 
 	}
 
 	var entries []mmr_entry
-	if e = yaml.Unmarshal(buf, &entries); e != nil {
+	if e = common.UnmarshalYAML(buf, &entries); e != nil {
 		return nil, fmt.Errorf("Error: cannot parse mmr from %q: %w", core, e)
 	}
 	imported := mmr_gen{
@@ -198,7 +200,7 @@ func (mmr *mmr_gen) selectImportedFrom(core string, all []MMRdef, names []string
 	return cfg, nil
 }
 
-func importNames(nameField interface{}) (names []string, e error) {
+func importNames(nameField any) (names []string, e error) {
 	switch t := nameField.(type) {
 	case nil:
 		return nil, nil
@@ -208,7 +210,7 @@ func importNames(nameField interface{}) (names []string, e error) {
 			return nil, nil
 		}
 		return []string{s}, nil
-	case []interface{}:
+	case []any:
 		names = make([]string, 0, len(t))
 		for _, each := range t {
 			s, ok := each.(string)
@@ -309,31 +311,56 @@ func (reg Register) IsEvent() bool {
 func (reg *Register) parse_event_location() (byte_addr, bit int, has_bit bool, e error) {
 	ss := strings.Split(reg.At, ",")
 	addr := strings.TrimSpace(ss[0])
-	re := regexp.MustCompile(`^(0[xX][0-9A-Fa-f]+|0[0-7]+|\d+)(?:\[(0[xX][0-9A-Fa-f]+|0[0-7]+|\d+)(?::(0[xX][0-9A-Fa-f]+|0[0-7]+|\d+))?\])?$`)
-	matches := re.FindStringSubmatch(addr)
-	if len(matches) == 0 {
-		return 0, 0, false, fmt.Errorf("Error: jtframe mmr cannot parse event location %s", addr)
-	}
-	a, e := strconv.ParseInt(matches[1], 0, 16)
+	loc, e := parse_location(addr)
 	if e != nil {
-		return 0, 0, false, fmt.Errorf("While parsing address for register %s, found %w", reg.Name, e)
+		return 0, 0, false, fmt.Errorf("Error: jtframe mmr cannot parse event location %s for register %s: %w", addr, reg.Name, e)
 	}
-	byte_addr = int(a)
-	if matches[2] == "" {
-		return byte_addr, 0, false, nil
+	if !loc.has_bit {
+		return loc.byte_addr, 0, false, nil
 	}
-	if matches[3] != "" {
+	if loc.has_range {
 		return 0, 0, false, fmt.Errorf("MMR register %s event location must select one bit", reg.Name)
 	}
-	a, e = strconv.ParseInt(matches[2], 0, 16)
-	if e != nil {
-		return 0, 0, false, fmt.Errorf("While parsing bit for register %s, found %w", reg.Name, e)
-	}
-	bit = int(a)
-	if bit < 0 || bit > 7 {
+	if loc.msb < 0 || loc.msb > 7 {
 		return 0, 0, false, fmt.Errorf("MMR register %s event bit must be between 0 and 7", reg.Name)
 	}
-	return byte_addr, bit, true, nil
+	return loc.byte_addr, loc.msb, true, nil
+}
+
+var location_re = regexp.MustCompile(`^(0[xX][0-9A-Fa-f]+|0[0-7]+|\d+)(?:\[(0[xX][0-9A-Fa-f]+|0[0-7]+|\d+)(?::(0[xX][0-9A-Fa-f]+|0[0-7]+|\d+))?\])?$`)
+
+type location struct {
+	byte_addr, msb, lsb int
+	has_bit, has_range  bool
+}
+
+// parse_location reads byte, byte[bit] or byte[msb:lsb]. A plain byte
+// selects bits 7 to 0
+func parse_location(text string) (loc location, e error) {
+	matches := location_re.FindStringSubmatch(text)
+	if matches == nil {
+		return loc, fmt.Errorf("wrong format, expecting byte, byte[bit] or byte[msb:lsb]")
+	}
+	var values [3]int
+	for k, each := range matches[1:] {
+		if each == "" {
+			continue
+		}
+		a, e := strconv.ParseInt(each, 0, 16)
+		if e != nil {
+			return loc, e
+		}
+		values[k] = int(a)
+	}
+	loc.byte_addr, loc.msb, loc.lsb = values[0], 7, 0
+	loc.has_bit, loc.has_range = matches[2] != "", matches[3] != ""
+	if loc.has_bit {
+		loc.msb, loc.lsb = values[1], values[1]
+	}
+	if loc.has_range {
+		loc.lsb = values[2]
+	}
+	return loc, nil
 }
 
 func make_event_condition(event string, bus_dw, byte_addr, bit int) string {
@@ -363,92 +390,48 @@ func make_event_condition(event string, bus_dw, byte_addr, bit int) string {
 	}
 }
 
-func (reg *Register) first_address() string {
-	ss := strings.Split(reg.At, ",")
-	bracket := strings.Index(ss[0], "[")
-	if bracket != -1 {
-		return ss[0][0:bracket]
-	} else {
-		return ss[0]
-	}
-}
-
 func (reg *Register) parse_chunks(ck checker) error {
 	ss := strings.Split(reg.At, ",")
 	for j, _ := range ss {
 		ss[j] = strings.TrimSpace(ss[j])
 	}
 	reg.Chunks = make([]Chunk, len(ss))
-	for m, _ := range ss {
+	for m := range ss {
+		loc, e := parse_location(ss[m])
+		if e != nil {
+			return fmt.Errorf("Error: jtframe mmr cannot parse location %s\n", ss[m])
+		}
 		aux := &reg.Chunks[m]
-		var a int64
-		// match a single number
-		re := regexp.MustCompile(`^0[xX][0-9a-fA-F]+$|^0[0-7]+$|^\d+$`)
-		if re.MatchString(ss[m]) {
-			a, _ = strconv.ParseInt(ss[m], 0, 16)
-			aux.Byte = int(a)
-			aux.Msb = 7
-			aux.Lsb = 0
-			// fmt.Printf("%s matched as single digit\n",ss[m])
-			ck.check(aux.Byte, aux.Lsb, aux.Msb)
-			continue
+		aux.Byte, aux.Msb, aux.Lsb = loc.byte_addr, loc.msb, loc.lsb
+		if e := ck.check(aux.Byte, aux.Lsb, aux.Msb); e != nil {
+			return e
 		}
-		// match number[number]
-		re = regexp.MustCompile(`(0[xX][0-9A-Fa-f]+|0[0-7]+|\d+)\[(0[xX][0-9A-Fa-f]+|0[0-7]+|\d+)\]`)
-		matches := re.FindStringSubmatch(ss[m])
-		if len(matches) == 3 {
-			a, _ = strconv.ParseInt(matches[1], 0, 16)
-			aux.Byte = int(a)
-			a, _ = strconv.ParseInt(matches[2], 0, 16)
-			aux.Msb = int(a)
-			aux.Lsb = aux.Msb
-			ck.check(aux.Byte, aux.Lsb, aux.Msb)
-			// fmt.Printf("%s matched as n[m]\n",ss[m])
-			continue
-		}
-		// match number[number:number]
-		re = regexp.MustCompile(`^(0[xX][0-9A-Fa-f]+|0[0-7]+|\d+)\[(0[xX][0-9A-Fa-f]+|0[0-7]+|\d+):(0[xX][0-9A-Fa-f]+|0[0-7]+|\d+)\]$`)
-		matches = re.FindStringSubmatch(ss[m])
-		if len(matches) == 4 {
-			a, _ = strconv.ParseInt(matches[1], 0, 16)
-			aux.Byte = int(a)
-			a, _ = strconv.ParseInt(matches[2], 0, 16)
-			aux.Msb = int(a)
-			a, _ = strconv.ParseInt(matches[3], 0, 16)
-			aux.Lsb = int(a)
-			ck.check(aux.Byte, aux.Lsb, aux.Msb)
-			// fmt.Printf("%s matched as n[m:l]\n",ss[m])
-			continue
-		}
-		// Cannot parse it
-		return fmt.Errorf("Error: jtframe mmr cannot parse location %s\n", ss[m])
 	}
 	return nil
 }
 
-func (mmr *mmr_gen) check(bytenum, lsb, msb int) {
-	if bytenum > 1024 {
-		panic("jtframe mmr: Cannot allocate more than 1kB")
+func (mmr *mmr_gen) check(bytenum, lsb, msb int) error {
+	if bytenum < 0 || bytenum >= 1024 {
+		return fmt.Errorf("jtframe mmr: Cannot allocate more than 1kB")
 	}
 	if msb < lsb {
-		msg := fmt.Sprintf("jtframe mmr: Wrong MSB-LSB order, got %d->%d", lsb, msb)
-		panic(msg)
+		return fmt.Errorf("jtframe mmr: Wrong MSB-LSB order, got %d->%d", lsb, msb)
 	}
 	if msb > 7 {
-		panic("jtframe mmr: MSB must be less than 8")
+		return fmt.Errorf("jtframe mmr: MSB must be less than 8")
 	}
 	for i := lsb; i <= msb; i++ {
 		pos := bytenum<<3 + i
 		if mmr.bits[pos] == 1 {
-			msg := fmt.Sprintf("MMR bit %d of byte %d is already in use", i, bytenum)
-			panic(msg)
+			return fmt.Errorf("MMR bit %d of byte %d is already in use", i, bytenum)
 		}
 		mmr.bits[pos] = 1
 	}
+	return nil
 }
 
 func (cfg MMRdef) convert() (conv string, e error) {
-	tpath := filepath.Join(os.Getenv("JTFRAME"), "hdl", "inc", "mmr.v")
+	tpath := common.FrameworkPath("hdl", "inc", "mmr.v")
 	t, e := template.New("mmr.v").Funcs(sprig.FuncMap()).ParseFiles(tpath)
 	if e != nil {
 		return "", e
@@ -468,33 +451,28 @@ func (mmr *mmr_gen) dump(k int) error {
 	return os.WriteFile(outpath, []byte(mmr.converted[k]), 0644)
 }
 
-func sanity_check(cfg []MMRdef) {
+func sanity_check(cfg []MMRdef) error {
 	for _, each := range cfg {
 		if each.Name == "" {
-			fmt.Println("Error: MMR without name")
-			os.Exit(1)
+			return fmt.Errorf("Error: MMR without name")
 		}
 		if each.Size < 4 {
-			fmt.Printf("Error: %s's MMR size is less than 4\n", each.Name)
-			os.Exit(1)
+			return fmt.Errorf("Error: %s's MMR size is less than 4", each.Name)
 		}
 		if len(each.Regs) == 0 {
-			fmt.Printf("Error: %s's MMR does not have any output", each.Name)
-			os.Exit(1)
+			return fmt.Errorf("Error: %s's MMR does not have any output", each.Name)
 		}
 		for _, reg := range each.Regs {
 			if reg.Name == "" {
-				fmt.Printf("Error: %s's MMR has unnamed registers\n", each.Name)
-				os.Exit(1)
+				return fmt.Errorf("Error: %s's MMR has unnamed registers", each.Name)
 			}
 			if reg.Dw == 0 && (reg.Event == "" || reg.Event == event_none) {
-				fmt.Printf("Error: %s's MMR has register %s with no size\n", each.Name, reg.Name)
-				os.Exit(1)
+				return fmt.Errorf("Error: %s's MMR has register %s with no size", each.Name, reg.Name)
 			}
 			if reg.At == "" {
-				fmt.Printf("Error: %s's MMR has register %s with no location\n", each.Name, reg.Name)
-				os.Exit(1)
+				return fmt.Errorf("Error: %s's MMR has register %s with no location", each.Name, reg.Name)
 			}
 		}
 	}
+	return nil
 }

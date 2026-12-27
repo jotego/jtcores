@@ -1,9 +1,10 @@
+/* SPDX-FileCopyrightText: 2026 Jose Tejada Gomez
+ * SPDX-License-Identifier: GPL-3.0-or-later */
+
 package wav
 
 import (
 	"fmt"
-	"os"
-	"slices"
 	"strings"
 
 	"github.com/spf13/cobra"
@@ -11,16 +12,17 @@ import (
 )
 
 type wav_parser_t struct {
-	input_fname, signal_name, output_fname string
-	lnfile                                 *vcd.LnFile
-	signal                                 *vcd.VCDSignal
-	ss                                     vcd.VCDData
-	wav_file                               *WavFile
-	repeat                                 float64
-	skip_silence                           bool
+	input_fname, signal_name string
+	lnfile                   *vcd.LnFile
+	signal                   *vcd.VCDSignal
+	ss                       vcd.VCDData
+	wav_file                 *WavFile
+	repeat                   float64
+	skip, skip_silence       bool
 }
 
-func RunWavCmd(cmd *cobra.Command, args []string) {
+func RunWavCmd(cmd *cobra.Command, args []string) error {
+	cmd.SilenceUsage = true
 	parser := wav_parser_t{
 		lnfile:      &vcd.LnFile{},
 		input_fname: "test.vcd",
@@ -31,18 +33,22 @@ func RunWavCmd(cmd *cobra.Command, args []string) {
 	}
 
 	parser.signal_name, _ = cmd.Flags().GetString("signal")
-	parser.skip_silence, _ = cmd.Flags().GetBool("skip")
-	e := parser.Parse()
-	if e != nil {
-		fmt.Println(e)
-		os.Exit(1)
-	}
+	parser.skip, _ = cmd.Flags().GetBool("skip")
+	return parser.Parse()
 }
 
 func (w *wav_parser_t) Parse() error {
-	w.lnfile.Open(w.input_fname)
+	if e := w.lnfile.Open(w.input_fname); e != nil {
+		return e
+	}
 	defer w.lnfile.Close()
-	w.ss = vcd.GetSignals(w.lnfile)
+	var e error
+	if w.ss, e = vcd.GetSignals(w.lnfile); e != nil {
+		return e
+	}
+	for _, each := range w.ss {
+		each.Save() // initial values, restored for each signal dumped
+	}
 	dumped := 0
 	for _, w.signal = range w.ss {
 		name := w.signal.Name
@@ -50,6 +56,11 @@ func (w *wav_parser_t) Parse() error {
 			continue
 		}
 		w.wav_file = MakeWav()
+		w.repeat = 0
+		w.skip_silence = w.skip
+		for _, each := range w.ss {
+			each.Restore()
+		}
 		w.lnfile.Reset()
 		w.move_vcd_data_to_wav()
 		e := w.wav_file.Dump(name + ".wav")
@@ -66,43 +77,7 @@ func (w *wav_parser_t) Parse() error {
 
 func (w *wav_parser_t) is_match(name string) bool {
 	dont_filter := w.signal_name == ""
-	return strings.Contains(w.signal_name, name) || dont_filter
-}
-
-func (w *wav_parser_t) validate_signals() error {
-	if len(w.ss) == 0 {
-		return fmt.Errorf("Empty VCD file")
-	}
-	return nil
-}
-
-func (w *wav_parser_t) collect_signal_names() string {
-	names := make([]string, len(w.ss))
-	k := 0
-	for _, sgn := range w.ss {
-		names[k] = sgn.FullName()
-		k++
-	}
-	slices.Sort(names)
-	return strings.Join(names, "\n")
-}
-
-func (w *wav_parser_t) find_signal() error {
-	matches := make([]*vcd.VCDSignal, 0, len(w.ss))
-	for _, sgn := range w.ss {
-		if strings.HasSuffix(sgn.FullName(), w.signal_name) {
-			matches = append(matches, sgn)
-		}
-	}
-	switch len(matches) {
-	case 0:
-		return fmt.Errorf("Signal %s not found", w.signal_name)
-	case 1:
-		w.signal = matches[0]
-	default:
-		return fmt.Errorf("Too many matches for name %s", w.signal_name)
-	}
-	return nil
+	return dont_filter || strings.Contains(name, w.signal_name)
 }
 
 func (w *wav_parser_t) move_vcd_data_to_wav() {
@@ -116,7 +91,8 @@ func (w *wav_parser_t) move_vcd_data_to_wav() {
 
 func (w *wav_parser_t) write_value_to_wav() {
 	snd := w.get_16bit_value()
-	if w.skip_silence == true && snd == 0 {
+	if w.skip_silence && snd == 0 {
+		w.repeat = 0
 		return
 	}
 	w.skip_silence = false

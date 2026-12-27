@@ -46,7 +46,6 @@ module jtcps2_main(
     output             vram_cs,
     output             oram_cs,
     output reg         obank,
-    output reg  [15:0] oram_base,
     input       [15:0] ram_data,
     input              ram_ok,
     // ROM access
@@ -54,6 +53,11 @@ module jtcps2_main(
     output reg  [21:1] rom_addr,
     input       [15:0] rom_data,
     input              rom_ok,
+`ifdef MISTER
+    input              score_present,
+    input       [15:0] score_data,
+    output      [11:1] score_cpu_addr,
+`endif
     // DIP switches
     input              dip_test,
     input              dip_pause,
@@ -89,7 +93,7 @@ wire        BERRn = 1'b1;
 wire        rom_ok2;
 wire        cen16, cen16b;
 
-reg  [15:0] in0, in1, in2;
+reg  [15:0] in0, in1, in2, oram_base;
 reg         in0_cs, in1_cs, in2_cs, vol_cs, out_cs, obank_cs;
 
 wire [15:0] rom_dec;
@@ -113,10 +117,29 @@ wire [23:0] A_full = {A,1'b0};
 assign cpu_cen   = cen16;
 // As RAM and VRAM share contiguous spaces in the SDRAM
 // it is important to prevent overlapping
-assign addr      = ram_cs ? {2'b0, A[15:1] } : A[17:1];
+// object RAM: A[15] selects the half, swapped by obank
+assign addr      = ram_cs  ? {2'b0, A[15:1] } :
+                   oram_cs ? {4'd0, A[15]^obank, A[12:1] } : A[17:1];
 
 // high during DMA transfer
 wire BUSn, UDSn, LDSn;
+`ifdef MISTER
+wire        score_cs, score_ready;
+
+reg  [ 1:0] score_read;
+
+assign score_cpu_addr = A[11:1];
+assign score_cs       = score_present && !BUSn && BGACKn && RnW && A[23:12]==12'h500;
+assign score_ready    = score_read[1];
+
+// Wait for the synchronous BRAM and the CPU input register.
+always @(posedge clk) begin
+    if(rst || !score_cs)
+        score_read <= 0;
+    else
+        score_read <= {score_read[0],1'b1};
+end
+`endif
 
 assign BUSn  = ASn | (UDSn & LDSn);
 assign UDSWn = RnW | UDSn;
@@ -312,6 +335,9 @@ always @(posedge clk) begin
     end else begin
         cpu_din <= sys_cs ? sys_data : (
                    (ram_cs | vram_cs | oram_cs ) ? ram_data : (
+`ifdef MISTER
+                    score_cs    ? score_data :
+`endif
                     rom_cs      ? rom_dec  : (
                     ppu2_cs     ? mmr_dout : (
                     vol_cs      ? {3'b111, volume }    : (
@@ -324,9 +350,17 @@ end
 // DTACKn generation
 wire       inta_n;
 wire       board_wait, bus_legit;
-wire       bus_cs =   |{ rom_cs, pre_ram_cs, pre_vram_cs, pre_oram_cs, main2qs_cs, board_wait };
+wire       bus_cs =   |{
+`ifdef MISTER
+                    score_cs,
+`endif
+                    rom_cs, pre_ram_cs, pre_vram_cs, pre_oram_cs, main2qs_cs, board_wait };
 wire       dtack_clr;
-wire       bus_busy = |{ rom_cs & ~(rom_ok&rom_ok2),
+wire       bus_busy = |{
+`ifdef MISTER
+                    score_cs & ~score_ready,
+`endif
+                    rom_cs & ~(rom_ok&rom_ok2),
                     (pre_ram_cs|pre_vram_cs|pre_oram_cs) & ~ram_ok_dly,
                     main2qs_cs & ~main2qs_waitn,
                     dtack_clr, board_wait };
@@ -489,13 +523,15 @@ assign cpu_dout = 16'd0;
 assign ram_cs   = 1'b0;
 assign vram_cs  = 1'b0;
 assign oram_cs  = 1'b0;
+`ifdef MISTER
+assign score_cpu_addr = 0;
+`endif
 
 initial begin
     ppu1_cs      = 1'b0;
     ppu2_cs      = 1'b0;
     objcfg_cs    = 1'b0;
     obank        = 1'b0;
-    oram_base    = 16'd0;
     rom_cs       = 1'b0;
     rom_addr     = 21'd0;
     eeprom_sclk  = 1'b0;

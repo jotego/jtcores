@@ -6,10 +6,10 @@ side, while K054157 is the older rendering companion. The later K056832 is a
 superset companion with higher color depth.
 
 This module is being reconstructed from Furrtek's silicon reverse-engineered
-schematics:
+schematics in the SiliconRE project:
 
-- `/nobackup/jtmisc/reverse/SiliconRE/Konami/054156`
-- `/nobackup/jtmisc/reverse/SiliconRE/Konami/054157`
+- `Konami/054156`
+- `Konami/054157`
 
 The converted and simplified source references are:
 

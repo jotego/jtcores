@@ -1,0 +1,39 @@
+.\" Hand-maintained. src/jtutil/cmd/man_test.go checks it against the command.
+.TH JTUTIL-ROM 1 "December 2026" "JTFRAME" "User Commands"
+.SH NAME
+jtutil-rom \- generate a .rom file from an MRA file
+.SH SYNOPSIS
+.B jtutil rom
+.RI "<mra file> [flags]"
+.SH DESCRIPTION
+Reads the MRA file, takes the ROM files that it lists from the MAME ZIP files
+and writes the merged ROM to
+\fB$JTROOT/rom/<setname>.rom\fR.
+In the same folder it also writes
+\fB<setname>.mod\fR
+(core_mod ROM),
+\fB<SETNAME>.RAM\fR
+(default NVRAM, when the MRA has one) and
+\fB<setname>.dip\fR
+(default DIP switches).
+If the ROM cannot be built, no
+\fB.rom\fR
+file is left behind.
+.PP
+\fBjtframe mra\fR
+writes the same files for every MRA that it generates. It is the same as \fBjtframe mra2rom\fR. Use it for a
+single MRA file, for example one taken from a release.
+.SH FLAGS
+.TP
+\fB\-\-path\fR \fIfolder\fR
+Path to MAME .zip files (default \fB~/.mame/roms\fR)
+.TP
+\fB\-h\fR, \fB\-\-help\fR
+help for the command
+.TP
+\fB\-v\fR, \fB\-\-verbose\fR
+Verbose
+.SH SEE ALSO
+.BR jtframe-mra (1),
+.BR jtframe-mra2rom (1),
+.BR jtutil-sdram (1)

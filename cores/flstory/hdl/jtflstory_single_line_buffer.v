@@ -22,12 +22,11 @@ always @* begin
     opaque_we = we & opaque;
 end    
 
-jtframe_dual_ram #(.AW(8), .DW(11)) u_linebuf (
+jtframe_dualwr_ram #(.AW(8), .DW(11)) u_linebuf (
     .clk0       ( clk         ),
     .addr0      ( addr        ),
     .data0      ( din         ),
     .we0        ( opaque_we   ),
-    .q0         (             ),
     .clk1       ( clk         ),
     .addr1      ( hvdump[7:0] ),
     .data1      ( 11'hf       ),

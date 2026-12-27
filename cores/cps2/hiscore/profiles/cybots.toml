@@ -1,0 +1,8 @@
+fingerprint = "ad26c8361060639e3c20ec96a285ce8e044499c5e9d35d2a1318a36f618b6e7c"
+
+eeprom = [0x0094ea, 0x00953c, 0x009562, 0x009586, 0x009628, 0x00962c]
+
+hooks = [
+    { address = 0x0004ec, symbol = "cybots_restore_entry", sha256 = "9e565a19f174685c02e698e68deaeb2d70fb0a93bc631c6bc48a2635012c23a6" },
+    { address = 0x004f94, symbol = "cybots_completion_entry", sha256 = "957d5322a63298e98185cb81fe6988619556f1f9f930fd1f14c027aee0d2100a" },
+]

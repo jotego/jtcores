@@ -15,6 +15,18 @@ clocks:
       outputs:
         - cpu4
         - cen_nc
+    - freq: 1789772
+      outputs:
+        - ay_cen
+    # PCB Z80 clock is 18.432 MHz / 6 = 3.072 MHz. Divide the
+    # approximately 24.576 MHz sound clock by eight to match it.
+    - mul: 1
+      div: 8
+      outputs:
+        - snd_cpu
+    - freq: 7159090
+      outputs:
+        - dac
 
 audio:
   # Common gain normalization leaves headroom for all four sources.

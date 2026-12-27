@@ -39,8 +39,8 @@ programmer:
 
 Units are named in their own flash (`jtutil picorom rename`), so new units only
 need a lab entry. Bus tests choose the units at run time: the marker lane goes to
-a unit whose firmware has the event recorder (the jtkcpu diagnostic firmware,
-`/nobackup/jtmisc/reverse/PicoROM`, branch `jtkcpu-1`), the other lanes to the
+a unit whose firmware has the event recorder (the jtkcpu diagnostic
+firmware, branch `jtkcpu-1` of our PicoROM fork), the other lanes to the
 remaining usable units. `--unit lane=NAME` overrides that.
 
 ## Everyday commands
@@ -64,6 +64,20 @@ Safety rules built into the tool:
 
 Every command accepts `--json`. Exit status: 0 done, 1 error, 3 a PCB run that did
 not complete.
+
+## Capture a running diagnostic
+
+Use `jtutil picorom capture` to read timestamped accesses without reloading
+the ROM or switching power. The diagnostic must reserve a 1 KiB window of
+`FF` bytes at the aligned physical address passed to `--base`. Capture writes
+recorder state there and leaves an inactive header when it stops.
+
+For the [Argus IC44 diagnostic](../../../cores/argus/ver/diagnostic/README.md),
+send command `2` and record five seconds of events with the loaded image.
+
+```sh
+jtutil picorom capture "$MAIN" build/argus-ic44-64k.bin --base 0xfc00 --duration 5s --send 2 --json > gray.json
+```
 
 ## Bus timing tests
 

@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 Jose Tejada Gomez
+ * SPDX-License-Identifier: GPL-3.0-or-later */
+
 package macros
 
 import (
@@ -10,7 +13,7 @@ func Test_mister_regression_target_policy(t *testing.T) {
 	for _, tc := range []struct {
 		name   string
 		target string
-		extra []string
+		extra  []string
 		want   bool
 	}{
 		{"normal mister", "mister", nil, true},
@@ -37,6 +40,7 @@ func Test_mister_regression_can_be_removed_by_core_definition(t *testing.T) {
 	root := t.TempDir()
 	t.Setenv("JTFRAME", frame)
 	t.Setenv("JTROOT", root)
+	t.Setenv("CORES", filepath.Join(root, "cores"))
 	target_def := filepath.Join(frame, "target", "mister", "target.def")
 	core_def := filepath.Join(root, "cores", "fixture", "cfg", "macros.def")
 	if err := os.MkdirAll(filepath.Dir(target_def), 0o755); err != nil {
@@ -73,7 +77,7 @@ func Test_mister_regression_removed_with_ddr_video(t *testing.T) {
 		{"vertical without LF buffer", []string{"JTFRAME_VERTICAL"}, true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			MakeMacros("gng", "mister", tc.extra...)  // gng is horizontal
+			MakeMacros("gng", "mister", tc.extra...) // gng is horizontal
 			if got := IsSet(JTFRAME_REGRESSION); got != tc.want {
 				t.Fatalf("JTFRAME_REGRESSION defined=%v, want %v", got, tc.want)
 			}
@@ -86,5 +90,27 @@ func Test_ddr_video_policy_only_on_mister(t *testing.T) {
 	remove_regression_with_ddr_video("sidi128")
 	if !IsSet(JTFRAME_REGRESSION) {
 		t.Fatal("non-MiSTer targets must keep their regression macro")
+	}
+}
+
+// Command-line definitions win over target.def and macros.def, which can
+// neither overwrite nor remove them
+func Test_command_line_wins(t *testing.T) {
+	MakeMacros("cps1", "mist", "CORENAME=OVR", "JTFRAME_NOSTA")
+	if got := Get("CORENAME"); got != "OVR" {
+		t.Errorf("CORENAME=%s, expected OVR", got)
+	}
+	if !IsSet("JTFRAME_NOSTA") {
+		t.Error("macros.def removed JTFRAME_NOSTA given in the command line")
+	}
+}
+
+// release and debug lines still see definitions from the command line
+func Test_command_line_release(t *testing.T) {
+	MakeMacros("vigil", "mist", JTFRAME_RELEASE)
+	release_rd := Get("JTFRAME_IOCTL_RD")
+	MakeMacros("vigil", "mist")
+	if debug_rd := Get("JTFRAME_IOCTL_RD"); debug_rd == release_rd {
+		t.Errorf("debug lines applied in release mode: %s", release_rd)
 	}
 }

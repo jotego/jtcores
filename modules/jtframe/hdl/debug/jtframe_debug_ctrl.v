@@ -25,8 +25,14 @@ module jtframe_debug_ctrl(
 
 // Video overlay
 localparam [8:0] JTFRAME_DEBUG_VPOS=`JTFRAME_DEBUG_VPOS;
+// 10-bit arithmetic so 512-pixel wide screens work too
+// JTFRAME_WIDTH is sized to its own bit count (9'd256, 10'd512...)
+/* verilator lint_off WIDTHEXPAND */
+localparam [9:0] WIDTH10 = `JTFRAME_WIDTH;
+/* verilator lint_on WIDTHEXPAND */
+localparam [9:0] HBIN10  = ((WIDTH10 & 10'h3f8)>>1)-10'h10;
 
-wire [8:0] HBIN=((`JTFRAME_WIDTH&9'h1f8)>>1)-9'h10,
+wire [8:0] HBIN=HBIN10[8:0],
                  HHEX=HBIN+9'h50,
                  VOSD=(`JTFRAME_HEIGHT & 9'h1f8)-9'd8*JTFRAME_DEBUG_VPOS, // 4 rows above bottom
                  VVIEW=VOSD+9'd8*9'd2;

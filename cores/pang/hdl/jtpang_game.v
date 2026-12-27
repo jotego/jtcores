@@ -9,8 +9,6 @@ module jtpang_game(
 // clock enable signals
 wire [ 3:0] n;
 wire [ 3:0] m;
-wire [ 3:0] cen24;
-wire        pcm_cen, fm_cen;
 
 // CPU bus
 wire [ 7:0] cpu_dout, pcm_dout,
@@ -26,43 +24,19 @@ wire [ 8:0] h;
 
 // SDRAM / board configuration
 reg  [ 1:0] ctrl_type;
-reg         init_n, kabuki_en, LVBLl;
+reg         kabuki_en;
 wire        pcm_bank, flip;
-reg  [ 8:0] frame_cnt;
-reg         ram_done = 0;
 
-assign fm_cen     = cen24[1];
-assign pcm_cen    = cen24[3];
 assign debug_view = { 6'd0, ctrl_type };// debug_bus[0] ? mouse_1p[15:8] : mouse_1p[7:0];
 assign dip_flip   = flip;
 assign pcm_cs     = 1;
 // ROM download
 assign kabuki_we  = ioctl_wr && header && ioctl_addr[3:0]<11;
 
-// The sound uses the 24 MHz clock
-jtframe_frac_cen #( .W( 4), .WC( 4)) u_cen24(
-    .clk  ( clk24  ),
-    .n    ( 4'd1   ),
-    .m    ( 4'd3   ),
-    .cen  ( cen24  ),
-    .cenb (        )
-);
-
 always @(posedge clk) begin
     if( kabuki_we && ioctl_addr[3:0]==0 )
         kabuki_en <= ioctl_dout!=0;
     if( ioctl_addr==15 && ioctl_wr && !ioctl_ram && header ) ctrl_type <= ioctl_dout[1:0];
-end
-
-always @(posedge clk) begin
-    LVBLl  <= LVBL;
-    if( ioctl_wr ) begin
-        if( ioctl_ram ) ram_done <= 1; else frame_cnt <= 0;
-        init_n <= 1;
-    end else if( !LVBL & LVBLl ) begin
-        if( ~&frame_cnt ) frame_cnt <= frame_cnt + 1'd1;
-        init_n <= ram_done |  &frame_cnt;
-    end
 end
 
 jtpang_main u_main(
@@ -81,7 +55,6 @@ jtpang_main u_main(
     .LHBL        ( LHBL         ),
     .hcnt        ( h[2:0]       ),
     .dip_pause   ( dip_pause    ),
-    .init_n      ( init_n       ),
 
     .char_en     ( char_en      ),
     .obj_en      ( obj_en       ),

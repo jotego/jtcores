@@ -43,6 +43,9 @@ func (this *LnFile) DumpHex(ss VCDData, fname string) (e error) {
 		lines++
 	}
 	f.Close()
+	if e = this.Err(); e != nil {
+		return e
+	}
 	t := `module vcd_{{ .Name }}(
 	input clk,
 	{{ range .Outputs -}}
@@ -78,20 +81,13 @@ endmodule
 		Outputs: outputs,
 	}
 	f, e = os.Create(fname + ".v")
-	defer f.Close()
 	if e != nil {
 		return e
 	}
+	defer f.Close()
 	to, e := template.New(fname).Parse(t)
 	if e != nil {
 		return e
 	}
 	return to.Execute(f, info)
-}
-
-func must(e error) {
-	if e != nil {
-		fmt.Println(e)
-		os.Exit(1)
-	}
 }

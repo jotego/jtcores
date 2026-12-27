@@ -30,7 +30,7 @@ sudo apt upgrade --yes
 
 sudo apt install --yes --install-suggests apt-transport-https nfs-common
 sudo apt install --yes --install-suggests build-essential git gtkwave figlet xmlstarlet \
-    sublime-text ripgrep zstd pigz
+    sublime-text ripgrep zstd pigz curl ca-certificates util-linux
 # repository called docker in ubuntu 20.04, docker.io in ubuntu 24.04    
 sudo apt install --yes docker.io
 sudo apt install --yes python-is-python3
@@ -40,6 +40,8 @@ sudo apt install --yes libfl2 libfl-dev zlib1g zlib1g-dev
 
 # required by iverilog
 sudo apt install --yes flex gperf bison
+
+"$(dirname "${BASH_SOURCE[0]}")/../../devops/formal-tools.sh"
 
 # libpng12, required by Quartus 17
 cd "$install_tmp"
@@ -183,7 +185,7 @@ git config --global core.autocrlf input
 git config --global pull.rebase true
 
 # Go
-GOVER=1.23.4
+GOVER=1.27.4
 if [[ "$arch" == "arch64" ]]; then
     GONAME=go${GOVER}.linux-arm64.tar.gz
 elif [[ "$arch" == "amd64" ]]; then
@@ -218,7 +220,7 @@ git clone --recurse-submodules git@github.com:jotego/jtcores.git
 mkdir jtmisc
 cd jtmisc
 git clone --depth 1 --shallow-since="$(date --date='-2 weeks' +%F)" git@github.com:jotego/jtbin.git
-git clone git@github.com:jotego/jtbeta.git
+git clone git@github.com:JTFPGA/jtbeta.git
 git clone git@github.com:JTFPGA/jtutil.git
 
 EOF
@@ -229,20 +231,18 @@ sudo $JTFRAME/bin/jtblaster
 # audio play and visualization
 sudo apt install --yes mplayer audacity
 
-# Cross-Compiler
-# m68k-linux-gnu-gcc
-sudo apt install --yes gcc-m68k-linux-gnu
+# M68000 cross-compiler and binutils for jtframe mra --patch
+sudo apt install --yes gcc-m68k-linux-gnu binutils-m68k-linux-gnu
 
 }
 
-# Use the Verilator release shared over NFS so all hosts run the same version.
-# Without /nobackup, build the same release locally.
+# VERILATOR_SHARED may point to a Verilator install shared by several hosts,
+# so all of them run the same version. Without it, build the release locally.
 VERILATOR_VERSION=v5.050
-VERILATOR_SHARED=/nobackup/jtmisc/verilator/current
 
 install_verilator() {
-    local bindir="$VERILATOR_SHARED/bin"
-    if [ ! -x "$bindir/verilator" ]; then
+    local bindir="${VERILATOR_SHARED:-}/bin"
+    if [ -z "${VERILATOR_SHARED:-}" ] || [ ! -x "$bindir/verilator" ]; then
         build_verilator
         bindir="$HOME/.local/verilator/$VERILATOR_VERSION/bin"
     fi

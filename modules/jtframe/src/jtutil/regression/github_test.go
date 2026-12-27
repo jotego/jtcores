@@ -10,7 +10,7 @@ import (
 	"testing"
 )
 
-func TestGitHubPublisherRoutesByOriginDespitePRAssociation(t *testing.T) {
+func TestGitHubPublisherCreatesIssue(t *testing.T) {
 	root := t.TempDir()
 	bin := filepath.Join(root, "bin")
 	if err := os.MkdirAll(bin, 0750); err != nil {
@@ -22,8 +22,6 @@ printf '%s\n' "$*" >> "$GH_CALLS"
 case "$1 $2" in
   "auth status") echo authenticated ;;
   "repo view") echo '{"nameWithOwner":"jotego/jtcores"}' ;;
-  "pr view") echo '{"url":"https://github.com/jotego/jtcores/pull/1689","comments":[]}' ;;
-  "pr comment") echo 'https://github.com/jotego/jtcores/pull/1689#issuecomment-1' ;;
   "issue list") echo '[]' ;;
   "issue create") echo 'https://github.com/jotego/jtcores/issues/2000' ;;
   *) echo "unexpected gh invocation: $*" >&2; exit 2 ;;
@@ -52,17 +50,14 @@ esac
 	cases := []struct {
 		name, event, ref, want string
 	}{
-		{name: "master push with PR association", event: "push", ref: "master", want: "issue create"},
-		{name: "dispatched PR branch", event: "workflow_dispatch", ref: "jtcores-166", want: "pr comment"},
-		{name: "pull request event", event: "pull_request", ref: "feature", want: "pr comment"},
-		{name: "fork PR whose head branch is master", event: "pull_request", ref: "master", want: "pr comment"},
+		{name: "master push", event: "push", ref: "master", want: "issue create"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			_ = os.Remove(callLog)
 			commit := strings.Repeat("a", 40)
-			build := BuildIdentity{Repository: githubRepository, SHA: commit, Ref: tc.ref, Event: tc.event, PR: 1689}
-			publisher := GitHubPublisher{TempDir: filepath.Join(root, "publication", tc.name)}
+			build := BuildIdentity{Repository: "jotego/jtcores", SHA: commit, Ref: tc.ref, Event: tc.event}
+			publisher := GitHubPublisher{Repository: "jotego/jtcores", TempDir: filepath.Join(root, "publication", tc.name)}
 			if err := publisher.Preflight(build); err != nil {
 				t.Fatal(err)
 			}
@@ -76,12 +71,6 @@ esac
 			calls := string(data)
 			if !strings.Contains(calls, tc.want) {
 				t.Fatalf("expected %q route, gh calls were:\n%s", tc.want, calls)
-			}
-			if tc.want == "issue create" && strings.Contains(calls, "pr comment") {
-				t.Fatalf("master push was routed to PR despite origin: %s", calls)
-			}
-			if tc.want == "pr comment" && strings.Contains(calls, "issue create") {
-				t.Fatalf("PR build was routed to issue: %s", calls)
 			}
 		})
 	}

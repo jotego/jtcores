@@ -193,6 +193,8 @@ jtframe_sdram64_rfsh #(
     .chip       ( rfsh_chip ),
     .cmd        ( rfsh_cmd  ),
     .help       ( help      ),
+    .next_help  (           ),
+    .next_br    (           ),
     .sdram_a    ( rfsh_a    )
 );
 
@@ -216,11 +218,12 @@ jtframe_sdram64_bank #(
     .dbusy      (            ),
     .all_dbusy  ( 1'b0       ),
     .idle       ( pre_idle   ),
+    .next_idle  (            ),
     .dbusy64    (            ),
     .all_dbusy64( 1'b0       ),
-    .post_act   (            ),
+    .next_act   (            ),
     .all_act    ( 1'b0       ),
-    .dqm_busy   (            ),
+    .next_dqm   (            ),
     .all_dqm    ( 1'b0       ),
     .wr_busy    (            ),
     .row        (            ),

@@ -6,7 +6,7 @@ package picorom
 
 // PicoROM packet protocol (firmware/pico_link.h) plus the event recorder,
 // pause and pin-snapshot extensions of the jtkcpu diagnostic firmware
-// (/nobackup/jtmisc/reverse/PicoROM, branch jtkcpu-1, firmware/README-jtkcpu.md)
+// (branch jtkcpu-1 of the PicoROM fork, firmware/README-jtkcpu.md)
 
 import (
 	"encoding/binary"
@@ -34,24 +34,38 @@ const (
 
 var ErrParam = errors.New("parameter not available")
 
+// usb_port carries the bulk transfers of a Link: usbfs, or a fake in tests
+type usb_port interface {
+	bulk(ep uint32, buf []byte, timeout_ms int) (int, error)
+	close()
+}
+
 // Link is an open connection to one PicoROM unit
 type Link struct {
 	Dev      UsbDevice
-	usb      *usb_handle
+	usb      usb_port
 	received []byte // CommsData bytes collected while waiting for other packets
 }
 
 // Open connects to the unit whose USB name is name
 func Open(name string) (*Link, error) {
-	devs, e := ListUsb(); if e != nil { return nil, e }
+	devs, e := ListUsb()
+	if e != nil {
+		return nil, e
+	}
 	for _, d := range devs {
-		if d.Name == name { return OpenDevice(d) }
+		if d.Name == name {
+			return OpenDevice(d)
+		}
 	}
 	return nil, fmt.Errorf("PicoROM %q is not connected", name)
 }
 
 func OpenDevice(d UsbDevice) (*Link, error) {
-	h, e := open_usb(d); if e != nil { return nil, e }
+	h, e := open_usb(d)
+	if e != nil {
+		return nil, e
+	}
 	l := &Link{Dev: d, usb: h}
 	l.drain()
 	return l, nil
@@ -60,7 +74,9 @@ func OpenDevice(d UsbDevice) (*Link, error) {
 func (l *Link) Close() { l.usb.close() }
 
 func (l *Link) send(kind byte, payload []byte) error {
-	if len(payload) > max_payload { return fmt.Errorf("payload of %d bytes", len(payload)) }
+	if len(payload) > max_payload {
+		return fmt.Errorf("payload of %d bytes", len(payload))
+	}
 	pkt := append([]byte{kind, byte(len(payload))}, payload...)
 	_, e := l.usb.bulk(ep_out, pkt, 1000)
 	return e
@@ -68,28 +84,46 @@ func (l *Link) send(kind byte, payload []byte) error {
 
 func (l *Link) receive(timeout_ms int) (byte, []byte, error) {
 	buf := make([]byte, 64)
-	n, e := l.usb.bulk(ep_in, buf, timeout_ms); if e != nil { return 0, nil, e }
-	if n < 2 || n != int(buf[1])+2 { return 0, nil, fmt.Errorf("malformed packet %x", buf[:n]) }
-	if buf[0] == pkt_error { return 0, nil, fmt.Errorf("firmware error %q", buf[2:n]) }
+	n, e := l.usb.bulk(ep_in, buf, timeout_ms)
+	if e != nil {
+		return 0, nil, e
+	}
+	if n < 2 || n != int(buf[1])+2 {
+		return 0, nil, fmt.Errorf("malformed packet %x", buf[:n])
+	}
+	if buf[0] == pkt_error {
+		return 0, nil, fmt.Errorf("firmware error %q", buf[2:n])
+	}
 	return buf[0], buf[2:n], nil
 }
 
 func (l *Link) drain() {
 	for {
-		_, _, e := l.receive(5); if e != nil { return }
+		_, _, e := l.receive(5)
+		if e != nil {
+			return
+		}
 	}
 }
 
 // expect waits for a packet of the given kind, keeping CommsData bytes
 func (l *Link) expect(kind byte) ([]byte, error) {
-	for k := 0; k < 32; k++ {
-		got, data, e := l.receive(1000); if e != nil { return nil, e }
+	for range 32 {
+		got, data, e := l.receive(1000)
+		if e != nil {
+			return nil, e
+		}
 		switch {
-		case got == kind: return data, nil
-		case got == pkt_debug: continue
-		case got == pkt_comms_data: l.received = append(l.received, data...)
-		case got == pkt_param_error && (kind == pkt_param): return nil, ErrParam
-		default: return nil, fmt.Errorf("expected packet %d, got %d: %q", kind, got, data)
+		case got == kind:
+			return data, nil
+		case got == pkt_debug:
+			continue
+		case got == pkt_comms_data:
+			l.received = append(l.received, data...)
+		case got == pkt_param_error && (kind == pkt_param):
+			return nil, ErrParam
+		default:
+			return nil, fmt.Errorf("expected packet %d, got %d: %q", kind, got, data)
 		}
 	}
 	return nil, errors.New("too many unsolicited packets")
@@ -97,15 +131,27 @@ func (l *Link) expect(kind byte) ([]byte, error) {
 
 // Get reads a firmware parameter, such as name, build_config or addr_mask
 func (l *Link) Get(name string) (string, error) {
-	e := l.send(pkt_get_param, append([]byte(name), 0)); if e != nil { return "", e }
-	data, e := l.expect(pkt_param); if e != nil { return "", fmt.Errorf("%s: %w", name, e) }
+	e := l.send(pkt_get_param, append([]byte(name), 0))
+	if e != nil {
+		return "", e
+	}
+	data, e := l.expect(pkt_param)
+	if e != nil {
+		return "", fmt.Errorf("%s: %w", name, e)
+	}
 	return string(data), nil
 }
 
 // Set writes a parameter and returns the value reported back
 func (l *Link) Set(name, value string) (string, error) {
-	e := l.send(pkt_set_param, append([]byte(name+","+value), 0)); if e != nil { return "", e }
-	data, e := l.expect(pkt_param); if e != nil { return "", fmt.Errorf("%s: %w", name, e) }
+	e := l.send(pkt_set_param, append([]byte(name+","+value), 0))
+	if e != nil {
+		return "", e
+	}
+	data, e := l.expect(pkt_param)
+	if e != nil {
+		return "", fmt.Errorf("%s: %w", name, e)
+	}
 	return string(data), nil
 }
 
@@ -116,8 +162,14 @@ func (l *Link) Read(offset, length int) ([]byte, error) {
 		pos := offset + len(data)
 		n := min(chunk, length-len(data))
 		req := binary.LittleEndian.AppendUint32(nil, uint32(pos))
-		e := l.send(pkt_read, append(req, byte(n))); if e != nil { return nil, e }
-		b, e := l.expect(pkt_read_data); if e != nil { return nil, e }
+		e := l.send(pkt_read, append(req, byte(n)))
+		if e != nil {
+			return nil, e
+		}
+		b, e := l.expect(pkt_read_data)
+		if e != nil {
+			return nil, e
+		}
 		if len(b) != n+4 || binary.LittleEndian.Uint32(b) != uint32(pos) {
 			return nil, errors.New("readback offset/length mismatch")
 		}
@@ -131,7 +183,10 @@ func (l *Link) Write(offset int, data []byte) error {
 	for k := 0; k < len(data); k += chunk {
 		end := min(k+chunk, len(data))
 		pkt := binary.LittleEndian.AppendUint32(nil, uint32(offset+k))
-		e := l.send(pkt_write, append(pkt, data[k:end]...)); if e != nil { return e }
+		e := l.send(pkt_write, append(pkt, data[k:end]...))
+		if e != nil {
+			return e
+		}
 	}
 	_, e := l.Get("status") // request/response fence: all writes processed
 	return e
@@ -139,19 +194,32 @@ func (l *Link) Write(offset int, data []byte) error {
 
 // CommsStart opens a communications session at physical address base
 func (l *Link) CommsStart(base int) error {
-	if base%1024 != 0 { return fmt.Errorf("comms base 0x%x is not 1 KiB aligned", base) }
-	e := l.send(pkt_comms_start, binary.LittleEndian.AppendUint32(nil, uint32(base))); if e != nil { return e }
+	if base%1024 != 0 {
+		return fmt.Errorf("comms base 0x%x is not 1 KiB aligned", base)
+	}
+	e := l.send(pkt_comms_start, binary.LittleEndian.AppendUint32(nil, uint32(base)))
+	if e != nil {
+		return e
+	}
 	return l.expect_ack("comms start")
 }
 
 func (l *Link) CommsEnd() error {
-	e := l.send(pkt_comms_end, nil); if e != nil { return e }
+	e := l.send(pkt_comms_end, nil)
+	if e != nil {
+		return e
+	}
 	return l.expect_ack("comms end")
 }
 
 func (l *Link) expect_ack(what string) error {
-	k, b, e := l.receive(1000); if e != nil { return e }
-	if k != pkt_debug { return fmt.Errorf("%s response %d: %q", what, k, b) }
+	k, b, e := l.receive(1000)
+	if e != nil {
+		return e
+	}
+	if k != pkt_debug {
+		return fmt.Errorf("%s response %d: %q", what, k, b)
+	}
 	return nil
 }
 
@@ -161,8 +229,14 @@ func (l *Link) Send(data []byte) error { return l.send(pkt_comms_data, data) }
 // Poll collects the bytes the CPU sent since the last poll
 func (l *Link) Poll() ([]byte, error) {
 	first := len(l.received)
-	e := l.send(pkt_comms_data, nil); if e != nil { return nil, e }
-	_, e = l.Get("status"); if e != nil { return nil, e }
+	e := l.send(pkt_comms_data, nil)
+	if e != nil {
+		return nil, e
+	}
+	_, e = l.Get("status")
+	if e != nil {
+		return nil, e
+	}
 	return l.received[first:], nil
 }
 
@@ -184,12 +258,22 @@ type EventSnapshot struct {
 
 // Events reads the diagnostic firmware's event ring at the session base
 func (l *Link) Events(base int) (EventSnapshot, error) {
-	for try := 0; try < 20; try++ {
-		b, e := l.Read(base, 0x200); if e != nil { return EventSnapshot{}, e }
-		if string(b[:4]) != "PICO" { return EventSnapshot{}, nil } // Session false
+	for range 20 {
+		b, e := l.Read(base, 0x200)
+		if e != nil {
+			return EventSnapshot{}, e
+		}
+		if string(b[:4]) != "PICO" {
+			return EventSnapshot{}, nil
+		} // Session false
 		count := int(binary.LittleEndian.Uint32(b[32:]))
-		again, e := l.Read(base+32, 4); if e != nil { return EventSnapshot{}, e }
-		if int(binary.LittleEndian.Uint32(again)) != count { continue }
+		again, e := l.Read(base+32, 4)
+		if e != nil {
+			return EventSnapshot{}, e
+		}
+		if int(binary.LittleEndian.Uint32(again)) != count {
+			continue
+		}
 		s := EventSnapshot{
 			Session:        true,
 			Active:         binary.LittleEndian.Uint32(b[4:]) != 0,

@@ -1,8 +1,11 @@
+/* SPDX-FileCopyrightText: 2026 Jose Tejada Gomez
+ * SPDX-License-Identifier: GPL-3.0-or-later */
+
 package mra
 
 import (
-	"testing"
 	. "jotego/jtframe/xmlnode"
+	"testing"
 )
 
 func Test_MRAChecker_keeps_earlier_errors(t *testing.T) {

@@ -10,6 +10,9 @@ jtutil-picorom \- PicoROM-based PCB work: load, verify, probe, power and bus tes
 .B jtutil picorom read
 \fINAME FILE\fR [\fB\-\-length\fR \fIN\fR]
 .br
+.B jtutil picorom capture
+\fINAME IMAGE\fR \fB\-\-base\fR \fIADDRESS\fR [\fB\-\-duration\fR 5s] [\fB\-\-send\fR \fIBYTE\fR]
+.br
 .B jtutil picorom rename
 \fIOLD NEW\fR
 .br
@@ -71,6 +74,16 @@ picorom_load.py tool.
 .B read
 Saves the unit's current image.
 .TP
+.B capture
+Read timestamped accesses from an already running diagnostic ROM. Does not
+switch board power or load a ROM. The full image must match the unit outside
+a dedicated 1024-byte FF region at the aligned physical address
+\fB\-\-base\fR. Starting a session overwrites that region with recorder state.
+The inactive header remains after capture. Use only with a diagnostic that
+reserves this window. Optionally send one ASCII command with \fB\-\-send\fR.
+The \fB\-\-duration\fR range is 100ms to 1m. Empty captures, FIFO overflow,
+lost events and recorder stop return an error.
+.TP
 .B rename
 Changes the unit's name, kept in its flash. Replug its cable if it does not come back
 on USB.
@@ -92,7 +105,8 @@ under \fBbustest:\fR, and its files go to
 three times, between marker reads that the recorder unit timestamps.
 .TP
 .B show
-Describes the test, or lists the core's sets when only the core is given.
+Describes the test, or lists the core's sets when only the core is given. The other
+bus test commands need both \fIcore\fR and \fIset\fR.
 .TP
 .B gen
 Generates the program (test.s), the ROM lane images and manifest.json.
@@ -107,11 +121,14 @@ Prints the placement and checklist, waits for confirmation (\fB\-\-yes\fR once t
 board is ready), checks power is off, loads every lane, arms the recorder, powers the
 PCB, acknowledges each case and switches the PCB off. The recorder unit serves the
 marker lane; \fB\-\-unit\fR \fIlane\fR=\fINAME\fR overrides the choice.
-\fB\-\-stall\-probe\fR samples the recorder pins when the markers stop.
+\fB\-\-timeout\fR sets the maximum powered time (default 30s).
+\fB\-\-stall\-probe\fR samples the recorder pins when the markers stop for that
+long (default 2s, 0 disables it).
 \fB\-\-dry\-run\fR prints the plan only.
 .TP
 .B report
-Compares the latest PCB run with the jtsim result as a Markdown table.
+Compares the latest PCB run, or the run folder given with \fB\-\-run\fR, with the
+jtsim result as a Markdown table.
 .SH EXAMPLES
 .nf
 jtutil picorom units

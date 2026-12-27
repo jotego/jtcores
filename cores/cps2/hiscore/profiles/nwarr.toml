@@ -1,0 +1,8 @@
+fingerprint = "c02ae778dd7502e95aac055b46485915b6fcb70322d6adf36d4b60e1e95e551f"
+
+eeprom = [0x02007e, 0x0200ca, 0x0200f0, 0x020114, 0x0201b6, 0x0201ba]
+
+hooks = [
+    { address = 0x00075a, symbol = "nwarr_restore_entry", sha256 = "193dc7a867edd805ac13761f272cc180235a86c66d02094de27810d1c92b98fd" },
+    { address = 0x027938, symbol = "nwarr_insert_entry", sha256 = "7c1cb28f832c3b388811bbdc8835527e9bc07f8971fd902feda3dbbda12a3f10" },
+]

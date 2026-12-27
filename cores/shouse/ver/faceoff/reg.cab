@@ -1,10 +1,21 @@
+# a coin every 300 frames from the title, so the music plays. 1P does not start the game in the 4-player input mode
 capture 300
 1130
-1 coin
-6
-1 1P
-6
-3 b2
-6
-3 b2
-=2000
+3 coin
+297
+3 coin
+297
+3 coin
+297
+3 coin
+297
+3 coin
+297
+3 coin
+297
+3 coin
+297
+3 coin
+297
+3 coin
+=4000

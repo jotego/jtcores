@@ -41,8 +41,10 @@ type Power interface {
 // NewPower builds the switch described in the lab file
 func NewPower(lab *Lab) (Power, error) {
 	switch lab.Power.Type {
-	case "", "manual": return &manual_power{}, nil
-	case "shelly-gen2": return new_shelly(lab.Power), nil
+	case "", "manual":
+		return &manual_power{}, nil
+	case "shelly-gen2":
+		return new_shelly(lab.Power), nil
 	}
 	return nil, fmt.Errorf("unknown power type %q in %s (use shelly-gen2 or manual)", lab.Power.Type, lab.Path)
 }
@@ -63,7 +65,9 @@ func new_shelly(cfg LabPower) *shelly {
 			e := c.Control(func(fd uintptr) {
 				err = unix.SetsockoptString(int(fd), unix.SOL_SOCKET, unix.SO_BINDTODEVICE, cfg.Interface)
 			})
-			if e != nil { return e }
+			if e != nil {
+				return e
+			}
 			return err
 		}
 	}
@@ -73,7 +77,9 @@ func new_shelly(cfg LabPower) *shelly {
 
 func (s *shelly) Describe() string {
 	d := fmt.Sprintf("Shelly %s at %s", s.cfg.Id, s.cfg.Url)
-	if s.cfg.Interface != "" { d += " via " + s.cfg.Interface }
+	if s.cfg.Interface != "" {
+		d += " via " + s.cfg.Interface
+	}
 	return d
 }
 
@@ -93,21 +99,38 @@ func (s *shelly) rpc(path string, body any, out any) error {
 	} else {
 		req, e = http.NewRequestWithContext(ctx, method, s.cfg.Url+path, nil)
 	}
-	if e != nil { return e }
-	if body != nil { req.Header.Set("Content-Type", "application/json") }
-	resp, e := s.client.Do(req); if e != nil { return fmt.Errorf("%s: %w", s.Describe(), e) }
+	if e != nil {
+		return e
+	}
+	if body != nil {
+		req.Header.Set("Content-Type", "application/json")
+	}
+	resp, e := s.client.Do(req)
+	if e != nil {
+		return fmt.Errorf("%s: %w", s.Describe(), e)
+	}
 	defer resp.Body.Close()
-	if resp.StatusCode != 200 { return fmt.Errorf("%s: HTTP %d for %s", s.Describe(), resp.StatusCode, path) }
+	if resp.StatusCode != 200 {
+		return fmt.Errorf("%s: HTTP %d for %s", s.Describe(), resp.StatusCode, path)
+	}
 	return json.NewDecoder(resp.Body).Decode(out)
 }
 
 func (s *shelly) Status() (PowerState, error) {
-	var dev struct{ Id string `json:"id"` }
-	e := s.rpc("/rpc/Shelly.GetDeviceInfo", nil, &dev); if e != nil { return PowerState{}, e }
+	var dev struct {
+		Id string `json:"id"`
+	}
+	e := s.rpc("/rpc/Shelly.GetDeviceInfo", nil, &dev)
+	if e != nil {
+		return PowerState{}, e
+	}
 	if s.cfg.Id != "" && dev.Id != s.cfg.Id {
 		return PowerState{}, fmt.Errorf("unexpected device %q at %s (lab file expects %q)", dev.Id, s.cfg.Url, s.cfg.Id)
 	}
-	st, e := s.relay(); if e != nil { return st, e }
+	st, e := s.relay()
+	if e != nil {
+		return st, e
+	}
 	st.Device = dev.Id
 	return st, nil
 }
@@ -118,8 +141,13 @@ func (s *shelly) relay() (PowerState, error) {
 		Output *bool    `json:"output"`
 		Apower *float64 `json:"apower"`
 	}
-	e := s.rpc(fmt.Sprintf("/rpc/Switch.GetStatus?id=%d", s.cfg.Switch), nil, &st); if e != nil { return PowerState{}, e }
-	if st.Output == nil { return PowerState{}, errors.New("switch status without output field") }
+	e := s.rpc(fmt.Sprintf("/rpc/Switch.GetStatus?id=%d", s.cfg.Switch), nil, &st)
+	if e != nil {
+		return PowerState{}, e
+	}
+	if st.Output == nil {
+		return PowerState{}, errors.New("switch status without output field")
+	}
 	return PowerState{On: st.Output, Watts: st.Apower, Time: utc_now()}, nil
 }
 
@@ -128,23 +156,40 @@ func (s *shelly) relay() (PowerState, error) {
 func (s *shelly) Set(on bool) (PowerState, error) {
 	tries := 1
 	if on {
-		_, e := s.Status(); if e != nil { return PowerState{}, e }
-	} else { tries = 5 }
+		_, e := s.Status()
+		if e != nil {
+			return PowerState{}, e
+		}
+	} else {
+		tries = 5
+	}
 	var st PowerState
 	var e error
 	for k := 0; k < tries; k++ {
-		if k > 0 { time.Sleep(500 * time.Millisecond) }
+		if k > 0 {
+			time.Sleep(500 * time.Millisecond)
+		}
 		var ack map[string]any
-		e = s.rpc("/rpc/Switch.Set", map[string]any{"id": s.cfg.Switch, "on": on}, &ack); if e != nil { continue }
-		st, e = s.relay(); if e != nil { continue }
-		if *st.On == on { return st, nil }
+		e = s.rpc("/rpc/Switch.Set", map[string]any{"id": s.cfg.Switch, "on": on}, &ack)
+		if e != nil {
+			continue
+		}
+		st, e = s.relay()
+		if e != nil {
+			continue
+		}
+		if *st.On == on {
+			return st, nil
+		}
 		e = fmt.Errorf("%s did not switch %s", s.Describe(), on_off(on))
 	}
 	return st, e
 }
 
 func on_off(on bool) string {
-	if on { return "on" }
+	if on {
+		return "on"
+	}
 	return "off"
 }
 

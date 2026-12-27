@@ -1,0 +1,34 @@
+# SDRAM map shared by cps1, cps15 and cps2
+params:
+  - { name: RAM_OFFSET,  value: "23'h20_0000" }             # 68000 RAM bus: +0 VRAM, +8_0000 OBJ RAM, +C_0000 work RAM
+  - { name: ORAM_OFFSET, value: "RAM_OFFSET+23'h8_0000" }   # same map as jtcps1_ram.v
+  - { name: SND_OFFSET,  value: "23'h38_0000" }
+  - { name: CPS_OBJ_LATCH }                                 # set in common.def
+download:
+  prom: [ firmware ]
+sdram:
+  banks:
+    - buses:   # bank 0
+        - { name: ram,  addr_width: 21, data_width: 16, rw: true, offset: RAM_OFFSET }
+        - { name: vram, addr_width: 18, data_width: 16, offset: RAM_OFFSET, latch: CPS_OBJ_LATCH }
+        # oram is read by a full sequential scan once per frame: no cache clear needed
+        - { name: oram, when: [CPS2], addr_width: 14, data_width: 16, offset: ORAM_OFFSET, latch: CPS_OBJ_LATCH }
+        - { name: main, when:   [ROMCACHE], addr_width: 22, data_width: 16, latch: 1, cache_size: 2kB }
+        - { name: main, unless: [ROMCACHE], addr_width: 22, data_width: 16, latch: 1 }
+        - { name: snd,  when:   [ROMCACHE], addr_width: 19, offset: SND_OFFSET, region: audiocpu, cache_size: 1kB }
+        - { name: snd,  unless: [ROMCACHE], addr_width: 19, offset: SND_OFFSET, region: audiocpu }
+    - buses:   # bank 1
+        - { name: pcm,  when:   [CPS1], addr_width: 18, region: oki }
+        - { name: qsnd, unless: [CPS1], addr_width: 23, region: qsound }
+    - buses:   # bank 2: CPS2 graphics pieces 0, 2
+        - { name: obj0, when: [CPS2], addr_width: 24, data_width: 32, latch: CPS_OBJ_LATCH,
+            region: { name: gfx, interleave: 8MB } }
+    - buses:   # bank 3: graphics (CPS2: pieces 1, 3)
+        - { name: obj1, when:   [CPS2], addr_width: 24, data_width: 32, latch: CPS_OBJ_LATCH,
+            region: { name: gfx, interleave: 8MB } }
+        # CPS1 objects: always selected, so the slot fetches as soon as the address changes
+        - { name: obj,  unless: [CPS2], addr_width: 23, data_width: 32, latch: CPS_OBJ_LATCH, region: gfx, cs: "1'b1" }
+        - { name: scr,  when:   [CPS2], addr_width: 23, data_width: 32, region: { name: gfx, interleave: 8MB } }
+        - { name: scr,  unless: [CPS2], addr_width: 23, data_width: 32, region: gfx }
+        - { name: star0, when: [CPS1], addr_width: 23, data_width: 32, region: gfx }
+        - { name: star1, when: [CPS1], addr_width: 23, data_width: 32, region: gfx }

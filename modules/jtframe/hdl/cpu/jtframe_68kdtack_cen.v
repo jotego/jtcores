@@ -37,7 +37,7 @@
 module jtframe_68kdtack_cen
 #(parameter W=5,
             RECOVERY=1,
-            WD=6,
+            WD=9,  // recovery debt counter has W+WD bits
             MFREQ=`JTFRAME_MCLK/1000  // clk input frequency in kHz
 )(
     input         rst,

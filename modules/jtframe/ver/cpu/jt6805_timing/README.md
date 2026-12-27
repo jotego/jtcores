@@ -7,8 +7,8 @@ timing classifications in `timing_results.csv`; IRQ/TIRQ service observations
 are recorded separately in `service_results.csv`.
 
 The selected timing profile is the Motorola HMOS column for the 11-bit P3
-class, anchored by the exact MC68705P3 sheet in the local component archive
-(`/gdrive/jotego/arcade/components/MC68705P3.pdf`, SHA-256
+class, anchored by the exact MC68705P3 sheet
+(`MC68705P3.pdf`, SHA-256
 `df1625d1419ce38be5c35b276699c5428beec90d5b3ab84f2439fe7df05950b2`). The
 wrapper default ROMW=11 and address truncation fit that profile; the wrapper is
 used by Slap, Bubl, Fairy Land Story and Kunio. Its `pc_in` comment also names

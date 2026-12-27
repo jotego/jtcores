@@ -25,8 +25,6 @@ You can read the whole license file at http://www.gnu.org/licenses/
 //  K0005290 Tileline Latch
 //================================================================================
 
-`default_nettype none
-
 // These ascending 4-bit buses preserve the PCB's first-to-last pixel naming
 // and the existing nibble rotation. Keep their declared range for bit order.
 /* verilator lint_off ASCRANGE */

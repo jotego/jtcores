@@ -1,0 +1,19 @@
+# Zilog Z8002 CPU. Use jtz8000 for one CPU, or jtz8000_dual for two CPUs
+# sharing the microcode ROM. The ucode entry runs jtframe ucode jtz8000 z8002,
+# which writes z8002.uc, z8002.vh, z8002_param.vh, z8002_dec.vh,
+# z8002_fields.vh, z8002_dict.vh and z8002_cfg.vh (parameter defaults) in the
+# build folder. syn/timing.sdc gives the step-to-step paths two clocks.
+jtz8000:
+  - get:
+    - jtz8000.v
+    - jtz8000_dual.v
+    - jtz8000_core.v
+    - jtz8000_ctrl.v
+    - jtz8000_bus.v
+    - jtz8000_regs.v
+    - jtz8000_alu.v
+    - jtz8000_ucode.v
+    - jtz8000_cenwrap.v
+    - timing.sdc
+    ucode:
+      src: "z8002.yaml"

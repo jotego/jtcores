@@ -7,14 +7,12 @@ skip = { bootlegs=true, setnames = [ "bowmen", "kikcubic", "kikcubicb", "buccanr
 
 [Audio]
 volume = [
-    { machine="vigilant", value=0x59 }, 
+    { machine="vigilant", value=0x53 }, 
 ]
 
 [buttons]
 Names = [ { names="Punch, Kick "} ]
 
-[rbf]
-name="jtvigil"
 
 [dipsw]
 bitcnt = 16

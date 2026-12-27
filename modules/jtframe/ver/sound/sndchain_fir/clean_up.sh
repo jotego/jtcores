@@ -1,0 +1,1 @@
+rm -f half.hex

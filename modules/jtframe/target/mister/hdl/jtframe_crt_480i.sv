@@ -106,7 +106,7 @@ module jtframe_crt_480i #(parameter
     input      [ 1:0]       deflicker,   // Off, Low (1-6-1), Mid (1-3-1), High (1-2-1)
     input      [ 2:0]       vheight,     // 0=1:1; 1..6=200,208,216,224,232,240 field lines
 
-    output reg [PW-1:0]     lut_addr,    // Registered palette lookup address
+    output     [PW-1:0]     lut_addr,    // Registered palette lookup address
     input      [23:0]       lut_rgb,
 
     output reg              ce_out=0,
@@ -184,7 +184,13 @@ reg armed=0, fpar=0, alt=0, rline_on=0;
 reg hs_o=0, vs_o=0, de_o=0, f_o=0, hb_o=1, vb_o=1;
 
 // Both memories have synchronous reads for embedded RAM inference.
-(* ramstyle = "no_rw_check" *) reg [PW-1:0] ring[0:RING*W_MAX-1];
+// The ring is cut in 2048-deep blocks (2K x 5 per M10K) instead of Quartus's own 8K x 1 choice for deep
+// arrays; up to 3 bits left over from the 5-bit columns go to a second array at Quartus's own shape.
+localparam integer PWB = PW % 5 <= 3 ? PW % 5 : 0, PWA = PW - PWB;
+(* ramstyle = "no_rw_check", max_depth = 2048 *) reg [PWA-1:0] ring[0:RING*W_MAX-1];
+reg  [PWA-1:0] qa;
+wire           ring_we;
+wire [SW+AW-1:0] ring_wa;
 reg [26:0] wrom[0:1023];                   // Four filters, 256 fractional positions each
 reg [26:0] wq;
 
@@ -365,7 +371,6 @@ always @(posedge clk) begin
             wslot <= wslot == SW'(RING-1) ? {SW{1'b0}} : wslot + 1'd1;
         if( de_rise ) wfirst <= 1;
         if( ce_in && de_in ) begin
-            if( !wx_cur[AW] ) ring[{wslot, wx_cur[AW-1:0]}] <= pix_in;
             wx     <= wx_cur + !wx_cur[AW];
             wfirst <= 0;
         end
@@ -463,7 +468,27 @@ always @* case( cdiv )
     default: rslot = rs_c;
 endcase
 
-always @(posedge clk) lut_addr <= ring[{ rslot, rx }];
+assign ring_we = !vs_rise && ce_in && de_in && !wx_cur[AW];
+assign ring_wa = { wslot, wx_cur[AW-1:0] };
+
+always @(posedge clk) begin
+    if( ring_we ) ring[ring_wa] <= pix_in[PWA-1:0];
+    qa <= ring[{ rslot, rx }];
+end
+
+generate
+    if( PWB > 0 ) begin : g_ringb
+        (* ramstyle = "no_rw_check" *) reg [PWB-1:0] ringb[0:RING*W_MAX-1];
+        reg [PWB-1:0] qb;
+        always @(posedge clk) begin
+            if( ring_we ) ringb[ring_wa] <= pix_in[PW-1:PWA];
+            qb <= ringb[{ rslot, rx }];
+        end
+        assign lut_addr = { qb, qa };
+    end else begin : g_ringa
+        assign lut_addr = qa;
+    end
+endgenerate
 
 always @(posedge clk) begin
     rgb_int <= {expand_color(lut_addr[3*CB-1 -: CB]),

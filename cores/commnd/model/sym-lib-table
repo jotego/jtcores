@@ -1,5 +1,5 @@
 (sym_lib_table
-  (lib (name arcade)(type Legacy)(uri /home/jtejada/github/jt_gng/modules/jtframe/kicad/arcade.lib)(options "")(descr ""))
-  (lib (name jt74xx)(type Legacy)(uri /home/jtejada/github/jt_gng/modules/jtframe/kicad/jt74xx.lib)(options "")(descr ""))
+  (lib (name arcade)(type KiCad)(uri ${KIPRJMOD}/../../../modules/jtkicad/lib/arcade.kicad_sym)(options "")(descr ""))
+  (lib (name jt74xx)(type KiCad)(uri ${KIPRJMOD}/../../../modules/jtkicad/lib/jt74.kicad_sym)(options "")(descr ""))
   (lib (name commando-rescue)(type Legacy)(uri ${KIPRJMOD}/commando-rescue.lib)(options "")(descr ""))
 )

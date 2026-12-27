@@ -71,11 +71,11 @@ A game must run the same way every time it leaves reset, so hardware regressions
 - the game stays in reset from the FPGA start until a first download ends (`jtframe_reset`). Before it, the SDRAM holds stale data, and on MiSTer the core runs for a variable time before the HPS starts the download. A game running then leaves RAM and register contents that the game reset does not clear
   - a setup without any download keeps the game in reset: a MiST/SiDi RBF loaded without an ARC, or `jtsim -mister`, whose harness does not drive the HPS bus. Cartridge loads also count as a download
 
-Clock enables generated inside the game module by free-running counters, such as `jtframe_frac_cen` instances, which have no reset input, are not covered. Restart such counters when the game reset is released if the game needs to repeat exactly. Check that a new CPU wrapper or clock divider does not keep a phase across the reset either.
+Clock enables generated inside the game module by free-running counters are not covered unless they get the game reset. `jtframe_frac_cen`, `jtframe_gated_cen` and `jtframe_cendiv` keep running during reset and restart when their `rst` input is released. `jtframe_frac_cen` and `jtframe_gated_cen` register `rst` before using it, so the reset never drives their `cen` outputs combinationally: they restart one clock cycle after the release and give no pulse in that cycle. Connect `rst` to the game reset and restart other counters when the game reset is released if the game needs to repeat exactly. Check that a new CPU wrapper or clock divider does not keep a phase across the reset either.
 
 # Internal JTFRAME Clocks
 
-The clocks passed to the target subsystem (jtframe_mist, jtframe_mister or jtframe_neptuno) are three:
+The clocks passed to the target subsystem (jtframe_mist or jtframe_mister) are three:
 
 clock     |  Use                    | Frequency
 ----------|-------------------------|--------------------
@@ -89,12 +89,15 @@ Games can move these frequencies by replacing the PLL (using the **JTFRAME_PLL**
 
 JTFRAME_PLL     | PCB crystal |   Base clock    | Pixel clocks  | Used on
 ----------------|-------------|-----------------|---------------|-------------
+jtframe_pll5000 | 20.00000    |   40/80         | 5             | JTSYS1
 jtframe_pll6000 |             |   48/96         | 8 and 6 MHz   | Most JT cores. Used by default
+jtframe_pll6048 | 12.09600    |   48.384        | 6.048         | JTBOMBJACK
 jtframe_pll6144 | 18.43200    |   49.152        | 6.144         | JTKICKER, JTTWIN16, JTFROUND, JTSHOUSE, JTTWIN16, JTVIGIL
 jtframe_pll6293 | 25.1748     |   50.3496       | 6.2937        | JTS16, JTOUTRUN, JTSHANON
+jtframe_pll6443 | 42.95454    |   51.543/103.086| 8.5905        | JTCPS3 (MiSTer only)
 jtframe_pll6671 | 26.68600    |   ~53.37        | ~6.67         | JTRASTAN
 
-These final frequencies have a slight error with respect to the PCB. For 6.144 and 6.2937MHz, it could be solved by adding one more PLL stage for an external clock of 27MHz. For 6.671MHz, there is no fractional solution in two stages for either a 27 or a 50MHz input clock.
+These final frequencies have a slight error with respect to the PCB. jtframe_pll5000 is exact on all targets: clk=40MHz, clk24=20MHz, clk48=40MHz and clk96=80MHz (80MHz clk with **JTFRAME_SDRAM96**). jtframe_pll6048 is exact on the 27MHz targets (MiST, SiDi, SiDi128, Pocket); MiSTer's 50MHz input gives 48.3796MHz (-90ppm). For 6.144 and 6.2937MHz, it could be solved by adding one more PLL stage for an external clock of 27MHz. For 6.671MHz, there is no fractional solution in two stages for either a 27 or a 50MHz input clock.
 
 In order to test all clocks and all SDRAM settings quickly, run:
 
@@ -140,8 +143,8 @@ The core migration records list which local CPU, audio and timer enable generato
 remain in use, along with target-specific pixel rates and phase notes:
 [pixel CE migration notes](../../../doc/pixel-ce-migration.md). Matching nominal
 rates do not guarantee edge-for-edge phase equivalence with a former local
-divider. For example, in the measured 48 MHz `jtframe_cen48` comparison the
-legacy 6 MHz enable first asserts at sampled cycle 1 while the compared
+divider. For example, in the measured 48 MHz comparison of the retired
+`jtframe_cen48`, the legacy 6 MHz enable first asserts at sampled cycle 1 while the compared
 fractional 6 MHz sequence first asserts at cycle 4; both then repeat every 8
 cycles, with a 3-cycle phase offset. Migrated cores retain ordinary enables
 where their consumers depend on that cadence, and video/timer consumers that

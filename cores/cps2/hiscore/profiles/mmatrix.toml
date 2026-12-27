@@ -1,0 +1,14 @@
+fingerprint = "ece45e3cfa9eafb1531696770ff48c8e261523cf0659c7c6d21881804a1b3140"
+
+eeprom_edits = [
+    { address = 0x1511c0, sha256 = "3be90d393f91241448d7dceadad32d91c1c94f307805937b46ed01ea669c17c3", data = "1800" },
+    { address = 0x15120e, sha256 = "44c808fd166dbb8961fb795587e5ee0082f8a2dc781ff06a3f02223dcc06a7da", data = "1300" },
+    { address = 0x15122c, sha256 = "32444d1ca2314b6449d98ed53575e1d1dca3e826e1d622fee4502e355a21dd85", data = "1c00" },
+    { address = 0x151250, sha256 = "dd1e2826c0124a6d4f7397a5a71f633928926c0608b62fb9e615ba778acc39ff", data = "1400" },
+    { address = 0x1512c2, sha256 = "74ae8ee3e2841867d2270b07e989f903adc4226235466f0debd99f6a8af33b59", data = "e45a4e71760de35a" },
+]
+
+hooks = [
+    { address = 0x162850, symbol = "mmatrix_completion_entry", sha256 = "a5984cf5c29180bd71242fe51f8b95aff7747b74ea468dc5a07a0960e82417a6" },
+    { address = 0x16004e, symbol = "mmatrix_best_restore_entry", sha256 = "f6d4d9419e2cbf0127885cd7185cf4c9d6e44d5a4b2bc86694ae4690a0fe57e2" },
+]

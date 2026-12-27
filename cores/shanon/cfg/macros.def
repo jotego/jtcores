@@ -4,6 +4,8 @@ CORENAME=JTSHANON
 JTFRAME_RATE=60.02
 GAMETOP=jtshanon_game_sdram
 SHANON=1
+# Button 3 is the Supercharger, not a gear shifter
+-JTFRAME_LEVER
 -JTFRAME_LF_BUFFER
 JTFRAME_COLORW=6
 

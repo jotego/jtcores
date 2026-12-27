@@ -34,12 +34,13 @@ Bit    |  Use                      | Set by
 4      | V. frame bit 1            | mame.xml
 5      | Horizontal frame bit 0    | mame.xml
 6      | H. frame bit 1            | mame.xml
-7      | N/A*                      |
+7      | One-player light gun*     | mame.xml
 15-8   | sound volume              | mame2mra.toml's audio section
 16     | dial input enable         | mame2mra.toml's buttons section
 17     | reverse the dial          | mame2mra.toml's buttons section
 
-* Bits 7 and above are not supported by MiST-family ARC loading.
+* Bits 7 and above are not supported by MiST-family ARC loading. See
+[inputs.md](inputs.md#one-player-light-gun-games) for bit 7.
 
 If JTFRAME_VERTICAL is defined, bit 0 is set during power up. The contents of core_mod can be set by defining a index=1 rom in the MRA file.
 
@@ -123,7 +124,6 @@ In order to tackle these two problems, it is possible to create a YAML file call
 ```
 sdram:
   preaddr: true
-  noswab: true
   banks:
     -
       buses:
@@ -174,19 +174,12 @@ When a *mem.yaml* file exists, *jtframe* automatically declares the **JTFRAME_ME
 
 ## Ports in the Game Module
 
-The memory ports can be taken into the design by including the file `mem_ports.inc`, which will be created if the include state is found. The ports can be automatically added to the core game module by adding this at the bottom of the port list:
+`jtframe mem` always writes the memory ports to `mem_ports.inc`. The game module takes them by including `jtframe_game_ports.inc` in its port list:
 
 ```
-    /* jtframe mem_ports */
-);
-
-or
-
-    `include "mem_ports.inc"
+    `include "jtframe_game_ports.inc"
 );
 ```
-
-Note that no ports should be added manually after the `jtframe mem_ports` line.
 
 Following the standard [naming convention](style.md) for memories, 8-bit memory ports start at memory address 0, 16-bit ports at 1 and 32-bit ports at 2.
 
@@ -197,6 +190,29 @@ The lines in and out of the automatic jtframe_dwnld instance can be sent through
 The following diagram shows how three _virtual_ multiplexers can be individually enabled in the *mem.yaml* file in order to manipulate the SDRAM programming signals.
 
 ![Multiplexers around jtframe_dwnld](ioctl_filter.svg)
+
+## Header Table Destinations
+
+The *mem.yaml* keys `region` and `download.prom` are described in
+[jtframe-mem.md](jtframe-mem.md#header-table-destinations). When a core uses them, *jtframe mem* adds
+per-entry tables for the header table (`BALUT` in `jtframe_dwnld`):
+
+| Parameter | Per entry | Value |
+|---|---|---|
+| `BALUT_MAP` | — | 1: tables active |
+| `BALUT_BA` | 3 bits | bank of the claiming bus |
+| `BALUT_OFS` | 27 bits | bus `offset` in bytes: `{offset[SDRAMW-2:0],1'b0}`, as the SDRAM slot reads it |
+| `BALUT_PROM` | 1 bit | region listed in `download.prom` |
+| `BALUT_ILV` | 5 bits | log2 of the `interleave` size, 0 without interleave |
+
+A byte at file offset *A* (header excluded) belongs to the last entry *k* whose start it has reached
+(*jtframe mra* gives a region that a set lacks the start of the next one, so the later entry wins). The
+in-bank byte address is *A*-start[*k*]+`OFS`[*k*]. With `ILV`[*k*]=*b*, bit *b* of that address is added to
+the bank and removed from the address. PROM entries keep the file offset as `prog_addr`. The table goes
+through two register stages, so the first data byte must arrive at least two clock cycles after the last
+table byte. This only matters when `JTFRAME_HEADER` equals the table size; the JTFRAME loaders are much
+slower than that, and simulations stop with an error if it happens. Each entry is described in a comment
+above the parameters in the generated *jt\<core\>_game_sdram.v*.
 
 
 # DDR3 Access from the Game (MiSTer)
@@ -247,28 +263,6 @@ These signals should be used in combination with the rest of prog_ and sdram_ si
 The data bus is held down all the time and only released when the SDRAM is expected to use it. This behaviour can be reverted using **JTFRAME_NOHOLDBUS**. When this macro is defined, the bus will only be held while writing data and released the rest of the time. For 48MHz operation, holding the bus works better. For 96MHz it does not seem to matter.
 
 In simulation data from the SDRAM can be double checked in the jtframe_rom/ram_xslots modules if **JTFRAME_SDRAM_CHECK** is defined. The simulation will stop if the read data does not meet the expected values.
-
-## JTFRAME_SDRAM_BANK
-
-**jtframe_sdram_bank**  is a high-performance SDRAM controller that achieves high data throughput by using bank interleaving.
-
-HF parameter should be set high if the clock frequency is above 64MHz
-
-Performance results (MiST)
-
-Frequency  |  Efficiency  |  Data throughput  | Latency (min)  | Latency (ave) | Latency (max)
------------|--------------|-------------------|----------------|---------------|---------------
-<64MHz     |  100%        | f*2     =128MB/s  |    7 (109ns)   |    9 (140ns)  |    29 (453ns)
-96MHz      |  66.7%       | f*2*.667=128MB/s  |    9 ( 73ns)   |   11 (114ns)  |    30 (312ns)
-
-Performance results (MiSTer - A lines shorted to DQM)
-
-Frequency  |  Efficiency  |  Data throughput  | Latency (min)  | Latency (ave) | Latency (max)
------------|--------------|-------------------|----------------|---------------|---------------
-<64MHz     |   72%        | f*2*.72 = 92MB/s  |    7 (109ns)   |    9 (140ns)  |    32 (500ns)
-96MHz      |   53.3%      | f*2*.533=102MB/s  |    9 ( 73ns)   |   12 (125ns)  |    36 (375ns)
-
-Note that latency results are simulated with refresh and write cycles enabled.
 
 ## JTFRAME_BURST_SDRAM
 
@@ -370,6 +364,24 @@ AV sys | 3.0  | 8.25  | Same results with fan on/off
 The wider the difference is between max and min, the cleaner signals are.
 
 Most cores in the official MiSTer repository seem to use a strategy of a full 180º clock shift. This has the advantage of providing an accurate value of the clock at the pin as it can be generated using an IO primitive. However, it means that the last word of the burst is read with the bus at high impedance, so it has a higher potential for failures. It helps when timing cannot be met as it simplifies internal routing. Enable it with **JTFRAME_180SHIFT**
+
+### Read Data Capture (MiSTer)
+
+At 48 MHz, `jtframe_sdram64` latches `SDRAM_DQ` with `clk48sh`, the clock that drives
+the SDRAM_CLK pin. The data is then read by `clk` on the next edge, with the same
+latency as before. Capturing it with `clk` itself fails setup by about 2.5 ns in the
+slow timing corner, as `clk48sh` lags `clk` by about 90 degrees.
+
+With JTFRAME_180SHIFT, SDRAM_CLK is the inverted `clk_rom`. The output and input pad
+delays put the read data about 1.5 cycles after the internal SDRAM clock edge, so the
+rising edge of `clk_rom` captures it one and a half cycles after that edge, and the SDC
+files declare a two-cycle setup multicycle for it. A falling-edge capture would take the
+data one cycle earlier than the controller expects (ktiger and wardnr boot to black).
+At 96 MHz the data is also captured by `clk` with the same two-cycle multicycle.
+
+`sdram_clk48.sdc` and `sdram_clk96.sdc` constrain the SDRAM pins with the data sheet
+values used for MiST: tAC 6 ns and tOH 3 ns for reads, tDS 1.5 ns and tDH 0.8 ns for
+commands, addresses and write data.
 
 ## CRT-VGA Configuration (Pocket)
 

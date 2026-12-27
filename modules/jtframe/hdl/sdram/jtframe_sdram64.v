@@ -34,6 +34,7 @@ module jtframe_sdram64 #(
 )(
     input               rst,
     input               clk,
+    input               clk_dq,
     output              init,
 
     // requests
@@ -112,11 +113,11 @@ localparam CMD_LOAD_MODE   = 4'b0___0____0____0, // 0
            CMD_NOP         = 4'b0___1____1____1, // 7
            CMD_INHIBIT     = 4'b1___0____0____0; // 8
 
-wire  [3:0] br, bx0_cmd, bx1_cmd, bx2_cmd, bx3_cmd, rfsh_cmd,
+wire  [3:0] br, bact, bx0_cmd, bx1_cmd, bx2_cmd, bx3_cmd, rfsh_cmd,
             ba_dst, ba_dbusy, ba_dbusy64, ba_rdy, ba_dok,
-            init_cmd, post_act, next_cmd, dqm_busy, match;
-wire        all_act, rfshing, rfsh_br, noreq, help;
-reg         all_dbusy, all_dbusy64;
+            init_cmd, next_act, next_cmd, next_dqm, match;
+wire        rfshing, rfsh_br, noreq, help, next_noreq, next_help, next_rfsh_br;
+reg         all_dbusy, all_dbusy64, all_act, all_dqm, ba_idle, prog_idle, rfsh_rq;
 reg   [3:0] bg, cmd;
 reg  [14:0] prio_lfsr;
 wire [12:0] bx0_a, bx1_a, bx2_a, bx3_a, init_a, next_a, rfsh_a,
@@ -127,7 +128,7 @@ wire [15:0] din;
 wire [AW-1:0] ba0_addr_l, ba1_addr_l, ba2_addr_l, ba3_addr_l;
 wire    [3:0] rd_l, wr_aux;
 reg     [3:0] wr_l;
-wire    [4:0] wr_busy, idle;
+wire    [4:0] wr_busy, next_idle;
 wire          wr_cycle;
 
 // prog signals
@@ -138,14 +139,12 @@ reg         prog_rst, prog_bg, other_rst, rfsh_rst;
 
 reg         rfsh_bg;
 reg  [ 1:0] dqm;
-wire [ 1:0] mask_mux;
-wire        all_dqm, prog_busy, pre_br;
+wire [ 1:0] mask_mux, wr_mask, act_row, a_hi, oth_a;
+wire        prog_busy, pre_br, oth_act;
 
 assign {sdram_ncs, sdram_nras, sdram_ncas, sdram_nwe } = cmd;
 assign {sdram_dqmh, sdram_dqml} = MISTER ? sdram_a[12:11] : dqm;
 assign sdram_cke = 1;
-assign all_act     = |post_act;
-assign all_dqm     = |dqm_busy;
 assign wr_cycle    = |wr_busy;
 
 assign {next_ba, next_cmd, next_a } =
@@ -157,6 +156,16 @@ assign {next_ba, next_cmd, next_a } =
                        bg[1] ? { 2'd1, bx1_cmd, bx1_a } :
                                { 2'd0, bx0_cmd, bx0_a } )))));
 
+// SDRAM_A[12:11] for MiSTer: only the granted bank can send ACTIVE, so its row
+// is picked by its own ACTIVE command rather than by next_cmd
+assign bact     = { bx3_cmd==CMD_ACTIVE, bx2_cmd==CMD_ACTIVE, bx1_cmd==CMD_ACTIVE, bx0_cmd==CMD_ACTIVE };
+assign act_row  = ({2{bact[0]}} & bx0_a[12:11]) | ({2{bact[1]}} & bx1_a[12:11]) |
+                  ({2{bact[2]}} & bx2_a[12:11]) | ({2{bact[3]}} & bx3_a[12:11]);
+assign oth_act  = init ? init_cmd==CMD_ACTIVE : rfshing ? rfsh_cmd==CMD_ACTIVE : pre_cmd==CMD_ACTIVE;
+assign oth_a    = init ? init_a[12:11] : rfshing ? rfsh_a[12:11] : pre_a[12:11];
+assign wr_mask  = wr_cycle ? mask_mux : 2'd0;
+assign a_hi     = (init | rfshing | prog_en) ? (oth_act ? oth_a : wr_mask) :
+                  (|bact ? act_row : wr_mask);
 assign prio     = prio_lfsr[1:0];
 assign mask_mux = prog_en ? prog_dsn :
                   (bg[3] && BA3_WEN) ? ba3_dsn :
@@ -186,13 +195,14 @@ assign din = (bg[3] && BA3_WEN) ? ba3_din :
              (bg[2] && BA2_WEN) ? ba2_din :
              (bg[1] && BA1_WEN) ? ba1_din : ba0_din;
 
+always @(posedge clk_dq) dout <= sdram_dq;
+
 always @(posedge clk) begin
     dst      <= ba_dst;
     rdy      <= ba_rdy;
     all_dbusy    <= |ba_dbusy;
     all_dbusy64  <= |ba_dbusy64;
     dok      <= ba_dok;
-    dout     <= sdram_dq;
     cmd      <= next_cmd;
 
     // prog signals
@@ -212,14 +222,25 @@ always @(posedge clk) begin
     sdram_din <= prog_en ? prog_din : din;
 `endif
     if( MISTER ) begin
-        if( next_cmd==CMD_ACTIVE )
-            sdram_a[12:11] <= next_a[12:11];
-        else
-            sdram_a[12:11] <= wr_cycle ? mask_mux : 2'd0;
+        sdram_a[12:11] <= a_hi;
     end else begin
         sdram_a[12:11] <= next_a[12:11];
         dqm <= wr_cycle ? mask_mux : 2'd0;
     end
+end
+
+// registered versions of the wide terms that the bank commands depend on
+always @(posedge clk) begin
+    if( other_rst ) begin
+        all_dqm <= 0;
+        ba_idle <= 1;
+    end else begin
+        all_act <= |next_act;
+        all_dqm <= |next_dqm;
+        ba_idle <= &next_idle[3:0];
+    end
+    if( prog_rst ) prog_idle <= 1; else prog_idle <= next_idle[4];
+    if( rfsh_rst ) rfsh_rq <= 0; else rfsh_rq <= (rst | next_noreq | next_help) & next_rfsh_br;
 end
 
 always @(posedge clk) begin
@@ -254,7 +275,8 @@ jtframe_sdram64_latch #(.LATCH(LATCH),.AW(AW)) u_latch(
     .rd_l       ( rd_l      ),
     .wr         ( wr        ),
     .wr_l       ( wr_aux    ),
-    .noreq      ( noreq     )
+    .noreq      ( noreq     ),
+    .next_noreq ( next_noreq)
 );
 
 jtframe_sdram64_init #(.HF(HF),.BURSTLEN(BURSTLEN)) u_init(
@@ -279,6 +301,8 @@ jtframe_sdram64_rfsh #(.HF(HF),.RFSHCNT(RFSHCNT)) u_rfsh(
     .chip       (           ),
     .cmd        ( rfsh_cmd  ),
     .help       ( help      ),
+    .next_help  ( next_help ),
+    .next_br    ( next_rfsh_br),
     .sdram_a    ( rfsh_a    )
 );
 
@@ -306,15 +330,16 @@ jtframe_sdram64_bank #(
     .dst        ( pre_dst    ),    // data starts
     .dbusy      (            ), // prog works alone
     .all_dbusy  ( 1'd0       ),
-    .idle       ( idle[4]    ),
+    .idle       (            ),
+    .next_idle  (next_idle[4]),
 
     .dbusy64    ( prog_busy  ),
     .all_dbusy64( 1'd0       ),
 
-    .post_act   (            ),
+    .next_act   (            ),
     .all_act    ( 1'd0       ),
 
-    .dqm_busy   (            ),
+    .next_dqm   (            ),
     .all_dqm    ( 1'd0       ),
     .wr_busy    ( wr_busy[4] ),
 
@@ -354,16 +379,17 @@ jtframe_sdram64_bank #(
     .dst        ( ba_dst[0]  ),    // data starts
     .dbusy      ( ba_dbusy[0]),
     .all_dbusy  ( all_dbusy  ),
-    .idle       ( idle[0]    ),
+    .idle       (            ),
+    .next_idle  (next_idle[0]),
 
     .dbusy64    (ba_dbusy64[0]),
     .all_dbusy64( all_dbusy64),
     .wr_busy    ( wr_busy[0] ),
 
-    .post_act   ( post_act[0]),
+    .next_act   ( next_act[0]),
     .all_act    ( all_act    ),
 
-    .dqm_busy   ( dqm_busy[0]),
+    .next_dqm   ( next_dqm[0]),
     .all_dqm    ( all_dqm    ),
 
     .dok        ( ba_dok[0]  ),
@@ -402,19 +428,20 @@ jtframe_sdram64_bank #(
     .dst        ( ba_dst[1]  ),    // data starts
     .dbusy      ( ba_dbusy[1]),
     .all_dbusy  ( all_dbusy  ),
-    .idle       ( idle[1]    ),
+    .idle       (            ),
+    .next_idle  (next_idle[1]),
 
     .dbusy64    (ba_dbusy64[1]),
     .all_dbusy64( all_dbusy64),
     .wr_busy    ( wr_busy[1] ),
 
-    .post_act   ( post_act[1]),
+    .next_act   ( next_act[1]),
     .all_act    ( all_act    ),
     .dok        ( ba_dok[1]  ),
     .rdy        ( ba_rdy[1]  ),
     .set_prech  ( rfsh_bg    ),
 
-    .dqm_busy   ( dqm_busy[1]),
+    .next_dqm   ( next_dqm[1]),
     .all_dqm    ( all_dqm    ),
 
     .row        ( ba1_row    ),
@@ -449,19 +476,20 @@ jtframe_sdram64_bank #(
     .dst        ( ba_dst[2]  ),    // data starts
     .dbusy      ( ba_dbusy[2]),
     .all_dbusy  ( all_dbusy  ),
-    .idle       ( idle[2]    ),
+    .idle       (            ),
+    .next_idle  (next_idle[2]),
 
     .dbusy64    (ba_dbusy64[2]),
     .all_dbusy64( all_dbusy64),
     .wr_busy    ( wr_busy[2] ),
 
-    .post_act   ( post_act[2]),
+    .next_act   ( next_act[2]),
     .all_act    ( all_act    ),
     .dok        ( ba_dok[2]  ),
     .rdy        ( ba_rdy[2]  ),
     .set_prech  ( rfsh_bg    ),
 
-    .dqm_busy   ( dqm_busy[2]),
+    .next_dqm   ( next_dqm[2]),
     .all_dqm    ( all_dqm    ),
 
     .row        ( ba2_row    ),
@@ -497,18 +525,19 @@ jtframe_sdram64_bank #(
     .dbusy      ( ba_dbusy[3]),
     .all_dbusy  ( all_dbusy  ),
     .wr_busy    ( wr_busy[3] ),
-    .idle       ( idle[3]    ),
+    .idle       (            ),
+    .next_idle  (next_idle[3]),
 
     .dbusy64    (ba_dbusy64[3]),
     .all_dbusy64( all_dbusy64),
 
-    .post_act   ( post_act[3]),
+    .next_act   ( next_act[3]),
     .all_act    ( all_act    ),
     .dok        ( ba_dok[3]  ),
     .rdy        ( ba_rdy[3]  ),
     .set_prech  ( rfsh_bg    ),
 
-    .dqm_busy   ( dqm_busy[3]),
+    .next_dqm   ( next_dqm[3]),
     .all_dqm    ( all_dqm    ),
 
     .row        ( ba3_row    ),
@@ -523,7 +552,7 @@ jtframe_sdram64_bank #(
 );
 
 always @(*) begin
-    rfsh_bg = &idle && (noreq | help) && rfsh_br;
+    rfsh_bg = ba_idle && prog_idle && (HF==1 ? rfsh_rq : (noreq | help) && rfsh_br);
     prog_bg = pre_br & !rfshing & !rfsh_bg;
     if( rfshing || rfsh_bg ) begin
         bg=0;

@@ -3,12 +3,14 @@ set -euo pipefail
 
 TARGET_INSTRUCTIONS=${TARGET_INSTRUCTIONS:-99999975}
 NATIVE_MODE=${NATIVE_MODE:-1}
-BUILD_DIR=${BUILD_DIR:-/nobackup/tasks/jtcores-147/hd6309_mister_build_$(date +%Y%m%d_%H%M%S)}
-MISTER_TEMPLATE=${MISTER_TEMPLATE:-/nobackup/jtmisc/mister/Template_MiSTer}
-JTROOT=${JTROOT:-/home/jtejada/jtcores-3}
-QUARTUS_SH=${QUARTUS_SH:-/nobackup/opt/quartus_free/intelFPGA_lite/bin/quartus_sh}
+SCRIPT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+BUILD_DIR=${BUILD_DIR:-${TMPDIR:-/tmp}/jtcores-$(id -u)/hd6309_mister_build_$(date +%Y%m%d_%H%M%S)}
+# MiSTer Template_MiSTer checkout and mister-module-test skill folder
+MISTER_TEMPLATE=${MISTER_TEMPLATE:-}
+SKILL_DIR=${SKILL_DIR:-}
+JTROOT=${JTROOT:-$(cd "$SCRIPT_DIR/../../../../../.." && pwd)}
+QUARTUS_SH=${QUARTUS_SH:-$(command -v quartus_sh || echo "${QUARTUS_ROOTDIR:-}/bin/quartus_sh")}
 PARALLEL_PROCESSORS=${PARALLEL_PROCESSORS:-4}
-SKILL_DIR=${SKILL_DIR:-/home/jtejada/jtcores-skills/skills/mister-module-test}
 if [[ ! "$TARGET_INSTRUCTIONS" =~ ^[0-9]+$ ]] || (( TARGET_INSTRUCTIONS < 25 || TARGET_INSTRUCTIONS > 99999975 || TARGET_INSTRUCTIONS % 25 != 0 )); then
     echo "TARGET_INSTRUCTIONS must be a positive multiple of 25 through 99999975 (32-bit E-cycle counter limit)" >&2
     exit 1
@@ -18,9 +20,16 @@ if [[ ! "$PARALLEL_PROCESSORS" =~ ^[0-9]+$ ]] || (( PARALLEL_PROCESSORS < 1 || P
     echo "PARALLEL_PROCESSORS must be between 1 and 16" >&2
     exit 1
 fi
-SCRIPT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 TASK_DIR=$(cd "$SCRIPT_DIR/.." && pwd)
 
+if [[ -z "$MISTER_TEMPLATE" || -z "$SKILL_DIR" ]]; then
+    echo "Define MISTER_TEMPLATE (Template_MiSTer checkout) and SKILL_DIR (mister-module-test skill)" >&2
+    exit 1
+fi
+if [[ ! -f "$SKILL_DIR/rtl/mister_test_transport.sv" ]]; then
+    echo "mister_test_transport.sv not found under SKILL_DIR=$SKILL_DIR" >&2
+    exit 1
+fi
 if [[ ! -d "$MISTER_TEMPLATE" ]]; then
     echo "MiSTer template not found: $MISTER_TEMPLATE" >&2
     exit 1

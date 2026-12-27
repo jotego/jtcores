@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 Jose Tejada Gomez
+ * SPDX-License-Identifier: GPL-3.0-or-later */
+
 package mem
 
 import (
@@ -73,11 +76,38 @@ func TestRomlessSingleCacheLaneWithFlush(t *testing.T) {
 	if e := cfg.check_sdram(); e != nil {
 		t.Fatal(e)
 	}
-	if got := cfg.SDRAM.Burst_len; got != 1024 {
-		t.Fatalf("wrong burst length: got %d, want 1024", got)
+	if cfg.SDRAM.Burst != "1kB" {
+		t.Fatalf("wrong burst: got %s, want 1kB", cfg.SDRAM.Burst)
 	}
 	line := cfg.SDRAM.Cache_lanes[0]
 	if !line.Rw || !line.Flush.Enable {
 		t.Fatalf("single cache lane lost rw/flush settings: %+v", line)
+	}
+}
+
+// The cache-lane checks set the params as macros temporarily. Restoring the
+// macros afterwards must keep the bare ones
+func TestCheckCacheLanesKeepsBareMacros(t *testing.T) {
+	cfg := MemConfig{
+		Params: []Param{{Name: "LANE_LEN", Value: "16MB"}},
+		SDRAM: SDRAMCfg{
+			Cache_lanes: []SDRAMCacheLine{{
+				Name:       "cpu",
+				Data_width: 8,
+				Blocks:     SDRAMCacheCfg{Count: 1, Size: "1kB"},
+				At:         SDRAMCacheAddr{Bank: 0, Length: "16MB"},
+			}},
+		},
+	}
+	macros.MakeFromMap(map[string]string{"JTFRAME_SDRAM_LARGE": ""})
+	macros.AddKeyValPairs("BARE_ONE")
+	if e := cfg.check_cache_lanes(); e != nil {
+		t.Fatal(e)
+	}
+	if !macros.IsBare("BARE_ONE") {
+		t.Error("BARE_ONE is no longer a bare macro")
+	}
+	if macros.IsSet("LANE_LEN") {
+		t.Error("the params must not stay as macros")
 	}
 }

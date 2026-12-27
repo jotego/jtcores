@@ -1,0 +1,19 @@
+# Video registers restored by jtsim -s from rest.bin (plan section 3.1).
+# jtpole_bus writes VHP and RVP from the Z8002 bus (C000 and C100) and CHACL
+# when the Z80 writes LS259 8E bit 7 (A007).
+- name: vmmr
+  size: 8
+  dw: 16
+  regs:
+    - name: vhp
+      desc: "VHP, background horizontal position (C000)"
+      dw: 10
+      at: "1[1:0],0"
+    - name: rvp
+      desc: "RVP, road vertical position (C100)"
+      dw: 12
+      at: "3[3:0],2"
+    - name: chacl
+      desc: "CHACL, alpha colour enable (LS259 8E bit 7)"
+      dw: 1
+      at: "4[0]"

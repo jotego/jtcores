@@ -23,7 +23,7 @@ F https://datasheetspdf.com/pdf-file/555058/Fujitsu/MB3731/1
 $ENDCMP
 #
 $CMP MC68705P5S
-F file:///gdrive/jotego/arcade/components/MC68705P5-Motorola.pdf
+F MC68705P5-Motorola.pdf
 $ENDCMP
 #
 $CMP PALACE16V8H-25

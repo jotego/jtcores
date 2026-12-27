@@ -8,7 +8,7 @@ module jtprmr_main(
     input                LVBL,
     input                cpu_n,       // low when CPU can access video RAM
 
-    output        [19:1] main_addr,
+    output        [18:1] main_addr,
     output        [15:0] cpu_dout,
     output        [ 1:0] ram_dsn, lmem_we,
     // 8-bit interface
@@ -76,7 +76,7 @@ wire        ok_dly;
 wire [23:0] A_full = {A,1'b0};
 `endif
 
-assign main_addr= A[19:1];
+assign main_addr= A[18:1];
 assign ram_dsn  = {UDSn, LDSn};
 assign dly_wait = (psvrm_cs | wdog_cs) ? 2'd2 : 2'd0;
 assign vq_cs    = vram_cs & ~BUSn;

@@ -6,7 +6,7 @@ sourcefile=[ "exedexes.cpp" ]
 
 [Audio]
 volume = [
-    { machine="exedexes", value=0x32 },
+    { machine="exedexes", value=0x17 },
 ]
 
 [buttons]

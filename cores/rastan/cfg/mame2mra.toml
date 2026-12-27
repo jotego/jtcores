@@ -25,11 +25,18 @@ names=[
 # the way MAME's init_opwolf does (X = 0x101-rom[0x3ffb0], Y = 0x1f8-rom[0x3ffae]);
 # opwolfp reproduces the prototype's fixed +26/-6.
 [header]
+# byte 0: PCB ID for the audio gains in audio.yaml
+PCBs = [
+    { machine="rastan" },
+    { machine="opwolf" },
+    { machines=["rbisland","rbislande"] },
+]
+data = [ { pcb_id=true, offset=0 } ]
 registers=[
-    { name="rastan",    pos="0[0]",   desc="Rastan hardware",         values=[{ machine="rastan", value=1 }] },
-    { name="opwolf",    pos="0[1]",   desc="Operation Wolf hardware", values=[{ setnames=["opwolfp","opwolf","opwolfa","opwolfj","opwolfjsc","opwolfu"], value=1 }] },
-    { name="rbisland",  pos="0[2]",   desc="Rainbow Islands",         values=[{ setnames=["rbisland","rbislando","rbislande"], value=1 }] },
-    { name="cchip",     pos="0[3]",   desc="C-chip present",          values=[{ setnames=["opwolf","opwolfa","opwolfj","opwolfjsc","opwolfu"], value=1 }, { setnames=["rbisland","rbislando","rbislande"], value=1 }] },
+    { name="rastan",    pos="3[0]",   desc="Rastan hardware",         values=[{ machine="rastan", value=1 }] },
+    { name="opwolf",    pos="3[1]",   desc="Operation Wolf hardware", values=[{ setnames=["opwolfp","opwolf","opwolfa","opwolfj","opwolfjsc","opwolfu"], value=1 }] },
+    { name="rbisland",  pos="3[2]",   desc="Rainbow Islands",         values=[{ setnames=["rbisland","rbislando","rbislande"], value=1 }] },
+    { name="cchip",     pos="3[3]",   desc="C-chip present",          values=[{ setnames=["opwolf","opwolfa","opwolfj","opwolfjsc","opwolfu"], value=1 }, { setnames=["rbisland","rbislando","rbislande"], value=1 }] },
     { name="gun_xoff8", pos="1[7:0]", desc="Light-gun X offset (signed)", values=[{ setname="opwolfp", value=0x1A }, { setnames=["opwolf","opwolfa"], value=0x11 }, { setnames=["opwolfj","opwolfjsc"], value=0x15 }, { setname="opwolfu", value=0x15 }] },
     { name="gun_yoff8", pos="2[7:0]", desc="Light-gun Y offset (signed)", values=[{ setname="opwolfp", value=0xFE }, { setnames=["opwolf","opwolfa"], value=0xF4 }, { setnames=["opwolfj","opwolfjsc"], value=0xFC }, { setname="opwolfu", value=0xE0 }] },
 ]
@@ -70,4 +77,11 @@ regions = [
 order = [
     "maincpu", "audiocpu", "adpcm", "pc080sn", "pc090oj",
     "cchip_bios", "cchip_eprom"
+]
+
+[Audio]
+volume = [
+    { machine="rastan", value=0x28 },
+    { machine="rbisland", value=0x3F },
+    { machine="rbislande", value=0x34 },
 ]

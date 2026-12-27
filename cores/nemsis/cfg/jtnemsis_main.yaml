@@ -7,9 +7,9 @@ nemsis:
       - jtnemsis_u13j_mmr.v
 
 jtframe:
-  - from: clocking
-    get:
-      - jtframe_frac_cen.v
+  - get:
+      - jtframe_edge.v
+      - jtframe_toggle.v
   - from: cpu
     get:
       - jtframe_m68k.yaml

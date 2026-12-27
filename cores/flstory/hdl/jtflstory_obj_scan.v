@@ -59,7 +59,10 @@ end
 always @(posedge clk) begin
     lhbl_l   <= lhbl;
     draw     <= 0;
-    blank    <= vdump >= 9'h1f2 || vdump <= 9'h10e || !vdump[8];
+    // updated at the hblank start only, so the scan for the first visible line
+    // starts there too, like for all other lines, instead of when vdump changes
+    if( !lhbl && lhbl_l )
+        blank <= vdump >= 9'h1f2 || vdump < 9'h10e || !vdump[8];
     cen      <= ~cen;
     if(!scan_done && cen ) begin
         if( order ) begin

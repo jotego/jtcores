@@ -12,6 +12,7 @@ main() {
     test_missing_folder
     test_offline
     test_parallel
+    test_host_lookup
     echo PASS
 }
 
@@ -27,7 +28,7 @@ setup() {
     # USER points to no real SD card, in case JTBIN2MR_SD were ignored
     base_env=(
         "PATH=$work/stub:$PATH" "JTROOT=$work/root" "JTBIN=$work/jtbin" "JTUTIL=$work/jtutil"
-        "MISTERPASSWD=stub" "USER=jtbin2mr-test-nouser"
+        "MISTERPASSWD=stub" "USER=jtbin2mr-test-nouser" "JOTEGO=$work/nolab" "MRHOST="
     )
 }
 
@@ -170,6 +171,33 @@ test_parallel() {
     done
     [ "$(cat "$work"/par?.log | sed -n 's|^scp \(.*\)/_abcdef0/.*|\1|p' | sort -u | wc -l)" = 3 ] ||
         fail "parallel copies shared a temporary folder"
+}
+
+# -m, then MRHOST, then the first board in $JOTEGO/regression.yaml
+test_host_lookup() {
+    local log=$work/host.log lab=$work/lab out
+    mkdir -p "$lab"
+    if out=$(run "$log" -g --skip-sd 2>&1); then fail "ran without a host"; fi
+    [[ "$out" == *"No MiSTer host"* ]] || fail "no message without a host"
+    [ ! -s "$log" ] || fail "reached the network without a host"
+    rm -rf "$work/sd"/*
+    sd=$work/sd
+    run "$log" -g --folder _nohost > /dev/null || fail "SD copy without a host failed"
+    [ -e "$work/sd/_nohost/cores/jt1942.rbf" ] || fail "SD copy without a host did not copy"
+    [ ! -s "$log" ] || fail "SD copy without a host used the network"
+    sd=$work/no-sd
+    printf 'boards: [labboard1, labboard2]\n' > "$lab/regression.yaml"
+    base_env+=("JOTEGO=$lab")
+    run "$log" -g --skip-sd > /dev/null
+    expect "$log" '^ping labboard1$' lab-flow
+    printf 'repository: x\nboards:\n  - labboard3 # first\n  - labboard4\n' > "$lab/regression.yaml"
+    run "$log" -g --skip-sd > /dev/null
+    expect "$log" '^ping labboard3$' lab-block
+    base_env+=("MRHOST=envboard")
+    run "$log" -g --skip-sd > /dev/null
+    expect "$log" '^ping envboard$' env
+    run "$log" -g --skip-sd -m argboard > /dev/null
+    expect "$log" '^ping argboard$' arg
 }
 
 main "$@"

@@ -6,10 +6,8 @@ package update
 
 import (
 	"bufio"
-	"flag"
 	"fmt"
-	"io/ioutil"
-	"log"
+	"jotego/jtframe/common"
 	"os"
 	"path/filepath"
 	"strings"
@@ -19,16 +17,15 @@ type Customs map[string]string
 type Groups map[string]string
 
 type Config struct {
-	Max_jobs            int
-	Git, Nohdmi   		  bool
-	Nosnd, Seed  		    bool
-	Private,  Nodbg  		bool
-	Skip, SkipROM, MainOnly	bool
-	Group, extra 		  	string
-	Stamp, Defs   		string
-	cores               []string
-	CoreList            string
-	Targets             map[string]bool
+	Git, Nohdmi             bool
+	Nosnd, Seed             bool
+	Private, Nodbg          bool
+	Skip, SkipROM, MainOnly bool
+	Group, extra            string
+	Stamp, Defs             string
+	cores                   []string
+	CoreList                string
+	Targets                 map[string]bool
 	// enabled platforms
 	groups  Groups
 	customs Customs
@@ -38,7 +35,7 @@ func make_key(target, core string) string {
 	return core + "." + target
 }
 
-func parse_cfgfile(cfg *Config, file *os.File) {
+func parse_cfgfile(cfg *Config, file *os.File) error {
 	scanner := bufio.NewScanner(file)
 	scanner.Split(bufio.ScanLines)
 	linecnt := 0
@@ -64,14 +61,13 @@ func parse_cfgfile(cfg *Config, file *os.File) {
 		if line[0] == '[' {
 			idx := strings.Index(line, "]")
 			if idx == -1 {
-				fmt.Println("jtupdate: Malformed expression at .jtupdate line ", linecnt)
-				log.Fatal("Bad .jtupdate file")
+				return fmt.Errorf("jtupdate: Malformed expression at .jtupdate line %d\nBad .jtupdate file", linecnt)
 			}
 			parts := strings.SplitN(strings.TrimSpace(line[1:idx]), ":", 2)
 			if len(parts) == 1 { // Group specification
 				_, ok := cfg.groups[parts[0]]
 				if ok {
-					log.Fatal(fmt.Sprintf("jtupdate: error in .jtupdate line %d the group %s had already been defined", linecnt, parts))
+					return fmt.Errorf("jtupdate: error in .jtupdate line %d the group %s had already been defined", linecnt, parts)
 				}
 				cfg.groups[parts[0]] = ""
 				cur_group = parts[0]
@@ -86,7 +82,7 @@ func parse_cfgfile(cfg *Config, file *os.File) {
 					}
 				default:
 					{
-						log.Fatal(fmt.Sprintf("jtupdate: error in .jtupdate line %d. Unrecognized keyword %s", linecnt, parts[0]))
+						return fmt.Errorf("jtupdate: error in .jtupdate line %d. Unrecognized keyword %s", linecnt, parts[0])
 					}
 				}
 			}
@@ -108,24 +104,25 @@ func parse_cfgfile(cfg *Config, file *os.File) {
 			{
 				s := strings.SplitN(line, " ", 2)
 				if len(s) < 2 {
-					log.Fatal(fmt.Sprintf("jtupdate: error in .jtupdate line %d. Custom command is empty", linecnt))
+					return fmt.Errorf("jtupdate: error in .jtupdate line %d. Custom command is empty", linecnt)
 				}
 				for _, t := range cur_custom {
 					cfg.customs[make_key(t, s[0])] = s[1]
 				}
 			}
 		default:
-			log.Fatal(fmt.Sprintf("jtupdate: error in .jtupdate line %d. Dangling text", linecnt))
+			return fmt.Errorf("jtupdate: error in .jtupdate line %d. Dangling text", linecnt)
 		}
 	}
+	return scanner.Err()
 }
 
-func dump_output(cfg Config) {
+func dump_output(cfg Config) error {
 	var all_cores []string
 	if len(cfg.Group) != 0 {
 		s, e := cfg.groups[cfg.Group]
 		if !e {
-			log.Fatal("Specified group cannot be found in .jtupdate file")
+			return fmt.Errorf("Specified group cannot be found in .jtupdate file")
 		}
 		all_cores = strings.Split(s, ",")
 	} else {
@@ -152,23 +149,23 @@ func dump_output(cfg Config) {
 	}
 	// Update the RBF files
 	if cfg.Skip {
-		return
+		return nil
 	}
 	// Prepare the build macros
-	defs := make([]string,0,16)
+	defs := make([]string, 0, 16)
 	appendif := func(cond bool, macro ...string) {
 		if cond {
 			defs = append(defs, macro...)
 		}
 
 	}
-	appendif(cfg.Defs!="", strings.Split(cfg.Defs, ",")...)
+	appendif(cfg.Defs != "", strings.Split(cfg.Defs, ",")...)
 	appendif(cfg.Private, "JTFRAME_OSDCOLOR=(6'h20)")
-	appendif(cfg.Nohdmi, "MISTER_DEBUG_NOHDMI", "JTFRAME_NOHQ2X", "MISTER_DISABLE_YC" )
+	appendif(cfg.Nohdmi, "MISTER_DEBUG_NOHDMI", "JTFRAME_NOHQ2X", "MISTER_DISABLE_YC")
 	appendif(cfg.Nosnd, "NOSOUND")
-	appendif( cfg.Nohdmi || cfg.Nosnd, "JTFRAME_OSD_NOLOGO", "JTFRAME_NOSTA" )
-	nokey := func( s string ) bool { // systems that do not work with jtbeta.zip
-		return s=="mist" || s=="sidi"
+	appendif(cfg.Nohdmi || cfg.Nosnd, "JTFRAME_OSD_NOLOGO", "JTFRAME_NOSTA")
+	nokey := func(s string) bool { // systems that do not work with jtbeta.zip
+		return s == "mist" || s == "sidi"
 	}
 	for target, valid := range cfg.Targets {
 		if !valid {
@@ -182,7 +179,7 @@ func dump_output(cfg Config) {
 			}
 			jtcore := fmt.Sprintf("%s %s -%s %s %s", cmd, c, target, cfg.customs[key], cfg.extra)
 			if cfg.Stamp != "" {
-				jtcore += "--corestamp " + cfg.Stamp
+				jtcore += " --corestamp " + cfg.Stamp
 			}
 			if cfg.Git {
 				jtcore += " --git" // jtcore will define JTFRAME_RELEASE automatically
@@ -195,172 +192,79 @@ func dump_output(cfg Config) {
 			}
 			for _, each := range defs {
 				each = strings.TrimSpace(each)
-				if strings.Index(each,"JTFRAME_UNLOCKKEY=")==0 && nokey(target) {
+				if strings.Index(each, "JTFRAME_UNLOCKKEY=") == 0 && nokey(target) {
 					continue
 				}
 				if each != "" {
 					jtcore += " -d " + each
 				}
 			}
-			copy := false
-			for _, each := range os.Args {
-				if each == "--" {
-					copy = true
-					continue
-				}
-				if copy {
-					jtcore += " " + each
-				}
-			}
 			fmt.Println(jtcore)
 		}
 	}
+	return nil
 }
 
-func folder_exists(path string) bool {
-	f, e := os.Open(path)
-	f.Close()
-	return e == nil
-}
-
-func require_folder(path string) {
-	if !folder_exists(path) {
-		log.Fatal("jtframe update: ERROR. Cannot access path ", path)
+func require_folder(path string) error {
+	if !common.FileExists(path) {
+		return fmt.Errorf("jtframe update: ERROR. Cannot access path %s", path)
 	}
+	return nil
 }
 
-func parse_args(cfg *Config, cores_folder string, all_args []string) {
-
-	flag.Parse()
-
-	for k, arg := range all_args {
-		if arg == "--" {
-			for j := k + 1; j < len(all_args); j++ {
-				cfg.extra += all_args[j] + " "
-			}
-			break
-		}
-	}
-	for _, each := range strings.Split(cfg.CoreList, ",") {
+func parse_args(cfg *Config, cores_folder string) error {
+	for each := range strings.SplitSeq(cfg.CoreList, ",") {
 		if each == "" {
 			continue
 		}
 		// try to append name as core
-		require_folder(filepath.Join(cores_folder, each, "cfg"))
+		if e := require_folder(filepath.Join(cores_folder, each, "cfg")); e != nil {
+			return e
+		}
 		cfg.cores = append(cfg.cores, each)
 	}
 	if cfg.cores == nil {
 		// Get all folders in $JTROOT/cores
-		f, err := os.Open(cores_folder)
+		folders, err := os.ReadDir(cores_folder)
 		if err != nil {
-			log.Fatal("jtframe update:", err)
-		}
-		folders, err := f.ReadDir(-1)
-		if err != nil {
-			log.Fatal("jtframe update:", err)
+			return fmt.Errorf("jtframe update: %w", err)
 		}
 		for _, each := range folders {
-			if folder_exists(filepath.Join(cores_folder, each.Name(), "cfg")) {
+			if common.FileExists(filepath.Join(cores_folder, each.Name(), "cfg")) {
 				cfg.cores = append(cfg.cores, each.Name())
 			}
 		}
-		f.Close()
 	}
 	if cfg.cores == nil {
-		log.Fatal("jtframe update: no cores Specified")
+		return fmt.Errorf("jtframe update: no cores Specified")
 	}
+	return nil
 }
 
-func Run(cfg *Config, all_args []string) {
+// Run prints the update jobs. The extra arguments go to jtcore
+func Run(cfg *Config, extra []string) error {
+	cfg.extra = strings.Join(extra, " ")
 	cfg.customs = make(Customs)
 	cfg.groups = make(Groups)
 
-	cores_folder := os.Getenv("CORES")
+	cores_folder := common.CoresDir()
 	jtroot := os.Getenv("JTROOT")
-
-	// Sanity checks
-	if len(jtroot) == 0 {
-		log.Fatal("jtupdate: JTROOT was not defined")
-	} else {
-		require_folder(jtroot)
+	for _, path := range []string{jtroot, cores_folder} {
+		if e := require_folder(path); e != nil {
+			return e
+		}
 	}
-
-	require_folder(cores_folder)
-	if len(cores_folder) == 0 {
-		log.Fatal("jtupdate: JTROOT was undefined")
+	if e := parse_args(cfg, cores_folder); e != nil {
+		return e
 	}
-
-	parse_args(cfg, cores_folder, all_args)
 
 	// parse .jtupdate file
 	file, err := os.Open(jtroot + "/.jtupdate")
 	if err == nil {
 		defer file.Close()
-		parse_cfgfile(cfg, file)
-	}
-	if cfg.cores == nil {
-		// get the core list directly from the cores folder
-		files, _ := ioutil.ReadDir(cores_folder)
-		for _, file := range files {
-			if file.IsDir() {
-				path := cores_folder + "/" + file.Name()
-				if folder_exists(path + "/hdl") {
-					corename := path
-					i := strings.LastIndex(path, "/")
-					if i != -1 {
-						corename = path[i+1:]
-					}
-					cfg.cores = append(cfg.cores, corename)
-				}
-			}
+		if e := parse_cfgfile(cfg, file); e != nil {
+			return e
 		}
 	}
-	if cfg.cores == nil {
-		log.Fatal("jtupdate: you must specify at least one core to update")
-	}
-	dump_output(*cfg)
+	return dump_output(*cfg)
 }
-
-// Keep space indentation for YAML code
-var yaml_code string = `
-name: {{.Corename}} for {{.Target}}
-
-on:
-  push:
-  	{{- if ne .Target "mist" }}
-    branches:
-      - build
-      - {{.Target}}
-      - build_{{.Corename}}{{ if .OtherBranch }}
-      - {{.OtherBranch}}{{ end }}
-  	{{- end}}
-
-  workflow_dispatch:
-
-  repository_dispatch:
-    types: rebuild
-
-jobs:
-
-  {{.Target}}_compilation:
-
-    env:
-      FTPUSER: $¿¿ secrets.FTPUSER ??
-      FTPPASS: $¿¿ secrets.FTPPASS ??
-
-    runs-on: ubuntu-latest
-
-    container:
-      image: jotego/{{.Docker}}
-      credentials:
-        username: jotego
-        password: $¿¿ secrets.DOCKER_LOGIN ??
-
-    steps:
-      - name: Cancel Previous Runs
-        uses: styfle/cancel-workflow-action@0.9.0
-        with:
-          access_token: $¿¿ github.token ??
-      - name: compile for {{.Target}}
-        run: /docked_build.sh {{.Corename}} -{{.Target}} {{.Extra}} {{.Seed}}
-`

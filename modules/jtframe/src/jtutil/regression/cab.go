@@ -60,29 +60,45 @@ var cab_actions = map[string]uint32{
 
 // ReadCab parses the cabinet script at path
 func ReadCab(path string) (CabScript, error) {
-	file, e := os.Open(path); if e != nil { return CabScript{}, e }
+	file, e := os.Open(path)
+	if e != nil {
+		return CabScript{}, e
+	}
 	defer file.Close()
-	script, e := ParseCab(file); if e != nil { return script, fmt.Errorf("%s: %w", path, e) }
+	script, e := ParseCab(file)
+	if e != nil {
+		return script, fmt.Errorf("%s: %w", path, e)
+	}
 	return script, nil
 }
 
 // ParseCab parses a cabinet script. Errors are of type *CabError.
 func ParseCab(input io.Reader) (CabScript, error) {
-	data, e := io.ReadAll(input); if e != nil { return CabScript{}, e }
+	data, e := io.ReadAll(input)
+	if e != nil {
+		return CabScript{}, e
+	}
 	parser := cab_parser{}
-	e = parser.parse(string(data)); if e != nil { return CabScript{}, e }
+	e = parser.parse(string(data))
+	if e != nil {
+		return CabScript{}, e
+	}
 	return parser.script, nil
 }
 
 // LastFrame is the index of the last CAB line, 0 for an empty script
 func (s CabScript) LastFrame() uint64 {
-	if s.Lines == 0 { return 0 }
+	if s.Lines == 0 {
+		return 0
+	}
 	return s.Lines - 1
 }
 
 // CaptureFrames lists N, N+100, ... up to the last frame
 func (s CabScript) CaptureFrames() []uint64 {
-	if !s.HasCapture { return nil }
+	if !s.HasCapture {
+		return nil
+	}
 	var frames []uint64
 	for k := s.Capture; k <= s.LastFrame(); k += CabCapturePeriod {
 		frames = append(frames, k)
@@ -102,15 +118,26 @@ type cab_parser struct {
 
 func (p *cab_parser) parse(text string) error {
 	lines := strings.Split(text, "\n")
-	if len(lines) > 0 && lines[len(lines)-1] == "" { lines = lines[:len(lines)-1] }
+	if len(lines) > 0 && lines[len(lines)-1] == "" {
+		lines = lines[:len(lines)-1]
+	}
 	for k, line := range lines {
 		p.line_no = k + 1
-		if comment := strings.IndexByte(line, '#'); comment >= 0 { line = line[:comment] }
+		if comment := strings.IndexByte(line, '#'); comment >= 0 {
+			line = line[:comment]
+		}
 		tokens := cab_words(line)
-		if len(tokens) == 0 { continue }
-		e := p.parse_line(tokens); if e != nil { return e }
+		if len(tokens) == 0 {
+			continue
+		}
+		e := p.parse_line(tokens)
+		if e != nil {
+			return e
+		}
 	}
-	if p.looping { return &CabError{p.loop_line, "cabinet script ends with an unclosed loop"} }
+	if p.looping {
+		return &CabError{p.loop_line, "cabinet script ends with an unclosed loop"}
+	}
 	if p.script.HasCapture && (p.script.Capture == 0 || p.script.Capture >= p.script.Lines) {
 		return &CabError{p.capture_line, "capture frame must be between 1 and the last line index"}
 	}
@@ -128,7 +155,9 @@ func (p *cab_parser) parse_line(tokens []string) error {
 		return p.parse_capture(tokens)
 	case "loop":
 		p.statements = true
-		if len(tokens) != 1 || p.looping { return p.fail("invalid loop") }
+		if len(tokens) != 1 || p.looping {
+			return p.fail("invalid loop")
+		}
 		p.loop = nil
 		p.looping = true
 		p.loop_line = p.line_no
@@ -139,10 +168,20 @@ func (p *cab_parser) parse_line(tokens []string) error {
 	}
 	p.statements = true
 	current := p.script.Lines
-	if p.looping { current += cab_run_count(p.loop) }
-	repeats, start, absolute, e := p.duration(tokens, current); if e != nil { return e }
-	frame, e := p.parse_frame(tokens[start:]); if e != nil { return e }
-	if current+repeats > CabMaxLines { return p.fail(cab_too_long) }
+	if p.looping {
+		current += cab_run_count(p.loop)
+	}
+	repeats, start, absolute, e := p.duration(tokens, current)
+	if e != nil {
+		return e
+	}
+	frame, e := p.parse_frame(tokens[start:])
+	if e != nil {
+		return e
+	}
+	if current+repeats > CabMaxLines {
+		return p.fail(cab_too_long)
+	}
 	if absolute && repeats > 1 {
 		p.append(CabRun{Frames: repeats - 1})
 		repeats = 1
@@ -153,10 +192,19 @@ func (p *cab_parser) parse_line(tokens []string) error {
 }
 
 func (p *cab_parser) parse_capture(tokens []string) error {
-	if p.script.HasCapture { return p.fail("duplicate capture") }
-	if p.statements { return p.fail("capture must come before any frame line or loop") }
-	if len(tokens) != 2 { return p.fail("capture needs one frame number") }
-	value, ok := cab_decimal(tokens[1]); if !ok { return p.fail("invalid capture frame") }
+	if p.script.HasCapture {
+		return p.fail("duplicate capture")
+	}
+	if p.statements {
+		return p.fail("capture must come before any frame line or loop")
+	}
+	if len(tokens) != 2 {
+		return p.fail("capture needs one frame number")
+	}
+	value, ok := cab_decimal(tokens[1])
+	if !ok {
+		return p.fail("invalid capture frame")
+	}
 	p.script.HasCapture = true
 	p.script.Capture = value
 	p.capture_line = p.line_no
@@ -164,11 +212,20 @@ func (p *cab_parser) parse_capture(tokens []string) error {
 }
 
 func (p *cab_parser) parse_repeat(tokens []string) error {
-	if !p.looping || len(tokens) != 2 { return p.fail("invalid repeat") }
-	repeats, e := p.parse_number(tokens[1], "repeat count"); if e != nil { return e }
-	if repeats == 0 { return p.fail("repeat count must be positive") }
+	if !p.looping || len(tokens) != 2 {
+		return p.fail("invalid repeat")
+	}
+	repeats, e := p.parse_number(tokens[1], "repeat count")
+	if e != nil {
+		return e
+	}
+	if repeats == 0 {
+		return p.fail("repeat count must be positive")
+	}
 	body_count := cab_run_count(p.loop)
-	if p.script.Lines+body_count*repeats > CabMaxLines { return p.fail(cab_too_long) }
+	if p.script.Lines+body_count*repeats > CabMaxLines {
+		return p.fail(cab_too_long)
+	}
 	p.looping = false
 	body := p.loop
 	p.loop = nil
@@ -178,8 +235,10 @@ func (p *cab_parser) parse_repeat(tokens []string) error {
 		p.append(run)
 		return nil
 	}
-	for k := uint64(0); k < repeats; k++ {
-		for _, run := range body { p.append(run) }
+	for range repeats {
+		for _, run := range body {
+			p.append(run)
+		}
 	}
 	return nil
 }
@@ -188,13 +247,20 @@ func (p *cab_parser) parse_repeat(tokens []string) error {
 func (p *cab_parser) duration(tokens []string, current uint64) (uint64, int, bool, error) {
 	first := tokens[0]
 	if first[0] == '=' {
-		final, e := p.parse_number(first[1:], "final frame"); if e != nil { return 0, 0, false, e }
-		if final+1 < current { return 0, 0, false, p.fail("final frame is before the current frame") }
+		final, e := p.parse_number(first[1:], "final frame")
+		if e != nil {
+			return 0, 0, false, e
+		}
+		if final+1 < current {
+			return 0, 0, false, p.fail("final frame is before the current frame")
+		}
 		return final - current + 1, 1, true, nil
 	}
 	value, negative, ok := c_strtoul(first, 0, true)
 	if ok {
-		if negative { return 0, 0, false, p.fail("negative frame count") }
+		if negative {
+			return 0, 0, false, p.fail("negative frame count")
+		}
 		return value, 1, false, nil
 	}
 	return 1, 0, false, nil
@@ -206,23 +272,36 @@ func (p *cab_parser) parse_frame(tokens []string) (CabRun, error) {
 		token := cab_lower(original)
 		switch {
 		case strings.HasPrefix(token, "dipsw="):
-			if frame.HasDIPSW { return frame, p.fail("duplicate dipsw entry") }
-			value, e := p.parse_hex(token[6:], "dipsw value"); if e != nil { return frame, e }
+			if frame.HasDIPSW {
+				return frame, p.fail("duplicate dipsw entry")
+			}
+			value, e := p.parse_hex(token[6:], "dipsw value")
+			if e != nil {
+				return frame, e
+			}
 			frame.DIPSW = value
 			frame.HasDIPSW = true
 		case strings.HasPrefix(token, "cheat="):
 			name := token[6:]
-			if !cab_identifier(name) { return frame, p.fail("invalid cheat name") }
+			if !ValidName(name) {
+				return frame, p.fail("invalid cheat name")
+			}
 			frame.Cheats = append(frame.Cheats, name)
 		case token == "tracing_on":
-			if frame.TracingOn { return frame, p.fail("duplicate tracing_on entry") }
+			if frame.TracingOn {
+				return frame, p.fail("duplicate tracing_on entry")
+			}
 			frame.TracingOn = true
 		case token == "dump":
-			if frame.Dump { return frame, p.fail("duplicate dump entry") }
+			if frame.Dump {
+				return frame, p.fail("duplicate dump entry")
+			}
 			frame.Dump = true
 		default:
 			action, ok := cab_actions[token]
-			if !ok { return frame, p.fail(fmt.Sprintf("unknown cabinet action '%s'", original)) }
+			if !ok {
+				return frame, p.fail(fmt.Sprintf("unknown cabinet action '%s'", original))
+			}
 			frame.Inputs |= action
 		}
 	}
@@ -230,21 +309,31 @@ func (p *cab_parser) parse_frame(tokens []string) (CabRun, error) {
 }
 
 func (p *cab_parser) parse_number(text, what string) (uint64, error) {
-	if text == "" || text[0] == '-' { return 0, p.fail(what + " must be a non-negative number") }
+	if text == "" || text[0] == '-' {
+		return 0, p.fail(what + " must be a non-negative number")
+	}
 	value, _, ok := c_strtoul(text, 0, false)
-	if !ok || value > 0xffffffff { return 0, p.fail("cannot parse " + what + ": " + text) }
+	if !ok || value > 0xffffffff {
+		return 0, p.fail("cannot parse " + what + ": " + text)
+	}
 	return value, nil
 }
 
 func (p *cab_parser) parse_hex(text, what string) (uint32, error) {
-	if text == "" || text[0] == '-' { return 0, p.fail(what + " must be a non-negative hexadecimal number") }
+	if text == "" || text[0] == '-' {
+		return 0, p.fail(what + " must be a non-negative hexadecimal number")
+	}
 	value, _, ok := c_strtoul(text, 16, false)
-	if !ok || value > 0xffffffff { return 0, p.fail("cannot parse " + what + ": " + text) }
+	if !ok || value > 0xffffffff {
+		return 0, p.fail("cannot parse " + what + ": " + text)
+	}
 	return uint32(value), nil
 }
 
 func (p *cab_parser) append(run CabRun) {
-	if run.Frames == 0 { return }
+	if run.Frames == 0 {
+		return
+	}
 	runs := &p.script.Runs
 	if p.looping {
 		runs = &p.loop
@@ -261,7 +350,9 @@ func (p *cab_parser) append(run CabRun) {
 
 func cab_run_count(runs []CabRun) uint64 {
 	count := uint64(0)
-	for _, run := range runs { count += run.Frames }
+	for _, run := range runs {
+		count += run.Frames
+	}
 	return count
 }
 
@@ -271,7 +362,9 @@ func cab_same_frame(a, b CabRun) bool {
 		return false
 	}
 	for k := range a.Cheats {
-		if a.Cheats[k] != b.Cheats[k] { return false }
+		if a.Cheats[k] != b.Cheats[k] {
+			return false
+		}
 	}
 	return true
 }
@@ -286,25 +379,36 @@ func cab_words(line string) []string {
 func cab_lower(text string) string {
 	result := []byte(text)
 	for k, c := range result {
-		if c >= 'A' && c <= 'Z' { result[k] = c + 'a' - 'A' }
+		if c >= 'A' && c <= 'Z' {
+			result[k] = c + 'a' - 'A'
+		}
 	}
 	return string(result)
 }
 
-func cab_identifier(text string) bool {
-	if text == "" { return false }
+// ValidName accepts letters, digits, _ and - only
+func ValidName(text string) bool {
+	if text == "" {
+		return false
+	}
 	for _, c := range []byte(text) {
 		ok := c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || c >= '0' && c <= '9' || c == '_' || c == '-'
-		if !ok { return false }
+		if !ok {
+			return false
+		}
 	}
 	return true
 }
 
 func cab_decimal(text string) (uint64, bool) {
-	if text == "" || len(text) > 19 { return 0, false }
+	if text == "" || len(text) > 19 {
+		return 0, false
+	}
 	value := uint64(0)
 	for _, c := range []byte(text) {
-		if c < '0' || c > '9' { return 0, false }
+		if c < '0' || c > '9' {
+			return 0, false
+		}
 		value = value*10 + uint64(c-'0')
 	}
 	return value, true
@@ -321,37 +425,59 @@ func c_strtoul(text string, base int, signed bool) (value uint64, negative bool,
 	has_prefix := len(s) > 2 && s[0] == '0' && (s[1] == 'x' || s[1] == 'X') && c_digit(s[2]) < 16
 	if base == 0 {
 		switch {
-		case has_prefix: base = 16
-		case s != "" && s[0] == '0': base = 8
-		default: base = 10
+		case has_prefix:
+			base = 16
+		case s != "" && s[0] == '0':
+			base = 8
+		default:
+			base = 10
 		}
 	}
-	if base == 16 && has_prefix { s = s[2:] }
-	if s == "" { return 0, false, false }
+	if base == 16 && has_prefix {
+		s = s[2:]
+	}
+	if s == "" {
+		return 0, false, false
+	}
 	overflow := false
 	for _, c := range []byte(s) {
 		digit := uint64(c_digit(c))
-		if digit >= uint64(base) { return 0, false, false }
-		if value > (^uint64(0)-digit)/uint64(base) { overflow = true }
+		if digit >= uint64(base) {
+			return 0, false, false
+		}
+		if value > (^uint64(0)-digit)/uint64(base) {
+			overflow = true
+		}
 		value = value*uint64(base) + digit
 	}
 	if signed {
 		limit := uint64(1) << 63
-		if !negative && (overflow || value >= limit) { value = limit - 1 }
-		if negative && (overflow || value > limit) { value = limit }
+		if !negative && (overflow || value >= limit) {
+			value = limit - 1
+		}
+		if negative && (overflow || value > limit) {
+			value = limit
+		}
 		negative = negative && value != 0
 		return value, negative, true
 	}
-	if overflow { value = ^uint64(0) }
-	if negative { value = -value }
+	if overflow {
+		value = ^uint64(0)
+	}
+	if negative {
+		value = -value
+	}
 	return value, false, true
 }
 
 func c_digit(c byte) int {
 	switch {
-	case c >= '0' && c <= '9': return int(c - '0')
-	case c >= 'a' && c <= 'z': return int(c-'a') + 10
-	case c >= 'A' && c <= 'Z': return int(c-'A') + 10
+	case c >= '0' && c <= '9':
+		return int(c - '0')
+	case c >= 'a' && c <= 'z':
+		return int(c-'a') + 10
+	case c >= 'A' && c <= 'Z':
+		return int(c-'A') + 10
 	}
 	return 99
 }

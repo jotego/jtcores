@@ -22,6 +22,7 @@ jtflane_main u_main(
     .rst            ( rst24         ),
     .cen12          ( cen12         ),
     .cen3           ( cen3          ),
+    .cen_fm         ( cen_fm        ),
     .cpu_cen        ( cpu_cen       ),
     // ROM
     .rom_addr       ( main_addr     ),

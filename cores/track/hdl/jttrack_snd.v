@@ -7,6 +7,7 @@ module jttrack_snd(
     input               clk,
     input               snd_cen,    // 3.5MHz
     input               psg_cen,    // 1.7MHz
+    input               vlm_cen,
     // ROM
     output      [13:0]  rom_addr,
     output reg          rom_cs,
@@ -19,13 +20,12 @@ module jttrack_snd(
     // Sound
     output     [15:0]   pcm_addr, // only 8kB ROMs actually used
     input      [ 7:0]   pcm_data,
-    input               pcm_ok,
+    output              pcm_cs,
 
     // sound output
     output signed [10:0] psg,
     output signed [ 9:0] vlm,
     output signed [ 7:0] rdac,
-    output        [ 1:0] vlm_rcen,
     output        [ 1:0] psg_rcen,
     output               rdac_rcen,
     output        [ 7:0] debug_view
@@ -112,6 +112,7 @@ jtsbaskt_snd_dev #( .RAM_AW(RAM_AW),.CNTW(CNTW)) u_dev(
     .clk        ( clk       ),
     .snd_cen    ( snd_cen   ),    // 3.5MHz
     .psg_cen    ( psg_cen   ),    // 1.7MHz
+    .vlm_cen    ( vlm_cen   ),
     // Sound CPU
     .A          ( A         ),
     .din        ( din       ),
@@ -144,12 +145,12 @@ jtsbaskt_snd_dev #( .RAM_AW(RAM_AW),.CNTW(CNTW)) u_dev(
     // Sound
     .pcm_addr   ( pcm_addr  ), // only 8kB ROMs actually used
     .pcm_data   ( pcm_data  ),
-    .pcm_ok     ( pcm_ok    ),
+    .pcm_cs     ( pcm_cs    ),
 
     .psg        ( psg       ),
     .vlm        ( vlm       ),
     .rdac       ( rdac      ),
-    .vlm_rcen   ( vlm_rcen  ),
+    .vlm_rcen   (           ),
     .psg_rcen   ( psg_rcen  ),
     .rdac_rcen  ( rdac_rcen ),
     .debug_bus  ( 8'd0      )
@@ -158,10 +159,10 @@ jtsbaskt_snd_dev #( .RAM_AW(RAM_AW),.CNTW(CNTW)) u_dev(
 `else
 assign rom_addr   = 14'd0;
 assign pcm_addr   = 16'd0;
+assign pcm_cs     = 1'b0;
 assign psg        = 11'sd0;
 assign vlm        = 10'sd0;
 assign rdac       = 8'sd0;
-assign vlm_rcen   = 2'd0;
 assign psg_rcen   = 2'd0;
 assign rdac_rcen  = 1'b0;
 assign debug_view = 8'd0;

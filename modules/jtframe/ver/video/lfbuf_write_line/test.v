@@ -62,6 +62,7 @@ jtframe_lfbuf_ddr_ctrl #(
     .fb_keep            ( 1'b0               ),
     .vrender            ( vrender            ),
     .ln_v               ( ln_v               ),
+    .ln_last            ( {HW{1'b1}}         ),
     .vs                 ( vs                 ),
     .frame              ( frame              ),
     .fb_blank           ( fb_blank           ),

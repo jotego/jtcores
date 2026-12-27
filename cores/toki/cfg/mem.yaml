@@ -22,10 +22,16 @@ clocks:
       outputs:
         - oki
 audio:
+  pcb_offset: 0
+  pcb:
+    - { rfb: 4.7k, rsums: [ 10k, 10k, 10k, 4.7k, 4.7k ], pres: [ 1.0, 1.0, 1.0, 0.5, 1.0 ], gain: 1.99 }
+    - { rfb: 10k,  rsums: [ 10k, 10k, 10k,  10k,  10k ] }
   channels:
     - { name: fm,   data_width: 16, rsum: 10k }
     - { name: pcm0, data_width: 14, rsum: 10k }
     - { name: pcm1, data_width: 14, rsum: 10k }
+    - { name: opl,  data_width: 16, rsum: 4.7k, pre: 0.5, rc: [{ r: 23.77k, c: 1n }] }
+    - { name: oki,  data_width: 14, rsum: 4.7k, fir: fir_hb41_oki.csv }
 sdram:
   banks:
     - buses:

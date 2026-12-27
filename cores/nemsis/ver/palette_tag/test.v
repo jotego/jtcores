@@ -39,6 +39,7 @@ jtnemsis_main uut(
     .rst(rst), .clk(clk), .pxl_cen(cen6), .cen_9(1'b0), .vblank(1'b0),
     .v256(1'b0), .clk6(1'b0), .h1_n(1'b1), .h2(1'b0),
     .main_addr(), .main_cs(), .main_data(16'd0), .main_ok(1'b0),
+    .ram_addr(), .ram_din(), .ram_we(), .ram_dout(16'd0),
     .video_addr(), .video_din(16'd0), .video_dout(),
     .pal_cpu_addr(), .pal_cpu_din(), .pal_cpu_we(), .pal_cpu_dout(16'd0),
     .pal_video_dout(pal_q),

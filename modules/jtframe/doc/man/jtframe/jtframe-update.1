@@ -1,13 +1,13 @@
 .TH JTFRAME-UPDATE 1 "April 2026" "JTFRAME" "User Commands"
 .SH NAME
-jtframe-update \- update compiled outputs or CI files
+jtframe-update \- list the update jobs for cores
 .SH SYNOPSIS
 .B jtframe update
 .RI "[--cores] core1,core2,... <--target mist|mister...> [flags]"
 .SH DESCRIPTION
 \fBjtframe update\fR
-builds the list of release-oriented jobs used by the JTFRAME update flow.
-It is intended for batch updates across several cores and targets.
+prints, one per line, the release jobs of several cores and targets. It runs
+none of them.
 .PP
 Typical tasks include:
 .IP \[bu] 2
@@ -20,6 +20,15 @@ generate schematic PDF files
 The resulting job list is used by the
 \fBjtupdate\fR
 script to run work in parallel.
+\fBjtframe update\fR
+accepts and ignores the flags that only
+\fBjtupdate\fR
+uses:
+\fB\-\-dry\fR,
+\fB\-\-jobs\fR,
+\fB\-\-keep\fR
+and
+\fB\-\-network\fR.
 Arguments after
 \fB--\fR
 are forwarded directly to

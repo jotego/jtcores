@@ -21,14 +21,18 @@ func (cfg Mame2MRA) select_buttons(machine *MachineXML) (selected *ButtonCfg) {
 		if (m == 1 && selected == nil) || m == 2 {
 			selected = b
 		}
-		if m == 3 { return b }
+		if m == 3 {
+			return b
+		}
 	}
 	return selected
 }
 
 func (cfg Mame2MRA) validate_button_maps() error {
 	for _, b := range cfg.Buttons.Names {
-		if b.Map == "" { continue }
+		if b.Map == "" {
+			continue
+		}
 		names := strings.Split(b.Names, ",")
 		if b.Names == "" || len(b.Map) != len(names) || len(names) > 6 {
 			return fmt.Errorf("buttons %q: map must have one character per name (up to six)", b.Names)

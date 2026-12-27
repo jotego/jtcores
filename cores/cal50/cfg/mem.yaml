@@ -10,6 +10,7 @@ clocks:
       outputs:
         - cen_pcm
 audio:
+  gain: 1.99
   mute: true
   channels:
     # The system has two different anti-aliasing filters applied to the

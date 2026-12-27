@@ -1,0 +1,503 @@
+#    This file is part of JTCORES.
+#    JTCORES program is free software: you can redistribute it and/or modify
+#    it under the terms of the GNU General Public License as published by
+#    the Free Software Foundation, either version 3 of the License, or
+#    (at your option) any later version.
+#
+#    Author: Jose Tejada Gomez
+#    Date: 27-11-2026
+#
+# Zilog Z8002 microcode for jtz8000_core. See ../README.md and
+# $JTFRAME/doc/ucode.md. One step per microcode line; a T-state is four steps.
+# The sequences use sparse steps: { step: tokens }, other steps are idle.
+#
+# An instruction starts when the previous one's ni dispatches it, with its first
+# word in ir. Its microcode reads its other words, does the work and ends with
+# the IF1 of the next instruction followed by ni. So each path costs the Zilog
+# cycle count of the instruction (appendix C).
+#
+# Fields (value 0 = nothing)
+#   bus  if1 ifn rd rds wr wrs ack  start a transaction. if1/ifn read at PC and
+#                                   add 2 to it; if1 also latches ipc; ack forces
+#                                   system mode until FCW is loaded
+#   ea   ra md idx bx nxt rst pred posti push pop nvi
+#                     address register: R[ir7:4], md, md+R[ir7:4], R[ir7:4]+R[ir2 11:8],
+#                     ea+2, 0002, pre-decrement / post-increment R[ir7:4] (also
+#                     updates it), the same on the implied SP, PSAP+0x18
+#   alu  operation; A from the a field (default R[dst]), B from the b field
+#   a    md tmp pc zero               (long md = {tmp, md})
+#   b    rs md imm8 tmp tmph n1 bit one ea
+#                     R[ir7:4], md, ir[7:0], tmp, tmp[15:8], ir[3:0]+1, 1<<ir[3:0], 1, ea
+#   ds   ra hi w2 lp  dst register: ir[7:4], ir[11:8], ir2[11:8], LDM pointer (default ir[3:0])
+#   sz   b w l ir i7  size for the rest of the instruction (word after ni);
+#                     ir: byte if ir[8]=0, i7: byte if ir[7]=0
+#   pc   md jr ra calr djnz ea
+#   wd   rd tmp pc ipc fcw md zero    write data, latched until changed (rd after ni)
+#   tmp  alu md       temporary register load
+#   ctl  md ei wr     FCW <= md, EI/DI from ir[2:0], LDCTL write (ir[2:0]) from B
+#   lp   ld inc       LDM pointer: ir2[11:8], +1
+#   cnt  k16 sh lm    rep counter: 16, |shift count| (md), LDM count (ir2[3:0]+1)
+#   wreg upfl odd w2  R[dst] <= ALU; FCW flags <= ALU flags (the ALU op defines
+#                     which); dst |= 1 (low word of a pair); ir2 <= md
+#
+# Operand register fields: ir[7:4] is the source or address register (ra) and
+# ir[3:0] the destination or data register. src==0 selects IM or DA.
+#
+# Op names: <MNEMONIC>_R (mode 10), _0 (mode 00: IM, IR), _1 (mode 01: DA, X).
+# A procedure reached by a jump runs one step after the jump, and transactions
+# start on T-state boundaries, so a common first bus action goes on the jump
+# line (mode 01 ops fetch the address word there). The mode procedures return
+# on the step that starts their last transaction.
+#
+# Decoding classes, all through match patterns:
+#   regular ops      mode in [15:14], opcode in [13:8]; bit 8 is often B/W (ir_sz)
+#   mode 11          [15:12]: C LDB #imm, D CALR, E JR, F DJNZ
+#   irregular groups 0C/0D/4C/4D/8C/8D, B2/B3, 7B/7D...: sub-op in [3:0]
+# The selectors give the addressing mode inside an op: amode (src==0 is IM or
+# DA), dmode (no immediate: stores, JP/CALL, 0C/0D groups) and bmode (BA/BX).
+
+config:
+  layout: packed  # each op and procedure takes only its own length
+  cycle_factor: 4
+  bus_error: berr
+  strict: true
+  implicit: true  # undefined ${vars} in op chunks expand to nothing
+  rom: dict       # jtz8000_ucode: ROM of dictionary indices (z8002.uc) + z8002_dict()
+  jsr_depth: 1
+  decode:
+    func: ucode_entry
+    ir: ir
+  fields:
+    - { name: bus, values: [ if1, ifn, rd, rds, wr, wrs, ack ], width: 3 }
+    - { name: ea,  values: [ ra, md, idx, bx, nxt, rst, pred, posti, push, pop, nvi ], width: 4 }
+    - { name: alu, width: 6, values: [ mov, pa, add, adc, sub, sbc, cp, and, or, xor, andn,
+          com, neg, test, bit, inc, dec, exts, dab, rld, shl, sha, clv, mini, mstep, mfl,
+          dvs, abs, dvp, dstep, dvf, dvz, dvo ] }
+    - { name: a,   values: [ md, pc ], width: 2 }
+    - { name: b,   values: [ rs, md, imm8, tmp, tmph, n1, bit, one, ea ], width: 4 }
+    - { name: ds,  values: [ ra, hi, lp ], width: 2 }
+    - { name: sz,  values: [ b, w, l, ir, i7 ], width: 3 }
+    - { name: pc,  values: [ md, jr, ra, calr, djnz ], width: 3 }
+    - { name: wd,  values: [ rd, tmp, pc, ipc, fcw, md, zero ], width: 3 }
+    - { name: tmp, values: [ alu, md ], width: 2 }
+    - { name: ctl, values: [ md, tmp, ei, wr ], width: 3 }
+    - { name: lp,  values: [ ld, inc ], width: 2 }
+    - { name: cnt, values: [ k16, sh, lm ], width: 2 }
+    - { name: if,  width: 3 }
+    - { name: jsr, width: 7 }
+  flags: [ wreg, upfl, odd, w2 ]
+  conds:
+    - { name: cc,   alt: taken, else: not_taken }  # cc in ir[3:0]
+    - { name: cch,  alt: taken, else: not_taken }  # cc in ir[11:8]
+    - { name: zero, alt: skip }                    # rep counter is zero
+    - { name: nz,   alt: taken, else: not_taken }  # ALU result is not zero (DJNZ)
+    - { name: mz,   alt: mult_zero, else: normal }             # B is zero (MULT)
+    - { name: dz,   alt: div_zero, else: normal }             # B is zero (DIV)
+    - { name: dv,   alt: overflow_case3, else: normal }        # quotient outside 17 bits
+  rep:
+    begin: rpt
+    end: loop
+    field: cnt
+    width: 6
+    load: { k16: 16, sh: operand1, lm: operand1 }
+    zero: zero
+  modes:
+    # source operand
+    - name: amode
+      sel:
+        - { mode: r,   match: "10-- ---- ---- ----" }
+        - { mode: im,  match: "00-- ---- 0000 ----" }
+        - { mode: ir,  match: "00-- ---- ---- ----" }
+        - { mode: da,  match: "01-- ---- 0000 ----" }
+        - { mode: x,   match: "01-- ---- ---- ----" }
+    # memory operand that cannot be immediate: stores, JP/CALL, the 0C/0D groups
+    - name: dmode
+      sel:
+        - { mode: dr,  match: "10-- ---- ---- ----" }
+        - { mode: dir, match: "00-- ---- ---- ----" }
+        - { mode: dda, match: "01-- ---- 0000 ----" }
+        - { mode: dx,  match: "01-- ---- ---- ----" }
+    # based and based-indexed
+    - name: bmode
+      sel:
+        - { mode: ba,  match: "00-- ---- ---- ----" }
+        - { mode: bx,  match: "01-- ---- ---- ----" }
+  jumps:
+    - { name: src,  modes: amode, procs: { im: src_im, ir: src_ir, da: src_da, x: src_x } }
+    - { name: msrc, modes: amode, procs: { im: ms_im,  ir: ms_ir,  da: src_da, x: src_x } }
+    - { name: src2, modes: amode, procs: { im: s2_im,  ir: s2_ir,  da: s2_da,  x: s2_x  } }
+    - { name: dsr,  modes: dmode, procs: { dir: src_ir, dda: src_da, dx: src_x } }
+    - { name: dst,  modes: dmode, procs: { dir: dst_ir, dda: dst_da, dx: dst_x } }
+    - { name: dtr,  modes: dmode, procs: { dir: dtr_ir, dda: dtr_da, dx: dtr_x } }
+    - { name: dst2, modes: dmode, procs: { dir: d2_ir,  dda: d2_da,  dx: d2_x  } }
+    - { name: dea,  modes: dmode, procs: { dda: dea_da, dx: dea_x } }
+    - { name: ims,  modes: dmode, procs: { dir: ims_ir, dda: ims_da, dx: ims_x } }
+    - { name: imw,  modes: dmode, procs: { dir: imw_ir, dda: imw_da, dx: imw_x } }
+  bus:
+    start: [ if1_bus, ifn_bus, rd_bus, rds_bus, wr_bus, wrs_bus, ack_bus ]
+    read:  [ if1_bus, ifn_bus, rd_bus, rds_bus, ack_bus ]
+    use:   [ ni, md_a, md_b, md_ea, idx_ea, md_pc, md_wd, md_ctl, md_tmp, w2, sh_cnt ]
+    length: 12
+    capture: 9
+    # strobes: AS steps 0 to ase-1, DS steps ds to dse-1. WAIT sampled at wait (and wait2)
+    steps: { ase: 2, ds: 4, dse: 10, wait: 5 }
+    kinds:
+      wr_bus:  { length: 12, capture: 9, steps: { ds: 6 } }
+      wrs_bus: { length: 12, capture: 9, steps: { ds: 6 } }
+      ack_bus: { length: 40, capture: 29, steps: { wait: 17, wait2: 25, ds: 20, dse: 30 } }
+
+ops:
+  # loads and ALU. Mode 10: register source
+  - { name: LD_R,   match: "1010 000- ---- ----", cycles: 3 }
+  - { name: ADD_R,  match: "1000 000- ---- ----", cycles: 4, ctl: { alu: add, wb: 1 } }
+  - { name: SUB_R,  match: "1000 001- ---- ----", cycles: 4, ctl: { alu: sub, wb: 1 } }
+  - { name: OR_R,   match: "1000 010- ---- ----", cycles: 4, ctl: { alu: or,  wb: 1 } }
+  - { name: AND_R,  match: "1000 011- ---- ----", cycles: 4, ctl: { alu: and, wb: 1 } }
+  - { name: XOR_R,  match: "1000 100- ---- ----", cycles: 4, ctl: { alu: xor, wb: 1 } }
+  - { name: CP_R,   match: "1000 101- ---- ----", cycles: 4, ctl: { alu: cp } }
+  # mode 00: immediate or @Rs
+  - { name: LD_0,   match: "0010 000- ---- ----", cycles: { im: 7, ir: 7 }, ctl: { alu: mov, wb: 1 } }
+  - { name: ADD_0,  match: "0000 000- ---- ----", cycles: { im: 7, ir: 7 }, ctl: { alu: add, wb: 1, fl: 1 } }
+  - { name: SUB_0,  match: "0000 001- ---- ----", cycles: { im: 7, ir: 7 }, ctl: { alu: sub, wb: 1, fl: 1 } }
+  - { name: OR_0,   match: "0000 010- ---- ----", cycles: { im: 7, ir: 7 }, ctl: { alu: or,  wb: 1, fl: 1 } }
+  - { name: AND_0,  match: "0000 011- ---- ----", cycles: { im: 7, ir: 7 }, ctl: { alu: and, wb: 1, fl: 1 } }
+  - { name: XOR_0,  match: "0000 100- ---- ----", cycles: { im: 7, ir: 7 }, ctl: { alu: xor, wb: 1, fl: 1 } }
+  - { name: CP_0,   match: "0000 101- ---- ----", cycles: { im: 7, ir: 7 }, ctl: { alu: cp,  fl: 1 } }
+  # mode 01: address or addr(Rs)
+  - { name: LD_1,   match: "0110 000- ---- ----", cycles: { da: 9, x: 10 }, ctl: { alu: mov, wb: 1, pre: ifn } }
+  - { name: ADD_1,  match: "0100 000- ---- ----", cycles: { da: 9, x: 10 }, ctl: { alu: add, wb: 1, fl: 1, pre: ifn } }
+  - { name: SUB_1,  match: "0100 001- ---- ----", cycles: { da: 9, x: 10 }, ctl: { alu: sub, wb: 1, fl: 1, pre: ifn } }
+  - { name: OR_1,   match: "0100 010- ---- ----", cycles: { da: 9, x: 10 }, ctl: { alu: or,  wb: 1, fl: 1, pre: ifn } }
+  - { name: AND_1,  match: "0100 011- ---- ----", cycles: { da: 9, x: 10 }, ctl: { alu: and, wb: 1, fl: 1, pre: ifn } }
+  - { name: XOR_1,  match: "0100 100- ---- ----", cycles: { da: 9, x: 10 }, ctl: { alu: xor, wb: 1, fl: 1, pre: ifn } }
+  - { name: CP_1,   match: "0100 101- ---- ----", cycles: { da: 9, x: 10 }, ctl: { alu: cp,  fl: 1, pre: ifn } }
+  - { name: ADC_R,  match: "1011 010- ---- ----", cycles: 5, ctl: { alu: adc } }
+  - { name: SBC_R,  match: "1011 011- ---- ----", cycles: 5, ctl: { alu: sbc } }
+  # LD/LDB to memory, CLR memory
+  - { name: ST_0,   match: "0010 111- ---- ----", cycles: { dir: 8 },           ctl: { wd: rd } }
+  - { name: ST_1,   match: "0110 111- ---- ----", cycles: { dda: 11, dx: 12 }, ctl: { wd: rd, pre: ifn } }
+  - { name: CLR_0,  match: "0000 110- ---- 1000", cycles: { dir: 8 },           ctl: { wd: zero } }
+  - { name: CLR_1,  match: "0100 110- ---- 1000", cycles: { dda: 11, dx: 12 }, ctl: { wd: zero, pre: ifn } }
+  - { name: LDI_0,  match: "0000 110- ---- 0101", cycles: { dir: 11 } }
+  - { name: LDI_1,  match: "0100 110- ---- 0101", cycles: { dda: 14, dx: 15 } }
+  - { name: CPI_0,  match: "0000 110- ---- 0001", cycles: { dir: 11 } }
+  - { name: CPI_1,  match: "0100 110- ---- 0001", cycles: { dda: 14, dx: 15 } }
+  - { name: TEST_0, match: "0000 110- ---- 0100", cycles: { dir: 8 } }
+  - { name: TEST_1, match: "0100 110- ---- 0100", cycles: { dda: 11, dx: 12 }, ctl: { pre: ifn } }
+  - { name: CLR_R,  match: "1000 110- ---- 1000", cycles: 7, ctl: { alu: mov, wb: 1 } }
+  - { name: COM_R,  match: "1000 110- ---- 0000", cycles: 7, ctl: { alu: com, wb: 1, fl: 1 } }
+  - { name: NEG_R,  match: "1000 110- ---- 0010", cycles: 7, ctl: { alu: neg, wb: 1, fl: 1 } }
+  - { name: TEST_R, match: "1000 110- ---- 0100", cycles: 7, ctl: { alu: test, fl: 1 } }
+  - { name: NOP,    match: "1000 1101 0000 0111", cycles: 7 }
+  - { name: EX_R,   match: "1010 110- ---- ----", cycles: 6 }
+  - { name: EX_IR,  match: "0010 110- ---- ----", cycles: 12 }
+  - { name: LDA_1,  match: "0111 0110 ---- ----", cycles: { dda: 12, dx: 13 } }
+  - { name: LDAR,   match: "0011 0100 0000 ----", cycles: 15 }
+  - { name: LD_BX,  match: "0111 000- ---- ----", cycles: 14 }
+  # long
+  - { name: LDL_R,  match: "1001 0100 ---- ----", cycles: 5 }
+  - { name: ADDL_R, match: "1001 0110 ---- ----", cycles: 8, ctl: { alu: add, wb: 1 } }
+  - { name: SUBL_R, match: "1001 0010 ---- ----", cycles: 8, ctl: { alu: sub, wb: 1 } }
+  - { name: CPL_R,  match: "1001 0000 ---- ----", cycles: 8, ctl: { alu: cp } }
+  - { name: LDL_0,  match: "0001 0100 ---- ----", cycles: { im: 11, ir: 11 } }
+  - { name: LDL_1,  match: "0101 0100 ---- ----", cycles: { da: 12, x: 13 }, ctl: { pre: ifn } }
+  - { name: ADDL_0, match: "0001 0110 ---- ----", cycles: { im: 14, ir: 14 }, ctl: { alu: add, wb: 1 } }
+  - { name: ADDL_1, match: "0101 0110 ---- ----", cycles: { da: 15, x: 16 }, ctl: { alu: add, wb: 1, pre: ifn } }
+  - { name: SUBL_0, match: "0001 0010 ---- ----", cycles: { im: 14, ir: 14 }, ctl: { alu: sub, wb: 1 } }
+  - { name: SUBL_1, match: "0101 0010 ---- ----", cycles: { da: 15, x: 16 }, ctl: { alu: sub, wb: 1, pre: ifn } }
+  - { name: CPL_0,  match: "0001 0000 ---- ----", cycles: { im: 14, ir: 14 }, ctl: { alu: cp } }
+  - { name: CPL_1,  match: "0101 0000 ---- ----", cycles: { da: 15, x: 16 }, ctl: { alu: cp, pre: ifn } }
+  - { name: LDLS_0, match: "0001 1101 ---- ----", cycles: { dir: 11 } }
+  - { name: LDLS_1, match: "0101 1101 ---- ----", cycles: { dda: 14, dx: 15 }, ctl: { pre: ifn } }
+  # bits and increments
+  - { name: BIT_R,  match: "1010 011- ---- ----", cycles: 4, ctl: { alu: bit,  b: bit, fl: 1 } }
+  - { name: SET_R,  match: "1010 010- ---- ----", cycles: 4, ctl: { alu: or,   b: bit, wb: 1 } }
+  - { name: RES_R,  match: "1010 001- ---- ----", cycles: 4, ctl: { alu: andn, b: bit, wb: 1 } }
+  - { name: INC_R,  match: "1010 100- ---- ----", cycles: 4, ctl: { alu: inc,  b: n1,  wb: 1, fl: 1 } }
+  - { name: DEC_R,  match: "1010 101- ---- ----", cycles: 4, ctl: { alu: dec,  b: n1,  wb: 1, fl: 1 } }
+  - { name: BIT_0,  match: "0010 011- ---- ----", cycles: { dir: 8 } }
+  - { name: BIT_1,  match: "0110 011- ---- ----", cycles: { dda: 10, dx: 11 }, ctl: { pre: ifn } }
+  - { name: SET_0,  match: "0010 010- ---- ----", cycles: { dir: 11 },          ctl: { alu: or,   b: bit } }
+  - { name: SET_1,  match: "0110 010- ---- ----", cycles: { dda: 13, dx: 14 }, ctl: { alu: or,   b: bit, pre: ifn } }
+  - { name: RES_0,  match: "0010 001- ---- ----", cycles: { dir: 11 },          ctl: { alu: andn, b: bit } }
+  - { name: RES_1,  match: "0110 001- ---- ----", cycles: { dda: 13, dx: 14 }, ctl: { alu: andn, b: bit, pre: ifn } }
+  - { name: INC_0,  match: "0010 100- ---- ----", cycles: { dir: 11 },          ctl: { alu: inc,  b: n1, fl: 1 } }
+  - { name: INC_1,  match: "0110 100- ---- ----", cycles: { dda: 13, dx: 14 }, ctl: { alu: inc,  b: n1, fl: 1, pre: ifn } }
+  - { name: DEC_0,  match: "0010 101- ---- ----", cycles: { dir: 11 },          ctl: { alu: dec,  b: n1, fl: 1 } }
+  - { name: DEC_1,  match: "0110 101- ---- ----", cycles: { dda: 13, dx: 14 }, ctl: { alu: dec,  b: n1, fl: 1, pre: ifn } }
+  - { name: DAB,    match: "1011 0000 ---- 0000", cycles: 5 }
+  - { name: EXTS,   match: "1011 0001 ---- 1010", cycles: 11, ctl: { sz: l } }
+  - { name: EXTSB,  match: "1011 0001 ---- 0000", cycles: 11, ctl: { sz: w } }
+  - { name: RLDB,   match: "1011 1110 ---- ----", cycles: 9 }
+  # shifts by a count word: SLL/SRL, SLA/SRA (byte, word) and the long forms
+  - { name: SL,     match: "1011 001- ---- 0001", cycles: 13, iter: 3, ctl: { sz: ir, alu: shl } }
+  - { name: SA,     match: "1011 001- ---- 1001", cycles: 13, iter: 3, ctl: { sz: ir, alu: sha } }
+  - { name: SLL,    match: "1011 0011 ---- 0101", cycles: 13, iter: 3, ctl: { sz: l,  alu: shl } }
+  - { name: SAL,    match: "1011 0011 ---- 1101", cycles: 13, iter: 3, ctl: { sz: l,  alu: sha } }
+  # multiply and divide
+  - { name: MULT_R, match: "1001 1001 ---- ----", cycles: { mult_zero: 18, normal: 70 } }
+  - { name: MULT_0, match: "0001 1001 ---- ----", cycles: { im: { mult_zero: 18, normal: 70 }, ir: { mult_zero: 18, normal: 70 } } }
+  - { name: MULT_1, match: "0101 1001 ---- ----", cycles: { da: { mult_zero: 19, normal: 71 }, x: { mult_zero: 20, normal: 72 } }, ctl: { pre: ifn } }
+  - { name: DIV_R,  match: "1001 1011 ---- ----", cycles: { div_zero: 13, normal+overflow_case3: 25, normal: 107 } }
+  - { name: DIV_0,  match: "0001 1011 ---- ----", cycles: { im: { div_zero: 13, normal+overflow_case3: 25, normal: 107 }, ir: { div_zero: 13, normal+overflow_case3: 25, normal: 107 } } }
+  - { name: DIV_1,  match: "0101 1011 ---- ----", cycles: { da: { div_zero: 14, normal+overflow_case3: 26, normal: 108 }, x: { div_zero: 15, normal+overflow_case3: 27, normal: 109 } }, ctl: { pre: ifn } }
+  # block register transfers
+  - { name: LDM_LD,  match: "0001 1100 ---- 0001", cycles: 11, iter: 3 }
+  - { name: LDM_ST,  match: "0001 1100 ---- 1001", cycles: 11, iter: 3 }
+  - { name: LDM_LDA, match: "0101 1100 0000 0001", cycles: 14, iter: 3 }
+  - { name: LDM_STA, match: "0101 1100 0000 1001", cycles: 14, iter: 3 }
+  # stack
+  - { name: POP,    match: "1001 0111 ---- ----", cycles: 8 }
+  - { name: PUSH,   match: "1001 0011 ---- ----", cycles: 9 }
+  - { name: POPL,   match: "1001 0101 ---- ----", cycles: 12 }
+  - { name: PUSHL,  match: "1001 0001 ---- ----", cycles: 12 }
+  # control
+  - { name: LDB_IM, match: "1100 ---- ---- ----", cycles: 5 }
+  - { name: JR,     match: "1110 ---- ---- ----", cycles: 6 }
+  - { name: DJNZ,   match: "1111 ---- ---- ----", cycles: 11 }
+  - { name: CALR,   match: "1101 ---- ---- ----", cycles: 10 }
+  - { name: JP_DA,  match: "0101 1110 0000 ----", cycles: 7 }
+  - { name: JP_IR,  match: "0001 1110 ---- ----", cycles: { not_taken: 7, taken: 10 } }
+  - { name: CALL_IR, match: "0001 1111 ---- 0000", cycles: 10 }
+  - { name: CALL_DA, match: "0101 1111 0000 0000", cycles: 12 }
+  - { name: RET,    match: "1001 1110 0000 ----", cycles: { not_taken: 7, taken: 10 } }
+  - { name: IRET,   match: "0111 1011 0000 0000", cycles: 13 }
+  - { name: EIDI,   match: "0111 1100 0000 0---", cycles: 7 }
+  - { name: LDCTL,  match: "0111 1101 ---- 1---", cycles: 7 }
+
+ucode:
+  # Sparse steps: { step: tokens }. Unlisted steps are idle. In ops that start
+  # with a mode jump on step 0, step k of the op runs k steps after the mode
+  # procedure returns (on the step that starts its last transaction).
+
+  # ---------------------------------------------------------------- entries
+  # reset: 3 idle clocks, FCW from 0002, PC from 0004, then the first IF1.
+  # The cost includes that IF1: 9 + 3 cycles (zilog_cycles.csv RESET)
+  - name: reset
+    start: 0
+    no_auto: true
+    cycles: 12
+    seq: { 0: rst_ea, 12: rd_bus, 22: "md_ctl, nxt_ea", 24: rd_bus, 34: md_pc, 36: if1_bus, 47: ni }
+  # unimplemented instruction words land here: the RTL stops and reports
+  - name: berr
+    start: -1
+    cycles: 1
+    seq: { len: 4, 3: halt }
+  # non-vectored interrupt: acknowledge, push PC, FCW and identifier, load FCW
+  # and PC from PSAP+0x18/0x1A. 43 cycles and the internal cycle placement are DERIVED
+  - name: nvi
+    entry: true
+    cycles: 43
+    seq: { 0: ack_bus, 48: push_ea, 52: "wrs_bus, ipc_wd", 64: push_ea, 68: "wrs_bus, fcw_wd",
+           80: push_ea, 84: "wrs_bus, md_wd", 100: nvi_ea, 112: rd_bus, 122: md_ctl,
+           123: nxt_ea, 132: rd_bus, 142: md_pc, 160: if1_bus, 171: ni }
+
+  # ---------------------------------------------------------------- loads and ALU
+  - mnemo: [ LD_R ]
+    seq: { 0: "ir_sz, if1_bus, mov_alu, rs_b, wreg", 11: ni }
+  - mnemo: [ ADD_R, SUB_R, OR_R, AND_R, XOR_R, CP_R ]
+    seq: { 0: "ir_sz, ${alu}_alu, rs_b, ${wb}?wreg, upfl", 4: if1_bus, 15: ni }
+  # operand from memory or immediate
+  - mnemo: [ LD_0, LD_1, ADD_0, ADD_1, SUB_0, SUB_1, OR_0, OR_1, AND_0, AND_1, XOR_0, XOR_1, CP_0, CP_1 ]
+    seq: { 0: "ir_sz, ${pre}_bus, src_jsr", 10: "${alu}_alu, md_b, ${wb}?wreg, ${fl}?upfl", 12: if1_bus, 23: ni }
+  # LD/LDB to memory, CLR/CLRB memory: the mode procedure starts the write
+  - mnemo: [ ST_0, ST_1, CLR_0, CLR_1 ]
+    seq: { 0: "ir_sz, ${wd}_wd, ${pre}_bus, dst_jsr", 12: if1_bus, 23: ni }
+  - mnemo: [ LDB_IM ]      # LDB Rbd,#data short form
+    seq: { 0: "b_sz, hi_ds, mov_alu, imm8_b, wreg", 8: if1_bus, 19: ni }
+  - mnemo: [ ADC_R, SBC_R ]
+    seq: { 0: "ir_sz, ${alu}_alu, rs_b, wreg, upfl", 8: if1_bus, 19: ni }
+  - mnemo: [ EX_R ]
+    seq: { 0: "ir_sz, pa_alu, alu_tmp", 1: "mov_alu, rs_b, wreg", 2: "ra_ds, mov_alu, tmp_b, wreg",
+           12: if1_bus, 23: ni }
+  - mnemo: [ EX_IR ]
+    seq: { 0: ir_sz, 1: ra_ea, 4: rd_bus, 24: wr_bus, 25: "mov_alu, md_b, wreg", 36: if1_bus, 47: ni }
+  - mnemo: [ LDA_1 ]
+    seq: { 0: "ifn_bus, dea_jsr", 1: "mov_alu, ea_b, wreg", 24: if1_bus, 35: ni }
+  - mnemo: [ LDAR ]        # PC relative: PC already points past the displacement
+    seq: { 0: ifn_bus, 10: "pc_a, add_alu, md_b, wreg", 48: if1_bus, 59: ni }
+  - mnemo: [ LD_BX ]       # LD/LDB Rd,Rs(Rx): Rx in word 2
+    seq: { 0: "ir_sz, ifn_bus", 10: w2, 11: bx_ea, 28: rd_bus, 38: "mov_alu, md_b, wreg", 44: if1_bus, 55: ni }
+  - mnemo: [ LDI_0, LDI_1 ]  # LD/LDB memory,#data
+    seq: { 0: "ir_sz, md_wd, ifn_bus, imw_jsr", 12: if1_bus, 23: ni }
+  - mnemo: [ CPI_0, CPI_1 ]  # CP/CPB memory,#data
+    seq: { 0: "ir_sz, ifn_bus, ims_jsr", 10: "md_a, cp_alu, tmp_b, upfl", 20: if1_bus, 31: ni }
+
+  # long. From memory the procedure reads the high word into tmp; B = {tmp, md}
+  - mnemo: [ LDL_R ]
+    seq: { 0: "l_sz, mov_alu, rs_b, wreg", 8: if1_bus, 19: ni }
+  - mnemo: [ ADDL_R, SUBL_R, CPL_R ]
+    seq: { 0: "l_sz, ${alu}_alu, rs_b, ${wb}?wreg, upfl", 20: if1_bus, 31: ni }
+  - mnemo: [ LDL_0, LDL_1 ]
+    seq: { 0: "l_sz, ${pre}_bus, src2_jsr", 10: "mov_alu, md_b, wreg", 12: if1_bus, 23: ni }
+  - mnemo: [ ADDL_0, ADDL_1, SUBL_0, SUBL_1, CPL_0, CPL_1 ]
+    seq: { 0: "l_sz, ${pre}_bus, src2_jsr", 10: "${alu}_alu, md_b, ${wb}?wreg, upfl", 24: if1_bus, 35: ni }
+  - mnemo: [ LDLS_0, LDLS_1 ]  # LDL to memory: the procedure writes both words
+    seq: { 0: "l_sz, ${pre}_bus, dst2_jsr", 12: if1_bus, 23: ni }
+
+  # bits, increments, 0C/0D/8C/8D group (register in ir[7:4])
+  - mnemo: [ BIT_R, SET_R, RES_R, INC_R, DEC_R ]
+    seq: { 0: "ir_sz, ra_ds, ${alu}_alu, ${b}_b, ${wb}?wreg, ${fl}?upfl", 4: if1_bus, 15: ni }
+  - mnemo: [ BIT_0, BIT_1 ]
+    seq: { 0: "ir_sz, ${pre}_bus, dsr_jsr", 10: "md_a, bit_alu, bit_b, upfl", 16: if1_bus, 27: ni }
+  # read-modify-write memory
+  - mnemo: [ SET_0, SET_1, RES_0, RES_1, INC_0, INC_1, DEC_0, DEC_1 ]
+    seq: { 0: "ir_sz, tmp_wd, ${pre}_bus, dsr_jsr", 10: "md_a, ${alu}_alu, ${b}_b, alu_tmp, ${fl}?upfl",
+           16: wr_bus, 28: if1_bus, 39: ni }
+  - mnemo: [ CLR_R, COM_R, NEG_R, TEST_R ]
+    seq: { 0: "ir_sz, ra_ds, ${alu}_alu, ${wb}?wreg, ${fl}?upfl", 16: if1_bus, 27: ni }
+  - mnemo: [ NOP ]          # 8D07 (polepos2b sub1)
+    seq: { 16: if1_bus, 27: ni }
+  - mnemo: [ TEST_0, TEST_1 ]
+    seq: { 0: "ir_sz, ${pre}_bus, dtr_jsr", 10: "md_a, test_alu, upfl", 12: if1_bus, 23: ni }
+  - mnemo: [ DAB ]
+    seq: { 0: "b_sz, ra_ds, dab_alu, wreg, upfl", 8: if1_bus, 19: ni }
+  - mnemo: [ EXTS, EXTSB ]
+    seq: { 0: "${sz}_sz, ra_ds, exts_alu, wreg", 32: if1_bus, 43: ni }
+  - mnemo: [ RLDB ]        # link in ir[3:0], source in ir[7:4]
+    seq: { 0: "b_sz, rld_alu, rs_b, wreg, upfl, alu_tmp", 1: "ra_ds, mov_alu, tmph_b, wreg", 24: if1_bus, 35: ni }
+  # static shifts, 13 + 3 max(n,1). The count word sets the direction (negative: right)
+  - mnemo: [ SL, SA, SLL, SAL ]
+    seq: { 0: "${sz}_sz, ifn_bus", 10: "sh_cnt, ra_ds, clv_alu, upfl",
+           40: "rpt, ra_ds, ${alu}_alu, wreg, upfl", 51: loop, 52: if1_bus, 63: ni }
+
+  # multiply: RRd = Rd+1 x src (Booth). Step 18 for R, read + 10 from memory:
+  # tmp <= src; clear Rd and test src (data conditions see the previous step);
+  # then the shared tail
+  - mnemo: [ MULT_R ]
+    seq: { 18: "w_sz, mini_alu, rs_b, alu_tmp", 19: "mov_alu, wreg, mz_if, mzero_jsr",
+           20: mtail_jsr }
+  - mnemo: [ MULT_0, MULT_1 ]
+    seq: { 0: "${pre}_bus, msrc_jsr", 10: "w_sz, mini_alu, md_b, alu_tmp", 11: "mov_alu, wreg, mz_if, mzero_jsr",
+           12: mtail_jsr }
+  - name: mtail            # 16 iterations of 3 cycles
+    steps: 259
+    seq: { 0: "l_sz, k16_cnt", 1: "rpt, mstep_alu, tmp_b, wreg", 12: loop, 13: "mfl_alu, upfl",
+           67: if1_bus, 78: ni }
+  - name: mzero            # zero multiplier
+    steps: 52
+    seq: { 0: "l_sz, mov_alu, wreg", 1: "mfl_alu, upfl", 40: if1_bus, 51: ni }
+
+  # divide: Rd+1 = quotient, Rd = remainder. Restoring division of the
+  # magnitudes, 16 iterations of 5 cycles. Same step 18 / read + 10 rule
+  - mnemo: [ DIV_R ]
+    seq: { 18: "w_sz, dvs_alu, rs_b, alu_tmp", 19: "dz_if, dzero_jsr", 20: "l_sz, abs_alu, wreg",
+           23: dtail_jsr }
+  - mnemo: [ DIV_0, DIV_1 ]
+    seq: { 0: "${pre}_bus, msrc_jsr", 10: "w_sz, dvs_alu, md_b, alu_tmp", 11: "dz_if, dzero_jsr",
+           12: "l_sz, abs_alu, wreg", 15: dtail_jsr }
+  - name: dtail            # step 13 computes the overflow test, step 14 takes it
+    cycles: { normal: 101, overflow_case3: 19 }
+    seq: { 13: tmp_b, 14: "dv_if, dovf_jsr", 15: "dvp_alu, tmp_b, wreg", 16: k16_cnt,
+           17: "rpt, dstep_alu, tmp_b, wreg", 36: loop, 37: "dvf_alu, wreg, upfl", 92: if1_bus, 103: ni }
+  - name: dzero            # divide by zero
+    steps: 32
+    seq: { 0: "dvz_alu, upfl", 20: if1_bus, 31: ni }
+  - name: dovf             # overflow, case 3
+    steps: 61
+    seq: { 0: "dvo_alu, upfl", 49: if1_bus, 60: ni }
+
+  # block register transfers: 11 + 3n (IR), 14 + 3n (DA). Word 2 = count, register
+  - mnemo: [ LDM_LD ]
+    seq: { 0: ifn_bus, 1: ra_ea, 10: w2, 11: "ld_lp, lm_cnt", 32: "rpt, rd_bus", 33: nxt_ea,
+           42: "lp_ds, mov_alu, md_b, wreg", 43: "inc_lp, loop", 44: if1_bus, 55: ni }
+  - mnemo: [ LDM_ST ]
+    seq: { 0: ifn_bus, 1: ra_ea, 10: w2, 11: "ld_lp, lm_cnt", 32: "rpt, wr_bus, lp_ds", 33: nxt_ea,
+           43: "inc_lp, loop", 44: if1_bus, 55: ni }
+  - mnemo: [ LDM_LDA ]
+    seq: { 0: ifn_bus, 10: w2, 11: "ld_lp, lm_cnt", 12: ifn_bus, 22: md_ea, 44: "rpt, rd_bus", 45: nxt_ea,
+           54: "lp_ds, mov_alu, md_b, wreg", 55: "inc_lp, loop", 56: if1_bus, 67: ni }
+  - mnemo: [ LDM_STA ]
+    seq: { 0: ifn_bus, 10: w2, 11: "ld_lp, lm_cnt", 12: ifn_bus, 22: md_ea, 44: "rpt, wr_bus, lp_ds",
+           45: nxt_ea, 55: "inc_lp, loop", 56: if1_bus, 67: ni }
+
+  # stack
+  - mnemo: [ POP ]
+    seq: { 1: posti_ea, 4: rds_bus, 14: "mov_alu, md_b, wreg", 20: if1_bus, 31: ni }
+  - mnemo: [ PUSH ]
+    seq: { 1: pred_ea, 12: wrs_bus, 24: if1_bus, 35: ni }
+  - mnemo: [ POPL ]
+    seq: { 0: l_sz, 1: posti_ea, 4: rds_bus, 5: posti_ea, 14: md_tmp, 16: rds_bus,
+           26: "mov_alu, md_b, wreg", 36: if1_bus, 47: ni }
+  - mnemo: [ PUSHL ]       # high word at Rd-4, then the low word
+    seq: { 0: l_sz, 1: pred_ea, 2: pred_ea, 12: wrs_bus, 13: nxt_ea, 24: "wrs_bus, odd", 36: if1_bus, 47: ni }
+
+  # control
+  - mnemo: [ JP_DA ]
+    seq: { 0: ifn_bus, 10: "cc_if, jpt_jsr", 16: if1_bus, 27: ni }
+  - name: jpt
+    steps: 17
+    seq: { 0: md_pc, 5: if1_bus, 16: ni }
+  - mnemo: [ JP_IR ]
+    seq: { 0: "cc_if, jpr_jsr", 16: if1_bus, 27: ni }
+  - name: jpr
+    steps: 39
+    seq: { 0: ra_pc, 27: if1_bus, 38: ni }
+  - mnemo: [ JR ]
+    seq: { 0: "cch_if, jrt_jsr", 12: if1_bus, 23: ni }
+  - name: jrt
+    steps: 23
+    seq: { 0: jr_pc, 11: if1_bus, 22: ni }
+  - mnemo: [ DJNZ ]        # DJNZ/DBJNZ: size from ir[7], register in ir[11:8]
+    seq: { 0: "i7_sz, hi_ds, dec_alu, one_b, wreg", 1: "nz_if, djt_jsr", 32: if1_bus, 43: ni }
+  - name: djt
+    steps: 42
+    seq: { 0: djnz_pc, 30: if1_bus, 41: ni }
+  - mnemo: [ CALL_IR ]
+    seq: { 1: push_ea, 12: "wrs_bus, pc_wd", 13: ra_pc, 28: if1_bus, 39: ni }
+  - mnemo: [ CALL_DA ]
+    seq: { 0: ifn_bus, 11: push_ea, 24: "wrs_bus, pc_wd", 25: md_pc, 36: if1_bus, 47: ni }
+  - mnemo: [ CALR ]
+    seq: { 1: push_ea, 12: "wrs_bus, pc_wd", 13: calr_pc, 28: if1_bus, 39: ni }
+  - mnemo: [ RET ]
+    seq: { 0: "cc_if, rett_jsr", 16: if1_bus, 27: ni }
+  - name: rett
+    steps: 39
+    seq: { 0: pop_ea, 3: rds_bus, 13: md_pc, 27: if1_bus, 38: ni }
+  # IRET: identifier, FCW, PC. The new FCW is loaded from tmp on the step before
+  # the next IF1, so that IF1 already carries the new N/S. NVI was sampled earlier
+  - mnemo: [ IRET ]
+    seq: { 1: pop_ea, 4: rds_bus, 5: pop_ea, 16: rds_bus, 17: pop_ea, 26: md_tmp, 28: rds_bus,
+           38: md_pc, 39: tmp_ctl, 40: if1_bus, 51: ni }
+  - mnemo: [ EIDI ]
+    seq: { 0: ei_ctl, 16: if1_bus, 27: ni }
+  - mnemo: [ LDCTL ]
+    seq: { 0: "wr_ctl, rs_b", 16: if1_bus, 27: ni }
+
+  # ---------------------------------------------------------------- mode procedures
+  # Each returns on the step that starts its last transaction. Mode 01 ops start
+  # the fetch of the address word on the jump step.
+  # source operand, word (amode): IM/IR read at 4, DA at 12, X at 16
+  - { name: src_im, steps: 4,  seq: { 3: "ifn_bus, ret_jsr" } }
+  - { name: src_ir, steps: 4,  seq: { 0: ra_ea, 3: "rd_bus, ret_jsr" } }
+  - { name: src_da, steps: 12, seq: { 9: md_ea, 11: "rd_bus, ret_jsr" } }
+  - { name: src_x,  steps: 16, seq: { 9: idx_ea, 15: "rd_bus, ret_jsr" } }
+  # MULT/DIV source: IM/IR read at 8
+  - { name: ms_im,  steps: 8,  seq: { 7: "ifn_bus, ret_jsr" } }
+  - { name: ms_ir,  steps: 8,  seq: { 0: ra_ea, 7: "rd_bus, ret_jsr" } }
+  # destination timing (stores, TEST, CLR): IR at 8, DA at 20, X at 24
+  - { name: dst_ir, steps: 8,  seq: { 0: ra_ea, 7: "wr_bus, ret_jsr" } }
+  - { name: dst_da, steps: 20, seq: { 9: md_ea, 19: "wr_bus, ret_jsr" } }
+  - { name: dst_x,  steps: 24, seq: { 9: idx_ea, 23: "wr_bus, ret_jsr" } }
+  - { name: dtr_ir, steps: 8,  seq: { 0: ra_ea, 7: "rd_bus, ret_jsr" } }
+  - { name: dtr_da, steps: 20, seq: { 9: md_ea, 19: "rd_bus, ret_jsr" } }
+  - { name: dtr_x,  steps: 24, seq: { 9: idx_ea, 23: "rd_bus, ret_jsr" } }
+  # effective address only
+  - { name: dea_da, steps: 12, seq: { 9: md_ea, 11: ret_jsr } }
+  - { name: dea_x,  steps: 16, seq: { 9: idx_ea, 15: ret_jsr } }
+  # immediate word (fetched on the jump step), then memory
+  - { name: ims_ir, steps: 12, seq: { 0: ra_ea, 9: md_tmp, 11: "rd_bus, ret_jsr" } }
+  - { name: ims_da, steps: 24, seq: { 9: md_ea, 11: ifn_bus, 21: md_tmp, 23: "rd_bus, ret_jsr" } }
+  - { name: ims_x,  steps: 28, seq: { 9: idx_ea, 11: ifn_bus, 21: md_tmp, 27: "rd_bus, ret_jsr" } }
+  - { name: imw_ir, steps: 20, seq: { 0: ra_ea, 19: "wr_bus, ret_jsr" } }
+  - { name: imw_da, steps: 32, seq: { 9: md_ea, 11: ifn_bus, 31: "wr_bus, ret_jsr" } }
+  - { name: imw_x,  steps: 36, seq: { 9: idx_ea, 11: ifn_bus, 35: "wr_bus, ret_jsr" } }
+  # long source: high word to tmp, then the low word read starts
+  - { name: s2_im,  steps: 20, seq: { 7: ifn_bus, 17: md_tmp, 19: "ifn_bus, ret_jsr" } }
+  - { name: s2_ir,  steps: 20, seq: { 0: ra_ea, 7: rd_bus, 8: nxt_ea, 17: md_tmp, 19: "rd_bus, ret_jsr" } }
+  - { name: s2_da,  steps: 24, seq: { 9: md_ea, 11: rd_bus, 12: nxt_ea, 21: md_tmp, 23: "rd_bus, ret_jsr" } }
+  - { name: s2_x,   steps: 28, seq: { 9: idx_ea, 15: rd_bus, 16: nxt_ea, 25: md_tmp, 27: "rd_bus, ret_jsr" } }
+  # long destination: high word, then low word
+  - { name: d2_ir,  steps: 20, seq: { 0: ra_ea, 7: wr_bus, 8: nxt_ea, 19: "wr_bus, odd, ret_jsr" } }
+  - { name: d2_da,  steps: 32, seq: { 9: md_ea, 19: wr_bus, 20: nxt_ea, 31: "wr_bus, odd, ret_jsr" } }
+  - { name: d2_x,   steps: 36, seq: { 9: idx_ea, 23: wr_bus, 24: nxt_ea, 35: "wr_bus, odd, ret_jsr" } }

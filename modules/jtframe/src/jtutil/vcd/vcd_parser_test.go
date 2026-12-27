@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 Jose Tejada Gomez
+ * SPDX-License-Identifier: GPL-3.0-or-later */
+
 package vcd
 
 import (
@@ -62,7 +65,7 @@ r0.25 "
 		t.Fatal(err)
 	}
 
-	ln, ss := LoadVCD(path)
+	ln, ss, _ := LoadVCD(path)
 	defer ln.Close()
 
 	sig := ss.Get("TOP.tiles_data")
@@ -122,7 +125,7 @@ $end
 	if err := os.WriteFile(path, []byte(content), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	ln, ss := LoadVCD(path)
+	ln, ss, _ := LoadVCD(path)
 	defer ln.Close()
 	if !ln.NextVCD(ss) {
 		t.Fatal("expected first timestamp")
@@ -151,12 +154,12 @@ $end
 
 func TestParseValue128(t *testing.T) {
 	const hex = "FEDCBA98765432100123456789ABCDEF"
-	parsed := parseValue("b" + hexToBits(t, hex) + " !")
-	if !parsed.ok {
+	parsed := ParseValue("b" + hexToBits(t, hex) + " !")
+	if !parsed.Ok {
 		t.Fatal("expected parsed value")
 	}
 	sig := &VCDSignal{Name: "tiles_data", MSB: 127, LSB: 0}
-	assign(parsedVCDValue{alias: "!", hi: parsed.hi, lo: parsed.lo, ok: true}, VCDData{"!": sig})
+	Assign(ParsedValue{Alias: "!", Hi: parsed.Hi, Lo: parsed.Lo, Ok: true}, VCDData{"!": sig})
 	if got := sig.RawHexValue(); got != hex {
 		t.Fatalf("unexpected parsed hex: got %s want %s", got, hex)
 	}

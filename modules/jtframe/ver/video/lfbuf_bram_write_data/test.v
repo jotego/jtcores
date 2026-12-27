@@ -63,8 +63,8 @@ function [15:0] stored_word;
     input [AW-1:0] addr;
 begin
     stored_word = {
-        uut.u_ram.u_hi.u_ram.mem[addr],
-        uut.u_ram.u_lo.u_ram.mem[addr]
+        uut.u_ram.u_hi.mem[addr],
+        uut.u_ram.u_lo.mem[addr]
     };
 end
 endfunction

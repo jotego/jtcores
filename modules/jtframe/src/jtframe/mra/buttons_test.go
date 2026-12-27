@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 Jose Tejada Gomez
+ * SPDX-License-Identifier: GPL-3.0-or-later */
+
 package mra
 
 import (
@@ -10,7 +13,7 @@ import (
 func Test_button_defaults(t *testing.T) {
 	for _, tc := range []struct {
 		name, names, mapping, want_names, want_pad, count string
-		core int
+		core                                              int
 	}{
 		{"legacy", "Shot,Jump", "", "Shot,Jump", "A,B", "2", 2},
 		{"directions", "Shoot left,Shoot centre,Shoot right", "YXA", "Shoot left,Shoot centre,Shoot right", "Y,X,A", "3", 3},
@@ -27,11 +30,17 @@ func Test_button_defaults(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			cfg := button_test_cfg(t, tc.names, tc.mapping, tc.core)
 			root := MakeNode("misterromdescription")
-			make_buttons(&root, &MachineXML{Name: "test"}, cfg, Args{})
-			b := root.GetNode("buttons")
-			if got := b.GetAttr("names"); got != tc.want_names+",Start,Coin,Core credits,Test,Service" { t.Errorf("names: %s", got) }
-			if got := b.GetAttr("default"); got != tc.want_pad+",Start,Select,L2,R2,L3" { t.Errorf("default: %s", got) }
-			if got := b.GetAttr("count"); got != tc.count { t.Errorf("count: %s", got) }
+			make_buttons(&root, &MachineXML{Name: "test"}, cfg, &Args{})
+			b := root.Child("buttons")
+			if got := b.GetAttr("names"); got != tc.want_names+",Start,Coin,Core credits,Test,Service" {
+				t.Errorf("names: %s", got)
+			}
+			if got := b.GetAttr("default"); got != tc.want_pad+",Start,Select,L2,R2,L3" {
+				t.Errorf("default: %s", got)
+			}
+			if got := b.GetAttr("count"); got != tc.count {
+				t.Errorf("count: %s", got)
+			}
 		})
 	}
 }
@@ -46,8 +55,10 @@ names = [
   {setnames=["listedclone"], names="Listed clone", map="L"},
   {machine="legacy", names="Legacy"}
 ]`))
-	if e != nil { t.Fatal(e) }
-	for _, tc := range []struct { name, parent, names, mapping string }{
+	if e != nil {
+		t.Fatal(e)
+	}
+	for _, tc := range []struct{ name, parent, names, mapping string }{
 		{"other", "", "Default", "B"},
 		{"parent", "", "Family", "Y"},
 		{"sibling", "parent", "Family", "Y"},
@@ -58,27 +69,33 @@ names = [
 		{"legacy", "", "Legacy", ""},
 	} {
 		got := cfg.select_buttons(&MachineXML{Name: tc.name, Cloneof: tc.parent})
-		if got == nil || got.Names != tc.names || got.Map != tc.mapping { t.Errorf("%s: %+v", tc.name, got) }
+		if got == nil || got.Names != tc.names || got.Map != tc.mapping {
+			t.Errorf("%s: %+v", tc.name, got)
+		}
 	}
 }
 
 func Test_button_fallback(t *testing.T) {
-	for _, tc := range []struct { toml, names string }{
+	for _, tc := range []struct{ toml, names string }{
 		{"", "button 1,button 2"},
 		{`[buttons]
 names=[{names=""}]`, "Shot,Jump"},
 	} {
 		cfg, e := NewMRAcfgFromTOML(strings.NewReader(tc.toml))
-		if e != nil { t.Fatal(e) }
+		if e != nil {
+			t.Fatal(e)
+		}
 		cfg.Buttons.Core = 2
 		root := MakeNode("misterromdescription")
-		make_buttons(&root, &MachineXML{Name:"test"}, cfg, Args{})
-		if got := root.GetNode("buttons").GetAttr("names"); got != tc.names+",Start,Coin,Core credits,Test,Service" { t.Errorf("names: %s", got) }
+		make_buttons(&root, &MachineXML{Name: "test"}, cfg, &Args{})
+		if got := root.Child("buttons").GetAttr("names"); got != tc.names+",Start,Coin,Core credits,Test,Service" {
+			t.Errorf("names: %s", got)
+		}
 	}
 }
 
 func Test_button_map_validation(t *testing.T) {
-	for _, tc := range []struct { names, mapping string }{
+	for _, tc := range []struct{ names, mapping string }{
 		{"Left,Right", "Y"},
 		{"Left,Right", "YAB"},
 		{"Left,Right", "YY"},
@@ -90,16 +107,18 @@ func Test_button_map_validation(t *testing.T) {
 		{"1,2,3,4,5,6,7", "ABXYLR-"},
 	} {
 		_, e := NewMRAcfgFromTOML(strings.NewReader(`[buttons]
-names=[{names="`+tc.names+`", map="`+tc.mapping+`"}]`))
-		if e == nil { t.Errorf("accepted names=%q map=%q", tc.names, tc.mapping) }
+names=[{names="` + tc.names + `", map="` + tc.mapping + `"}]`))
+		if e == nil {
+			t.Errorf("accepted names=%q map=%q", tc.names, tc.mapping)
+		}
 	}
 }
 
 func Test_button_command_override(t *testing.T) {
 	cfg := button_test_cfg(t, "Left,Centre,Right", "YXA", 3)
 	root := MakeNode("misterromdescription")
-	make_buttons(&root, &MachineXML{Name: "test"}, cfg, Args{Buttons: "One,Two,Three"})
-	b := root.GetNode("buttons")
+	make_buttons(&root, &MachineXML{Name: "test"}, cfg, &Args{Buttons: "One,Two,Three"})
+	b := root.Child("buttons")
 	if b.GetAttr("names") != "One,Two,Three,Start,Coin,Core credits,Test,Service" || b.GetAttr("default") != "A,B,X,Start,Select,L2,R2,L3" {
 		t.Fatal("command-line buttons did not replace the configured names and map")
 	}
@@ -108,8 +127,10 @@ func Test_button_command_override(t *testing.T) {
 func button_test_cfg(t *testing.T, names, mapping string, core int) Mame2MRA {
 	t.Helper()
 	cfg, e := NewMRAcfgFromTOML(strings.NewReader(`[buttons]
-names=[{names="`+names+`", map="`+mapping+`"}]`))
-	if e != nil { t.Fatal(e) }
+names=[{names="` + names + `", map="` + mapping + `"}]`))
+	if e != nil {
+		t.Fatal(e)
+	}
 	cfg.Buttons.Core = core
 	return cfg
 }

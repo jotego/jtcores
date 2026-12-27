@@ -1,0 +1,125 @@
+# Pole Position memory map. See doc/schematic-index.md and section 7 of the
+# core plan in the Pole Position task notes.
+#
+# No clocks: section. Every clock enable comes from pxl2_cen (12.288 MHz),
+# pxl_cen (6.144 MHz) and the H counter bits, so the CPUs, the MCUs and the
+# bus slots keep the fixed phase of the PCB (plan section 2.2).
+params:
+  - { name: SUB1_OFFSET,   value: "`SUB1_START>>1" }
+  - { name: SUB2_OFFSET,   value: "`SUB2_START>>1" }
+  - { name: PCM_OFFSET,    value: "(`PCM_START-`JTFRAME_BA1_START)>>1" }
+  - { name: VIEW_OFFSET,   value: "(`VIEW_START-`JTFRAME_BA2_START)>>1" }
+  - { name: ROAD0_OFFSET,  value: "(`ROAD_START-`JTFRAME_BA2_START)>>1" }
+  - { name: ROAD1_OFFSET,  value: "(`ROAD1_START-`JTFRAME_BA2_START)>>1" }
+  - { name: ROAD2_OFFSET,  value: "(`ROAD2_START-`JTFRAME_BA2_START)>>1" }
+  # sprite ROMs in BRAM: {prog_ba,prog_addr} of the download, bank 3
+  - { name: OBJ_OFFSET,    value: "(3<<22)" }
+  - { name: OBJBIG_OFFSET, value: "(3<<22)+((`OBJBIG_START-`JTFRAME_BA3_START)>>1)" }
+  - { name: ZOOM_OFFSET,   value: "(3<<22)+((`ZOOM_START-`JTFRAME_BA3_START)>>1)" }
+audio:
+  # jtpole_sound models the four output amplifiers of sheet 10A, with their
+  # LM324 clipping, and folds them to stereo (left = SOUND1 + SOUND3)
+  channels:
+    - { name: snd, data_width: 16, stereo: true, rsum: 1k }
+sdram:
+  banks:
+    # Bank 0: CPU programs
+    - buses:
+      - name: main      # Z80, 7H + 7F
+        addr_width: 14
+        data_width: 8
+      - name: sub1      # Z8002 Microprocessor B (sheet 5B), ROMs 4L/3L
+        addr_width: 15
+        data_width: 16
+        offset: SUB1_OFFSET
+      - name: sub2      # Z8002 Microprocessor A (sheet 5A), ROMs 4E/3E (+4D/3D on PP2)
+        addr_width: 15
+        data_width: 16
+        offset: SUB2_OFFSET
+    # Bank 1: sound
+    - buses:
+      - name: eng       # engine ROMs 12E/12F
+        addr_width: 14
+        data_width: 8
+      - name: pcm       # 52XX speech ROMs, in MAME region order
+        addr_width: 15
+        data_width: 8
+        offset: PCM_OFFSET
+    # Bank 2: alpha, background and road
+    - buses:
+      - name: alpha     # 7N. Word = {right 4 pixels, left 4 pixels} of a row
+        addr_width: 13
+        data_width: 16
+        gfx_sort: hvvv
+      - name: view      # 6N
+        addr_width: 13
+        data_width: 16
+        gfx_sort: hvvv
+        offset: VIEW_OFFSET
+      - name: road0     # 2L road control
+        addr_width: 13
+        data_width: 8
+        offset: ROAD0_OFFSET
+      - name: road1     # 2M road bits 1
+        addr_width: 13
+        data_width: 8
+        offset: ROAD1_OFFSET
+      - name: road2     # 2N road bits 2
+        addr_width: 12
+        data_width: 8
+        offset: ROAD2_OFFSET
+bram:
+  # Objects. The PCB draws every sprite of a line in 768 12M ticks, so the
+  # sprite ROMs live in BRAM: an SDRAM wait must never drop a sprite. Bank 3
+  # of the download still carries them
+  - { name: obj,    addr_width: 14, data_width: 16, rom: { offset: OBJ_OFFSET    } } # small sprites. Word = {planes 2-3, planes 0-1}
+  - { name: objbig, addr_width: 16, data_width: 16, rom: { offset: OBJBIG_OFFSET } } # big sprites. Word = {planes 2-3, planes 0-1}
+  - { name: zoom,   addr_width: 12, data_width: 8,  rom: { offset: ZOOM_OFFSET   } } # scaling ROM 11N
+  # PROMs. The order and sizes here must match the MRA (proms, namco, mcu5x)
+  - { name: rpal,    addr_width: 8,  data_width: 4, prom: true, addr: pal_addr  } # 11E
+  - { name: gpal,    addr_width: 8,  data_width: 4, prom: true, addr: pal_addr  } # 11D
+  - { name: bpal,    addr_width: 8,  data_width: 4, prom: true, addr: pal_addr  } # 11C
+  - { name: apal,    addr_width: 8,  data_width: 4, prom: true                  } # 8M alpha colour
+  - { name: vpal,    addr_width: 8,  data_width: 4, prom: true                  } # 5K background colour
+  - { name: vpos0,   addr_width: 8,  data_width: 4, prom: true, addr: vpos_addr } # 2D vertical position low
+  - { name: vpos1,   addr_width: 8,  data_width: 4, prom: true, addr: vpos_addr } # 2C vertical position mid
+  - { name: vpos2,   addr_width: 8,  data_width: 4, prom: true, addr: vpos_addr } # 2B vertical position high
+  - { name: rdpal,   addr_width: 10, data_width: 4, prom: true                  } # 4L road colour
+  - { name: opal,    addr_width: 10, data_width: 4, prom: true                  } # 12H sprite colour
+  - { name: vdec0,   addr_width: 5,  data_width: 8, prom: true, addr: vdec_addr } # 6E video RAM decoder
+  - { name: vdec1,   addr_width: 5,  data_width: 8, prom: true, addr: vdec_addr } # 6D video RAM decoder
+  - { name: wave,    addr_width: 8,  data_width: 4, prom: true                  } # 11D WSG waveforms
+  - { name: mcu51,   addr_width: 10, data_width: 8, prom: true                  } # 51XX coins, start, DSWB
+  - { name: mcu52,   addr_width: 10, data_width: 8, prom: true                  } # 52XX speech
+  - { name: mcu53,   addr_width: 10, data_width: 8, prom: true                  } # 53XX steering, DSWA
+  - { name: mcu54,   addr_width: 10, data_width: 8, prom: true                  } # 54XX noise
+  # Shared video RAMs. The CPU port belongs to jtpole_bus, the video port is
+  # read-only, so the picture never depends on the bus arbitration
+  - name: oram      # object RAM, 8x 2114 (sheet 13B). 8000-8FFF: POSI then SIZE/DATA
+    addr_width: 12
+    data_width: 16
+    rw: true
+    dual_port: { name: ov }
+    ioctl: { save: true, order: 0 }
+  - name: rvram     # road + alpha RAM, 6116 4F/3F (sheet 12A). 9000-9FFF
+    addr_width: 12
+    data_width: 16
+    rw: true
+    dual_port: { name: rav }
+    ioctl: { save: true, order: 1 }
+  - name: vvram     # view RAM, 6116 4E/3E (sheet 12A). A000-AFFF
+    addr_width: 12
+    data_width: 16
+    rw: true
+    dual_port: { name: vv }
+    ioctl: { save: true, order: 2 }
+  - name: nvram     # battery RAM 6116 7E, Z80 3000-37FF
+    addr_width: 11
+    data_width: 8
+    rw: true
+    ioctl: { save: true, restore: true, order: 3 }
+  - name: sndram    # sound RAM 2x 2149, Z80 8000-83FF. The WSG scan writes its phase back
+    addr_width: 10
+    data_width: 8
+    rw: true
+    dual_port: { name: scan, rw: true }

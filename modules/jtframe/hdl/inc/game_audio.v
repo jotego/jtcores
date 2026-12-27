@@ -35,6 +35,10 @@ jtframe_rcmix #(
     .FIR3("{{$ch3.Firhex}}"),{{end}}{{ with $ch4.Firhex}}
     .FIR4("{{$ch4.Firhex}}"),{{end}}{{ with $ch5.Firhex}}
     .FIR5("{{$ch5.Firhex}}"),{{end}}
+    {{- range $i, $ch := .Channels }}{{ with $ch.HPole }}
+    .HP{{$i}}({{.}}),{{ end }}{{ end }}
+    {{- if .Boost }}
+    .BOOST(1),{{ end }}
     .STEREO0( {{if $ch0.Stereo }}1{{else}}0{{end}}),
     .STEREO1( {{if $ch1.Stereo }}1{{else}}0{{end}}),
     .STEREO2( {{if $ch2.Stereo }}1{{else}}0{{end}}),
@@ -100,6 +104,7 @@ assign snd_vu   = 0;
 assign snd_peak = 0;
 wire ncs;
 jtframe_frac_cen #(.WC({{ .FracW }})) u_cen192(
+    .rst    ( rst       ),
     .clk    ( clk       ),
     .n      ( {{.FracN}} ),
     .m      ( {{.FracM}} ),

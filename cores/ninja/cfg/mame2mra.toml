@@ -1,13 +1,6 @@
 [global]
 author=["jotego"]
 
-[cheat]
-enable=true
-files=[
-    { skip=true },
-    { machine="hbarrel",asmfile="hbarrel.s"}
-]
-
 [parse]
 sourcefile=[ "dec0.cpp" ]
 skip.bootlegs=true
@@ -20,7 +13,8 @@ mustbe.machines=[
 [Audio]
 volume = [
     { machine="baddudesl", value=0xFF },
-    { machine="hbarrel", value=0xFF },
+    { machine="hbarrel", value=0xF1 },
+    { machine="baddudes", value=0xAD },
 ]
 
 [buttons]
@@ -33,7 +27,6 @@ Names = [
 
 [dipsw]
 bitcnt = 16
-base = 17
 delete=[{names=["Unused","Unknown"]}]
 rename = [
     { name="Enemy Power Decrease on Continue", to="Player strenght"},
@@ -83,3 +76,23 @@ blanks = [
     { machine="baddudes", region="tiles1", offset=0x20000, len=0x20000 },
 ]
 
+[[ROM.patch_sources]]
+format = "m68k"
+profiles = "../half-rate/profiles"
+assembly = "../half-rate/asm"
+patches = "../half-rate/patches"
+altversion = "Half Rate"
+
+# Shared by the regular sets and the rate variants.
+[[ROM.patch_sources]]
+format = "m68k"
+profiles = "../aim/profiles"
+assembly = "../aim/asm"
+patches = "../aim/patches"
+
+[[ROM.patch_sources]]
+format = "m68k"
+profiles = "../adaptive-rate/profiles"
+assembly = "../adaptive-rate/asm"
+patches = "../adaptive-rate/patches"
+altversion = "Adaptive Rate Test"

@@ -93,8 +93,8 @@ hierarchy at 910 logic cells and 395 registers; the full core used 25,128 logic
 elements, 9,454 registers and 65 M9Ks. Shinobi/S16 fitted the capture hierarchy
 at 902 logic cells and 395 registers; its full core used 31,552 logic elements,
 13,495 registers and 92 M9Ks. These are separate core totals, not an estimate of
-the feature's whole-core incremental cost. Full fitter and STA reports are in
-`/nobackup/tasks/jtcores-166/artifacts/video/colorw5/build/`.
+the feature's whole-core incremental cost. Full fitter and STA reports are in the task
+folder of issue 166.
 
 Both builds passed 102 reported timing checks at three corners with no negative
 slack, zero TNS, and no unconstrained clocks or I/O paths. Minimum setup slack
@@ -135,5 +135,4 @@ The production firmware is 283,900 bytes. The linker-map SRAM span from
 346,304-byte build; `.bss` is 244,424 bytes. The 96 KiB frame arena was removed
 and replaced by two 1,024-byte row buffers. The 8 KiB heap and 24 KiB stack
 reservations remain; observed stack use was 3,064 bytes. Full reports, image
-fixtures, SWD logs and run manifests are under
-`/nobackup/tasks/jtcores-166/artifacts/video/colorw5/`.
+fixtures, SWD logs and run manifests are in the task folder of issue 166.

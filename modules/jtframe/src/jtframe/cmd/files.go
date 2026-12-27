@@ -1,6 +1,6 @@
 /* SPDX-FileCopyrightText: 2026 Jose Tejada Gomez
  * SPDX-License-Identifier: GPL-3.0-or-later
- * Date: 28-8-20122 */
+ * Date: 28-8-2022 */
 
 package cmd
 
@@ -11,7 +11,7 @@ import (
 
 // filesCmd represents the files command
 var filesCmd = &cobra.Command{
-	Use:   "files <sim|syn|plain> <core-name>",
+	Use:   "files <sim|syn|qip|plain> <core-name>",
 	Short: "Generates the project compilation and simulation files",
 	Long:  man_blurb("jtframe-files", "Generate project file lists for simulation, synthesis, or plain output."),
 	Run:   run_files,
@@ -24,7 +24,7 @@ func init() {
 	rootCmd.AddCommand(filesCmd)
 	flag := filesCmd.Flags()
 
-	flag.StringVarP(&files_args.Target, "target", "t", "", "Target platform: mist, mister, pocket, etc.")
+	flag.StringVarP(&files_args.Target, "target", "t", "", "Target platform, one of the folders in $JTFRAME/target. Blank for none")
 	flag.StringVarP(&files_args.AddMacro, "macro", "m", "", "Add more verilog macros separated by commas")
 	flag.BoolVar(&files_args.Rel, "rel", false, "Output relative paths")
 	flag.BoolVar(&files_args.Local, "local", false, "Refer to mem.yaml derived files in the local, instead of the target, folder")
@@ -34,5 +34,8 @@ func run_files(cmd *cobra.Command, args []string) {
 	files_args.Corename = args[1]
 	files_args.Format = args[0]
 
-	jtfiles.Run(files_args)
+	if files_args.Target != "" {
+		Must(validate_target("files", files_args.Target))
+	}
+	Must(jtfiles.Run(files_args))
 }

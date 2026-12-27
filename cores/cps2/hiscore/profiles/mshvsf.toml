@@ -1,0 +1,8 @@
+fingerprint = "2532b402667e62578e42b358b48ac46cd0d93eda0c24954971ab09271add7764"
+
+eeprom = [0x0adfea, 0x0ae0a2, 0x0ae0c6, 0x0ae0e6, 0x0ae17a, 0x0ae17e]
+
+hooks = [
+    { address = 0x0aa218, symbol = "mshvsf_restore_entry", sha256 = "45b8107fd6aafb5c283459f11e6fa92f2601ae1ca859b6833ca0222224967105" },
+    { address = 0x0aa5f2, symbol = "mshvsf_completion_entry", sha256 = "bf91dcfae565e8483cf4b9328cf27007a614220f27e4a93f4841a23bc8a239d6" },
+]

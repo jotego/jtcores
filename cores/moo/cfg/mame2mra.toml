@@ -33,3 +33,23 @@ regions = [
 ]
 
 order=["maincpu","soundcpu","pcm","tiles","obj"]
+
+nvram = { defaults=[
+    { machines=["bucky","moomesa"], data="""\
+        00 00 02 00 03 01 00 00 00 1E 01 00 00 00 00 00
+        00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+        00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+        00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+        00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+        00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+        00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+        00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 25""" },
+], patches=[
+    { setname="buckyjaa",                              offset=0x0A, data="00" },
+    { setname="buckyjaa",                              offset=0x7F, data="24" },
+    { setnames=["buckyuab","moomesauab","moomesauac"], offset=0x0A, data="02" },
+    { setnames=["buckyuab","moomesauab","moomesauac"], offset=0x7F, data="26" },
+    { setnames=["moomesa","moomesaaab"],               offset=0x02, data="03" },
+    { setnames=["moomesa","moomesaaab"],               offset=0x0B, data="01" },
+    { setnames=["moomesa","moomesaaab"],               offset=0x7F, data="27" },
+] }

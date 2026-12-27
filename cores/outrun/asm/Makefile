@@ -1,7 +1,7 @@
 jtoutrun.rom: test.mra test-rom.zip
 	mra test.mra -z .
 	cp -v jtoutrun.rom $(ROM)
-	if [ -d /m/MIST ] ; then cp -v jtoutrun.rom /m/MIST; fi
+	if [ -n "$$MIST_SD" ] && [ -d "$$MIST_SD" ]; then cp -v jtoutrun.rom "$$MIST_SD"; fi
 
 test-rom.zip: main.bin sub.bin
 	zip test-rom.zip main.bin sub.bin

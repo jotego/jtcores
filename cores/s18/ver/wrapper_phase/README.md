@@ -84,7 +84,7 @@ cores/s18/ver/wrapper_phase/sim.sh
 ```
 
 `WRAPPER_PHASE_JOBS` defaults to 2. The runner, capture, source hashes and
-manifest are written under `/nobackup/tasks/jtcores-180/wrapper-phase/` (use
+manifest are written under `$TMPDIR/jtcores-<uid>/wrapper-phase/` (use
 `WRAPPER_PHASE_OUT` for a unique immutable run directory). Earlier captures
 using a 96 MHz framework CEN model or a test-only tuple adapter are superseded
 and must not be used for production-boundary conclusions.

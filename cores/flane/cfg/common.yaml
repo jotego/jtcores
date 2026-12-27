@@ -5,10 +5,6 @@ contra:
     - jtcontra_gfx_obj.v
 jtframe:
   - get: [ jtframe_ff.v ]
-  - from: clocking
-    get:
-      - jtframe_cen48.v
-      - jtframe_cen24.v
   - from: video
     get:
       - jtframe_vtimer.v

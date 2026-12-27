@@ -45,7 +45,7 @@ func SignatureImageAtCapturePrecision(frame int, img image.Image, bits int) (Fra
 			}
 			channels := [3]uint8{uint8(r >> 8), uint8(g >> 8), uint8(b >> 8)}
 			for i, channel := range channels {
-				pixel[i] = quantizeCaptureChannel(channel, bits)
+				pixel[i] = quantize_capture_channel(channel, bits)
 			}
 			_, _ = hash.Write(pixel[:])
 			if x > bounds.Min.X && x < bounds.Max.X-1 && y > bounds.Min.Y && y < bounds.Max.Y-1 {
@@ -60,26 +60,15 @@ func SignatureImageAtCapturePrecision(frame int, img image.Image, bits int) (Fra
 	return FrameSignature{Frame: frame, Width: w, Height: h, Pixels: digest, Interior: inner_digest}, nil
 }
 
-func quantizeCaptureChannel(value uint8, bits int) uint8 {
+func quantize_capture_channel(value uint8, bits int) uint8 {
 	return value >> (8 - bits)
 }
 
 // ImagesEqualRGB confirms the full decoded pixels after a signature match.
 func ImagesEqualRGB(left, right image.Image) bool {
-	a, b := left.Bounds(), right.Bounds()
-	if a.Dx() != b.Dx() || a.Dy() != b.Dy() {
-		return false
-	}
-	for y := 0; y < a.Dy(); y++ {
-		for x := 0; x < a.Dx(); x++ {
-			lr, lg, lb, la := left.At(a.Min.X+x, a.Min.Y+y).RGBA()
-			rr, rg, rb, ra := right.At(b.Min.X+x, b.Min.Y+y).RGBA()
-			if la != 0xffff || ra != 0xffff || lr != rr || lg != rg || lb != rb {
-				return false
-			}
-		}
-	}
-	return true
+	return pixels_match(left, right, 0, func(l, r rgba) bool {
+		return l.a == 0xffff && r.a == 0xffff && l.r == r.r && l.g == r.g && l.b == r.b
+	})
 }
 
 // ImagesEqualAtCapturePrecision confirms pixels after applying native channel quantization.
@@ -88,18 +77,31 @@ func ImagesEqualAtCapturePrecision(left, right image.Image, bits int) bool {
 }
 
 func images_equal_capture_region(left, right image.Image, bits, border int) bool {
+	dx, dy := left.Bounds().Dx(), left.Bounds().Dy()
+	if bits < 1 || bits > 8 || dx <= 2*border || dy <= 2*border {
+		return false
+	}
+	q := func(v uint32) uint8 { return quantize_capture_channel(uint8(v>>8), bits) }
+	return pixels_match(left, right, border, func(l, r rgba) bool {
+		return l.a == 0xffff && r.a == 0xffff && q(l.r) == q(r.r) && q(l.g) == q(r.g) && q(l.b) == q(r.b)
+	})
+}
+
+type rgba struct{ r, g, b, a uint32 }
+
+// pixels_match compares two images of the same size pixel by pixel,
+// skipping border pixels on each side
+func pixels_match(left, right image.Image, border int, same func(l, r rgba) bool) bool {
 	a, b := left.Bounds(), right.Bounds()
-	if a.Dx() != b.Dx() || a.Dy() != b.Dy() || a.Dx() <= 2*border || a.Dy() <= 2*border || bits < 1 || bits > 8 {
+	if a.Dx() != b.Dx() || a.Dy() != b.Dy() {
 		return false
 	}
 	for y := border; y < a.Dy()-border; y++ {
 		for x := border; x < a.Dx()-border; x++ {
-			lr, lg, lb, la := left.At(a.Min.X+x, a.Min.Y+y).RGBA()
-			rr, rg, rb, ra := right.At(b.Min.X+x, b.Min.Y+y).RGBA()
-			if la != 0xffff || ra != 0xffff ||
-				quantizeCaptureChannel(uint8(lr>>8), bits) != quantizeCaptureChannel(uint8(rr>>8), bits) ||
-				quantizeCaptureChannel(uint8(lg>>8), bits) != quantizeCaptureChannel(uint8(rg>>8), bits) ||
-				quantizeCaptureChannel(uint8(lb>>8), bits) != quantizeCaptureChannel(uint8(rb>>8), bits) {
+			var l, r rgba
+			l.r, l.g, l.b, l.a = left.At(a.Min.X+x, a.Min.Y+y).RGBA()
+			r.r, r.g, r.b, r.a = right.At(b.Min.X+x, b.Min.Y+y).RGBA()
+			if !same(l, r) {
 				return false
 			}
 		}
@@ -111,7 +113,7 @@ func images_equal_capture_region(left, right image.Image, bits, border int) bool
 // frame with an identical geometry and signature. A candidate cannot be reused.
 // A missing match returns the matched prefix so callers can diagnose that frame.
 func MatchFramesOrdered(reference, candidates []FrameSignature) ([]int, error) {
-	by_signature := make(map[frameKey][]int)
+	by_signature := make(map[frame_key][]int)
 	last_candidate := -1
 	for _, candidate := range candidates {
 		if candidate.Frame < 0 || candidate.Width <= 0 || candidate.Height <= 0 {
@@ -121,13 +123,13 @@ func MatchFramesOrdered(reference, candidates []FrameSignature) ([]int, error) {
 			return nil, fmt.Errorf("MAME frame numbers must be strictly increasing")
 		}
 		last_candidate = candidate.Frame
-		key := frameKey{candidate.Width, candidate.Height, candidate.Pixels}
+		key := frame_key{candidate.Width, candidate.Height, candidate.Pixels}
 		by_signature[key] = append(by_signature[key], candidate.Frame)
 	}
 	matched := make([]int, 0, len(reference))
 	last := -1
 	for _, frame := range reference {
-		key := frameKey{frame.Width, frame.Height, frame.Pixels}
+		key := frame_key{frame.Width, frame.Height, frame.Pixels}
 		frames := by_signature[key]
 		index := upper_frame(frames, last)
 		if index == len(frames) {
@@ -139,7 +141,7 @@ func MatchFramesOrdered(reference, candidates []FrameSignature) ([]int, error) {
 	return matched, nil
 }
 
-type frameKey struct {
+type frame_key struct {
 	width, height int
 	pixels        [32]byte
 }

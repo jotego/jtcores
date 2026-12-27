@@ -13,7 +13,7 @@ clocks:
 audio:
   # like Mikie
   rsum: 220
-  gain: 0.5
+  gain: 0.67
   rc: { r: 1k, c: 100n }
   channels:
     # equivalent filter

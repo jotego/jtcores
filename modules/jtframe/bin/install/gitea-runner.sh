@@ -8,7 +8,8 @@ DIR="$HOME/.local/share/$NAME"
 UNIT="$HOME/.config/systemd/user/$NAME.service"
 INSTANCE="${GITEA_INSTANCE:-http://gitea.jotego.es}"
 LABEL=jtcores-host
-VERILATOR_BIN=/nobackup/jtmisc/verilator/current/bin
+# Folder of the shared Verilator install. Defaults to the verilator on PATH
+VERILATOR_DIR="${VERILATOR_DIR:-}"
 
 main() {
     set -euo pipefail
@@ -31,7 +32,9 @@ register  registers this host in $INSTANCE with the label $LABEL and
           installs the $NAME systemd user service. The registration token
           comes from the jtcores repository settings, Actions, Runners.
           It is read from FILE or prompted for. Never pass it as an argument.
-config    rewrites the configuration and service files and restarts it
+config    rewrites the configuration and service files and restarts it.
+          Jobs find Verilator in \$VERILATOR_DIR, by default the folder of
+          the verilator found on PATH
 status    shows the service state
 EOF
 }
@@ -74,11 +77,20 @@ find_runner() {
 }
 
 runner_path() {
-    echo "$VERILATOR_BIN:$HOME/.local/bin:/usr/local/go/bin:$HOME/go/bin:/usr/local/bin:/usr/bin:/bin"
+    if [ -z "$VERILATOR_DIR" ] && command -v verilator > /dev/null; then
+        VERILATOR_DIR="$(dirname "$(command -v verilator)")"
+    fi
+    if [ -z "$VERILATOR_DIR" ]; then
+        echo "Define VERILATOR_DIR with the folder of the Verilator binaries" >&2
+        return 1
+    fi
+    echo "$VERILATOR_DIR:$HOME/.local/bin:/usr/local/go/bin:$HOME/go/bin:/usr/local/bin:/usr/bin:/bin"
 }
 
 write_config() {
-    local work="/tmp/jtcores-$(id -u)/gitea-runner"
+    local work="/tmp/jtcores-$(id -u)/gitea-runner" path
+    path="$(runner_path)"
+    echo "Verilator folder for jobs: ${path%%:*}"
     mkdir -p "$DIR" "$work"
     chmod 700 "$DIR"
     cat > "$DIR/config.yaml" <<EOF
@@ -90,7 +102,7 @@ runner:
   capacity: 1
   envs:
     HOME: $HOME
-    PATH: $(runner_path)
+    PATH: $path
     XDG_CONFIG_HOME: $HOME/.config
     JTCI_ROOT: $work/ci
   timeout: 3h
@@ -111,8 +123,9 @@ EOF
 }
 
 write_unit() {
-    local runner
+    local runner path
     runner="$(find_runner)"
+    path="$(runner_path)"
     mkdir -p "$(dirname "$UNIT")"
     cat > "$UNIT" <<EOF
 [Unit]
@@ -123,7 +136,7 @@ After=network-online.target
 WorkingDirectory=$DIR
 ExecStart=$runner daemon --config $DIR/config.yaml
 Environment=HOME=$HOME
-Environment=PATH=$(runner_path)
+Environment=PATH=$path
 UnsetEnvironment=VERILATOR_ROOT
 Restart=always
 RestartSec=10

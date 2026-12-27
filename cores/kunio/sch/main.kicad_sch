@@ -798,7 +798,7 @@
 					(hide yes)
 				)
 			)
-			(property "Datasheet" "file:///gdrive/jotego/arcade/components/MC68705P5-Motorola.pdf"
+			(property "Datasheet" "MC68705P5-Motorola.pdf"
 				(at -1.27 -3.81 90)
 				(effects
 					(font
@@ -21136,7 +21136,7 @@
 				(hide yes)
 			)
 		)
-		(property "Datasheet" "file:///gdrive/jotego/arcade/components/MC68705P5-Motorola.pdf"
+		(property "Datasheet" "MC68705P5-Motorola.pdf"
 			(at 41.91 152.4 90)
 			(effects
 				(font

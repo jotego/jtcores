@@ -1,0 +1,15 @@
+fingerprint = "a1861c3769855ce3514f963c89679bcc418e100b5d9b5c1f437c746189cecf18"
+
+eeprom_edits = [
+    { address = 0x0ac8c0, sha256 = "3be90d393f91241448d7dceadad32d91c1c94f307805937b46ed01ea669c17c3", data = "1800" },
+    { address = 0x0ac936, sha256 = "44c808fd166dbb8961fb795587e5ee0082f8a2dc781ff06a3f02223dcc06a7da", data = "1300" },
+    { address = 0x0ac95c, sha256 = "32444d1ca2314b6449d98ed53575e1d1dca3e826e1d622fee4502e355a21dd85", data = "1c00" },
+    { address = 0x0ac980, sha256 = "dd1e2826c0124a6d4f7397a5a71f633928926c0608b62fb9e615ba778acc39ff", data = "1400" },
+    { address = 0x0acb12, sha256 = "567f8f0eb1f01e4a4d5fcf8631dfd1be9b4fa9f1efb79c238d3b054457637ca2", data = "760d" },
+    { address = 0x0acb16, sha256 = "e70f09c0b5b444220a31ee04aecfe8efcc470bf0aa2b8ed0a32a12411bce09ad", data = "e549" },
+]
+
+hooks = [
+    { address = 0x0024f8, symbol = "ringdest_restore_entry", sha256 = "a8a255c0386876636442a5cfb3d06929e8cc07001a9c2319d959dfeaae21c935" },
+    { address = 0x0af47c, symbol = "ringdest_insert_entry", sha256 = "aa8c14a96c9b9426209099cf0416f94020d2d5ace25d52a46394c6d763c46f65" },
+]

@@ -1,6 +1,5 @@
 [global]
 author=["jotego"]
-beta=true
 
 [parse]
 sourcefile=[ "pcktgal.cpp" ]
@@ -45,3 +44,8 @@ regions=[
 ]
 
 order=[ "maincpu", "audiocpu", "chars", "sprites", "proms" ]
+
+[Audio]
+volume = [
+    { machine="pcktgal", value=0xA3 },
+]

@@ -9,6 +9,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -24,43 +25,46 @@ type FrameDiffOptions struct {
 	Verbose   bool
 }
 
-type frameRow struct {
+type frame_row struct {
 	idx    int
 	values []uint64
 }
 
-type frameData struct {
+type frame_data struct {
 	frame uint64
-	rows  []frameRow
+	rows  []frame_row
 }
 
-type frameRange struct {
+type frame_range struct {
 	start uint64
 	end   uint64
 	open  bool
 }
 
 func RunFrameDiff(opt FrameDiffOptions) error {
-	inputFile, cleanupInput, err := resolveFrameDiffInput(opt)
+	input_file, cleanup_input, err := resolve_frame_diff_input(opt)
 	if err != nil {
 		return err
 	}
-	defer cleanupInput()
+	defer cleanup_input()
 
-	ln, signals := LoadVCD(inputFile)
+	ln, signals, err := LoadVCD(input_file)
+	if err != nil {
+		return err
+	}
 	defer ln.Close()
 
-	frameSignal := findFrameCountSignal(signals)
-	if frameSignal == nil {
+	frame_signal := find_frame_count_signal(signals)
+	if frame_signal == nil {
 		return errors.New("frame_cnt signal not found in VCD")
 	}
 
-	scopeRoot, err := resolveFrameDiffScope(signals, opt.Scope)
+	scope_root, err := resolve_frame_diff_scope(signals, opt.Scope)
 	if err != nil {
 		return err
 	}
 
-	selected, err := selectFrameDiffSignals(signals, scopeRoot, opt.Scope)
+	selected, err := select_frame_diff_signals(signals, scope_root, opt.Scope)
 	if err != nil {
 		return err
 	}
@@ -68,42 +72,42 @@ func RunFrameDiff(opt FrameDiffOptions) error {
 		return fmt.Errorf("no signals match %q", opt.Scope)
 	}
 
-	when, err := parseFrameDiffWhen(signals, scopeRoot, opt.When)
+	when, err := parse_frame_diff_when(signals, scope_root, opt.When)
 	if err != nil {
 		return err
 	}
 
-	frames, err := collectFrameDiffData(ln, signals, frameSignal, selected, when)
+	frames, err := collect_frame_diff_data(ln, signals, frame_signal, selected, when)
 	if err != nil {
 		return err
 	}
 
-	refFrame, ok := frames[opt.Ref]
+	ref_frame, ok := frames[opt.Ref]
 	if !ok {
 		return fmt.Errorf("reference frame %d is incomplete or not present", opt.Ref)
 	}
 
-	ranges, err := parseFrameDiffRanges(opt.Frames, opt.Ref)
+	ranges, err := parse_frame_diff_ranges(opt.Frames, opt.Ref)
 	if err != nil {
 		return err
 	}
-	targetFrames := selectFrameDiffFrames(frames, ranges, opt.Ref)
-	if len(targetFrames) == 0 {
+	target_frames := select_frame_diff_frames(frames, ranges, opt.Ref)
+	if len(target_frames) == 0 {
 		return errors.New("no complete comparison frames found")
 	}
 
-	colNames := frameDiffColumnNames(selected, scopeRoot)
-	refPath := "ref-frame.vcd"
-	comparePath := ""
-	if err := writeFrameDiffCSV(refPath, colNames, selected, refFrame); err != nil {
+	col_names := frame_diff_column_names(selected, scope_root)
+	ref_path := "ref-frame.vcd"
+	compare_path := ""
+	if err := write_frame_diff_csv(ref_path, col_names, selected, ref_frame); err != nil {
 		return err
 	}
 	if !opt.Keep {
-		defer os.Remove(refPath)
+		defer os.Remove(ref_path)
 	}
 
-	var lastCompare string
-	for _, frame := range targetFrames {
+	var last_compare string
+	for _, frame := range target_frames {
 		if frame == opt.Ref {
 			continue
 		}
@@ -111,47 +115,47 @@ func RunFrameDiff(opt FrameDiffOptions) error {
 		if !ok {
 			continue
 		}
-		if comparePath != "" {
-			_ = os.Remove(comparePath)
+		if compare_path != "" {
+			_ = os.Remove(compare_path)
 		}
-		comparePath = fmt.Sprintf("frame-%d.vcd", frame)
-		if err := writeFrameDiffCSV(comparePath, colNames, selected, data); err != nil {
+		compare_path = fmt.Sprintf("frame-%d.vcd", frame)
+		if err := write_frame_diff_csv(compare_path, col_names, selected, data); err != nil {
 			return err
 		}
-		lastCompare = comparePath
+		last_compare = compare_path
 
-		out, diffFound, err := runSdiff(refPath, comparePath)
+		out, diff_found, err := run_sdiff(ref_path, compare_path)
 		if err != nil {
 			return err
 		}
 		if len(out) != 0 {
-			fmt.Print(limitFrameDiffOutput(out, opt.Verbose))
+			fmt.Print(limit_frame_diff_output(out, opt.Verbose))
 		}
-		if diffFound {
-			printFrameDiffMismatch(opt.Ref, frame, colNames, selected, refFrame, data)
+		if diff_found {
+			print_frame_diff_mismatch(opt.Ref, frame, col_names, selected, ref_frame, data)
 			break
 		}
 	}
 
 	if opt.Keep {
-		if lastCompare != "" {
-			fmt.Printf("Keeping %s and %s\n", refPath, lastCompare)
+		if last_compare != "" {
+			fmt.Printf("Keeping %s and %s\n", ref_path, last_compare)
 		} else {
-			fmt.Printf("Keeping %s\n", refPath)
+			fmt.Printf("Keeping %s\n", ref_path)
 		}
-	} else if comparePath != "" {
-		defer os.Remove(comparePath)
+	} else if compare_path != "" {
+		defer os.Remove(compare_path)
 	}
 
 	return nil
 }
 
-type frameDiffWhen struct {
+type frame_diff_when struct {
 	signal   *VCDSignal
 	expected uint64
 }
 
-func parseFrameDiffWhen(ss VCDData, scopeRoot string, expr string) (*frameDiffWhen, error) {
+func parse_frame_diff_when(ss VCDData, scope_root string, expr string) (*frame_diff_when, error) {
 	expr = strings.TrimSpace(expr)
 	if expr == "" {
 		return nil, nil
@@ -168,27 +172,27 @@ func parseFrameDiffWhen(ss VCDData, scopeRoot string, expr string) (*frameDiffWh
 	if value != "0" && value != "1" {
 		return nil, fmt.Errorf("invalid --when %q: only name==0 or name==1 is supported", expr)
 	}
-	sig := resolveFrameDiffWhenSignal(ss, scopeRoot, name)
+	sig := resolve_frame_diff_when_signal(ss, scope_root, name)
 	if sig == nil {
 		return nil, fmt.Errorf("signal %q in --when not found in VCD", name)
 	}
-	return &frameDiffWhen{
+	return &frame_diff_when{
 		signal:   sig,
 		expected: uint64(value[0] - '0'),
 	}, nil
 }
 
-func resolveFrameDiffWhenSignal(ss VCDData, scopeRoot string, name string) *VCDSignal {
+func resolve_frame_diff_when_signal(ss VCDData, scope_root string, name string) *VCDSignal {
 	if strings.Contains(name, ".") {
 		return ss.Get(name)
 	}
-	if scopeRoot != "" {
-		return ss.Get(scopeRoot + "." + name)
+	if scope_root != "" {
+		return ss.Get(scope_root + "." + name)
 	}
 	return ss.Get(name)
 }
 
-func resolveFrameDiffInput(opt FrameDiffOptions) (string, func(), error) {
+func resolve_frame_diff_input(opt FrameDiffOptions) (string, func(), error) {
 	input := opt.InputFile
 	if input == "" {
 		input = "test.fst"
@@ -199,11 +203,11 @@ func resolveFrameDiffInput(opt FrameDiffOptions) (string, func(), error) {
 		return input, func() {}, nil
 	case ".fst":
 		output := strings.TrimSuffix(input, ext) + ".vcd"
-		inputInfo, err := os.Stat(input)
+		input_info, err := os.Stat(input)
 		if err != nil {
 			return "", nil, err
 		}
-		if outputInfo, err := os.Stat(output); err == nil && !inputInfo.ModTime().After(outputInfo.ModTime()) {
+		if output_info, err := os.Stat(output); err == nil && !input_info.ModTime().After(output_info.ModTime()) {
 			return output, func() {}, nil
 		}
 		if opt.Verbose {
@@ -221,7 +225,7 @@ func resolveFrameDiffInput(opt FrameDiffOptions) (string, func(), error) {
 	}
 }
 
-func findFrameCountSignal(ss VCDData) *VCDSignal {
+func find_frame_count_signal(ss VCDData) *VCDSignal {
 	all := ss.GetAll("frame_cnt", false)
 	if len(all) == 0 {
 		return nil
@@ -240,30 +244,30 @@ func findFrameCountSignal(ss VCDData) *VCDSignal {
 	return all[0]
 }
 
-func resolveFrameDiffScope(ss VCDData, scope string) (string, error) {
-	scopePattern, _, err := splitFrameDiffPattern(scope)
+func resolve_frame_diff_scope(ss VCDData, scope string) (string, error) {
+	scope_pattern, _, err := split_frame_diff_pattern(scope)
 	if err != nil {
 		return "", err
 	}
-	if scopePattern == "" {
+	if scope_pattern == "" {
 		return "", errors.New("scope pattern is required")
 	}
-	candidates := frameDiffScopeCandidates(ss, scopePattern)
+	candidates := frame_diff_scope_candidates(ss, scope_pattern)
 	if len(candidates) == 0 {
-		return "", fmt.Errorf("cannot find any instance matching %q", scopePattern)
+		return "", fmt.Errorf("cannot find any instance matching %q", scope_pattern)
 	}
 	if len(candidates) > 1 {
-		fmt.Printf("More than one instance matches %q:\n", scopePattern)
+		fmt.Printf("More than one instance matches %q:\n", scope_pattern)
 		for _, each := range candidates {
 			fmt.Printf("  %s\n", each)
 		}
-		return "", fmt.Errorf("scope pattern %q is ambiguous", scopePattern)
+		return "", fmt.Errorf("scope pattern %q is ambiguous", scope_pattern)
 	}
 	return candidates[0], nil
 }
 
-func frameDiffScopeCandidates(ss VCDData, scope string) []string {
-	pattern := splitFrameDiffScopePattern(scope)
+func frame_diff_scope_candidates(ss VCDData, scope string) []string {
+	pattern := split_frame_diff_scope_pattern(scope)
 	if len(pattern) == 0 {
 		return nil
 	}
@@ -297,7 +301,7 @@ func frameDiffScopeCandidates(ss VCDData, scope string) []string {
 	return out
 }
 
-func splitFrameDiffScopePattern(scope string) []string {
+func split_frame_diff_scope_pattern(scope string) []string {
 	parts := strings.FieldsFunc(scope, func(r rune) bool {
 		return r == '/' || r == '.'
 	})
@@ -310,19 +314,19 @@ func splitFrameDiffScopePattern(scope string) []string {
 	return filtered
 }
 
-func selectFrameDiffSignals(ss VCDData, scopeRoot string, scopeArg string) ([]*VCDSignal, error) {
-	_, signalPattern, err := splitFrameDiffPattern(scopeArg)
+func select_frame_diff_signals(ss VCDData, scope_root string, scope_arg string) ([]*VCDSignal, error) {
+	_, signal_pattern, err := split_frame_diff_pattern(scope_arg)
 	if err != nil {
 		return nil, err
 	}
-	patterns := expandFrameDiffBraces(signalPattern)
+	patterns := expand_frame_diff_braces(signal_pattern)
 	matches := make([]*VCDSignal, 0, len(ss))
 	for _, sig := range ss {
 		if sig.Name == "frame_cnt" {
 			continue
 		}
-		if scopeRoot != "" {
-			if sig.Scope != scopeRoot && !strings.HasPrefix(sig.Scope, scopeRoot+".") {
+		if scope_root != "" {
+			if sig.Scope != scope_root && !strings.HasPrefix(sig.Scope, scope_root+".") {
 				continue
 			}
 		}
@@ -343,7 +347,7 @@ func selectFrameDiffSignals(ss VCDData, scopeRoot string, scopeArg string) ([]*V
 	return matches, nil
 }
 
-func splitFrameDiffPattern(pattern string) (string, string, error) {
+func split_frame_diff_pattern(pattern string) (string, string, error) {
 	first := strings.Index(pattern, "/")
 	if first == -1 {
 		return pattern, "*", nil
@@ -354,7 +358,7 @@ func splitFrameDiffPattern(pattern string) (string, string, error) {
 	return pattern[:first], pattern[first+1:], nil
 }
 
-func expandFrameDiffBraces(pattern string) []string {
+func expand_frame_diff_braces(pattern string) []string {
 	if pattern == "" {
 		return []string{pattern}
 	}
@@ -376,10 +380,10 @@ func expandFrameDiffBraces(pattern string) []string {
 				prefix := pattern[:start]
 				body := pattern[start+1 : i]
 				suffix := pattern[i+1:]
-				parts := splitFrameDiffBraceItems(body)
+				parts := split_frame_diff_brace_items(body)
 				out := make([]string, 0, len(parts))
 				for _, part := range parts {
-					out = append(out, expandFrameDiffBraces(prefix+part+suffix)...)
+					out = append(out, expand_frame_diff_braces(prefix+part+suffix)...)
 				}
 				return out
 			}
@@ -388,7 +392,7 @@ func expandFrameDiffBraces(pattern string) []string {
 	return []string{pattern}
 }
 
-func splitFrameDiffBraceItems(body string) []string {
+func split_frame_diff_brace_items(body string) []string {
 	if body == "" {
 		return []string{""}
 	}
@@ -414,60 +418,63 @@ func splitFrameDiffBraceItems(body string) []string {
 	return items
 }
 
-func collectFrameDiffData(file *LnFile, ss VCDData, frameSig *VCDSignal, selected []*VCDSignal, when *frameDiffWhen) (map[uint64]*frameData, error) {
-	frameRows := make(map[uint64]*frameData)
-	currentFrame := frameSig.Value
-	current := &frameData{frame: currentFrame}
-	lastValues := frameDiffSnapshot(selected)
-	if frameDiffWhenMatches(when) {
-		current.rows = append(current.rows, frameRow{
+func collect_frame_diff_data(file *LnFile, ss VCDData, frame_sig *VCDSignal, selected []*VCDSignal, when *frame_diff_when) (map[uint64]*frame_data, error) {
+	frame_rows := make(map[uint64]*frame_data)
+	current_frame := frame_sig.Value
+	current := &frame_data{frame: current_frame}
+	last_values := frame_diff_snapshot(selected)
+	if frame_diff_when_matches(when) {
+		current.rows = append(current.rows, frame_row{
 			idx:    0,
-			values: lastValues,
+			values: last_values,
 		})
 	}
 
 	for file.NextVCD(ss) {
-		values := frameDiffSnapshot(selected)
-		nextFrame := frameSig.Value
-		if nextFrame != currentFrame {
+		values := frame_diff_snapshot(selected)
+		next_frame := frame_sig.Value
+		if next_frame != current_frame {
 			if len(current.rows) > 0 {
-				frameRows[currentFrame] = current
+				frame_rows[current_frame] = current
 			}
-			currentFrame = nextFrame
-			current = &frameData{frame: currentFrame}
-			lastValues = values
-			if frameDiffWhenMatches(when) {
-				current.rows = append(current.rows, frameRow{
+			current_frame = next_frame
+			current = &frame_data{frame: current_frame}
+			last_values = values
+			if frame_diff_when_matches(when) {
+				current.rows = append(current.rows, frame_row{
 					idx:    0,
 					values: values,
 				})
 			}
 			continue
 		}
-		if !frameDiffValuesEqual(lastValues, values) {
-			if frameDiffWhenMatches(when) {
-				current.rows = append(current.rows, frameRow{
+		if !frame_diff_values_equal(last_values, values) {
+			if frame_diff_when_matches(when) {
+				current.rows = append(current.rows, frame_row{
 					idx:    len(current.rows),
 					values: values,
 				})
 			}
-			lastValues = values
+			last_values = values
 		}
 	}
-	if len(current.rows) > 0 {
-		frameRows[currentFrame] = current
+	if e := file.Err(); e != nil {
+		return nil, e
 	}
-	return frameRows, nil
+	if len(current.rows) > 0 {
+		frame_rows[current_frame] = current
+	}
+	return frame_rows, nil
 }
 
-func frameDiffWhenMatches(when *frameDiffWhen) bool {
+func frame_diff_when_matches(when *frame_diff_when) bool {
 	if when == nil {
 		return true
 	}
 	return when.signal.Value == when.expected
 }
 
-func frameDiffSnapshot(selected []*VCDSignal) []uint64 {
+func frame_diff_snapshot(selected []*VCDSignal) []uint64 {
 	values := make([]uint64, len(selected))
 	for i, sig := range selected {
 		values[i] = sig.FullValue()
@@ -475,7 +482,7 @@ func frameDiffSnapshot(selected []*VCDSignal) []uint64 {
 	return values
 }
 
-func frameDiffValuesEqual(a, b []uint64) bool {
+func frame_diff_values_equal(a, b []uint64) bool {
 	if len(a) != len(b) {
 		return false
 	}
@@ -487,13 +494,13 @@ func frameDiffValuesEqual(a, b []uint64) bool {
 	return true
 }
 
-func parseFrameDiffRanges(spec string, ref uint64) ([]frameRange, error) {
+func parse_frame_diff_ranges(spec string, ref uint64) ([]frame_range, error) {
 	if strings.TrimSpace(spec) == "" {
 		next := ref + 1
-		return []frameRange{{start: next, end: next}}, nil
+		return []frame_range{{start: next, end: next}}, nil
 	}
 	parts := strings.Split(spec, ",")
-	ranges := make([]frameRange, 0, len(parts))
+	ranges := make([]frame_range, 0, len(parts))
 	for _, part := range parts {
 		part = strings.TrimSpace(part)
 		if part == "" {
@@ -504,7 +511,7 @@ func parseFrameDiffRanges(spec string, ref uint64) ([]frameRange, error) {
 			if err != nil {
 				return nil, err
 			}
-			ranges = append(ranges, frameRange{start: value, end: value})
+			ranges = append(ranges, frame_range{start: value, end: value})
 			continue
 		}
 		tokens := strings.SplitN(part, "-", 2)
@@ -512,7 +519,7 @@ func parseFrameDiffRanges(spec string, ref uint64) ([]frameRange, error) {
 		if err != nil {
 			return nil, err
 		}
-		r := frameRange{start: start}
+		r := frame_range{start: start}
 		if strings.TrimSpace(tokens[1]) == "" {
 			r.open = true
 		} else {
@@ -529,21 +536,21 @@ func parseFrameDiffRanges(spec string, ref uint64) ([]frameRange, error) {
 	}
 	if len(ranges) == 0 {
 		next := ref + 1
-		return []frameRange{{start: next, end: next}}, nil
+		return []frame_range{{start: next, end: next}}, nil
 	}
 	return ranges, nil
 }
 
-func selectFrameDiffFrames(frames map[uint64]*frameData, ranges []frameRange, ref uint64) []uint64 {
+func select_frame_diff_frames(frames map[uint64]*frame_data, ranges []frame_range, ref uint64) []uint64 {
 	available := make([]uint64, 0, len(frames))
 	for frame := range frames {
 		available = append(available, frame)
 	}
-	sort.Slice(available, func(i, j int) bool { return available[i] < available[j] })
+	slices.Sort(available)
 
 	if len(ranges) == 0 {
 		next := ref + 1
-		ranges = []frameRange{{start: next, end: next}}
+		ranges = []frame_range{{start: next, end: next}}
 	}
 
 	selected := make(map[uint64]bool)
@@ -564,15 +571,15 @@ func selectFrameDiffFrames(frames map[uint64]*frameData, ranges []frameRange, re
 			out = append(out, frame)
 		}
 	}
-	sort.Slice(out, func(i, j int) bool { return out[i] < out[j] })
+	slices.Sort(out)
 	return out
 }
 
-func frameDiffColumnNames(selected []*VCDSignal, scopeRoot string) []string {
+func frame_diff_column_names(selected []*VCDSignal, scope_root string) []string {
 	raw := make([]string, len(selected))
 	counts := make(map[string]int)
 	for i, sig := range selected {
-		raw[i] = frameDiffDisplayName(sig, scopeRoot)
+		raw[i] = frame_diff_display_name(sig, scope_root)
 		counts[raw[i]]++
 	}
 	names := make([]string, len(selected))
@@ -582,7 +589,7 @@ func frameDiffColumnNames(selected []*VCDSignal, scopeRoot string) []string {
 			names[i] = name
 			continue
 		}
-		rel := strings.TrimPrefix(sig.Scope, scopeRoot)
+		rel := strings.TrimPrefix(sig.Scope, scope_root)
 		rel = strings.TrimPrefix(rel, ".")
 		if rel != "" {
 			names[i] = strings.ReplaceAll(rel, ".", "/") + "/" + sig.Name
@@ -593,22 +600,22 @@ func frameDiffColumnNames(selected []*VCDSignal, scopeRoot string) []string {
 	return names
 }
 
-func frameDiffDisplayName(sig *VCDSignal, scopeRoot string) string {
+func frame_diff_display_name(sig *VCDSignal, scope_root string) string {
 	name := sig.Name
-	if scopeRoot == "" {
+	if scope_root == "" {
 		return name
 	}
-	if sig.Scope == scopeRoot {
+	if sig.Scope == scope_root {
 		return name
 	}
-	rel := strings.TrimPrefix(sig.Scope, scopeRoot+".")
+	rel := strings.TrimPrefix(sig.Scope, scope_root+".")
 	if rel == "" {
 		return name
 	}
 	return strings.ReplaceAll(rel, ".", "/") + "/" + sig.Name
 }
 
-func writeFrameDiffCSV(path string, headers []string, selected []*VCDSignal, data *frameData) error {
+func write_frame_diff_csv(path string, headers []string, selected []*VCDSignal, data *frame_data) error {
 	f, err := os.Create(path)
 	if err != nil {
 		return err
@@ -631,7 +638,7 @@ func writeFrameDiffCSV(path string, headers []string, selected []*VCDSignal, dat
 			return err
 		}
 		for i, value := range row.values {
-			width := frameDiffSignalDigits(selected[i])
+			width := frame_diff_signal_digits(selected[i])
 			if _, err := fmt.Fprintf(f, ",%0*X", width, value); err != nil {
 				return err
 			}
@@ -643,34 +650,30 @@ func writeFrameDiffCSV(path string, headers []string, selected []*VCDSignal, dat
 	return nil
 }
 
-func frameDiffSignalDigits(sig *VCDSignal) int {
+func frame_diff_signal_digits(sig *VCDSignal) int {
 	bits := sig.MSB - sig.LSB + 1
 	if bits <= 0 {
 		return 1
 	}
-	digits := (bits + 3) / 4
-	if digits < 1 {
-		digits = 1
-	}
+	digits := max((bits+3)/4, 1)
 	return digits
 }
 
-func runSdiff(refPath, comparePath string) (string, bool, error) {
-	cmd := exec.Command("sdiff", "-s", refPath, comparePath)
+func run_sdiff(ref_path, compare_path string) (string, bool, error) {
+	cmd := exec.Command("sdiff", "-s", ref_path, compare_path)
 	out, err := cmd.CombinedOutput()
 	if err == nil {
 		return string(out), false, nil
 	}
-	var exitErr *exec.ExitError
-	if errors.As(err, &exitErr) {
-		if exitErr.ExitCode() == 1 {
+	if exit_err, ok := errors.AsType[*exec.ExitError](err); ok {
+		if exit_err.ExitCode() == 1 {
 			return string(out), true, nil
 		}
 	}
 	return string(out), false, err
 }
 
-func limitFrameDiffOutput(out string, verbose bool) string {
+func limit_frame_diff_output(out string, verbose bool) string {
 	if verbose {
 		return out
 	}
@@ -679,7 +682,7 @@ func limitFrameDiffOutput(out string, verbose bool) string {
 		return out
 	}
 	var sb strings.Builder
-	for i := 0; i < 10; i++ {
+	for i := range 10 {
 		sb.WriteString(lines[i])
 		sb.WriteByte('\n')
 	}
@@ -687,8 +690,8 @@ func limitFrameDiffOutput(out string, verbose bool) string {
 	return sb.String()
 }
 
-func printFrameDiffMismatch(refFrame, compareFrame uint64, headers []string, selected []*VCDSignal, ref, compare *frameData) {
-	idx, refRow, cmpRow, ok := findFirstFrameDiffRow(ref, compare)
+func print_frame_diff_mismatch(ref_frame, compare_frame uint64, headers []string, selected []*VCDSignal, ref, compare *frame_data) {
+	idx, ref_row, cmp_row, ok := find_first_frame_diff_row(ref, compare)
 	if !ok {
 		return
 	}
@@ -697,17 +700,14 @@ func printFrameDiffMismatch(refFrame, compareFrame uint64, headers []string, sel
 		fmt.Printf("    %s", header)
 	}
 	fmt.Println()
-	printFrameDiffRow(refFrame, idx, headers, selected, refRow)
-	printFrameDiffRow(compareFrame, idx, headers, selected, cmpRow)
+	print_frame_diff_row(ref_frame, idx, headers, selected, ref_row)
+	print_frame_diff_row(compare_frame, idx, headers, selected, cmp_row)
 }
 
-func findFirstFrameDiffRow(ref, compare *frameData) (int, []uint64, []uint64, bool) {
-	limit := len(ref.rows)
-	if len(compare.rows) < limit {
-		limit = len(compare.rows)
-	}
-	for i := 0; i < limit; i++ {
-		if !frameDiffValuesEqual(ref.rows[i].values, compare.rows[i].values) {
+func find_first_frame_diff_row(ref, compare *frame_data) (int, []uint64, []uint64, bool) {
+	limit := min(len(compare.rows), len(ref.rows))
+	for i := range limit {
+		if !frame_diff_values_equal(ref.rows[i].values, compare.rows[i].values) {
 			return i, ref.rows[i].values, compare.rows[i].values, true
 		}
 	}
@@ -720,20 +720,20 @@ func findFirstFrameDiffRow(ref, compare *frameData) (int, []uint64, []uint64, bo
 	return 0, nil, nil, false
 }
 
-func printFrameDiffRow(frame uint64, idx int, headers []string, selected []*VCDSignal, values []uint64) {
+func print_frame_diff_row(frame uint64, idx int, headers []string, selected []*VCDSignal, values []uint64) {
 	fmt.Printf("%-7d %-4d", frame, idx)
 	for i, header := range headers {
 		if values == nil || i >= len(values) {
 			fmt.Printf(" %-*s", len(header), "-")
 			continue
 		}
-		raw := fmt.Sprintf("%0*X", frameDiffSignalDigits(selected[i]), values[i])
-		fmt.Printf(" %-*s", maxInt(len(header), len(raw)), raw)
+		raw := fmt.Sprintf("%0*X", frame_diff_signal_digits(selected[i]), values[i])
+		fmt.Printf(" %-*s", max_int(len(header), len(raw)), raw)
 	}
 	fmt.Println()
 }
 
-func maxInt(a, b int) int {
+func max_int(a, b int) int {
 	if a > b {
 		return a
 	}

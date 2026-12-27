@@ -5,7 +5,6 @@
 module jtsbaskt_obj(
     input               rst,
     input               clk,        // 48 MHz
-    input               clk24,      // 24 MHz
 
     input               pxl_cen,
 
@@ -69,7 +68,7 @@ end
 // even address
 jtframe_dual_ram #(.AW(10),.SIMFILE("obj.bin")) u_hi(
     // Port 0, CPU
-    .clk0   ( clk24         ),
+    .clk0   ( clk           ),
     .data0  ( cpu_dout      ),
     .addr0  ( cpu_addr      ),
     .we0    ( obj_we        ),

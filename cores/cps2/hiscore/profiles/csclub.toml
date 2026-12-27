@@ -1,0 +1,9 @@
+fingerprint = "254c63bb223cf80c0e706ea140c8ea1e8569a5af67766e3ce5a6cdfd58861cee"
+
+eeprom = [0x027ca0, 0x027cf2, 0x027d18, 0x027d3c, 0x027de4, 0x027de8]
+
+hooks = [
+    { address = 0x033ae0, symbol = "csclub_defaults", sha256 = "260324040224a8bcc0d497b049894c36070de327b08690217874f9ea655c3936" },
+    { address = 0x004c06, symbol = "csclub_finalize", sha256 = "53249b5aea593899cf7b312fa9619c859c54779108ad32fe536557c10352b48c" },
+    { address = 0x03411a, symbol = "csclub_insert", sha256 = "a9a90a25417bfbd9fbb6f28e064116dd2f22eb02d89805886fe91c6af7d4bf81" },
+]

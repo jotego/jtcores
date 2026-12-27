@@ -1,0 +1,1 @@
+../dtack/clean_up.sh

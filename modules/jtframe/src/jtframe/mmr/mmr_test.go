@@ -1,7 +1,11 @@
+/* SPDX-FileCopyrightText: 2026 Jose Tejada Gomez
+ * SPDX-License-Identifier: GPL-3.0-or-later */
+
 package mmr
 
 import (
 	"bufio"
+	"jotego/jtframe/common"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -209,7 +213,7 @@ func Test_generate_module_writes_under_modules(t *testing.T) {
 	if e := os.WriteFile(filepath.Join(cfgPath, "mmr.yaml"), []byte(text), 0o644); e != nil {
 		t.Fatal(e)
 	}
-	e := Generate("jtmod", false, true)
+	e := Generate("jtmod", true)
 	if e != nil {
 		t.Fatal(e)
 	}
@@ -317,6 +321,53 @@ func compare(ref_str, rslt_str string, t *testing.T) {
 				t.Errorf("Different at line %d, column %d", line, k+1)
 				return
 			}
+		}
+	}
+}
+
+// Byte 1024 is past the 1kB limit and gets the size message
+func Test_check_byte_limit(t *testing.T) {
+	mmr := mmr_gen{bits: make([]int, 1024*8)}
+	if e := mmr.check(1023, 0, 7); e != nil {
+		t.Fatal(e)
+	}
+	if e := mmr.check(1024, 0, 0); e == nil || !strings.Contains(e.Error(), "1kB") {
+		t.Errorf("unexpected error: %v", e)
+	}
+}
+
+// broken mmr.yaml entries are returned as errors
+func Test_broken_mmr_errors(t *testing.T) {
+	mmr := mmr_gen{bits: make([]int, 1024*8)}
+	mmr.check(0, 0, 3)
+	if e := mmr.check(0, 2, 2); e == nil || !strings.Contains(e.Error(), "already in use") {
+		t.Errorf("Expected an overlap error, got %v", e)
+	}
+	if e := mmr.check(1, 5, 2); e == nil {
+		t.Error("Expected an MSB-LSB order error")
+	}
+	if e := sanity_check([]MMRdef{{Name: "a", Size: 2}}); e == nil || !strings.Contains(e.Error(), "less than 4") {
+		t.Errorf("Expected a size error, got %v", e)
+	}
+	if e := sanity_check([]MMRdef{{Name: "a", Size: 4, Regs: []Register{{Name: "r", Dw: 8}}}}); e == nil || !strings.Contains(e.Error(), "no location") {
+		t.Errorf("Expected a location error, got %v", e)
+	}
+}
+
+// the fields that jtframe derives cannot be set in mmr.yaml
+func Test_derived_fields_rejected(t *testing.T) {
+	cases := map[string]string{
+		"- { name: a, size: 4, amsb: 1 }\n":                             "amsb",
+		"- { name: a, size: 4, module: x }\n":                           "module",
+		"- { name: a, size: 4, seq: [ 1 ] }\n":                          "seq",
+		"- { name: a, size: 4, regs: [ { name: r, chunks: [] } ] }\n":   "chunks",
+		"- { name: a, size: 4, regs: [ { name: r, eventcond: x } ] }\n": "eventcond",
+	}
+	for text, key := range cases {
+		var entries []mmr_entry
+		e := common.UnmarshalYAML([]byte(text), &entries)
+		if e == nil || !strings.Contains(e.Error(), "field "+key+" not found") {
+			t.Errorf("%q: want key %s rejected, got %v", text, key, e)
 		}
 	}
 }

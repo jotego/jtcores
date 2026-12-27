@@ -18,25 +18,28 @@ module jtframe_ram_rdmux #(parameter
     input      [AW-1:0] addr_a,addr_b,
     input               cs_a,cs_b,
     output reg [DW-1:0] douta,doutb,
-    output reg          ok_a,ok_b
+    output              ok_a,ok_b
 );
 
-reg a_sel=0;
+reg a_sel=0, selected=0, valid=0;
+reg [AW-1:0] issued_addr, response_addr;
 
 assign addr = a_sel ? addr_a : addr_b;
+assign ok_a = valid &&  a_sel && cs_a && response_addr == addr_a;
+assign ok_b = valid && !a_sel && cs_b && response_addr == addr_b;
 
 always @(posedge clk) begin
-    a_sel <= ~a_sel;
-    ok_a <= 0;
-    ok_b <= 0;
+    a_sel         <= ~a_sel;
+    selected      <= a_sel ? cs_a : cs_b;
+    issued_addr   <= addr;
+    response_addr <= issued_addr;
+    valid         <= selected && (a_sel ? cs_b : cs_a);
     // a_sel inverted because of 1-tick latency from RAM
     if(~a_sel && cs_a) begin
         douta <= data;
-        ok_a <= 1;
     end
     if( a_sel && cs_b) begin
         doutb <= data;
-        ok_b <= 1;
     end
 end
 

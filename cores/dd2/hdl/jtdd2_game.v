@@ -11,7 +11,7 @@ wire               cram_cs, vram_cs, oram_cs, pal_cs;
 wire               cpu_wrn;
 wire       [ 7:0]  cpu_dout;
 wire       [ 7:0]  char_dout, scr_dout, pal_dout;
-reg        [ 7:0]  obj_dout_l;
+reg        [ 7:0]  obj_dout_l, scr_dout_l, pal_dout_l;
 // video signals
 wire               VBL, IMS, H8, flip;
 // Sound
@@ -38,7 +38,11 @@ assign cram_we    = {2{cram_cs & ~cpu_wrn}} & { ~main_addr[0], main_addr[0]};
 assign char_dout  = main_addr[0] ? char16_dout[7:0] : char16_dout[15:8];
 assign cpu_cen    = turbo ? cen6 : cen3;
 
-always @(posedge clk24) obj_dout_l <= obj_dout;
+always @(posedge clk24) begin
+    obj_dout_l <= obj_dout;
+    scr_dout_l <= scr_dout;
+    pal_dout_l <= pal_dout;
+end
 
 jtdd_main u_main(
     .clk            ( clk24         ),  // slower clock to ease synthesis
@@ -55,7 +59,7 @@ jtdd_main u_main(
     .mcu_ram        ( mcu_ram       ),
     // Palette
     .pal_cs         ( pal_cs        ),
-    .pal_dout       ( pal_dout      ),
+    .pal_dout       ( pal_dout_l    ),
     .flip           ( flip          ),
     // Sound
     .mcu_rstb       ( mcu_rstb      ),
@@ -69,7 +73,7 @@ jtdd_main u_main(
     .obj_dout       ( obj_dout_l    ),
     .oram_cs        ( oram_cs       ),
     // scroll
-    .scr_dout       ( scr_dout      ),
+    .scr_dout       ( scr_dout_l    ),
     .vram_cs        ( vram_cs       ),
     .scrhpos        ( scrhpos       ),
     .scrvpos        ( scrvpos       ),
@@ -150,7 +154,6 @@ jtdd2_sound u_sound(
 jtdd_video #(.OBJ_LAYOUT(1)) u_video(
     .rst          (  rst             ),
     .clk          (  clk             ),
-    .clk_cpu      (  clk24           ),
     .pxl_cen      (  pxl_cen         ),
     .cpu_AB       (  cpu_AB          ),
     .pal_cs       (  pal_cs          ),

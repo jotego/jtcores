@@ -263,7 +263,7 @@ wire             hs_rise  = hs && !hs_l;
 wire             hstart   = lhbl && !lhbl_l;
 wire             h_id     = dh == STEP_ONE;
 wire             v_id     = dv == STEP_ONE;
-wire [HW-1:0]    h_rd     = h_id || hstart ? hdump : h_acc_rd;
+wire [HW-1:0]    h_rd     = h_id || hstart || !lhbl ? hdump : h_acc_rd;
 
 // Vertical step accumulator for zoom
 wire [VW+FW-1:0] v_next     = v_acc + { {(VW-1){1'b0}}, dv };

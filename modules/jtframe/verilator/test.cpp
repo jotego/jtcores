@@ -1029,12 +1029,19 @@ int main(int argc, char *argv[]) {
 #endif
             }
         }
+        game.final();
         while(wait(NULL) != -1);
 #ifdef _COVERAGE
         mkdir("logs",0755)==0;
         Verilated::threadContextp()->coveragep()->write("logs/coverage.dat");
 #endif
         report_vrate( sim.vrate );
+        // HDL checks end the simulation with $finish when they fail
+        if( context.gotFinish() ) {
+            fprintf(stderr, "ERROR: (test.cpp) the HDL stopped the simulation with $finish at frame %d\n",
+                sim.get_frame() );
+            return 2;
+        }
 #if defined(_JTFRAME_RATE) && !defined(_JTFRAME_SKIP_RATE_TEST)
         float rate_delta = sim.vrate - _JTFRAME_RATE;
         if( rate_delta < 0 ) rate_delta = -rate_delta;

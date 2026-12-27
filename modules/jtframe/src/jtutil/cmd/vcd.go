@@ -6,7 +6,6 @@ package cmd
 
 import (
 	"fmt"
-	"os"
 
 	"github.com/spf13/cobra"
 	"jtutil/vcd"
@@ -45,12 +44,9 @@ var csvCmd = &cobra.Command{
 	Use:   "csv file.vcd",
 	Short: "Converts vcd file to csv",
 	Long:  man_blurb("jtutil-vcd-csv", "Convert a VCD file to CSV."),
-	Run: func(cmd *cobra.Command, args []string) {
-		e := csv_converter.Convert(args[0])
-		if e != nil {
-			fmt.Println(e)
-			os.Exit(1)
-		}
+	RunE: func(cmd *cobra.Command, args []string) error {
+		cmd.SilenceUsage = true
+		return csv_converter.Convert(args[0])
 	},
 	Args: cobra.MinimumNArgs(1),
 }
@@ -59,7 +55,8 @@ var frameDiffCmd = &cobra.Command{
 	Use:   "frame-diff scope [file]",
 	Short: "Compares frames inside a VCD or FST dump",
 	Long:  man_blurb("jtutil-vcd-frame-diff", "Compare one reference frame against later frames in a VCD or FST dump."),
-	Run: func(cmd *cobra.Command, args []string) {
+	RunE: func(cmd *cobra.Command, args []string) error {
+		cmd.SilenceUsage = true
 		input := "test.fst"
 		scope := ""
 		switch len(args) {
@@ -69,15 +66,13 @@ var frameDiffCmd = &cobra.Command{
 			scope = args[0]
 			input = args[1]
 		default:
-			fmt.Println("frame-diff expects a scope and an optional file")
-			os.Exit(1)
+			return fmt.Errorf("frame-diff expects a scope and an optional file")
 		}
 		ref, _ := cmd.Flags().GetUint64("ref")
 		frames, _ := cmd.Flags().GetString("frames")
 		when, _ := cmd.Flags().GetString("when")
 		keep, _ := cmd.Flags().GetBool("keep")
-		verbose, _ := cmd.Flags().GetBool("verbose")
-		if e := vcd.RunFrameDiff(vcd.FrameDiffOptions{
+		return vcd.RunFrameDiff(vcd.FrameDiffOptions{
 			InputFile: input,
 			Scope:     scope,
 			When:      when,
@@ -85,10 +80,7 @@ var frameDiffCmd = &cobra.Command{
 			Frames:    frames,
 			Keep:      keep,
 			Verbose:   verbose,
-		}); e != nil {
-			fmt.Println(e)
-			os.Exit(1)
-		}
+		})
 	},
 	Args: cobra.RangeArgs(1, 2),
 }

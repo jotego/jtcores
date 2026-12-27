@@ -8,6 +8,7 @@
 module jts18_io(
     input             rst,
     input             clk,
+    input             cen,
     input       [5:0] addr,
     input       [7:0] din,
     output reg  [7:0] dout,
@@ -21,6 +22,7 @@ module jts18_io(
     output            aux0,
     output            aux1,
     output            aux2,
+    output reg        ckot,
     input       [7:0] debug_bus,
     output reg  [7:0] st_dout
 );
@@ -28,6 +30,8 @@ module jts18_io(
 reg [7:0] pout[0:7];
 reg [7:0] dir;
 reg [7:0] cnt;
+reg [3:0] ckdiv;
+reg [3:0] ckmask;
 
 assign pa_o = dir[0] ? pout[0] : pa_i;
 assign pb_o = dir[1] ? pout[1] : pb_i;
@@ -45,6 +49,25 @@ assign aux2 = cnt[3] ? 1'b0 : cnt[2]; // should output a clock when cnt[3] is hi
     // d6,7: CKOT clock divider (0= CLK/4, 1= CLK/8, 2= CLK/16, 3= CLK/2)
     // TODO..
 
+always @* begin
+    case( cnt[7:6] )
+        2'd0: ckmask = 4'b0011;
+        2'd1: ckmask = 4'b0111;
+        2'd2: ckmask = 4'b1111;
+        2'd3: ckmask = 4'b0001;
+    endcase
+end
+
+always @(posedge clk, posedge rst) begin
+    if( rst ) begin
+        ckdiv <= 0;
+        ckot  <= 0;
+    end else begin
+        ckot <= cen && (ckdiv & ckmask)==ckmask;
+        if( cen ) ckdiv <= ckdiv + 1'd1;
+    end
+end
+
 always @(posedge clk) begin
     casez(debug_bus[3:0])
         4'b0???: st_dout <= pout[debug_bus[2:0]];
@@ -58,6 +81,7 @@ always @(posedge clk, posedge rst) begin
         pout[0] <= 0; pout[1] <= 0; pout[2] <= 0; pout[3] <= 0;
         pout[4] <= 0; pout[5] <= 0; pout[6] <= 0; pout[7] <= 0;
         dir     <= 0; // ports set as input
+        cnt     <= 0;
     end else begin
         case(addr)
             0: dout <= pa_o;

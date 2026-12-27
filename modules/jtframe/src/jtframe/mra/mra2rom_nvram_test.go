@@ -17,7 +17,7 @@ func TestMra2romSavesROMAndNVRAMDefaults(t *testing.T) {
 	root.AddNode("setname", "defaults")
 	root.AddNode("rom").AddAttr("index", "0").AddNode("part", "01 02 03")
 	root.AddNode("rom").AddAttr("index", "2").AddNode("part", "ab cd")
-	if e := Mra2rom(&root, true, t.TempDir()); e != nil {
+	if e := Mra2rom(&root, true, t.TempDir(), false); e != nil {
 		t.Fatal(e)
 	}
 	for name, want := range map[string][]byte{"defaults.rom": {1, 2, 3}, "DEFAULTS.RAM": {0xab, 0xcd}} {

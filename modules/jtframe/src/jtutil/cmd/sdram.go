@@ -5,9 +5,6 @@
 package cmd
 
 import (
-	"fmt"
-	"os"
-
 	"github.com/spf13/cobra"
 	sdramexec "jtutil/sdram"
 )
@@ -21,7 +18,7 @@ var sdramCmd = &cobra.Command{
 	Use:   "sdram [game-name]",
 	Short: "Convert .rom files to sdram files for quick simulation",
 	Long:  man_blurb("jtutil-sdram", "Convert .rom files into SDRAM bank files for simulation."),
-	Run:   run_sdram,
+	RunE:  run_sdram,
 	Args:  cobra.MaximumNArgs(1),
 }
 
@@ -32,14 +29,12 @@ func init() {
 	sdramCmd.Flags().StringSliceVarP(&sdram_undef, "undef", "u", nil, "Undefine macros while parsing macros.def")
 }
 
-func run_sdram(cmd *cobra.Command, args []string) {
-	err := sdramexec.RunWithOptions(args, verbose, sdramexec.RunOptions{
+func run_sdram(cmd *cobra.Command, args []string) error {
+	cmd.SilenceUsage = true
+	return sdramexec.RunWithOptions(args, sdramexec.RunOptions{
+		Verbose:  verbose,
 		ApplySim: sdram_sim,
 		Target:   sdram_target,
 		Undef:    sdram_undef,
 	})
-	if err != nil {
-		fmt.Println(err.Error())
-		os.Exit(1)
-	}
 }

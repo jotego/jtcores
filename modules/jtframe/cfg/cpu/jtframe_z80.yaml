@@ -7,3 +7,4 @@ jtframe:
   - from: ram
     get:
       - jtframe_dual_nvram.v
+      - jtframe_ram.v

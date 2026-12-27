@@ -170,10 +170,11 @@ wire [ 7:0] mcu_dout_s;
 wire        mcu_wr_s, mcu_acc_s, mcu_rd_s;
 
 // select between CPU or MCU access to registers
-wire [4:0] asel   = cpu_sel ? addr[5:1] : mcu_addr_s[4:0];
-wire [7:0] din    = cpu_sel ? cpu_dout[7:0] : mcu_dout_s;
 wire       wren_cpu = ~cpu_asn & ~cpu_dswn[0] & none;
 wire       wren_mcu = mcu_en & mcu_wr_s;
+wire       cpu_wsel = cpu_sel & ~wren_mcu;
+wire [4:0] asel   = cpu_wsel ? addr[5:1] : mcu_addr_s[4:0];
+wire [7:0] din    = cpu_wsel ? cpu_dout[7:0] : mcu_dout_s;
 wire       inta_n = ~&{ cpu_fc, ~cpu_asn }; // interrupt ack.
 reg        wren_cpu_l, wren_mcu_l, bus_busy_l;
 wire       wredge_cpu = wren_cpu & ~wren_cpu_l;
@@ -235,24 +236,24 @@ end
 // `endif
 
 
-function check(input [2:0] region );
-    case( mmr[ {1'b1, region[2:0], 1'b0 } ][1:0] )
-        0: check = addr_out[23:16] == mmr[ {1'b1, region[2:0], 1'b1 } ];      //   64 kB
-        1: check = addr_out[23:17] == mmr[ {1'b1, region[2:0], 1'b1 } ][7:1]; //  128 kB
-        2: check = addr_out[23:19] == mmr[ {1'b1, region[2:0], 1'b1 } ][7:3]; //  512 kB
-        3: check = addr_out[23:21] == mmr[ {1'b1, region[2:0], 1'b1 } ][7:5]; // 2048 kB
+function check(input [1:0] size, input [7:0] base, input [23:16] a );
+    case( size )
+        0: check = a[23:16] == base;      //   64 kB
+        1: check = a[23:17] == base[7:1]; //  128 kB
+        2: check = a[23:19] == base[7:3]; //  512 kB
+        3: check = a[23:21] == base[7:5]; // 2048 kB
     endcase
 endfunction
 
-always @(addr_out,cpu_fc,mmr,inta_n) begin
-    active[0] = check(0);
-    active[1] = check(1) && active[0]==0;
-    active[2] = check(2) && active[1:0]==0;
-    active[3] = check(3) && active[2:0]==0;
-    active[4] = check(4) && active[3:0]==0;
-    active[5] = check(5) && active[4:0]==0;
-    active[6] = check(6) && active[5:0]==0;
-    active[7] = check(7) && active[6:0]==0;
+always @* begin
+    active[0] = check(mmr[16][1:0],mmr[17],addr_out[23:16]);
+    active[1] = check(mmr[18][1:0],mmr[19],addr_out[23:16]) && active[0]==0;
+    active[2] = check(mmr[20][1:0],mmr[21],addr_out[23:16]) && active[1:0]==0;
+    active[3] = check(mmr[22][1:0],mmr[23],addr_out[23:16]) && active[2:0]==0;
+    active[4] = check(mmr[24][1:0],mmr[25],addr_out[23:16]) && active[3:0]==0;
+    active[5] = check(mmr[26][1:0],mmr[27],addr_out[23:16]) && active[4:0]==0;
+    active[6] = check(mmr[28][1:0],mmr[29],addr_out[23:16]) && active[5:0]==0;
+    active[7] = check(mmr[30][1:0],mmr[31],addr_out[23:16]) && active[6:0]==0;
     none = active==0;
     if( !inta_n ) begin
         active = 0; // irq ack or end of bus cycle
@@ -347,7 +348,7 @@ always @(posedge clk) begin
         if( none || !bus_mcu || mmr[4][3] || &cpu_fc[2:0]) status_msb<=1;
         if( wredge_mcu || (wredge_cpu && cpu_sel) ) begin
             case( asel )
-                4: mmr[4] <= din | { 5'd0, {3{cpu_sel}}};
+                4: mmr[4] <= din | { 5'd0, {3{cpu_wsel}}};
                 default: mmr[ asel ] <= din;
             endcase
             if( asel == 3 )

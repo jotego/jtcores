@@ -5,15 +5,32 @@ twitter="-"
 
 [parse]
 sourcefile=[ "nemesis.cpp" ]
-# nemesis.cpp also holds Salamander, TwinBee, Konami GT, City Bomber... which
-# this core does not implement. Keep only the machines using the GX400 ROM
-# board (nemesis + nemesisuk).
-mustbe.machines=[ "nemesis" ]
-skip.setnames=[ "gradius" ]
- 
+mustbe.machines=[ "nemesis", "konamigt" ]
+skip.setnames=[ "gradius", "rf2" ]
+
+[Audio]
+# jtutil regression loudness, -23 LUFS target
+volume = [
+    { machine="konamigt", value=0x53 },
+    { machine="nemesis",  value=0x3E },
+]
+
 [buttons]
 names=[
+    { setname="konamigt", names="Accelerator,Brake,-,Gear Shift", map="AB-Y" },
     { names="Option,Fire,Bomb", map="YBA" },
+]
+
+[dipsw]
+extra=[
+    # not on the PCB, see hdl/jtnemsis_game.v
+    { setnames=["konamigt"], name="Gear Indicator", bits="24", options="On,Off" },
+]
+
+[header]
+fill=0
+registers=[
+    { name="konamigt", pos="0[0]", values=[{ setname="konamigt", value=1 }] },
 ]
 
 [ROM]

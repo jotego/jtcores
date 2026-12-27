@@ -224,7 +224,7 @@ wire [1:0] dial_x, dial_y;
 
 ////////////////////   CLOCKS   ///////////////////
 
-wire clk_sys, clk_rom, clk96, clk96sh, clk48, clk48sh, clk24;
+wire clk_sys, clk_rom, clk96, clk96sh, clk48, clk48sh, clk24, clk_dq;
 wire game_rst, game_service, game_tilt, rst, rst_n;
 wire clk_pico;
 wire pxl2_cen, pxl_cen;
@@ -319,6 +319,12 @@ jtframe_rst_sync u_reset24(
 `endif
 
 assign clk_pico = clk48;
+
+`ifdef JTFRAME_SDRAM96
+assign clk_dq = clk_rom;
+`else
+assign clk_dq = `JTFRAME_180SHIFT ? clk_rom : clk48sh;
+`endif
 
 generate
     if( `JTFRAME_180SHIFT == 0 ) begin
@@ -581,7 +587,7 @@ u_frame(
     .DDRAM_DIN      ( DDRAM_DIN      ),
 
     // SDRAM interface
-    .SDRAM_CLK      ( SDRAM_CLK      ),
+    .clk_dq         ( clk_dq         ),
     .SDRAM_DQ       ( SDRAM_DQ       ),
     .SDRAM_A        ( SDRAM_A        ),
     .SDRAM_DQML     ( SDRAM_DQML     ),

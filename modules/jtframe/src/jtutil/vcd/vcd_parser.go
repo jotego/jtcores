@@ -7,7 +7,6 @@ package vcd
 import (
 	"fmt"
 	"math/big"
-	"os"
 	"regexp"
 	"slices"
 	"sort"
@@ -17,7 +16,7 @@ import (
 
 type VCDSignal struct {
 	Scope, Name    string
-	alias          string
+	Alias          string
 	MSB, LSB       int // Signals are stored up to 128 bits split across ValueHi:Value.
 	Value, ValueHi uint64
 	copy, copyHi   uint64
@@ -27,66 +26,22 @@ type VCDSignal struct {
 	}
 }
 
-type parsedVCDValue struct {
-	alias  string
-	lo, hi uint64
-	ok     bool
+type ParsedValue struct {
+	Alias  string
+	Lo, Hi uint64
+	Ok     bool
 }
 
 type VCDData map[string]*VCDSignal
-type boolSet struct {
-	v   validator
-	set map[string]bool
-}
-
 type Hierarchy struct {
 	Nested  map[string]*Hierarchy
 	Signals map[string]*VCDSignal
 }
 
-func (bset boolSet) Dump() {
-	for k, each := range bset.set {
-		if each {
-			fmt.Printf("%s\n", k)
-		}
-	}
-}
-
-type validator interface {
-	validate(name string) bool
-}
-
-func newBoolSet(v validator) *boolSet {
-	return &boolSet{
-		v:   v,
-		set: make(map[string]bool),
-	}
-}
-
-func (b *boolSet) Update(all_names ...string) {
-	for _, name := range all_names {
-		turnon := true
-		if name[0] == '-' {
-			turnon = false
-			name = name[1:]
-		}
-		if !b.v.validate(name) {
-			fmt.Printf("Couldn't find %s\n", name)
-			continue
-		}
-		b.set[name] = turnon
-	}
-}
-
-func (b *boolSet) Remove(all_names ...string) {
-	for _, name := range all_names {
-		b.set[name] = false
-	}
-}
-
-func (b boolSet) IsSet(name string) bool {
-	valid, _ := b.set[name]
-	return valid
+// ConcatWith shows p above the signal's MSB in its value
+func (this *VCDSignal) ConcatWith(p *VCDSignal) {
+	this.Concat.p = p
+	this.Concat.at = this.MSB + 1
 }
 
 func (this *VCDSignal) Dump() {
@@ -352,7 +307,7 @@ func RenameRegs(ss VCDData) {
 		}
 	}
 	concatSeries := func(prefix string) {
-		for k := 0; k < 8; k++ {
+		for k := range 8 {
 			L := fmt.Sprintf("%s%d", prefix, k)
 			H := fmt.Sprintf("%s%dH", prefix, k)
 			concatHL(H, L)
@@ -364,7 +319,7 @@ func RenameRegs(ss VCDData) {
 	concatHL("PcH", "PcL")
 }
 
-func formatTime(t uint64) string {
+func FormatTime(t uint64) string {
 	tpico := t
 	t /= 1000 // ignore ps
 	if t == 0 {
@@ -469,8 +424,8 @@ func (this *Hierarchy) Dump(indent string) {
 	}
 }
 
-func HierValues(h *Hierarchy) map[string]interface{} {
-	r := make(map[string]interface{})
+func HierValues(h *Hierarchy) map[string]any {
+	r := make(map[string]any)
 	for name, each := range h.Signals {
 		r[name] = each.Value
 	}
@@ -480,7 +435,7 @@ func HierValues(h *Hierarchy) map[string]interface{} {
 	return r
 }
 
-func replaceHex(s string) string {
+func ReplaceHex(s string) string {
 	re := regexp.MustCompile("\\$[a-fA-F0-9]+")
 	matches := re.FindAllString(s, -1)
 	for _, each := range matches {
@@ -490,7 +445,7 @@ func replaceHex(s string) string {
 	return s
 }
 
-func setSignal(s string, hier *Hierarchy) {
+func SetSignal(s string, hier *Hierarchy) {
 	tokens := strings.Split(s, "=")
 	if len(tokens) != 2 {
 		fmt.Println("Wrong expression ", s)
@@ -526,34 +481,6 @@ func findSignal(s string, h *Hierarchy) *VCDSignal {
 	return signal
 }
 
-func (this *NameValue) showDiff(o NameValue) bool {
-	if o == nil || len(o) == 0 || len(*this) == 0 {
-		return true
-	}
-	cnt := 0
-	diff := false
-	for k, v := range *this {
-		v2, f := o[k]
-		if f && v != v2 {
-			if k == "frame_cnt" {
-				fmt.Printf("%s='d%d\t", k, v)
-			} else {
-				fmt.Printf("%s=%x\t", k, v)
-			}
-			cnt++
-			if cnt == 8 {
-				cnt = 0
-				fmt.Print("\n")
-			}
-			diff = true
-		}
-	}
-	if cnt != 0 {
-		fmt.Printf("\n")
-	}
-	return diff
-}
-
 func (file *LnFile) NextVCD(ss VCDData) bool {
 	// fmt.Printf("%s (#%d @%d):\n",file.fname,file.time, file.line)
 	for file.Scan() {
@@ -562,9 +489,9 @@ func (file *LnFile) NextVCD(ss VCDData) bool {
 			file.time, _ = strconv.ParseUint(txt[1:], 10, 64)
 			return true
 		}
-		parsed := parseValue(txt)
-		if parsed.ok {
-			assign(parsed, ss)
+		parsed := ParseValue(txt)
+		if parsed.Ok {
+			Assign(parsed, ss)
 		}
 	}
 	return false // EOF
@@ -585,14 +512,14 @@ func (file *LnFile) NextChangeIn(ss VCDData, names []string) bool {
 			}
 		}
 		// fmt.Printf("\t%s\n",txt)
-		parsed := parseValue(txt)
-		if !parsed.ok {
+		parsed := ParseValue(txt)
+		if !parsed.Ok {
 			continue
 		}
-		if slices.Contains(names, parsed.alias) {
+		if slices.Contains(names, parsed.Alias) {
 			found = true
 		}
-		assign(parsed, ss)
+		Assign(parsed, ss)
 	}
 	return false // EOF
 }
@@ -606,14 +533,17 @@ func (file *LnFile) MoveTo(ss VCDData, t0 uint64) bool {
 	return good
 }
 
-func LoadVCD(filename string) (*LnFile, VCDData) {
+func LoadVCD(filename string) (*LnFile, VCDData, error) {
 	ln_file := &LnFile{}
-	ln_file.Open(filename)
-	vcd_data := GetSignals(ln_file)
-	return ln_file, vcd_data
+	if e := ln_file.Open(filename); e != nil {
+		return nil, nil, e
+	}
+	vcd_data, e := GetSignals(ln_file)
+	return ln_file, vcd_data, e
 }
 
-func GetSignals(file *LnFile) VCDData {
+// GetSignals reads the VCD header and the initial values
+func GetSignals(file *LnFile) (VCDData, error) {
 	ss := make(VCDData)
 	scope := ""
 	type Mode int
@@ -633,9 +563,23 @@ scan_through:
 				if len(tokens) == 0 {
 					continue
 				}
+				if txt[0] == '#' {
+					stamp_line := file.line
+					if file.Scan() && strings.HasPrefix(file.Text(), "$dumpvars") {
+						mode = INIT
+						continue
+					}
+					// no $dumpvars, as in Verilator files: the
+					// data start at this time stamp
+					file.reset_line = stamp_line - 1
+					file.Reset()
+					return ss, file.Err()
+				}
 				switch tokens[0] {
 				case "$date", "$version", "$timescale":
-					mode = PASS
+					if tokens[len(tokens)-1] != "$end" {
+						mode = PASS
+					}
 				case "$scope":
 					{
 						if tokens[1] != "module" {
@@ -663,7 +607,7 @@ scan_through:
 						}
 						s := &VCDSignal{
 							Scope: scope,
-							alias: tokens[3],
+							Alias: tokens[3],
 						}
 						bracket_str := tokens[4]
 						bracket := 0
@@ -693,7 +637,7 @@ scan_through:
 								s.LSB, _ = strconv.Atoi(parts[1])
 							}
 						}
-						ss[s.alias] = s
+						ss[s.Alias] = s
 					}
 				case "$dumpvars":
 					mode = INIT
@@ -704,9 +648,9 @@ scan_through:
 				if txt == "$end" {
 					break scan_through
 				}
-				parsed := parseValue(txt)
-				if parsed.ok {
-					assign(parsed, ss)
+				parsed := ParseValue(txt)
+				if parsed.Ok {
+					Assign(parsed, ss)
 				}
 			}
 		case PASS:
@@ -718,21 +662,21 @@ scan_through:
 		}
 	}
 	file.SetResetLine()
-	return ss
+	return ss, file.Err()
 }
 
-func assign(v parsedVCDValue, ss VCDData) {
-	p, _ := ss[v.alias]
+func Assign(v ParsedValue, ss VCDData) {
+	p, _ := ss[v.Alias]
 	if p == nil {
-		if v.alias == "" || v.alias == " " {
-			fmt.Println("vcd_parser: called assign with no signal alias")
-			os.Exit(1)
+		if v.Alias == "" || v.Alias == " " {
+			fmt.Println("Warning: VCD value without a signal alias")
+			return
 		}
-		fmt.Printf("Warning: signal VCDData aliased as -> %s <- not found\n", v.alias)
+		fmt.Printf("Warning: signal VCDData aliased as -> %s <- not found\n", v.Alias)
 		return
 	}
-	p.Value = v.lo
-	p.ValueHi = v.hi
+	p.Value = v.Lo
+	p.ValueHi = v.Hi
 }
 
 func parseHex128(txt string) (uint64, uint64) {
@@ -762,9 +706,9 @@ func parseBits128(bits string) (uint64, uint64) {
 	return hi, lo
 }
 
-func parseValue(txt string) parsedVCDValue {
+func ParseValue(txt string) ParsedValue {
 	if txt == "" {
-		return parsedVCDValue{}
+		return ParsedValue{}
 	}
 	switch txt[0] {
 	case '0', '1', 'x', 'X', 'z', 'Z':
@@ -772,18 +716,18 @@ func parseValue(txt string) parsedVCDValue {
 		if txt[0] == '1' {
 			v = 1
 		}
-		return parsedVCDValue{alias: txt[1:], lo: v, ok: true}
+		return ParsedValue{Alias: txt[1:], Lo: v, Ok: true}
 	case 'b':
 		var s int
 		for s = 1; s < len(txt) && txt[s] != ' '; s++ {
 		}
 		hi, lo := parseBits128(txt[1:s])
 		s++
-		return parsedVCDValue{alias: txt[s:], lo: lo, hi: hi, ok: true}
+		return ParsedValue{Alias: txt[s:], Lo: lo, Hi: hi, Ok: true}
 	case 'r':
-		return parsedVCDValue{}
+		return ParsedValue{}
 	default:
 		fmt.Printf("Warning: unexpected value definition %s\n", txt)
-		return parsedVCDValue{}
+		return ParsedValue{}
 	}
 }

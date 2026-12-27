@@ -29,7 +29,7 @@ bustest:
     checklist:
       - "Jumpers: unknown (no board-level schematic: gaelco-gae1.pdf only covers the FPGA logic). The odd socket holds a 27C020 next to a 27C040: check for a 2M/4M jumper on pin 1 (VPP/A18) of D16"
       - "Plain MC68000P10 at 12 MHz, no protection MCU on Thunder Hoop (only the video RAM write encryption, which only scrambles data)."
-      - "Box 18 lists two Thunder Hoop entries; one is described as a 5-title multigame: that board may be a different PCB with another ROM layout, so check the program ROM labels (th18dea1.040 / th161eb4.020, 'program.d18' / 'program.d16') before removing chips. vram_wr writes 0x5A5A to tile 0 of the video RAM (harmless, the screen is not set up)."
+      - "A Thunder Hoop 5-title multigame board may be a different PCB with another ROM layout, so check the program ROM labels (th18dea1.040 / th161eb4.020, 'program.d18' / 'program.d16') before removing chips. vram_wr writes 0x5A5A to tile 0 of the video RAM (harmless, the screen is not set up)."
       - "Do not touch: 0x108000-0x108007 (scroll registers, harmless but unneeded), 0x70000B (coin lockout/counters via 74LS259), 0x70000D (OKI bank), 0x70000F (OKI6295 commands)."
       - "Core decoder: ROM 0x000000-0x0FFFFF, VRAM 0x100000-0x103FFF, palette 0x200000-0x2007FF, sprites 0x440000-0x440FFF, I/O 0x7000xx, RAM 0xFF0000-0xFFFFFF; no core wait states besides SDRAM. .rom: 8-byte JTFRAME header, reset vector SSP=0 PC=0x400 stored byte-swapped at 0x08."
       - "PCB 2026-11-21: every work RAM access hung because the odd-lane PicoROM had pin 2 (ROM A16) shorted to ground, holding CPU A17 low (0xFFxxxx became 0xFDxxxx). Video RAM, palette, sprite and I/O cases (A17 = 0) were valid. Re-measure the RAM cases with healthy units."

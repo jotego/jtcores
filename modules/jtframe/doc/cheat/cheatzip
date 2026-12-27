@@ -1,7 +1,12 @@
 #!/bin/bash
+# MRHOST holds the MiSTer host name and MISTERPASSWD its root password
+if [ -z "$MRHOST" ] || [ -z "$MISTERPASSWD" ]; then
+    echo "Define MRHOST and MISTERPASSWD"
+    exit 1
+fi
 FILE=$(basename $1 .s)
 opbasm -6 -x -m 1024 $FILE.s || exit $?
 pico2hex $FILE.hex
 zip cheat.zip $FILE.bin || exit $?
-sshpass -p 1 scp cheat.zip root@MiSTer.home:/media/fat/games/mame
+sshpass -p "$MISTERPASSWD" scp cheat.zip "root@$MRHOST:/media/fat/games/mame"
 

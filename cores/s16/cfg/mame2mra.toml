@@ -136,3 +136,12 @@ order = [
 remove = [
     "ic93-de1b.bin", "ic17-5f7c.bin" # fantzonepr
 ]
+
+[Audio]
+volume = [
+    { setname="aceattaca", value=0xA3 },
+    { machine="afighter", value=0x54 },
+    { machine="alexkidd", value=0xFF },
+    { machine="quartet", value=0x63 },
+    { machine="sdi", value=0xD4 },
+]

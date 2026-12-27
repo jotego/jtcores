@@ -6,7 +6,7 @@ package vcd
 
 import (
 	"bufio"
-	"log"
+	"fmt"
 	"os"
 )
 
@@ -19,26 +19,37 @@ type LnFile struct {
 	fname       string
 	offset      int64
 	line_offset map[int]int64
+	err         error
 }
 
-func (ln *LnFile) Open(fname string) {
+// Lines in VCD files can be long, for instance $var lines with many
+// scopes or wide signals
+const lnfile_max_line = 1 << 30
+
+func (ln *LnFile) Open(fname string) error {
 	var e error
 	ln.f, e = os.Open(fname)
 	if e != nil {
-		log.Fatal(e)
+		return e
 	}
 	ln.fname = fname
 	ln.make_scanner()
+	return nil
 }
 
 func (ln *LnFile) make_scanner() {
-	ln.scn = bufio.NewScanner(ln.f)
+	ln.new_scanner()
 	ln.line = 0
 	ln.offset = 0
 	if ln.line_offset == nil {
 		ln.line_offset = make(map[int]int64)
 	}
 	ln.line_offset[0] = 0
+}
+
+func (ln *LnFile) new_scanner() {
+	ln.scn = bufio.NewScanner(ln.f)
+	ln.scn.Buffer(make([]byte, 0, 64*1024), lnfile_max_line)
 }
 
 func (ln *LnFile) Scan() bool {
@@ -51,13 +62,18 @@ func (ln *LnFile) Scan() bool {
 		ln.line++
 		ln.line_offset[ln.line] = line_offset
 		ln.offset += int64(len(txt) + 1)
-		if ln.scn.Err() != nil {
-			log.Fatal(ln.scn.Err())
-		}
 		return true
-	} else {
-		return false
 	}
+	if e := ln.scn.Err(); e != nil {
+		ln.err = fmt.Errorf("%s: line %d: %w", ln.fname, ln.line+1, e)
+	}
+	return false
+}
+
+// Err returns the read error that ended scanning, if any. Scan stops at a
+// read error, so callers check Err once they finish reading
+func (ln *LnFile) Err() error {
+	return ln.err
 }
 
 func (ln *LnFile) Close() {
@@ -92,7 +108,7 @@ func (ln *LnFile) RewindTo(line int, time uint64) bool {
 	offset, ok := ln.line_offset[line]
 	if ok {
 		ln.f.Seek(offset, 0)
-		ln.scn = bufio.NewScanner(ln.f)
+		ln.new_scanner()
 		ln.line = line - 1
 		ln.offset = offset
 		if line == 0 {
@@ -114,6 +130,18 @@ func (ln *LnFile) RewindTo(line int, time uint64) bool {
 
 func (ln *LnFile) Time() uint64 {
 	return ln.time
+}
+
+func (ln *LnFile) SetTime(t uint64) {
+	ln.time = t
+}
+
+func (ln *LnFile) Line() int {
+	return ln.line
+}
+
+func (ln *LnFile) Fname() string {
+	return ln.fname
 }
 
 func (ln *LnFile) Text() string {

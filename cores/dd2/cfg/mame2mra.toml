@@ -33,7 +33,7 @@ skip.setnames=[
 
 [Audio]
 volume = [
-    { machine="ddragon2", value=0xFF },
+    { machine="ddragon2", value=0xC7 },
 ]
 
 [buttons]
@@ -70,4 +70,33 @@ order=[
     "oki",
     "chars", "tiles", "sprites", "sub",
     "proms"
+]
+
+patches=[
+    # World only. HD6309 native mode and VBLANK sprite copy from doc/fast-main.asm.
+    { setname="ddragon2", altversion="Fast", offset=0x02001B, data="BD FD 18" },
+    { setname="ddragon2", altversion="Fast", offset=0x020056, data="7E FE 02" },
+    { setname="ddragon2", altversion="Fast", offset=0x027D18, data="11 3D 01 7E FE 95" },
+    { setname="ddragon2", altversion="Fast", offset=0x027E02, data="10 38 8E 20 81 10 8E 28 00 10 86 01 7C 11 38 12 10 39 EC 1E 8C 21 FD 7E 80 66" },
+    # The sprite CPU caches the previous ordered list (eight to
+    # twelve descriptors), its scroll and the output count in private RAM.
+    # Shared 21FF/C1FF marks whether the previous output is still valid.
+    # Bank 0 invalidates before clearing a shared sprite RAM suffix.
+    # Bank 5 invalidates before clearing the ending's shared sprite area.
+    { setname="ddragon2", altversion="Fast", offset=0x0001FD, data="7E FC D2 12" },
+    { setname="ddragon2", altversion="Fast", offset=0x017DD6, data="BD FC E8" },
+    { setname="ddragon2", altversion="Fast", offset=0x027CD2, data="7F 21 FF 34 04 C6 05 7E 42 01" },
+    { setname="ddragon2", altversion="Fast", offset=0x027CE8, data="7F 21 FF 8E 20 81 39" },
+    # Z80 patches from doc/sprite-cache.asm.
+    { setname="ddragon2", altversion="Fast", offset=0x210042, data="C3 2A BA" },
+    { setname="ddragon2", altversion="Fast", offset=0x210097, data="C3 99 B9" },
+    { setname="ddragon2", altversion="Fast", offset=0x210260, data="78 07 07 E6 03 C3 6D 02" },
+    { setname="ddragon2", altversion="Fast", offset=0x210346, data="C3 40 BA" },
+    { setname="ddragon2", altversion="Fast", offset=0x21B999, data="3A FD C1 B7 C2 20 BA 3A 00 C0 FE 41 38 79 FE 62 30 75 E6 07 3D 20 70 3A FF C1 B7 28 3E 2A F9 C1" },
+    { setname="ddragon2", altversion="Fast", offset=0x21B9B9, data="ED 5B B1 C2 ED 52 20 33 2A FB C1 ED 5B B3 C2 ED 52 20 28 3A 00 C0 21 30 C2 BE 20 1F 3D 47 2C 11" },
+    { setname="ddragon2", altversion="Fast", offset=0x21B9D9, data="01 C0 1A BE 20 15 1C 2C 10 F8 3A FF C1 B7 28 0B 3A B5 C2 32 FD C1 AF 32 00 C0 C9 3A 00 C0 4F 06" },
+    { setname="ddragon2", altversion="Fast", offset=0x21B9F9, data="00 21 00 C0 11 30 C2 ED B0 2A F9 C1 22 B1 C2 2A FB C1 22 B3 C2 3E 01 32 FF C1 21 01 C0 CD 9A 00" },
+    { setname="ddragon2", altversion="Fast", offset=0x21BA19, data="3A FD C1 32 B5 C2 C9 AF 32 FF C1 21 01 C0 C3 9A 00 32 26 C2 32 FF C1 C3 45 00" },
+    { setname="ddragon2", altversion="Fast", offset=0x21BA40, data="ED 5B 0A C2 21 21 C2 01 05 00 ED A0 ED A0 ED A0 ED A0 ED A0 ED 53 0A C2 2A 08 C2 3A FD C1 3C 32" },
+    { setname="ddragon2", altversion="Fast", offset=0x21BA60, data="FD C1 FE 4B D0 3A 13 C2 3D 32 13 C2 C8 C3 15 02" },
 ]

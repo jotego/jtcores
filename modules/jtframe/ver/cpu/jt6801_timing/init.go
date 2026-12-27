@@ -18,8 +18,8 @@ func main() {
 	if err := cmd.Run(); err != nil {
 		panic(err)
 	}
-	assertDigest("6801.uc", "61bf360b0e0bddb9170594d80735e9f543f4081511afab95a572b270e6f560ca")
-	assertDigest("6801.vh", "093bfc8af68b6faafb754ee876ed5724c8a7974604cd89d5694a9a7c29b1cd7e")
+	assertDigest("6801.uc", "4753399ca3f3d5e6c64d4ffd5bd6554e41603deb404841550fdf6549013236ea")
+	assertDigest("6801.vh", "a9ae7e338dfbef7c932dc05344bdd9acd9590956a907d4c1313c67a7d8439fc1")
 	checkOtherProfile("6301", "445163a157db81389aa36da928bde9615943305547283ab64bd47614eafa83db")
 	// Icarus rejects the existing ctrl source's implicit-net uses because the
 	// generated include precedes declarations. Keep a suite-local equivalent

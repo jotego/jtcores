@@ -1,6 +1,17 @@
 [global]
 author=["jotego"]
 
+[Audio]
+volume = [
+	{ machine="nycaptor", value=0xEB },
+	{ machine="cyclshtg", value=0xEC },
+    { machine="flstory", value=0xE3 },
+    { machine="onna34ro", value=0x4E },
+    { machine="rumba", value=0x72 },
+    { machine="victnine", value=0xBB },
+    { setname="bronx", value=0xEC },
+]
+
 [buttons]
 names=[
 	{ machine="flstory",  names="Shot,Jump" },

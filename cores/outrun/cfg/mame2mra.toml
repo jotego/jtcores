@@ -24,7 +24,6 @@ delete=[{names=["Unused","Unknown","Credits"]}]
 bitcnt = 18
 
 extra=[
-{ name="Gear Button",    bits="16", options="Toggle,Hold for Low" },
 { name="Gear Indicator", bits="17", options="On,Off", setnames=[
     "outrun","outrunra","outrundx","outrundxa","outrundxj","outruneh","outruneha","outrundxeh","outrundxeha",
     "toutrun","toutrunj","toutrun1","toutrun2","toutrun3","toutrunj1" ] },

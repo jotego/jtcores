@@ -26,8 +26,6 @@ You can read the whole license file at http://www.gnu.org/licenses/
 //  K0005292 Video Timing Generator
 //================================================================================
 
-`default_nettype none
-
 module jtnemsis_k5292
 (
 	input               rst_n,          // RESET signal on negative edge

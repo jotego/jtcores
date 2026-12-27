@@ -20,7 +20,6 @@ module jtpang_main(
     input               LHBL,
     input         [2:0] hcnt,
     input               dip_pause,
-    input               init_n,
     output reg          char_en,
     output reg          obj_en,
     output reg          video_enq,
@@ -178,10 +177,6 @@ function [3:0] reverse( input [3:0] a );
 endfunction
 
 always @(posedge clk) begin
-    // init_n low means that the game had no NVRAM contents
-    // and needs to run the initialization procedure. This
-    // is needed for Super Pang. If the MRA could have a
-    // default value for the NVRAM, this wouldn't be needed
     cab_dout <= 8'hff;
     case( A[1:0] )
         0:
@@ -190,7 +185,7 @@ always @(posedge clk) begin
                     cab_dout <= { coin, service, 5'h1f, service };
                 default:
                     cab_dout <= { coin, service, 2'b11,
-                    cab_1p[0] & init_n, 1'b1, cab_1p[1], 1'b1 };
+                    cab_1p[0], 1'b1, cab_1p[1], 1'b1 };
             endcase
         1: begin
             case( ctrl_type )

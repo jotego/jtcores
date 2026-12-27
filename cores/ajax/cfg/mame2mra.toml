@@ -36,3 +36,8 @@ regions = [
 ]
 
 order = [ "maincpu", "sub", "audiocpu", "k007232_1", "k007232_2", "k052109", "k051960", "k051316", "proms" ]
+
+[Audio]
+volume = [
+    { machine="ajax", value=0xB1 },
+]

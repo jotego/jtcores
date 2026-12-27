@@ -18,7 +18,7 @@ clocks:
 
 audio:
   rsum: 10k
-  missing_info: true
+  # missing information
   channels:
     - { name: jt03_fm,  module: jt03_fm,  rsum: 10k }
     - { name: jt03_psg, module: jt03_psg, rsum: 10k }

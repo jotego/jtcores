@@ -5,8 +5,16 @@ SCENE=1
 if [ ! -z "$1" ]; then
 	SCENE="$1"
 fi
-jtutil fold fix-raw.bin fix.bin  --bit 10
-# jtutil fold scr-raw.bin vram.bin --bit 7
+# Move address bit 10 to bit 0
+python3 - fix-raw.bin fix.bin 10 <<'PY'
+import sys
+data=open(sys.argv[1],"rb").read()
+b=int(sys.argv[3])
+out=bytearray(len(data))
+for i,d in enumerate(data):
+    out[(i&~((1<<(b+1))-1))|((i>>b)&1)|((i&((1<<b)-1))<<1)]=d
+open(sys.argv[2],"wb").write(out)
+PY
 mkdir -p scenes/$SCENE
 cat pal.bin fix.bin vram.bin objram.bin > scenes/$SCENE/dump.bin
 echo "Created scene $SCENE"

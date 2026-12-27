@@ -1,0 +1,34 @@
+sys1:
+  - get:
+    - "*.v"
+s16b:
+  - get:
+    - jtmc8123.v
+jt8255:
+  - get:
+    - jt8255.v
+jt8051:
+  - get:
+    - jt8051.yaml
+jt12:
+  - get:
+    - jt89.yaml
+jtframe:
+  - from: cpu
+    get:
+      - jtframe_z80.yaml
+  - from: video
+    get:
+      - jtframe_vtimer.v
+  - from: video/tilemap
+    get:
+      - jtframe_tilemap.v
+      - jtframe_scroll.v
+      - jtframe_scroll_offset.v
+  - from: ram
+    get:
+      - jtframe_obj_buffer.v
+      - jtframe_ram_rst.v
+  - from: keyboard
+    get:
+      - jt4701.v

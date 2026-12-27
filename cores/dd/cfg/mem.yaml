@@ -32,8 +32,8 @@ audio:
     # - no antialiasing filter
     # - too much filtering for FM
     # I am assuming using a more sensible circuit here:
-    - { name: pcm_a, module: jt5205, rsum: 40k, rc: [{ r: 10k, 4n }] }
-    - { name: pcm_b, module: jt5205, rsum: 40k, rc: [{ r: 10k, 4n }] }
+    - { name: pcm_a, module: jt5205, rsum: 40k, rc: [{ r: 10k, c: 4n }] } # 4 kHz anti-aliasing
+    - { name: pcm_b, module: jt5205, rsum: 40k, rc: [{ r: 10k, c: 4n }] }
     - { name: fm,    module: jt51,   rsum: 20k, rc: [{ r: 1rout, c: 1.2n }]}
 sdram:
   banks:

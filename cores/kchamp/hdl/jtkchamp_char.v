@@ -5,7 +5,6 @@
 module jtkchamp_char(
     input               rst,
     input               clk,        // 48 MHz
-    input               clk24,      // 24 MHz
 
     input               pxl_cen,
     input        [ 8:0] vdump,
@@ -64,7 +63,7 @@ end
 
 jtframe_dual_ram #(.SIMFILE("chlo.bin")) u_low(
     // CPU
-    .clk0   ( clk24     ),
+    .clk0   ( clk       ),
     .data0  ( cpu_dout  ),
     .addr0  (cpu_addr[9:0]),
     .we0    ( we_lo     ),
@@ -79,7 +78,7 @@ jtframe_dual_ram #(.SIMFILE("chlo.bin")) u_low(
 
 jtframe_dual_ram #(.SIMFILE("chhi.bin")) u_high(
     // CPU
-    .clk0   ( clk24     ),
+    .clk0   ( clk       ),
     .data0  ( cpu_dout  ),
     .addr0  (cpu_addr[9:0]),
     .we0    ( we_hi     ),

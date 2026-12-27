@@ -15,12 +15,12 @@ clocks:
         - cen_opn
 audio:
   rsum: 56k
-  missing_info: true  # psg gain should be calculated better
   channels:
     - { name: opn, module: jt03_fm, rsum: 56k }
     - { name: opl, module: jtopl2,  rsum: 56k }
-    # three channels joined after 1kOhm x 3 res, then 470 Ohm to ground
-    - { name: psg, module: jt03_psg,   rsum: 56.5k, att: 0.047ay }
+    # PSG A, B, C joined through 1k each, 470 Ohm to ground (R4-R6, R10).
+    # With the PSG's 253 Ohm output impedance, the node is 0.176 x the sum of the channels
+    - { name: psg, module: jt03_psg,   rsum: 56.5k, pre: 0.176 }
 sdram:
   banks:
     - buses:

@@ -48,7 +48,7 @@ module jtcontra_main_decoder(
 
 reg        bank_cs, in_cs, out_cs, div_cs;
 reg  [3:0] bank;
-reg  [7:0] port_in;
+reg  [7:0] port_in, vid_dout;
 wire [7:0] div_dout;
 
 always @(*) begin // Decoder 007766 takes as inputs A[15:10] and A[6:5]
@@ -65,13 +65,17 @@ always @(*) begin
     case(1'b1)
         rom_cs:  cpu_din = rom_data;
         ram_cs:  cpu_din = ram_dout;
-        pal_cs:  cpu_din = pal_dout;
+        pal_cs:  cpu_din = vid_dout;
         in_cs:   cpu_din = port_in;
         div_cs:  cpu_din = div_dout;    // must be above gfx?_cs as it gets selected at the same time
-        gfx1_cs: cpu_din = gfx1_dout;
-        gfx2_cs: cpu_din = gfx2_dout;
+        gfx1_cs: cpu_din = vid_dout;
+        gfx2_cs: cpu_din = vid_dout;
         default: cpu_din = 8'hff;
     endcase
+end
+
+always @(posedge clk) begin
+    vid_dout <= pal_cs ? pal_dout : gfx1_cs ? gfx1_dout : gfx2_dout;
 end
 
 always @(*) begin

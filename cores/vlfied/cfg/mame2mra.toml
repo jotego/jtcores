@@ -4,9 +4,14 @@ author=["jotego"]
 zip.alt="cchip.zip"
 
 [parse]
-main="volfied"
+main_setnames=[ "volfied" ]
 sourcefile=[ "volfied.cpp" ]
 skip.bootlegs=true
+
+[Audio]
+volume = [
+    { machine="volfied", value=0xE4 },
+]
 
 [dipsw]
 rename = [ { name="Bonus Life", to="Bonus" } ]

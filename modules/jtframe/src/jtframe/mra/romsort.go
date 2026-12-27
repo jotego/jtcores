@@ -6,27 +6,20 @@ package mra
 
 import (
 	"fmt"
-	"log"
-	"regexp"
-	"strconv"
-	"strings"
 )
 
-func apply_sort(reg_cfg *RegCfg, roms []MameROM, setname string) []MameROM {
+func apply_sort(reg_cfg *RegCfg, roms []MameROM) []MameROM {
 	if len(reg_cfg.Sequence) > 0 {
 		return apply_sequence(reg_cfg, roms)
 	}
 	if reg_cfg.Sort_even {
-		sort_even_odd(reg_cfg, roms, true)
+		sort_even_odd(roms)
 		return roms
 	}
 	return roms
 }
 
-func sort_even_odd(reg_cfg *RegCfg, roms []MameROM, even_first bool) {
-	if !even_first {
-		log.Fatal("even_first==false not implemented")
-	}
+func sort_even_odd(roms []MameROM) {
 	base := make([]MameROM, len(roms))
 	copy(base, roms)
 	// Copy the even ones
@@ -65,35 +58,4 @@ func apply_sequence(reg_cfg *RegCfg, roms []MameROM) []MameROM {
 		}
 	}
 	return seqd
-}
-
-func cmp_count(a, b string, rmext bool) bool {
-	if rmext { // removes the file extension
-		// this helps comparing file names like abc123.bin
-		k := strings.LastIndex(a, ".")
-		if k != -1 {
-			a = a[0:k]
-		}
-		k = strings.LastIndex(b, ".")
-		if k != -1 {
-			b = b[0:k]
-		}
-	}
-	re := regexp.MustCompile("[0-9]+")
-	asub := re.FindAllString(a, -1)
-	bsub := re.FindAllString(b, -1)
-	kmax := len(asub)
-	if len(bsub) < kmax {
-		kmax = len(bsub)
-	}
-	low := true
-	for k := 0; k < kmax; k++ {
-		aint, _ := strconv.Atoi(asub[k])
-		bint, _ := strconv.Atoi(bsub[k])
-		if aint > bint {
-			low = false
-			break
-		}
-	}
-	return low
 }

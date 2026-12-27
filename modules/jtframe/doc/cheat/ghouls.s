@@ -1,7 +1,7 @@
 ; use "cheatzip" script to assemble and send to MiSTer
 
 ; The LED will blink if the cheat bits 7:0 are enabled
-; CPSx work RAM offset = 30'0000h
+; CPSx work RAM offset = 2C'0000h
 
 ; Register use
 ; SA = frame counter
@@ -55,10 +55,10 @@ PARSE_FLAGS:
     and   sf,7      ; bits 2:0
     jump Z,SCREEN
     ; P1 weapon selection
-    ; FF07C6=weapon  -> (7C6/2+30'0000) = 3003e3
+    ; FF07C6=weapon  -> (7C6/2+2C'0000) = 2C03e3
     load  s0,0xe3
     load  s1,0x03
-    load  s2,0x30
+    load  s2,0x2C
     load  s3,0
     load  s4,sf
     sub   s4,1  ; weapon code starts from 0
@@ -67,10 +67,10 @@ PARSE_FLAGS:
 
 SCREEN:
     ; Show the number of lives
-    ; FF07AD -> 3003d6 (MSB)
+    ; FF07AD -> 2C03d6 (MSB)
     load  s0,0xd6
     load  s1,0x03
-    load  s2,0x30
+    load  s2,0x2C
     call  READ_SDRAM
     load  s0,0x44
     load  s1,s7

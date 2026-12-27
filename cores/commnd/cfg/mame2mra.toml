@@ -9,7 +9,7 @@ skip.Setnames=["sinvasnb","mercenario","commandob"]
 
 [Audio]
 volume = [
-    { machine="commando", value=0x28 },
+    { machine="commando", value=0x1D },
 ]
 
 [buttons]
