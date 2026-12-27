@@ -1,3 +1,12 @@
 include:
   - { file: sdram.yaml }
   - { file: audio.yaml }
+clocks:
+  clk48:
+    - freq: 3579545
+      outputs:
+        - cen_fm
+        - cen_fm2
+    - freq: 1M
+      outputs:
+        - cen_oki

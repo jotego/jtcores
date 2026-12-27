@@ -99,6 +99,7 @@ jtroc_main u_main(
 jtroc_snd u_sound(
     .rst        ( rst24     ),
     .clk        ( clk24     ),
+    .psg_cen    ( psg_cen   ),
     // ROM
     .rom_addr   ( snd_addr  ),
     .rom_cs     ( snd_cs    ),

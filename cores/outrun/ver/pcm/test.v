@@ -71,21 +71,13 @@ end
 
 always @(posedge clk) clk24 <= ~clk24;
 
-jts16_cen u_cen(
+jtframe_gated_cen #(.W(1),.NUM(143),.DEN(450),.MFREQ(24000)) u_cen(
     .rst        ( rst       ),
-    .clk        ( clk       ),
-    .pxl2_cen   (           ),
-    .pxl_cen    (           ),
-
-    .rst24      ( rst       ),
-
-    .clk24      ( clk24     ),
-    .mcu_cen    ( cen_pcm   ), // 8 MHz
-    .fm2_cen    (           ), // 4 MHz
-    .fm_cen     (           ),
-    .snd_cen    (           ),
-    .pcm_cen    (           ),
-    .pcm_cenb   (           )
+    .clk        ( clk24     ),
+    .busy       ( 1'b0      ),
+    .cen        ( cen_pcm   ),
+    .fave       (           ),
+    .fworst     (           )
 );
 
 

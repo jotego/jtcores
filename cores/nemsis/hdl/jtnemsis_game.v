@@ -28,7 +28,7 @@ module jtnemsis_game(
 // Interconnection Signals
 // ---------------------------------------------------------------------------
 
-wire        cen_9, pxl_cenb, clk6, cen_3p5, cen_1p7, audio_div_cen;
+wire        pxl_cenb, clk6;
 wire [  7:0] wav1_vol_data, wav2_vol_data;
 wire [  7:0] wav1_vol_addr, wav2_vol_addr;
 wire [17:1] req_main_addr;
@@ -59,6 +59,8 @@ reg  [ 7:0] gear_chr;
 reg         gear_cell, gear_lyr1, gear_dash;
 
 assign dip_flip = 0;
+assign pxl2_cen = cen12;
+assign pxl_cen  = cen6;
 assign main_cs    = req_main_cs & (~uds_n | ~lds_n);
 assign main_addr  = req_main_addr;
 assign status_data = debug_bus[7:6] == 2'd0 ? st_main  :
@@ -125,15 +127,9 @@ end
 jtnemsis_gx400_cen u_cen(
 	.rst                 ( rst               ),
 	.clk                 ( clk               ),
-	.vsync60             ( 1'b0              ),
-	.cen_12              ( pxl2_cen          ),
 	.cen_6               ( pxl_cen           ),
 	.cen_6b              ( pxl_cenb          ),
-	.clk6                ( clk6              ),
-	.cen_9               ( cen_9             ),
-	.cen_3p5             ( cen_3p5           ),
-	.cen_1p7             ( cen_1p7           ),
-	.audio_div_cen       ( audio_div_cen     )
+	.clk6                ( clk6              )
 );
 
 // Volume table: models the switched resistor ladders at the output of the 6301

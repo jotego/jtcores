@@ -11,7 +11,8 @@ module jtframe_mister_uio #(
     input              rst, clk,
     input              io_enable, io_strobe,
     input       [15:0] host_word,
-    input      [127:0] cab_caps, cap_caps, cap_result, aud_status,
+    input      [127:0] cab_caps, cap_caps, cap_result,
+    input      [159:0] aud_status,
     input      [255:0] cab_snapshot,
     input              cab_snapshot_valid,
     output             response_enable,
@@ -27,6 +28,7 @@ module jtframe_mister_uio #(
 );
 
 reg [127:0] caps_latch;
+reg  [31:0] peak_latch;
 reg cab_read_valid;
 reg wait_idle;
 wire is_cab_caps, is_cap_caps, is_cab_read, is_cap_read, is_aud_read;
@@ -52,6 +54,7 @@ always @(posedge clk) begin
         bad_word <= 0;
         bad_index <= 0;
         caps_latch <= 0;
+        peak_latch <= 0;
         response_word <= 0;
         cab_read_valid <= 0;
         // A reset in the middle of a packet must discard its whole tail.
@@ -72,7 +75,7 @@ always @(posedge clk) begin
             if(host_word==16'h0080) caps_latch <= cab_caps;
             if(host_word==16'h0090) caps_latch <= cap_caps;
             if(host_word==16'h0092) caps_latch <= cap_result;
-            if(host_word==16'h0095) caps_latch <= aud_status;
+            if(host_word==16'h0095) {peak_latch,caps_latch} <= aud_status;
             if(host_word==16'h0087) cab_read_valid <= cab_snapshot_valid;
         end else begin
             if(words!=7'h7f) words <= words+1'd1;
@@ -81,7 +84,9 @@ always @(posedge clk) begin
                 bad_word <= 1;
                 bad_index <= words;
             end
-            if(is_cab_caps || is_cap_caps || is_cap_read || is_aud_read)
+            if(is_aud_read && read_index[3])
+                response_word <= read_index[0] ? peak_latch[31:16] : peak_latch[15:0];
+            else if(is_cab_caps || is_cap_caps || is_cap_read || is_aud_read)
                 response_word <= caps_latch[{read_index[2:0],4'b0000} +: 16];
             else if(is_cab_read)
                 response_word <= cab_read_valid ?

@@ -14,7 +14,6 @@ wire [ 8:0] V, H, obj_AB;
 wire [ 7:0] cpu_dout, char_dout, scr_dout, main_ram, snd_latch;
 wire        rd, cpu_cen, char_busy, scr_busy, scr_cs, RnW, sres_b, snd_int,
             flip, char_cs, blue_cs, redgreen_cs, scr0,
-            cen12, cen6, cen3, cen1p5,
             OKOUT, blcnten, bus_req, bus_ack;
 reg         game_cfg;
 
@@ -26,15 +25,6 @@ assign scr_part   = scr0 ? { scr_data[27:24], scr_data[19:16], scr_data[11: 8], 
 always @(posedge clk) begin
     if( header && prog_addr[4:0]==0 && prog_we ) game_cfg <= prog_data[0];
 end
-
-/* verilator lint_off PINMISSING */
-jtframe_cen48 u_cen(
-    .clk    ( clk       ),
-    .cen12  ( cen12     ),
-    .cen6   ( cen6      ),
-    .cen3   ( cen3      ),
-    .cen1p5 ( cen1p5    )
-);/* verilator lint_on PINMISSING */
 
 jtcommnd_main #(.GAME(1)) u_main(
     .rst        ( rst           ),

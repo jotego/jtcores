@@ -4,7 +4,10 @@
 package cmd
 
 import (
+	"os"
+	"path/filepath"
 	"reflect"
+	"syscall"
 	"testing"
 )
 
@@ -30,5 +33,30 @@ func TestRegression_modes_are_exclusive(t *testing.T) {
 	}
 	if e := regressionCmd.ValidateFlagGroups(); e == nil {
 		t.Fatal("--accept and --reject were accepted together")
+	}
+}
+
+func TestRegressionAcceptSharesTheLog(t *testing.T) {
+	defer syscall.Umask(syscall.Umask(0077))
+	jotego := t.TempDir()
+	t.Setenv("JOTEGO", jotego)
+	game := filepath.Join(jotego, "regression", "aaa", "a1")
+	if e := os.MkdirAll(filepath.Join(game, "new"), 0750); e != nil {
+		t.Fatal(e)
+	}
+	if e := os.WriteFile(filepath.Join(game, "new", "frame_00000100.png"), []byte("png"), 0640); e != nil {
+		t.Fatal(e)
+	}
+	defer func() { regression_accept = nil }()
+	regression_accept = []string{"a1"}
+	if e := run_regression_cmd(regressionCmd, nil); e != nil {
+		t.Fatal(e)
+	}
+	info, e := os.Stat(filepath.Join(game, "log"))
+	if e != nil {
+		t.Fatal(e)
+	}
+	if info.Mode() != 0660 {
+		t.Errorf("the game log is %v, want 0660", info.Mode())
 	}
 }

@@ -76,6 +76,7 @@ assign rom_cs   = 1'b1;
 
 jt5205 #(.INTERPOL(0)) u_decod(
     .rst    ( ad_rst    ),
+    .rst_sys( rst       ),
     .clk    ( clk       ),
     .cen    ( cen_oki   ),
     .sel    ( 2'b10     ),

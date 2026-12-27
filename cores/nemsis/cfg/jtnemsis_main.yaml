@@ -10,9 +10,6 @@ jtframe:
   - get:
       - jtframe_edge.v
       - jtframe_toggle.v
-  - from: clocking
-    get:
-      - jtframe_frac_cen.v
   - from: cpu
     get:
       - jtframe_m68k.yaml

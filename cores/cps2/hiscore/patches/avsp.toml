@@ -7,41 +7,12 @@ binary_sha256 = "34a78f47e81cbad76ea23b9c4395e9439ec8ea8404754b2b37f0c448ec102ab
 [[ROM.patches]]
 setname = "avsp"
 altversion = "High Scores"
-offset = 0x41EA
-data = "45 FF"
-
-[[ROM.patches]]
-setname = "avsp"
-altversion = "High Scores"
-offset = 0x42F4
-data = "97 EB"
-
-[[ROM.patches]]
-setname = "avsp"
-altversion = "High Scores"
-offset = 0x4318
-data = "79 FA"
-
-[[ROM.patches]]
-setname = "avsp"
-altversion = "High Scores"
-offset = 0x4338
-data = "52 5F"
-
-[[ROM.patches]]
-setname = "avsp"
-altversion = "High Scores"
-offset = 0x43DA
-data = "10 E8 ?? ?? 13 92"
-
-[[ROM.patches]]
-setname = "avsp"
-altversion = "High Scores"
-offset = 0xF66A
-data = "D9 FE B0 3F 3F 2E"
-
-[[ROM.patches]]
-setname = "avsp"
-altversion = "High Scores"
-offset = 0x19012
-data = "B8 77 AB C6 C0 2E"
+hunks = [
+    { offset = 0x41EA, data = "45 FF" },
+    { offset = 0x42F4, data = "97 EB" },
+    { offset = 0x4318, data = "79 FA" },
+    { offset = 0x4338, data = "52 5F" },
+    { offset = 0x43DA, data = "10 E8 ?? ?? 13 92" },
+    { offset = 0xF66A, data = "D9 FE B0 3F 3F 2E" },
+    { offset = 0x19012, data = "B8 77 AB C6 C0 2E" },
+]

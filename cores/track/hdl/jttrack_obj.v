@@ -14,7 +14,6 @@
 module jttrack_obj(
     input               rst,
     input               clk,        // 48 MHz
-    input               clk24,      // 24 MHz
 
     input               pxl_cen,
 
@@ -68,7 +67,7 @@ assign obj2_we  = obj_cs &  cpu_addr[10] & ~cpu_rnw;
 // in the original
 jtframe_dual_ram #(.SIMFILE("obj_lo.bin")) u_lo(
     // Port 0, CPU
-    .clk0   ( clk24         ),
+    .clk0   ( clk           ),
     .data0  ( cpu_dout      ),
     .addr0  ( cpu_addr[9:0] ),
     .we0    ( obj1_we       ),
@@ -83,7 +82,7 @@ jtframe_dual_ram #(.SIMFILE("obj_lo.bin")) u_lo(
 
 jtframe_dual_ram #(.SIMFILE("obj_hi.bin")) u_hi(
     // Port 0, CPU
-    .clk0   ( clk24         ),
+    .clk0   ( clk           ),
     .data0  ( cpu_dout      ),
     .addr0  ( cpu_addr[9:0] ),
     .we0    ( obj2_we       ),

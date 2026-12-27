@@ -4,18 +4,16 @@ if [ -z "$JTFRAME" ]; then
     exit 1
 fi
 
-RECOMPILE=FALSE
 BIN=$JTFRAME/src/jtframe/jtframe
 
-if [ ! -e $BIN ]; then
-    RECOMPILE=TRUE
-else
+function needs_build {
+    if [ ! -e $BIN ]; then
+        return 0
+    fi
     # Recompile if any source file is newer than the binary
     NEWER=$(find $JTFRAME/src/jtframe -name '*.go' -newer $BIN 2>/dev/null)
-    if [ -n "$NEWER" ]; then
-        RECOMPILE=TRUE
-    fi
-fi
+    [ -n "$NEWER" ]
+}
 
 function run_tests {
     LOG=`mktemp`
@@ -27,11 +25,27 @@ function run_tests {
     rm -f $LOG
 }
 
-if [ $RECOMPILE = TRUE ]; then
+function build {
     cd $JTFRAME/src/jtframe > /dev/null
     run_tests
-    go build . || exit $?
+    trap 'rm -f $BIN.$$' EXIT
+    go build -o $BIN.$$ . || exit 1
+    mv -f $BIN.$$ $BIN || exit 1
+    trap - EXIT
     cd - > /dev/null
+}
+
+if needs_build; then
+    if command -v flock > /dev/null; then
+        exec 9< $JTFRAME/src/jtframe
+        flock 9 || true
+        if needs_build; then
+            build
+        fi
+        exec 9<&-
+    else
+        build
+    fi
 fi
 
 $BIN "$@"

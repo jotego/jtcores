@@ -69,10 +69,18 @@ type job struct {
 	audio_note     string
 	game_vol       int
 	audio          *game_audio
+	snd_peak       *uint32
 	start_pop      *float64
 }
 
 var errBusy = errors.New("another regression holds the lock")
+
+const (
+	Umask                   = 0007
+	shared_dir  os.FileMode = 0770
+	shared_file os.FileMode = 0660
+	public_file os.FileMode = 0664
+)
 
 func Run(ctx context.Context, opts Options) (e error) {
 	sources := 0
@@ -145,11 +153,11 @@ func Run(ctx context.Context, opts Options) (e error) {
 }
 
 func lock_regression(root string) (*os.File, error) {
-	e := os.MkdirAll(filepath.Join(root, "log"), 0750)
+	e := os.MkdirAll(filepath.Join(root, "log"), shared_dir)
 	if e != nil {
 		return nil, e
 	}
-	f, e := os.OpenFile(filepath.Join(root, "log", "lock"), os.O_CREATE|os.O_RDWR, 0640)
+	f, e := os.OpenFile(filepath.Join(root, "log", "lock"), os.O_CREATE|os.O_RDWR, shared_file)
 	if e != nil {
 		return nil, e
 	}
@@ -311,6 +319,9 @@ func (r *runner) download(run, zip string) error {
 	if e != nil {
 		return fmt.Errorf("gh run download %s: %w\n%s", run, e, out)
 	}
+	if e = os.Chmod(filepath.Join(dir, name), public_file); e != nil {
+		return e
+	}
 	return os.Rename(filepath.Join(dir, name), zip)
 }
 
@@ -416,7 +427,7 @@ func (r *runner) publish() error {
 	for _, key := range sorted_keys(p.Games) {
 		g := p.Games[key]
 		core, set, _ := strings.Cut(key, "/")
-		summary.Games = append(summary.Games, GameResult{Core: core, Setname: set, Outcome: g.Result, Stage: g.Board, Message: g.Message, Audio: g.Audio, StartPop: g.StartPop})
+		summary.Games = append(summary.Games, GameResult{Core: core, Setname: set, Outcome: g.Result, Stage: g.Board, Message: g.Message, Audio: g.Audio, StartPop: g.StartPop, SndPeak: g.SndPeak})
 		summary.Coverage[string(g.Result)]++
 	}
 	var e error

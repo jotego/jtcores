@@ -2,7 +2,7 @@
 
 module test;
 
-wire       rst, clk;
+wire       rst, clk, ok_a, ok_b;
 wire [7:0] a_data, b_data, rd_data;
 reg  [7:0] wr_data;
 reg  [9:0] wr_addr, a_addr, b_addr;
@@ -33,10 +33,16 @@ initial begin
     wr=0;
     repeat (20) @(posedge clk);
     a_addr = #1 1;
-    repeat (3) @(posedge clk);
+    repeat (4) begin
+        @(negedge clk);
+        if (ok_a) assert_msg(a_data==8'haa,"A acknowledged stale data");
+    end
     assert_msg(a_data==8'haa,"A output must be AA");
     b_addr = #1 2;
-    repeat (3) @(posedge clk);
+    repeat (4) begin
+        @(negedge clk);
+        if (ok_b) assert_msg(b_data==8'hbb,"B acknowledged stale data");
+    end
     assert_msg(b_data==8'hbb,"B output must be BB");
     repeat (20) @(posedge clk);
     pass();
@@ -67,6 +73,10 @@ jtframe_ram_rdmux uut(
     // read ports
     .addr_a ( a_addr    ),
     .addr_b ( b_addr    ),
+    .cs_a   ( 1'b1      ),
+    .cs_b   ( 1'b1      ),
+    .ok_a   ( ok_a      ),
+    .ok_b   ( ok_b      ),
     .douta  ( a_data    ),
     .doutb  ( b_data    )
 );

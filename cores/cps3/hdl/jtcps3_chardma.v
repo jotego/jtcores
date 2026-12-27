@@ -3,7 +3,8 @@
  * Date: 21-04-2026 */
 
 module jtcps3_chardma #(
-    parameter [1:0] DMA_XOR_K = 2'd0
+    parameter [1:0] DMA_XOR_K = 2'd0,
+    parameter MINCLK = 10300
 )(
     input               rst,
     input               clk,
@@ -73,7 +74,8 @@ localparam [7:0]
 
     ST_FINISH        = 8'd250;
 
-reg [7:0] st;
+reg [ 7:0] st;
+reg [13:0] min_cnt;
 
 // Command list pointer: word index inside 8 MiB char RAM (MAME-style)
 reg  [21:0] list_wptr;
@@ -224,6 +226,7 @@ always @(posedge clk) begin
 
     if (rst) begin
         st         <= ST_IDLE;
+        min_cnt    <= 14'd0;
         busy       <= 1'b0;
         zipchar_rd <= 1'b0;
         zipchar_addr <= 0;
@@ -253,6 +256,7 @@ always @(posedge clk) begin
         wrbuf_dsn   <= 4'hf;
     end else begin
         emit_accepted = 1'b0;
+        if (min_cnt!=0) min_cnt <= min_cnt - 14'd1;
         zip_ok_l   <= zipchar_ok;
         tiles_ok_l <= tiles_ok;
         // zipchar_rd is a request strobe; z_pending tracks the outstanding read.
@@ -269,6 +273,7 @@ always @(posedge clk) begin
             qn       <= 0;
             if (chardma_go) begin
                 busy        <= 1'b1;
+                min_cnt     <= MINCLK[13:0];
                 list_wptr   <= {chardma_src_hi, chardma_src_lo};
                 zip_ok_l    <= 1'b0;
                 tiles_ok_l  <= 1'b0;
@@ -537,7 +542,7 @@ always @(posedge clk) begin
         ST_FINISH: begin
             if (wrbuf_valid) begin
                 wrbuf_flush_step();
-            end else begin
+            end else if (min_cnt==0) begin
                 busy <= 1'b0;
                 done <= 1'b1;
                 st <= ST_IDLE;

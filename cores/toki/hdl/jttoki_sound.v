@@ -14,6 +14,8 @@ module jttoki_sound(
     output reg signed [15:0] fm,
     output reg signed [13:0] pcm0,
     output reg signed [13:0] pcm1,
+    output reg signed [15:0] opl,
+    output reg signed [13:0] oki,
 
     input       [7:0] rom_data,
     input             rom_ok,
@@ -128,9 +130,11 @@ always @(posedge clk) begin
 end
 
 always @(posedge clk) begin
-    fm   <= cabal ? cabal_fm_snd : opl_snd;
-    pcm0 <= cabal ? {cabal_adpcm0_snd[11], cabal_adpcm0_snd, 1'b0} : oki_snd;
+    fm   <= cabal ? cabal_fm_snd : 16'sd0;
+    pcm0 <= cabal ? {cabal_adpcm0_snd[11], cabal_adpcm0_snd, 1'b0} : 14'sd0;
     pcm1 <= cabal ? {cabal_adpcm1_snd[11], cabal_adpcm1_snd, 1'b0} : 14'sd0;
+    opl  <= cabal ? 16'sd0 : opl_snd;
+    oki  <= cabal ? 14'sd0 : oki_snd;
 end
 
 always @* begin
@@ -233,7 +237,7 @@ sei80bu u_sei80bu(
     .dec_ok   ( dec_ok       )
 );
 
-jt6295 #(.INTERPOL(1)) u_adpcm(
+jt6295 u_adpcm(
     .rst      ( rst            ),
     .clk      ( clk            ),
     .cen      ( oki_cen        ),
@@ -354,6 +358,8 @@ initial begin
     fm                = 16'sd0;
     pcm0              = 14'sd0;
     pcm1              = 14'sd0;
+    opl               = 16'sd0;
+    oki               = 14'sd0;
     cpu_sound_latch_0 = 16'd0;
     cpu_sound_latch_1 = 16'd0;
     cpu_sound_latch_2 = 16'd0;

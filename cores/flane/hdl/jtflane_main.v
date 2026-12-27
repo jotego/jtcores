@@ -13,6 +13,7 @@ module jtflane_main(
     input               clk,        // 24 MHz
     input               cen12,
     input               cen3,
+    input               cen_fm,
     output              cpu_cen,
     // ROM
     output reg  [16:0]  rom_addr,
@@ -77,7 +78,7 @@ reg         bank_cs, in_cs, io_cs, prot_cs, sys_cs, ram_cs;
 reg  [ 1:0] bank;
 reg         pcm_msb, pcm0_cs, pcm1_cs;
 reg  [ 7:0] port_in, cpu_din, cabinet;
-wire        VMA, cen_fm;
+wire        VMA;
 
 assign irq_trigger = ~gfx_irqn & dip_pause;
 assign cpu_rnw     = RnW;
@@ -144,13 +145,6 @@ always @(posedge clk) begin
         end
     end
 end
-
-jtframe_cen3p57 #(.CLK24(1)) u_cen(
-    .rst        ( rst       ),
-    .clk        ( clk       ),
-    .cen_3p57   ( cen_fm    ),
-    .cen_1p78   (           )
-);
 
 jtframe_ff u_ff(
     .clk      ( clk         ),

@@ -11,6 +11,11 @@ clocks:
         - cpu4
         - ti1
         - ti2
+  clk48:
+    - freq: 3579545
+      outputs:
+        - psg1_cen
+        - psg2_cen
 audio:
   # like kicker's but the second capacitor is software-controlled
   rsum: 220

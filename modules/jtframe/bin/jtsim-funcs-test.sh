@@ -48,7 +48,7 @@ test_verilator_mister_sdram_shift() {
     local bad tmp c core target shift phase expected
     tmp=$(mktemp -d)
     # core:target:expected JTFRAME_SHIFT after normalization
-    for c in gng:mister:0 ktiger:mister:1 wardnr:mister:1 ktiger:pocket:0; do
+    for c in gng:mister:0 ktiger:mister:0 wardnr:mister:0 narc:mister:1 ktiger:pocket:0; do
         IFS=: read core target expected <<< "$c"
         if ! jtframe cfgstr $core --target=$target --output=verilator > $tmp/core.def; then
             fail "could not generate $core $target defines"

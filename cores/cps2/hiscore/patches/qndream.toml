@@ -7,41 +7,12 @@ binary_sha256 = "6a135251b712f138143b417535b06c8159dd17369a686f302481bf21d9bf7c8
 [[ROM.patches]]
 setname = "qndream"
 altversion = "High Scores"
-offset = 0xE190
-data = "AE 9C B8 81 5B 51"
-
-[[ROM.patches]]
-setname = "qndream"
-altversion = "High Scores"
-offset = 0xE42C
-data = "CA F6 95 85 35 B7"
-
-[[ROM.patches]]
-setname = "qndream"
-altversion = "High Scores"
-offset = 0x30226
-data = "15 7D"
-
-[[ROM.patches]]
-setname = "qndream"
-altversion = "High Scores"
-offset = 0x302DE
-data = "FE BF"
-
-[[ROM.patches]]
-setname = "qndream"
-altversion = "High Scores"
-offset = 0x30302
-data = "3C FF"
-
-[[ROM.patches]]
-setname = "qndream"
-altversion = "High Scores"
-offset = 0x30322
-data = "16 95"
-
-[[ROM.patches]]
-setname = "qndream"
-altversion = "High Scores"
-offset = 0x303B6
-data = "29 28 ?? ?? 28 CE"
+hunks = [
+    { offset = 0xE190, data = "AE 9C B8 81 5B 51" },
+    { offset = 0xE42C, data = "CA F6 95 85 35 B7" },
+    { offset = 0x30226, data = "15 7D" },
+    { offset = 0x302DE, data = "FE BF" },
+    { offset = 0x30302, data = "3C FF" },
+    { offset = 0x30322, data = "16 95" },
+    { offset = 0x303B6, data = "29 28 ?? ?? 28 CE" },
+]

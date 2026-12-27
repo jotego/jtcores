@@ -5,6 +5,9 @@
 module jtmzone_snd_dev(
     input              rst,
     input              clk,
+    input              ay_cen,
+    input              cpu_cen,
+    input              dac_cen,
     input              LVBL,
     input      [ 8:0]  hdump,
     input              intsnd,
@@ -45,8 +48,7 @@ module jtmzone_snd_dev(
 wire [ 7:0]  ay_iob, ay_oa;
 wire [ 7:0]  ay_a8, ay_b8, ay_c8;
 wire [ 7:0]  dac_status;
-wire [ 1:0]  cpu_cen_v, dac_cen_v;
-wire         cpu_cen, ay_cen, dac_cen, irq_rst, snmi_n;
+wire         irq_rst, snmi_n;
 wire         wdog_reset_n, snmi_set_n;
 wire         shared_busy, cpu_rom_cs;
 wire         ay_wr_addr, ay_wr_data;
@@ -75,7 +77,6 @@ assign psg0c_rcen    = 4'b0001;
 assign dac          = 8'd0;
 assign mcu_rom_addr = 12'd0;
 assign mcu_rom_cs   = 1'b0;
-assign dac_cen      = 1'b0;
 assign dac_status   = { fast_timer[7:4], 4'd0 };
 assign ay_dout      = dac_status;
 assign ay_iob       = 8'd0;
@@ -92,11 +93,6 @@ assign cpu_rom_cs  = rom_cs;
 `endif
 assign wdog_reset_n = ~mcu_wdog_cs;
 assign snmi_set_n   = ~rst & (wdog_reset_n | A[0]);
-
-assign cpu_cen = cpu_cen_v[0];
-`ifndef NOSOUND
-assign dac_cen = dac_cen_v[0];
-`endif
 
 `ifdef NOSOUND
 always @(posedge clk) begin
@@ -115,35 +111,6 @@ assign ay_wr_data = !iorq_n && !wr_n && (A[1:0] == 2'd2);
 
 // LS74 ~RST = (~SIORQ | ~SM1) & ~RESET, converted to active-high reset.
 assign irq_rst = rst | (!iorq_n && !m1_n);
-
-// PCB Z80 clock is 18.432 MHz / 6 = 3.072 MHz. Divide the
-// approximately 24.576 MHz sound clock by eight to match it.
-jtframe_frac_cen #(.W(2),.WC(8)) u_cpu_cen(
-    .rst             ( rst                                  ),
-    .clk             ( clk                                  ),
-    .n               ( 8'd1                                 ),
-    .m               ( 8'd8                                 ),
-    .cen             ( cpu_cen_v                            ),
-    .cenb            (                                      )
-);
-
-jtframe_cen3p57 #(.CLK24(1)) u_ay_cen(
-    .rst             ( rst                                  ),
-    .clk             ( clk                                  ),
-    .cen_3p57        (                                      ),
-    .cen_1p78        ( ay_cen                               )
-);
-
-`ifndef NOSOUND
-jtframe_frac_cen #(.W(2),.WC(8)) u_dac_cen(
-    .rst             ( rst                                  ),
-    .clk             ( clk                                  ),
-    .n      ( 8'd7      ),  // close to 14.31818 MHz / 2 from the 24 MHz sound clock
-    .m               ( 8'd24                                ),
-    .cen             ( dac_cen_v                            ),
-    .cenb            (                                      )
-);
-`endif
 
 jtframe_ff u_irq(
     .rst             ( rst                                  ),

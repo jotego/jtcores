@@ -13,8 +13,7 @@ wire [ 8:0] V, H, wr_col;
 wire [ 7:0] cpu_dout, char_dout, scr_dout, st_snd;
 wire        char_cs, flip, HINIT;
 wire        char_busy, scr_busy, block_flash, preLHBL, preLVBL;
-wire        cen6, cen3, cen1p5, cen1p5b,
-            LHBL_obj, LVBL_obj,
+wire        LHBL_obj, LVBL_obj,
             RnW, blue_cs, redgreen_cs, bus_ack, bus_req;
 // OBJ
 wire [ 8:0] obj_AB;
@@ -31,26 +30,6 @@ assign block_flash = status[13];
 assign dip_flip    = flip;
 assign debug_view  = debug_bus[7] ? st_snd :
             { 3'd0, ~sres_b, 2'd0, blcnten, OKOUT };
-
-jtframe_cen48 u_cen(
-    .clk    ( clk       ),
-    .cen12  (           ),
-    .cen6   ( cen6      ),
-    .cen6b  (           ),
-    .cen3   ( cen3      ),
-    .cen1p5 ( cen1p5    ),
-    .cen1p5b( cen1p5b   ),
-    // unused
-    .cen8   (           ),
-    .cen4   (           ),
-    .cen12b (           ),
-    .cen16  (           ),
-    .cen3q  (           ),
-    .cen3b  (           ),
-    .cen3qb (           ),
-    .cen4_12(           ),
-    .cen16b (           )
-);
 
 jtgng_timer u_timer(
     .clk       ( clk      ),

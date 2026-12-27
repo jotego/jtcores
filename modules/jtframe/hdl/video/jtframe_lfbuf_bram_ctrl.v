@@ -60,9 +60,7 @@ reg  [VW-1:0] wr_v;
 
 wire   [AW-1:0] bram_addr;
 wire   [15:0] bram_q;
-wire   [15:0] bram_zero;
 wire   [ 1:0] bram_we_mask;
-wire   [ 1:0] bram_no_we;
 reg           bram_we;
 
 localparam [15:0] LFBUF_CLR = `ifndef JTFRAME_LFBUF_CLR 0 `else `JTFRAME_LFBUF_CLR `endif ;
@@ -75,8 +73,6 @@ assign nx_rd_addr  = rd_addr + 1'd1;
 assign nx_req_addr = nx_rd_addr + 1'd1;
 assign bram_wr     = ~bram_we && (!fb_keep || fb_din != LFBUF_CLR);
 assign bram_we_mask= {2{bram_wr}};
-assign bram_no_we  = 2'b0;
-assign bram_zero   = 16'd0;
 assign fb_dout     = ~bram_we ? 16'd0    : bram_q;
 assign fb_rd_bank  = fb_keep ? 1'b0 : ~frame;
 assign fb_wr_bank  = fb_keep ? 1'b0 :  frame;
@@ -108,18 +104,12 @@ always @(posedge clk) begin
     endcase
 end
 
-jtframe_dual_ram16 #(.AW(AW)) u_ram(
-    .clk0       ( clk          ),
-    .data0      ( fb_din       ),
-    .addr0      ( bram_addr    ),
-    .we0        ( bram_we_mask ),
-    .q0         ( bram_q       ),
-
-    .clk1       ( clk          ),
-    .data1      ( bram_zero    ),
-    .addr1      ( bram_addr    ),
-    .we1        ( bram_no_we   ),
-    .q1         (              )
+jtframe_ram16 #(.AW(AW)) u_ram(
+    .clk        ( clk          ),
+    .data       ( fb_din       ),
+    .addr       ( bram_addr    ),
+    .we         ( bram_we_mask ),
+    .q          ( bram_q       )
 );
 
 always @( posedge clk ) begin

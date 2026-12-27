@@ -50,6 +50,14 @@ Differences from GitHub:
   on GitHub skip here too because act_runner sets `GITHUB_ACTIONS=true`.
 - Jobs run under `nice -n 10` because the hosts are also used interactively.
 
+## Formal verification
+
+The separate formal workflow fetches the exact PR head, push or manual
+revision on a `jtcores-host` runner. It uses the [formal runner](formal.md)
+and installs the pinned suite once per runner user. A fresh workspace avoids
+picking up generated files from earlier jobs. Failed runs keep logs and VCDs
+in the results path printed by the step. The formal suites need no submodules.
+
 ## Pushing master to GitHub
 
 `.gitea/workflows/mirror-github.yaml` pushes Gitea `master` to the

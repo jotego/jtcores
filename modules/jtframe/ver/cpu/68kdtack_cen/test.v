@@ -15,6 +15,7 @@ reg         asn, bus_busy, rec_asn, rec_bus_busy, stats_clr,
             recovery_done, wait_asn, wait_test_done, rec_legit, rec_ack;
 reg phase_seen, last_phi1;
 wire [7:0] qualification_done;
+wire       long_stall_done;
 integer     errors;
 integer     wait2_ticks, wait3_ticks;
 
@@ -213,6 +214,7 @@ initial begin
     wait( recovery_done );
     wait( wait_test_done );
     wait( &qualification_done );
+    wait( long_stall_done );
     pass();
 end
 
@@ -418,6 +420,10 @@ generate for(cfg=0;cfg<8;cfg=cfg+1) begin: qualification
     );
 end endgenerate
 
+dtack_long_stall_check check_long_stall(
+    .clk(clk), .rst(rst), .done(long_stall_done)
+);
+
 jtframe_test_clocks #(
     .TIMEOUT    ( 120_000_000 ),
     .MAXFRAMES  ( 6           )
@@ -516,6 +522,61 @@ initial begin
     // delay exists, and give the faster schedule room to drain all debt.
     repeat(1000) @(negedge clk);
     assert_msg(uut.missing==0,"Recovery drains after wait-qualified transfers");
+    done=1;
+end
+endmodule
+
+// A memory stall longer than the old 11-bit debt counter (2047 phases), as in
+// the cps2 spf2t RAM fill. The default counter must hold the whole debt, the
+// overflow check must not fire, and all withheld phases must be replayed.
+module dtack_long_stall_check(
+    input clk, rst,
+    output reg done=0
+);
+localparam STALL=4000; // master clocks: about 2670 withheld phases at 16 MHz
+reg asn=1, busy=0, count_en=0;
+wire cen, cenb, dtackn, ref_cen, ref_cenb;
+integer delivered=0, nominal=0, withheld=0, replayed=0, peak=0;
+jtframe_68kdtack_cen #(.MFREQ(48000)) uut(
+    .rst(rst), .clk(clk), .cpu_cen(cen), .cpu_cenb(cenb),
+    .bus_cs(!asn), .bus_busy(busy), .bus_legit(1'b0), .bus_ack(1'b0), .RnW(1'b1), .BGACKn(1'b1),
+    .ASn(asn), .DSn({2{asn}}), .num(4'd1), .den(5'd3),
+    .waitn(2'd0), .DTACKn(dtackn), .fave(), .fworst()
+);
+jtframe_68kdtack_cen #(.RECOVERY(0),.MFREQ(48000)) uut_ref(
+    .rst(rst), .clk(clk), .cpu_cen(ref_cen), .cpu_cenb(ref_cenb),
+    .bus_cs(1'b0), .bus_busy(1'b0), .bus_legit(1'b0), .bus_ack(1'b0), .RnW(1'b1), .BGACKn(1'b1),
+    .ASn(1'b1), .DSn(2'b11), .num(4'd1), .den(5'd3),
+    .waitn(2'd0), .DTACKn(), .fave(), .fworst()
+);
+`include "test_tasks.vh"
+always @(posedge clk) if(!rst && count_en) begin
+    delivered = delivered + cen + cenb;
+    nominal   = nominal + ref_cen + ref_cenb;
+    if(uut.hold_cpu && uut.over) withheld = withheld + 1;
+    if(uut.recover) replayed = replayed + 1;
+    if(uut.missing>peak) peak = uut.missing;
+end
+initial begin
+    @(negedge rst);
+    repeat(8) @(negedge clk);
+    count_en=1;
+    @(posedge clk); while(!cen) @(posedge clk);
+    @(negedge clk); asn=0; busy=1;
+    repeat(STALL) @(negedge clk);
+    assert_msg(uut.hold_cpu && !cen && !cenb,"The CPU stays held while memory is busy");
+    busy=0;
+    @(posedge clk); while(!cenb || dtackn) @(posedge clk);
+    @(posedge clk); while(!cen) @(posedge clk);
+    @(negedge clk); asn=1;
+    repeat(3*STALL) @(negedge clk);
+    count_en=0;
+    $display("long stall test: peak=%0d withheld=%0d replayed=%0d delivered=%0d nominal=%0d",
+        peak, withheld, replayed, delivered, nominal);
+    assert_msg(peak>2047,"The stall exceeds the old 11-bit debt counter");
+    assert_msg(uut.missing==0,"The debt drains after the stall");
+    assert_msg(replayed==withheld,"All withheld phases are replayed");
+    assert_msg(delivered==nominal,"Delivered phases match the nominal schedule");
     done=1;
 end
 endmodule

@@ -54,8 +54,6 @@ wire [WAYS-1:0]     tag_valid_q;
 wire [WAYS-1:0]     tag_dirty_q;
 wire [TAGW-1:0]     tag_tag_q[0:WAYS-1];
 
-integer i;
-
 generate
 genvar way_idx;
 for( way_idx=0; way_idx<WAYS; way_idx=way_idx+1 ) begin : g_tag_ram
@@ -111,7 +109,7 @@ assign scan_blk   = blk_index(lookup_set, scan_way);
 always @* begin
     hit = 1'b0;
     hit_way = {WAYW{1'b0}};
-    for( i=0; i<WAYS; i=i+1 ) begin
+    for( integer i=0; i<WAYS; i=i+1 ) begin
         if( tag_valid_q[i] && lookup_tag == tag_tag_q[i] ) begin
             hit = 1'b1;
             hit_way = WAYW'(i);
@@ -124,7 +122,7 @@ always @* begin
     victim_invalid = 1'b0;
     victim_dirty   = 1'b0;
     victim_tag     = {TAGW{1'b0}};
-    for( i=0; i<WAYS; i=i+1 ) begin
+    for( integer i=0; i<WAYS; i=i+1 ) begin
         if( !tag_valid_q[i] && !victim_invalid ) begin
             victim_way     = WAYW'(i);
             victim_invalid = 1'b1;
@@ -140,7 +138,7 @@ end
 always @* begin
     tag_wr_set = update_set;
     tag_wr_en  = {WAYS{1'b0}};
-    for( i=0; i<WAYS; i=i+1 ) begin
+    for( integer i=0; i<WAYS; i=i+1 ) begin
         tag_wr_data[i] = {TAGMETAW{1'b0}};
     end
     if( clear_en ) begin
@@ -154,7 +152,7 @@ end
 
 always @(posedge clk) begin
     if( rst ) begin
-        for( i=0; i<SETS; i=i+1 ) begin
+        for( integer i=0; i<SETS; i=i+1 ) begin
             repl_ptr[i] <= {WAYW{1'b0}};
         end
     end else if( advance_en ) begin

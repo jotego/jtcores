@@ -43,7 +43,7 @@ end
 jtrumble_main u_main(
     .rst        ( rst24         ),
     .clk        ( clk24         ),
-    .clk_obj    ( clk           ),
+    .clk_ram    ( clk           ),
     .cen8       ( cen24_8       ),
     .cpu_cen    ( cpu_cen       ),
     .LVBL       ( LVBL          ),   // vertical blanking when 0

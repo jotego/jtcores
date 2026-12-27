@@ -218,6 +218,7 @@ jt49_bus u_psg1(
 
 jt5205 u_pcm(
     .rst        ( ~ctrl[0]  ),
+    .rst_sys    ( rst       ),
     .clk        ( clk       ),
     .cen        ( pcm_cen   ),
     .sel        ( 2'd0      ),

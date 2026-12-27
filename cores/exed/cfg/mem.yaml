@@ -1,3 +1,13 @@
+clocks:
+  clk48:
+    - freq: 6M
+      outputs:
+        - cen6
+        - cen3
+        - cen1p5
+    - freq: 8M
+      outputs:
+        - cen8
 audio:
   rc: { r: 2k, c: 10n }
   channels:

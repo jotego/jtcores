@@ -35,25 +35,77 @@ Birdie Try                      | i8751      |   0
 
 ## Heavy Barrel
 
-The player orientation is stored as a byte with the following encoding
+### Right-stick aiming
 
+On the World and US revision 1 sets, the right stick aims in eight
+directions. The fire button is independent. While the stick is held
+outside the dead zone, its direction takes priority and the rotary
+controller continues to track movement. Center the stick to resume
+rotary aiming from the current direction.
+
+The 68000 reads each player's right stick directly as a word. The high
+byte is signed Y (negative is up) and the low byte is signed X (negative
+is left). An axis enters the dead zone between −63 and +63 inclusive.
+The game updates the orientation on its normal gameplay tick. The attract
+loop continues to use its recorded input.
+
+| Player | Right stick port | Game orientation byte |
+|--------|------------------|-----------------------|
+| 1      | `$30C00C`        | `$FF8066`             |
+| 2      | `$30C00E`        | `$FF80AA`             |
+
+The same aiming patch is included in the World Half Rate variant. US
+revision 3 uses its original rotary controls. The `aim/asm`, `aim/profiles`,
+and `aim/patches` directories contain the input routine, validated ROM
+layouts, and generated patches.
+
+### Half Rate MRA
+
+The **Half Rate** alternative for Heavy Barrel (World) is experimental.
+The stock game updates every three VBlanks and the alternative updates
+every two. The alternative uses two-thirds steps for walking, common
+enemy movement, projectiles, and scripted scrolling. Discrete timers
+that retain their original thresholds advance on two out of three game
+updates. It scales recorded input durations by three halves.
+
+Traces in MAME match the stock enemy walking and scripted scroll speeds
+within rounding error. The recorded attract player still dies sooner
+than in stock, so full gameplay timing remains unverified. Both MRAs use
+the same `jtninja` bitstream.
+
+Generate the regular and Half Rate World MRAs with `jtframe mra ninja --setname hbarrel`. The
+`half-rate/asm`, `half-rate/profiles`, and `half-rate/patches` directories
+hold the assembly, revision profile, and generated patch manifest.
+
+### Adaptive Rate Test MRA
+
+The **Adaptive Rate Test** alternative for Heavy Barrel (World) uses the
+same clock and sprite DMA as stock. It chooses two VBlanks per live
+gameplay update when it has time to spare. After a tight update it
+uses three VBlanks and requires six updates with margin before speeding
+up. The game samples the controls on each gameplay update. Attract
+mode uses the stock three-VBlank cadence and recorded input data.
+
+Walking, camera motion, common enemy movement, and projectile
+displacement use two-thirds or full steps according to that cadence.
+The fraction of a stock tick carries across rate changes for the
+retimed animation and other integer counters. Some scenes can still
+take four VBlanks when the CPU runs out of time at stock cadence.
+
+The World MRA generation command also produces this test variant.
+The patch is in `adaptive-rate` and uses routines shared with Half Rate.
+MAME coverage includes starts on all seven stages and selected routes
+through each. Full stage clears, gameplay equivalence, and MiSTer
+timing still need validation.
+
+After editing the assembly or profiles, regenerate the manifests from the
+local MAME archive with GNU 68000 binutils installed. Repeat with
+`--setname hbarrelua` for the US revision 1 aiming patch.
+
+```sh
+jtframe mra ninja --patch --skipROM --skipPocket --setname hbarrel \
+  --path /path/to/mame/roms
 ```
-        0
-    1C     4
-  18         8
-    14     C
-       10
-```
-
-Player | RAM address | SDRAM address
--------|-------------|---------------
- 1P    | FF8066      | 10'0033
- 2P    | FF80AA      | 10'0055
-
-The MSB part of the 16-bit value is used. The JTFRAME cheat engine
-is used to transfer the analogue right stick readings to the SDRAM
-so the game changes the player orientation correctly. This is done
-in [beta.s](cheat/beta.s)
 
 # BAC06
 

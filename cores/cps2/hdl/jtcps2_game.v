@@ -55,7 +55,6 @@ assign eeprom_dump_addr= {(ioctl_addr >> 11)!=0,ioctl_addr[10:0]};
 `endif
 
 wire [ 1:0] dsn;
-wire        cen12, cen8;
 wire        cpu_cen;
 wire        turbo, skip_en, video_flip;
 
@@ -75,26 +74,6 @@ assign obj1_cs   = rom0_cs &  rom0_bank[0];
 assign rom0_ok   = rom0_bank[0] ? obj1_ok   : obj0_ok;
 assign rom0_data = rom0_bank[0] ? obj1_data : obj0_data;
 /* verilator tracing_off */
-// CPU clock enable signals come from 48MHz domain
-jtframe_cen48 u_cen48(
-    .clk        ( clk48         ),
-    .cen16      (               ),
-    .cen16b     (               ),
-    .cen12      ( cen12         ),
-    .cen8       ( cen8          ),
-    .cen6       (               ),
-    .cen4       (               ),
-    .cen4_12    (               ),
-    .cen3       (               ),
-    .cen3q      (               ),
-    .cen1p5     (               ),
-    // 180 shifted signals
-    .cen12b     (               ),
-    .cen6b      (               ),
-    .cen3b      (               ),
-    .cen3qb     (               ),
-    .cen1p5b    (               )
-);
 
 localparam REGSIZE=24;
 

@@ -28,7 +28,6 @@ jtframe:
       - jtframe_blank.v
   - from: clocking
     get:
-      - jtframe_cen48.v
       - jtframe_crossclk_cen.v
 jt12:
   - get:

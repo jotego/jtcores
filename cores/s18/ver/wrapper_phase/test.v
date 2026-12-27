@@ -21,6 +21,9 @@ module test;
     jtframe_frac_cen #(.W(2),.WC(6)) u_frac_phase_ref(
         .rst(rst),
         .clk(clk48),.n(6'd1),.m(6'd4),.cen(frac_cen12),.cenb());
+    wire cen20;
+    jtframe_gated_cen #(.W(1),.NUM(5),.DEN(12),.MFREQ(48000)) u_memcen20(
+        .rst(rst),.clk(clk48),.busy(1'b0),.cen(cen20),.fave(),.fworst());
     assign pxl48=cen12[1];
     assign pxl2_48=cen12[0];
 
@@ -45,7 +48,7 @@ module test;
         .hdump(h),.vdump(v),.s16b_hs(hs),.s16b_vs(vs),.addr(a0),.din(d0),.dout(q0),
         .rnw(rnw0),.asn(as0),.dsn(ds0),.dtackn(ack0),.video_en(en0),.hs(h0),.vs(v0),.vde(dev0),
         .hde(deh0),.spa_b(spa0),.ys_n(ys0),.red(r0),.green(g0),.blue(b0),.debug_bus(8'd0),.st_dout());
-    jts18_vdp new_vdp(.rst(rst),.clk48(clk48),.pxl2_48cen(pxl2_48),.pxl_48cen(pxl48),
+    jts18_vdp new_vdp(.rst(rst),.clk48(clk48),.pxl2_48cen(pxl2_48),.pxl_48cen(pxl48),.cen20(cen20),
         .HS(new_hs_i),.VS(new_vs_i),.LHBL(lhbl),.LVBL(lvbl),.addr(a1),.din(d1),.dout(q1),
         .rnw(rnw1),.asn(as1),.dsn(ds1),.dtackn(ack1),.video_en(en1),.hs(h1),.vs(v1),.vde(dev1),
         .hde(deh1),.spa_b(spa1),.ys_n(ys1),.red(r1),.green(g1),.blue(b1),.debug_bus(8'd0),.st_dout());

@@ -7,41 +7,12 @@ binary_sha256 = "4890c341f747b5e00c1ea72441776df4ac2432adb1e47daf95548fb6a410a43
 [[ROM.patches]]
 setname = "sfz2al"
 altversion = "High Scores"
-offset = 0xB082
-data = "F0 17 C5 2D 55 0C"
-
-[[ROM.patches]]
-setname = "sfz2al"
-altversion = "High Scores"
-offset = 0xC51E
-data = "54 A0"
-
-[[ROM.patches]]
-setname = "sfz2al"
-altversion = "High Scores"
-offset = 0xC5D0
-data = "01 DE"
-
-[[ROM.patches]]
-setname = "sfz2al"
-altversion = "High Scores"
-offset = 0xC5FA
-data = "AC 19"
-
-[[ROM.patches]]
-setname = "sfz2al"
-altversion = "High Scores"
-offset = 0xC61A
-data = "6C 18"
-
-[[ROM.patches]]
-setname = "sfz2al"
-altversion = "High Scores"
-offset = 0xC6B4
-data = "AE 70 ?? ?? BE 31"
-
-[[ROM.patches]]
-setname = "sfz2al"
-altversion = "High Scores"
-offset = 0xDA18
-data = "72 08 E6 21 B8 8C"
+hunks = [
+    { offset = 0xB082, data = "F0 17 C5 2D 55 0C" },
+    { offset = 0xC51E, data = "54 A0" },
+    { offset = 0xC5D0, data = "01 DE" },
+    { offset = 0xC5FA, data = "AC 19" },
+    { offset = 0xC61A, data = "6C 18" },
+    { offset = 0xC6B4, data = "AE 70 ?? ?? BE 31" },
+    { offset = 0xDA18, data = "72 08 E6 21 B8 8C" },
+]

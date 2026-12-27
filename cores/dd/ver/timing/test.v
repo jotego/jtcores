@@ -16,10 +16,9 @@ initial begin
     #(40_000_000) $finish;
 end
 
-jtframe_cen48 u_cen(
-    .clk    ( clk       ),    // 48 MHz
-    .cen6   ( cen6      )
-);
+reg  [2:0] cencnt=0;
+assign cen6 = cencnt==0;
+always @(posedge clk) cencnt <= cencnt+3'd1;
 
 wire [7:0] VPOS, HPOS;
 wire       VBL, HBL, VS, HS;

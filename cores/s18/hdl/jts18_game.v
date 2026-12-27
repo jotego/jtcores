@@ -230,6 +230,7 @@ jts18_video #(.DUAL_RATE(DUAL_RATE)) u_video(
     .pxl_cen    ( pxl_cen   ),
     .pxl2_48cen ( pxl2_48cen),
     .pxl_48cen  ( pxl_48cen ),
+    .cen20      ( cen20     ),
 
     .flip       ( flip      ),
     .ext_flip   ( dip_flip  ),

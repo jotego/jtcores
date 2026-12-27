@@ -7,41 +7,12 @@ binary_sha256 = "ee1eb7c305872fed011998810888d99f2549d8e2997ddcdaee643b65e709334
 [[ROM.patches]]
 setname = "armwar"
 altversion = "High Scores"
-offset = 0x1048
-data = "6B 93 A4 EF C2 41"
-
-[[ROM.patches]]
-setname = "armwar"
-altversion = "High Scores"
-offset = 0x1C872
-data = "37 5A 49 C0 0E 87"
-
-[[ROM.patches]]
-setname = "armwar"
-altversion = "High Scores"
-offset = 0xEAA9E
-data = "30 DC"
-
-[[ROM.patches]]
-setname = "armwar"
-altversion = "High Scores"
-offset = 0xEAB16
-data = "F4 D6"
-
-[[ROM.patches]]
-setname = "armwar"
-altversion = "High Scores"
-offset = 0xEAB3C
-data = "35 9D"
-
-[[ROM.patches]]
-setname = "armwar"
-altversion = "High Scores"
-offset = 0xEAB60
-data = "97 68"
-
-[[ROM.patches]]
-setname = "armwar"
-altversion = "High Scores"
-offset = 0xEABF2
-data = "7E D5 ?? ?? FA 4F"
+hunks = [
+    { offset = 0x1048, data = "6B 93 A4 EF C2 41" },
+    { offset = 0x1C872, data = "37 5A 49 C0 0E 87" },
+    { offset = 0xEAA9E, data = "30 DC" },
+    { offset = 0xEAB16, data = "F4 D6" },
+    { offset = 0xEAB3C, data = "35 9D" },
+    { offset = 0xEAB60, data = "97 68" },
+    { offset = 0xEABF2, data = "7E D5 ?? ?? FA 4F" },
+]

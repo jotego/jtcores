@@ -509,8 +509,8 @@ var review_core_tmpl = template.Must(template.New("core").Parse(`<!doctype html>
 {{if .Log}}<pre>{{range .Log}}{{.}}
 {{end}}</pre>{{end}}
 {{$g := .}}{{if .Audio}}<p class="audio">{{if and (eq .Slot "fail") .RefAudio}}ref <audio controls preload="none" src="/file/{{$core}}/{{.Set}}/ref/audio.flac"></audio> {{end}}capture <audio controls preload="none" src="/file/{{$core}}/{{.Set}}/{{.Slot}}/audio.flac"></audio></p>
-{{if .Levels}}<table class="levels"><tr><th></th><th>loudness</th><th>peak</th><th>audible</th></tr>
-{{range .Levels}}<tr><td>{{.Name}}</td><td{{if .Changed}} class="changed"{{end}}>{{.Loudness}}</td><td>{{.Peak}}</td><td>{{.Audible}}</td></tr>
+{{if .Levels}}<table class="levels"><tr><th></th><th>loudness</th><th>peak</th><th>audible</th><th title="Replay samples with mixer saturation">snd_peak</th></tr>
+{{range .Levels}}<tr><td>{{.Name}}</td><td{{if .Changed}} class="changed"{{end}}>{{.Loudness}}</td><td>{{.Peak}}</td><td>{{.Audible}}</td><td{{if .Clipped}} class="changed"{{end}}>{{.SndPeak}}</td></tr>
 {{end}}</table>{{end}}{{end}}
 {{if .VideoPass}}<details><summary>video matches ref: {{len .Frames}} frames</summary>{{end}}
 <div class="frames">{{range .Frames}}{{if .Differs}}<div class="frame differs"><div class="trio">
@@ -542,8 +542,8 @@ var review_refs_tmpl = template.Must(template.New("refs").Parse(`<!doctype html>
 {{if .Log}}<pre>{{range .Log}}{{.}}
 {{end}}</pre>{{end}}
 {{if .Audio}}<p class="audio">ref <audio controls preload="none" src="/file/{{$core}}/{{.Set}}/ref/audio.flac"></audio></p>
-{{if .Levels}}<table class="levels"><tr><th></th><th>loudness</th><th>peak</th><th>audible</th></tr>
-{{range .Levels}}<tr><td>{{.Name}}</td><td>{{.Loudness}}</td><td>{{.Peak}}</td><td>{{.Audible}}</td></tr>
+{{if .Levels}}<table class="levels"><tr><th></th><th>loudness</th><th>peak</th><th>audible</th><th title="Replay samples with mixer saturation">snd_peak</th></tr>
+{{range .Levels}}<tr><td>{{.Name}}</td><td>{{.Loudness}}</td><td>{{.Peak}}</td><td>{{.Audible}}</td><td{{if .Clipped}} class="changed"{{end}}>{{.SndPeak}}</td></tr>
 {{end}}</table>{{end}}{{end}}
 <div class="frames">{{range .Frames}}<div class="frame"><a href="/file/{{$core}}/{{$g.Set}}/ref/{{.Name}}" target="_blank"><img loading="lazy" width="{{.W}}" height="{{.H}}" src="/file/{{$core}}/{{$g.Set}}/ref/{{.Name}}"></a>{{.Frame}}</div>
 {{end}}</div>

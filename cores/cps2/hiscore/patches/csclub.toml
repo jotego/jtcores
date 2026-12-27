@@ -7,47 +7,13 @@ binary_sha256 = "efe25c5a2d04b62be908eb5f6b7260a683244e118b6f2f0644aaf64c0212c41
 [[ROM.patches]]
 setname = "csclub"
 altversion = "High Scores"
-offset = 0x4C06
-data = "1B 45 00 84 54 5B"
-
-[[ROM.patches]]
-setname = "csclub"
-altversion = "High Scores"
-offset = 0x27CA0
-data = "0A 29"
-
-[[ROM.patches]]
-setname = "csclub"
-altversion = "High Scores"
-offset = 0x27CF2
-data = "43 F1"
-
-[[ROM.patches]]
-setname = "csclub"
-altversion = "High Scores"
-offset = 0x27D18
-data = "D6 51"
-
-[[ROM.patches]]
-setname = "csclub"
-altversion = "High Scores"
-offset = 0x27D3C
-data = "14 5C"
-
-[[ROM.patches]]
-setname = "csclub"
-altversion = "High Scores"
-offset = 0x27DE4
-data = "01 0A ?? ?? 11 08"
-
-[[ROM.patches]]
-setname = "csclub"
-altversion = "High Scores"
-offset = 0x33AE0
-data = "91 44 5F 88 15 1F"
-
-[[ROM.patches]]
-setname = "csclub"
-altversion = "High Scores"
-offset = 0x3411A
-data = "74 AB 44 3B A1 7E"
+hunks = [
+    { offset = 0x4C06, data = "1B 45 00 84 54 5B" },
+    { offset = 0x27CA0, data = "0A 29" },
+    { offset = 0x27CF2, data = "43 F1" },
+    { offset = 0x27D18, data = "D6 51" },
+    { offset = 0x27D3C, data = "14 5C" },
+    { offset = 0x27DE4, data = "01 0A ?? ?? 11 08" },
+    { offset = 0x33AE0, data = "91 44 5F 88 15 1F" },
+    { offset = 0x3411A, data = "74 AB 44 3B A1 7E" },
+]

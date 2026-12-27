@@ -7,41 +7,12 @@ binary_sha256 = "6deefb12095d5dbf5153f85c5c98bb67d89bc5fb4bf73913334906a1ca4ced3
 [[ROM.patches]]
 setname = "msh"
 altversion = "High Scores"
-offset = 0x8BEE6
-data = "71 BC DC 08 37 A7"
-
-[[ROM.patches]]
-setname = "msh"
-altversion = "High Scores"
-offset = 0x8C278
-data = "D1 92 87 BF CD E9"
-
-[[ROM.patches]]
-setname = "msh"
-altversion = "High Scores"
-offset = 0x8F0A8
-data = "FD EF"
-
-[[ROM.patches]]
-setname = "msh"
-altversion = "High Scores"
-offset = 0x8F160
-data = "DC 5A"
-
-[[ROM.patches]]
-setname = "msh"
-altversion = "High Scores"
-offset = 0x8F184
-data = "8D 44"
-
-[[ROM.patches]]
-setname = "msh"
-altversion = "High Scores"
-offset = 0x8F1A4
-data = "70 44"
-
-[[ROM.patches]]
-setname = "msh"
-altversion = "High Scores"
-offset = 0x8F238
-data = "7A AA ?? ?? 14 6C"
+hunks = [
+    { offset = 0x8BEE6, data = "71 BC DC 08 37 A7" },
+    { offset = 0x8C278, data = "D1 92 87 BF CD E9" },
+    { offset = 0x8F0A8, data = "FD EF" },
+    { offset = 0x8F160, data = "DC 5A" },
+    { offset = 0x8F184, data = "8D 44" },
+    { offset = 0x8F1A4, data = "70 44" },
+    { offset = 0x8F238, data = "7A AA ?? ?? 14 6C" },
+]

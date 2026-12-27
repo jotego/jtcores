@@ -1,0 +1,4 @@
+(fp_lib_table
+  (version 7)
+  (lib (name "Arcade")(type "KiCad")(uri "${KIPRJMOD}/../../../../modules/jtkicad/lib/arcade.pretty")(options "")(descr "Arcade"))
+)

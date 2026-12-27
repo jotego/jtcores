@@ -5,6 +5,15 @@ params:
   - { name: CHAR_OFFSET, value: "(`CHAR_START-`JTFRAME_BA2_START)>>1"}
   - { name: SCR2_OFFSET, value: "(`SCR2_START-`JTFRAME_BA3_START)>>1"}
   - { name: OBJ_OFFSET,  value: "(`OBJ_START -`JTFRAME_BA3_START)>>1"}
+clocks:
+  clk48:
+    - freq: 3579545
+      outputs:
+        - cen_fm
+        - cen_fm2
+    - freq: 384k
+      outputs:
+        - cenp384
 # Sound effects via FM seem too loud compared to music
 # but that's the way the game is
 # Some PCM samples seem to have been recorded with clipping

@@ -30,14 +30,13 @@ wire [9:0]    addr1 = erase ? {~vdump, last_h} : { ~vdump, hdf    }; // read
 wire [DW-1:0] pre_pxl;
 wire          wr1 = buf_wr && buf_data[3:0]!=4'hf;
 
-jtframe_dual_ram #(.DW(DW), .AW(10)) u_line(
+jtframe_dualwr_ram #(.DW(DW), .AW(10)) u_line(
     .clk0   ( clk       ),
     .clk1   ( clk       ),
     // Port 0: write
     .data0  ( buf_data  ),
     .addr0  ( addr0     ),
     .we0    ( wr1       ),
-    .q0     (           ),
     // Port 1: read and erase
     .data1  ( {DW{1'b1}}),
     .addr1  ( addr1     ),

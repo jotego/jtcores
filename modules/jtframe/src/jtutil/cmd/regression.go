@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"jotego/jtframe/common"
 	"path/filepath"
+	"syscall"
 	"time"
 
 	"jtutil/regression"
@@ -69,6 +70,7 @@ func run_regression_cmd(cmd *cobra.Command, args []string) error {
 		return e
 	}
 	cmd.SilenceUsage = true
+	syscall.Umask(regression.Umask)
 	if len(regression_accept) > 0 {
 		return regression.Accept(filepath.Join(jotego, "regression"), regression_accept, cmd.OutOrStdout())
 	}

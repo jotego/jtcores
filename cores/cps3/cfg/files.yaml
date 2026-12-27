@@ -2,9 +2,6 @@ cps3:
   - get:
     - "*.v"
     - timing.sdc
-cps1:
-  - get:
-    - jtcps1_timing.v
 jtframe:
   - get:
       - jtframe_16bit_reg.v
@@ -18,6 +15,7 @@ jtframe:
   - from: video
     get:
       - jtframe_scroll.yaml
+      - jtframe_vtimer.v
   - from: ram
     get:
       - jtframe_bram_burst.v

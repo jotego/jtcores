@@ -274,6 +274,7 @@ wire pcm_cen_g = pcm_cen & ~rst;
 
 jt5205 u_pcm0( // 8kHz, 4 bits/sample
     .rst    ( pcm0_rst    ),
+    .rst_sys( rst         ),
     .clk    ( clk         ),
     .cen    ( pcm_cen_g   ),
     .sel    ( 2'b10       ),
@@ -286,6 +287,7 @@ jt5205 u_pcm0( // 8kHz, 4 bits/sample
 
 jt5205 u_pcm1( // 8kHz, 4 bits/sample
     .rst    ( pcm1_rst    ),
+    .rst_sys( rst         ),
     .clk    ( clk         ),
     .cen    ( pcm_cen_g   ),
     .sel    ( 2'b10       ),

@@ -72,12 +72,15 @@ wire [19:0] ym_adpcma_addr;
 wire [23:0] ym_adpcmb_addr;
 wire [ 4:0] ym_adpcma_bank;
 wire        ym_adpcma_roe_n, ym_adpcmb_roe_n;
+reg         ym_rst;
 
 assign ym_cs       = ~opx_n;
 assign adpcma_addr = ym_adpcma_addr[18:0];
 assign adpcma_cs   = ~ym_adpcma_roe_n;
 assign adpcmb_addr = ym_adpcmb_addr[18:0];
 assign adpcmb_cs   = ~ym_adpcmb_roe_n;
+
+always @(posedge clk) ym_rst <= rst | z80_rst;
 
 always @(posedge clk) begin
     cpu_din <= rom_cs ? rom_data :
@@ -115,7 +118,7 @@ jttaitox_tc0140syc u_syt(
 );
 
 jt10b u_jt10b(
-    .rst            ( z80_rst           ),
+    .rst            ( ym_rst            ),
     .clk            ( clk               ),
     .cen            ( cen8              ),
     .din            ( din               ),

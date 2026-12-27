@@ -371,20 +371,24 @@ begin
       end if;
     end process;
 
-    maskqm_p : process(startrise, enpitchlat)
+    maskqm_p : process(osc.base)
     begin
-      if startrise = '1' then
-        maskdq53m <= '1';
-      elsif rising_edge(enpitchlat) then
-        maskdq53m <= rfdo97zero;
+      if rising_edge(osc.base) then
+        if startrise = '1' then
+          maskdq53m <= '1';
+        elsif enpitchlat.rise = '1' then
+          maskdq53m <= rfdo97zero;
+        end if;
       end if;
     end process;
-    maskqs_p : process(startrise, enpitchlat)
+    maskqs_p : process(osc.base)
     begin
-      if startrise = '1' then
-        maskdq53s <= '1';
-      elsif falling_edge(enpitchlat) then
-        maskdq53s <= maskdq53m;
+      if rising_edge(osc.base) then
+        if startrise = '1' then
+          maskdq53s <= '1';
+        elsif enpitchlat.fall = '1' then
+          maskdq53s <= maskdq53m;
+        end if;
       end if;
     end process;
     maskdq53 <= maskdq53s;
@@ -847,12 +851,14 @@ begin
 
     ndincom <= norf(dinlat and xromdo(7 downto 0));
 
-    process (clrdinal, c2d3gated)
+    process (osc.base)
     begin
-      if clrdinal = '1' then
-        dinalq <= (others => '0');
-      elsif rising_edge(c2d3gated) then
-        dinalq <= not ndincom & dinalq(7 downto 1);
+      if rising_edge(osc.base) then
+        if clrdinal = '1' then
+          dinalq <= (others => '0');
+        elsif c2d3gated.rise = '1' then
+          dinalq <= not ndincom & dinalq(7 downto 1);
+        end if;
       end if;
     end process;
 
@@ -988,19 +994,19 @@ begin
 
 
     ffsset <= rstdel or n005x;
-    process (ffsset, clk2ena)
+    process (osc.base)
     begin
-      if ffsset = '1' then
-        ffs1q <= '1';
-        ffs1q <= '1';
-        ffs4q <= '1';
-        ffs5q <= '0';
-      elsif rising_edge(clk2ena) then
-        ffs1q <= (ffs1nq  and ffsloop)   nor (nvcu    and startrise);  -- async set
-        ffs2q <= (ffs2nq  and ffsloop)   nor ( vcu    and startrise);  -- async set
-        ffs4q <= (ffs4q   nor startrise) nor (startq1  nor ffs3nq);    -- async set
-        ffs5q <= ffs5nq  nand ffsloop;  -- async clr
-
+      if rising_edge(osc.base) then
+        if ffsset = '1' then
+          ffs1q <= '1';
+          ffs4q <= '1';
+          ffs5q <= '0';
+        elsif clk2ena.rise = '1' then
+          ffs1q <= (ffs1nq  and ffsloop)   nor (nvcu    and startrise);
+          ffs2q <= (ffs2nq  and ffsloop)   nor ( vcu    and startrise);
+          ffs4q <= (ffs4q   nor startrise) nor (startq1  nor ffs3nq);
+          ffs5q <= ffs5nq  nand ffsloop;
+        end if;
       end if;
     end process;
     process (clk2ena)
@@ -1018,17 +1024,18 @@ begin
     ffsloop <= ffs1q or (not ffs3q) or (not fsromdo(6));
 
 
-    process (vcufinal, clk2enb)
+    process (osc.base)
     begin
-      if vcufinal = '1' then
-        vcufinal1q <= '1';
-        vcufinal2q <= '1';
+      if rising_edge(osc.base) then
+        if vcufinal = '1' then
+          vcufinal1q <= '1';
+          vcufinal2q <= '1';
+        elsif clk2enb.rise = '1' then
+          vcufinal1q <= not vcufinal1q;
 
-      elsif rising_edge(clk2enb) then
-        vcufinal1q <= not vcufinal1q;
-
-        if vcufinal1q = '1' then
-          vcufinal2q <= not vcufinal2q;
+          if vcufinal1q = '1' then
+            vcufinal2q <= not vcufinal2q;
+          end if;
         end if;
       end if;
 
@@ -1060,22 +1067,26 @@ begin
 
     msffset <= rstdel or startrise;
     --
-    process (msffset, c2d0)
+    process (osc.base)
     begin
-      if msffset = '1' then
-        msff1q <= '1';
-      elsif rising_edge(c2d0) then
-        msff1q <= n008x nor (pmsff3nq and xromdo(7));
+      if rising_edge(osc.base) then
+        if msffset = '1' then
+          msff1q <= '1';
+        elsif c2d0.rise = '1' then
+          msff1q <= n008x nor (pmsff3nq and xromdo(7));
+        end if;
       end if;
     end process;
     msff1nq <= not msff1q;
     --
-    process (msffset, c2d6)
+    process (osc.base)
     begin
-      if msffset = '1' then
-        msff2q <= '1';
-      elsif rising_edge(c2d6) then
-        msff2q <= msff2nq nor (xromdo(1) and n007x and pmsff3nq);
+      if rising_edge(osc.base) then
+        if msffset = '1' then
+          msff2q <= '1';
+        elsif c2d6.rise = '1' then
+          msff2q <= msff2nq nor (xromdo(1) and n007x and pmsff3nq);
+        end if;
       end if;
     end process;
     msff2nq <= not msff2q;
@@ -1115,21 +1126,25 @@ begin
 
 
     setbusy1 <= startq1 nor startriseqvcu;
-    process (setbusy1, clk2ctrl)
+    process (osc.base)
     begin
-      if setbusy1 = '1' then
-        busy1q <= '1';
-      elsif rising_edge(clk2ctrl) then
-        busy1q <= startriseqvcu nor (not busy1q);
+      if rising_edge(osc.base) then
+        if setbusy1 = '1' then
+          busy1q <= '1';
+        elsif clk2ctrl.rise = '1' then
+          busy1q <= startriseqvcu nor (not busy1q);
+        end if;
       end if;
     end process;
 
-    process (ffsset, clk2ctrl)
+    process (osc.base)
     begin
-      if ffsset = '1' then
-        busy2q <= '1';
-      elsif rising_edge(clk2ctrl) then
-        busy2q <= vcumode nor (not busy2q);
+      if rising_edge(osc.base) then
+        if ffsset = '1' then
+          busy2q <= '1';
+        elsif clk2ctrl.rise = '1' then
+          busy2q <= vcumode nor (not busy2q);
+        end if;
       end if;
     end process;
 
@@ -1167,22 +1182,24 @@ begin
 
       ka  <= dinalq(7 downto 3);
 
-      process (fsromdo(6), clkksa)
+      process (osc.base)
         variable toggle : std_logic_vector(ksaq'high+1 downto 0);
       begin
-        if fsromdo(6) = '1' then
-          ksaq <= "1011";
+        if rising_edge(osc.base) then
+          if fsromdo(6) = '1' then
+            ksaq <= "1011";
 
-        elsif rising_edge(clkksa) then
-          toggle(0) := '1';
-          for idx in 0 to ksaq'high loop
-            if toggle(idx) = '1' then
-              ksaq(idx) <= not ksaq(idx);
-            end if;
+          elsif clkksa.rise = '1' then
+            toggle(0) := '1';
+            for idx in 0 to ksaq'high loop
+              if toggle(idx) = '1' then
+                ksaq(idx) <= not ksaq(idx);
+              end if;
 
-            toggle(idx+1) := ksaq(idx) nor (not toggle(idx));
-          end loop;
+              toggle(idx+1) := ksaq(idx) nor (not toggle(idx));
+            end loop;
 
+          end if;
         end if;
       end process;
 

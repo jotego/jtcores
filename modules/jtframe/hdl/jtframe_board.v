@@ -185,7 +185,7 @@ wire   [1:0] sensty, joy1_pos;
 wire  [12:7] func_key;
 wire         key_service, key_tilt, key_plus, key_minus;
 wire         locked;
-wire         dial_raw_en, dial_reverse, snd_mode;
+wire         dial_raw_en, dial_reverse, snd_mode, gun_single;
 wire         gun_crossh_en, dipflip_xor;
 wire   [1:0] cross_disable;
 wire         debug_toggle;
@@ -226,6 +226,7 @@ jtframe_coremod u_coremod(
     .dipflip_xor    ( dipflip_xor   ),
     .dial_raw_en    ( dial_raw_en   ),
     .dial_reverse   ( dial_reverse  ),
+    .gun_single     ( gun_single    ),
     .hblack_frame   ( hblack_frame  ),
     .vblack_frame   ( vblack_frame  )
 );
@@ -539,6 +540,7 @@ jtframe_inputs #(
     .dial_reverse   ( dial_reverse    ),
     .sensty         ( sensty          ),
     .lever_hold     ( status[62]      ), // JTFRAME_LEVER, see doc/osd.md
+    .gun_single     ( gun_single      ),
 
     .soft_rst       ( soft_rst        ),
 

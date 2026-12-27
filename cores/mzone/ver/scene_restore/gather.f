@@ -24,7 +24,6 @@ $JTROOT/cores/mzone/hdl/jtmzone_fix.v
 $JTROOT/cores/mzone/hdl/jtmzone_obj.v
 $JTROOT/cores/mzone/hdl/jtmzone_objdraw.v
 $JTROOT/cores/mzone/hdl/jtmzone_colmix.v
-$JTFRAME/hdl/clocking/jtframe_cen48.v
 $JTFRAME/hdl/cpu/jtframe_z80.v
 $JTFRAME/hdl/cpu/t80/T80s.v
 $JTFRAME/hdl/sdram/jtframe_romrq_bcache.v

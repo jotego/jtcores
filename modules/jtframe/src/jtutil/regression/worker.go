@@ -244,7 +244,10 @@ func (r *runner) record(j *job, board string, seconds float64, outcome Outcome, 
 	msg = strings.ReplaceAll(msg, "\n", " ") // one line per game
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	r.progress.Games[j.core+"/"+j.set] = &progress_game{Result: outcome, Board: board, Seconds: seconds, Message: msg, Audio: j.audio, StartPop: j.start_pop}
+	r.progress.Games[j.core+"/"+j.set] = &progress_game{Result: outcome, Board: board, Seconds: seconds, Message: msg, Audio: j.audio, StartPop: j.start_pop, SndPeak: j.snd_peak}
+	if j.snd_peak != nil {
+		msg = strings.TrimSpace(fmt.Sprintf("%s snd_peak=%d", msg, *j.snd_peak))
+	}
 	r.logline(fmt.Sprintf("%-12s %-20s %5.0fs %-5s %s", board, j.core+"/"+j.set, seconds, strings.ToUpper(string(outcome)), msg))
 	if e := r.save_locked(); e != nil {
 		fmt.Fprintln(r.Out, "Cannot save the progress:", e)
@@ -269,7 +272,7 @@ func (r *runner) printf(format string, args ...any) {
 func (r *runner) logline(line string) {
 	line = LogTime(time.Now()) + " " + strings.ReplaceAll(line, "\n", " ")
 	fmt.Fprintln(r.Out, line)
-	if f, e := os.OpenFile(filepath.Join(r.Root, "log", r.key+".log"), os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0640); e == nil {
+	if f, e := os.OpenFile(filepath.Join(r.Root, "log", r.key+".log"), os.O_CREATE|os.O_APPEND|os.O_WRONLY, shared_file); e == nil {
 		fmt.Fprintln(f, line)
 		f.Close()
 	}

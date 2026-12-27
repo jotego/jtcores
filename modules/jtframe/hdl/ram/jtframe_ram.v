@@ -35,7 +35,7 @@ module jtframe_ram #(parameter DW=8, AW=10,
     output  [DW-1:0] q
 );
 
-(* ramstyle = "no_rw_check" *) reg [DW-1:0] mem[0:(2**AW)-1];
+reg [DW-1:0] mem[0:(2**AW)-1];
 
 wire [DW-1:0] data_m;
 wire [AW-1:0] addr_m;
@@ -158,9 +158,17 @@ initial if(SYNFILE!=0 )$readmemh(SYNFILE,mem);
 initial if(SYNBINFILE!=0 )$readmemb(SYNBINFILE,mem);
 `endif
 
+reg  [AW-1:0] ahold;
+wire [AW-1:0] ard = (CEN_RD==0 || cen_m) ? addr_m : ahold;
+
 always @(posedge clk) begin
-    if( !CEN_RD || cen_m ) q_m <= mem[addr_m];
-    if( cen_m && we_m) mem[addr_m] <= data_m;
+    ahold <= ard;
+    if( cen_m && we_m ) begin
+        mem[ard] <= data_m;
+        q_m      <= data_m;
+    end else begin
+        q_m      <= mem[ard];
+    end
 end
 
 endmodule
