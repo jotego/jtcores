@@ -1,4 +1,5 @@
 /* SPDX-FileCopyrightText: 2026 Jose Tejada Gomez
+ * SPDX-FileCopyrightText: 2026 Andrea Bogazzi
  * SPDX-License-Identifier: GPL-3.0-or-later
  * Date: 2-4-2022 */
 
@@ -33,29 +34,15 @@ module jtrastan_scr(
     input    [ 4:0] ioctl_addr,
     output   [ 7:0] ioctl_din,
 
-`ifdef RASTAN_SCRRAM_SDRAM
-    output   [15:2] ram0_addr,
-    input    [31:0] ram0_data,
-    input           ram0_ok,
-    output          ram0_cs,
-    output   [15:2] ram1_addr,
-    input    [31:0] ram1_data,
-    input           ram1_ok,
-    output          ram1_cs,
-`else
     output   [15:2] ram_addr,
     input    [31:0] ram_data,
-`endif
+    input           ram_ok,
+    output          ram_cs,
 
     output   [19:2] rom0_addr,
     input    [31:0] rom0_data,
     input           rom0_ok,
     output          rom0_cs,
-
-    output   [19:2] rom1_addr,
-    input    [31:0] rom1_data,
-    input           rom1_ok,
-    output          rom1_cs,
 
     output   [10:0] scr1_pxl,
     output   [10:0] scr0_pxl,
@@ -64,14 +51,19 @@ module jtrastan_scr(
     output   [ 7:0] debug_view
 );
 
-wire [ 8:0] vdump;
 wire [15:0] scr0_hpos, scr1_hpos, scr0_vpos, scr1_vpos;
-`ifndef RASTAN_SCRRAM_SDRAM
-wire [15:2] ram0_addr, ram1_addr;
-wire [31:0] ram0_data, ram1_data;
-wire        ram0_cs, ram1_cs, ram0_ok, ram1_ok;
-`endif
+wire [ 4:1] mmr_addr = {main_addr[18:16],main_addr[1]};
+wire        hinit = pxl_cen && hdump==9'd332;
+wire        pxl_start = pxl_cen && hdump==9'd4;
+wire        line_active = vrender>=9'd1 && vrender<=9'd240;
+wire [ 8:0] tile_y = vrender + 9'd7;
+wire [ 8:0] bg_hoff = scr0_hpos[8:0] - 9'd16;
+wire [ 8:0] fg_hoff = scr1_hpos[8:0] - 9'd16;
+wire [ 8:0] bg_voff = scr0_vpos[8:0];
+wire [ 8:0] fg_voff = scr1_vpos[8:0];
+wire [18:2] tile_addr;
 
+assign rom0_addr = {1'b0,tile_addr};
 assign dtackn = 0;
 assign debug_view = scr1_hpos[8:1];
 
@@ -79,7 +71,7 @@ jtrastan_mmr u_mmr(
     .rst        ( rst                                ),
     .clk        ( clk                                ),
     .cs         ( scr_cs                             ),
-    .addr       ({main_addr[18:16],main_addr[1]}     ),
+    .addr       ( mmr_addr                           ),
     .rnw        ( main_rnw                           ),
     .din        ( main_dout                          ),
     .dsn        ( main_dsn                           ),
@@ -107,7 +99,7 @@ jtframe_vtimer #(
     .clk        ( clk       ),
     .pxl_cen    ( pxl_cen   ),
     .vdump      (           ),
-    .vrender    ( vdump     ),
+    .vrender    (           ),
     .vrender1   ( vrender   ),
     .H          ( hdump     ),
     .Hinit      (           ),
@@ -118,70 +110,29 @@ jtframe_vtimer #(
     .VS         ( VS        )
 );
 
-jtrastan_tilemap u_scr0( // background
-    .rst        ( rst       ),
-    .clk        ( clk       ),
-
-    .flip       ( flip      ),
-    .hdump      ( hdump     ),
-    .vdump      ( vdump     ),
-
-    .hpos       ( scr0_hpos[8:0] ),
-    .vpos       ( scr0_vpos[8:0] ),
-
-    .ram_addr   ( ram0_addr ),
-    .ram_data   ( ram0_data ),
-    .ram_ok     ( ram0_ok   ),
-    .ram_cs     ( ram0_cs   ),
-
-    .rom_addr   ( rom0_addr ),
-    .rom_data   ( rom0_data ),
-    .rom_ok     ( rom0_ok   ),
-    .rom_cs     ( rom0_cs   ),
-
-    .pxl        ( scr0_pxl  ),
-    .debug_bus  ( debug_bus )
+pc080sn u_pc080sn(
+    .rst          ( rst         ),
+    .clk          ( clk         ),
+    .pxl_cen      ( pxl_cen     ),
+    .hinit        ( hinit       ),
+    .pxl_start    ( pxl_start   ),
+    .line_active  ( line_active ),
+    .flip         ( flip        ),
+    .vdump        ( tile_y      ),
+    .bg_hoff      ( bg_hoff     ),
+    .bg_voff      ( bg_voff     ),
+    .fg_hoff      ( fg_hoff     ),
+    .fg_voff      ( fg_voff     ),
+    .ram_addr     ( ram_addr    ),
+    .ram_data     ( ram_data    ),
+    .ram_ok       ( ram_ok      ),
+    .ram_cs       ( ram_cs      ),
+    .rom_addr     ( tile_addr   ),
+    .rom_data     ( rom0_data   ),
+    .rom_ok       ( rom0_ok     ),
+    .rom_cs       ( rom0_cs     ),
+    .bg_pxl       ( scr0_pxl    ),
+    .fg_pxl       ( scr1_pxl    )
 );
-
-jtrastan_tilemap #(1) u_scr1( // foreground
-    .rst        ( rst       ),
-    .clk        ( clk       ),
-
-    .flip       ( flip      ),
-    .hdump      ( hdump     ),
-    .vdump      ( vdump     ),
-
-    .hpos       ( scr1_hpos[8:0] ),
-    .vpos       ( scr1_vpos[8:0] ),
-
-    .ram_addr   ( ram1_addr ),
-    .ram_data   ( ram1_data ),
-    .ram_ok     ( ram1_ok   ),
-    .ram_cs     ( ram1_cs   ),
-
-    .rom_addr   ( rom1_addr ),
-    .rom_data   ( rom1_data ),
-    .rom_ok     ( rom1_ok   ),
-    .rom_cs     ( rom1_cs   ),
-
-    .pxl        ( scr1_pxl  ),
-    .debug_bus  ( debug_bus )
-);
-
-`ifndef RASTAN_SCRRAM_SDRAM
-jtframe_ram_rdmux #(.AW(14),.DW(32)) u_vram_mux(
-    .clk    ( clk       ),
-    .addr   ( ram_addr  ),
-    .data   ( ram_data  ),
-    .addr_a ( ram0_addr ),
-    .addr_b ( ram1_addr ),
-    .cs_a   ( ram0_cs   ),
-    .cs_b   ( ram1_cs   ),
-    .douta  ( ram0_data ),
-    .doutb  ( ram1_data ),
-    .ok_a   ( ram0_ok   ),
-    .ok_b   ( ram1_ok   )
-);
-`endif
 
 endmodule
