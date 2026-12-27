@@ -1,5 +1,12 @@
 params:
   - { name: CHAR_OFFSET, value: "(`CHAR_START-`JTFRAME_BA1_START)>>1" }
+clocks:
+  clk48:
+    - freq: 6M
+      outputs:
+        - cen6
+        - cen3
+        - cen1p5
 audio:
   channels:
     - { name: psg0, module: jt03_psg, rsum: 10k }

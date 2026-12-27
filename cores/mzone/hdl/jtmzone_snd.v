@@ -5,6 +5,9 @@
 module jtmzone_snd(
     input              rst,
     input              clk,
+    input              ay_cen,
+    input              cpu_cen,
+    input              dac_cen,
     // ROM
     output     [12:0]  rom_addr,
     output reg         rom_cs,
@@ -98,6 +101,9 @@ end
 jtmzone_snd_dev u_dev(
     .rst             ( rst                                  ),
     .clk             ( clk                                  ),
+    .ay_cen          ( ay_cen                               ),
+    .cpu_cen         ( cpu_cen                              ),
+    .dac_cen         ( dac_cen                              ),
     .LVBL            ( LVBL                                 ),
     .hdump           ( hdump                                ),
     .intsnd          ( intsnd                               ),

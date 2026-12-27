@@ -1,7 +1,7 @@
 params:
   - { name: GFX_OFFSET, value: "22'h2_0000>>1"}
 audio:
-  gain: 1.64
+  gain: 2.6
   rsum: 2.7k
   # missing information: no schematic for this, following Combat School's ones
   channels:

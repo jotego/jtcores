@@ -6,3 +6,4 @@
 ../../hdl/IKA87AD.sv
 ../../../jtframe/hdl/ram/jtframe_prom.v
 ../../../jtframe/hdl/ram/jtframe_dual_ram.v
+../../../jtframe/hdl/ram/jtframe_ram.v

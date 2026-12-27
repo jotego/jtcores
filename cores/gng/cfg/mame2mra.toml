@@ -7,7 +7,7 @@ skip.Setnames=["diamond","gngbl","diamrun"]
 
 [Audio]
 volume = [
-    { machine="gng", value=0x7F },
+    { machine="gng", value=0xAD },
 ]
 
 [buttons]

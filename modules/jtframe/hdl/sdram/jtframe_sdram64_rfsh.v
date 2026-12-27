@@ -56,6 +56,9 @@ reg  [CW-1:0] cnt;
 reg [STW-1:0] st;
 reg           last_start;
 wire   [CW:0] next_cnt;
+wire          add_period = start && !last_start;
+wire          completed = st[STW-1] && cnt!=0;
+wire [CW-1:0] credits = help || next_cnt[CW] ? {CW{1'b1}} : next_cnt[CW-1:0];
 
 assign next_cnt  = {1'b0, cnt} + RFSHCNT[CW-1:0];
 assign next_help = next_cnt[CW:CW-1]!=0 && (next_cnt[CW] || help);
@@ -70,6 +73,7 @@ always @(posedge clk) begin
         rfshing <= 0;
         chip    <= 0;
         help    <= 0;
+        last_start <= 0;
     end else begin
         // Forces a refresh if we have built up too much debt
         // at least half the debt must go before help is cleared
@@ -77,9 +81,10 @@ always @(posedge clk) begin
         br   <= next_br;
 
         last_start <= start;
-        if( start && !last_start ) begin
-            cnt <= help ? {CW{1'b1}} : next_cnt[CW-1:0]; // carry over from previous "frame"
-        end
+        if( add_period )
+            cnt <= credits - completed;
+        else if( completed )
+            cnt <= cnt - 1'd1;
         if( cnt!=0 && !rfshing ) st <= 1;
         if( bg ) rfshing <= 1;
         if( rfshing || bg ) begin
@@ -87,7 +92,6 @@ always @(posedge clk) begin
         end
         if( st[STW-1] ) begin
             if( cnt!=0 ) begin
-                cnt <= cnt - 1'd1;
                 if( XL ) chip <= ~chip;
                 if( !noreq ) begin
                     rfshing <= 0;

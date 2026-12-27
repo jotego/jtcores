@@ -150,7 +150,10 @@ always @(*) begin
 end
 
 always @(posedge clk) begin
-    if (audio_div_cen) begin
+    if (rst) begin
+        clk_div_cnt <= 8'd0;
+        ay8_ioa_in  <= 8'd0;
+    end else if (audio_div_cen) begin
         clk_div_cnt <= clk_div_cnt + 8'd1;
         ay8_ioa_in  <= {4'b0, clk_div_cnt[7:4]};
     end

@@ -312,7 +312,7 @@ jtcop_snd u_sound(
     wire [7:0] mcu_p0o, mcu_p1o, mcu_p2o, mcu_p3o, mcu_p3i;
     reg  [7:0] mcu_p0i;
     reg        mcu_intn, mcu_sel0l;
-    wire       mcu_wrlo, mcu_wrhi, mcu_rdhi, mcu_rdlo, cen_mcu;
+    wire       mcu_wrlo, mcu_wrhi, mcu_rdhi, mcu_rdlo;
 
     assign mcu_p3i = { mcu_sel[5:3], mcu_p3o[4:0] };
     assign { sndflag, b1flg, b0flg, mixflg } = mcu_p1o[6:0];
@@ -351,16 +351,6 @@ jtcop_snd u_sound(
         end
     end
 
-    wire nc;
-    jtframe_frac_cen #(.WC(3)) u_cenmcu(
-        .rst ( rst24    ),
-        .clk ( clk24    ),
-        .n   ( 3'd1     ),
-        .m   ( 3'd3     ),
-        .cen ({nc,cen_mcu}),
-        .cenb(          )
-    );
-
     jtframe_8751mcu #(
         .ROMBIN     ("../../../../rom/ei31.9a"),
         .SYNC_XDATA ( 1             ),
@@ -369,7 +359,7 @@ jtcop_snd u_sound(
     ) u_mcu(
         .rst        ( rst24         ),
         .clk        ( clk24         ),
-        .cen        ( cen_mcu       ),
+        .cen        ( mcu_cen       ),
 
         .int0n      ( 1'b1          ),
         .int1n      ( mcu_intn      ),

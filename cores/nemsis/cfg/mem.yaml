@@ -7,6 +7,14 @@ clocks:
       div: 1840
       gate: [ snd ]
       outputs: [ sndcpu ]
+    - mul: 3
+      div: 16
+      outputs: [ cen_9 ]
+    - mul: 1
+      div: 4
+      outputs: [ cen12, cen6 ]
+    - freq: 3579545
+      outputs: [ cen_3p5, cen_1p7, cen_895k, cen_447k, cen_224k, cen_112k, audio_div_cen ]
 
 sdram:
   banks:

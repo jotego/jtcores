@@ -109,14 +109,13 @@ always @(posedge clk_gfx) begin
     clr_addr <= clr_addr+1'd1;
 end
 
-jtframe_dual_ram16 #(.AW(AW-2)) u_x(
+jtframe_dualwr_ram16 #(.AW(AW-2)) u_x(
     .clk0       ( clk_cpu      ),
     .clk1       ( clk_gfx      ),
     // Port 0: CPU
     .data0      ( oram_din     ),
     .addr0      ( wr_addr      ),
     .we0        ( wex          ),
-    .q0         (              ),
     // Port 1: GFX
     .data1      ( 16'd0        ),
     .addr1      ( amux         ),
@@ -124,14 +123,13 @@ jtframe_dual_ram16 #(.AW(AW-2)) u_x(
     .q1         ( obj_x        )
 );
 
-jtframe_dual_ram16 #(.AW(AW-2)) u_y(
+jtframe_dualwr_ram16 #(.AW(AW-2)) u_y(
     .clk0       ( clk_cpu      ),
     .clk1       ( clk_gfx      ),
     // Port 0: CPU
     .data0      ( oram_din     ),
     .addr0      ( wr_addr      ),
     .we0        ( wey          ),
-    .q0         (              ),
     // Port 1: GFX
     .data1      ( 16'd0        ),
     .addr1      ( amux         ),

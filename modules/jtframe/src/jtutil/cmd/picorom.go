@@ -22,12 +22,14 @@ import (
 
 	"jtutil/picorom"
 	"jtutil/picorom/bustest"
+	"jtutil/picorom/capture"
 
 	"github.com/spf13/cobra"
 	"golang.org/x/term"
 )
 
 var picorom_args struct {
+	capture                          capture.Options
 	json, yes, dry_run, bench, xgecu bool
 	lab, size, out, run              string
 	units                            []string
@@ -83,6 +85,11 @@ a unit with the diagnostic firmware. Use it when a test sees no markers.`,
 	probe.Flags().StringVar(&picorom_args.out, "out", "", "also write the samples to this JSON file")
 	add_picorom_cmd(&cobra.Command{Use: "power status|on|off", Short: "Read or switch the PCB power",
 		Args: cobra.ExactArgs(1), ValidArgs: []string{"status", "on", "off"}, RunE: run_picorom_power})
+	cap_cmd := add_picorom_cmd(&cobra.Command{Use: "capture NAME IMAGE", Short: "Collect timestamped diagnostic ROM events without switching board power",
+		Args: cobra.ExactArgs(2), RunE: run_picorom_capture})
+	cap_cmd.Flags().IntVar(&picorom_args.capture.Base, "base", -1, "physical address of the unused 1 KiB communications window")
+	cap_cmd.Flags().DurationVar(&picorom_args.capture.Duration, "duration", 5*time.Second, "recording time (100ms to 1m)")
+	cap_cmd.Flags().StringVar(&picorom_args.capture.Send, "send", "", "one command byte for the running diagnostic")
 	add_bustest_cmds()
 }
 
@@ -296,6 +303,30 @@ func run_picorom_read(cmd *cobra.Command, args []string) error {
 		return print_json(map[string]any{"file": args[1], "bytes": len(data), "sha256": picorom.Sha(data)})
 	}
 	fmt.Printf("%s: %d bytes, sha256 %s\n", args[1], len(data), picorom.Sha(data))
+	return nil
+}
+
+func run_picorom_capture(cmd *cobra.Command, args []string) error {
+	lab, e := load_lab()
+	if e != nil {
+		return e
+	}
+	image, e := os.ReadFile(args[1])
+	if e != nil {
+		return e
+	}
+	ctx, cancel := interrupt_ctx()
+	defer cancel()
+	res, e := capture.Run(ctx, lab, args[0], image, picorom_args.capture)
+	if e != nil {
+		return e
+	}
+	if picorom_args.json {
+		return print_json(res)
+	}
+	for _, ev := range res.Events {
+		fmt.Printf("%4d %10d us %03x\n", ev.Sequence, ev.TimeUs, ev.Address)
+	}
 	return nil
 }
 

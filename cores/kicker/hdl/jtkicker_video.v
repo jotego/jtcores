@@ -135,7 +135,6 @@ jtkicker_scroll u_scroll(
 jtkicker_obj u_obj(
     .rst        ( rst       ),
     .clk        ( clk       ),        // 48 MHz
-    .clk24      ( clk24     ),      // 24 MHz
 
     .pxl_cen    ( pxl_cen   ),
 

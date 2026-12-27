@@ -15,6 +15,7 @@ module jtframe_inputs(
     input             dial_reverse,
     input             dip_pause,
     input             lever_hold,   // JTFRAME_LEVER: 0 Toggle, 1 Hold
+    input             gun_single,
 
     output            soft_rst,
     output            game_pause,
@@ -90,6 +91,10 @@ wire [ 5:0] recjoy1;
 wire [ 9:0] lock_joy1;
 // joysticks before JTFRAME_LEVER, for the dial and mouse emulation
 wire [ 9:0] raw_joy1, raw_joy2, raw_joy3, raw_joy4;
+wire [ 9:0] lvr_joy1;
+wire [ 3:0] sep_start;
+wire [ 8:0] sep_gun1_x, sep_gun1_y, sep_cross1_x, sep_cross1_y;
+wire [ 1:0] sep_cross_disable;
 
 // This one passes unfiltered
 assign  game_paddle_2 = board_paddle_2;
@@ -178,7 +183,7 @@ jtframe_joysticks u_joysticks(
     .game_joy4  ( raw_joy4      ),
 
     .game_coin  ( game_coin     ),
-    .game_start ( game_start    ),
+    .game_start ( sep_start     ),
     .game_test  ( game_test     ),
     .game_tilt  ( game_tilt     ),
     .game_service(game_service  ),
@@ -190,7 +195,7 @@ jtframe_joysticks u_joysticks(
 
     assign lever_btn = { raw_joy4[LEVER_BIT], raw_joy3[LEVER_BIT],
                          raw_joy2[LEVER_BIT], raw_joy1[LEVER_BIT] };
-    assign game_joy1 = lever_joy( raw_joy1, lever_n[0] );
+    assign lvr_joy1  = lever_joy( raw_joy1, lever_n[0] );
     assign game_joy2 = lever_joy( raw_joy2, lever_n[1] );
     assign game_joy3 = lever_joy( raw_joy3, lever_n[2] );
     assign game_joy4 = lever_joy( raw_joy4, lever_n[3] );
@@ -204,7 +209,7 @@ jtframe_joysticks u_joysticks(
         .lever_n    ( lever_n       )
     );
 `else
-    assign game_joy1 = raw_joy1;
+    assign lvr_joy1  = raw_joy1;
     assign game_joy2 = raw_joy2;
     assign game_joy3 = raw_joy3;
     assign game_joy4 = raw_joy4;
@@ -315,7 +320,7 @@ jtframe_lightgun #(.WIDTH(WIDTH), .HEIGHT(HEIGHT)
     .gun_crossh_en( gun_crossh_en ),
     .rotate       ( rotate        ),
     .sensty       ( sensty        ),
-    .cross_disable( cross_disable ),
+    .cross_disable( sep_cross_disable ),
     .game_joy1    ( board_joy1[3:0] | key_joy1[3:0]  ),
     .game_joy2    ( board_joy2[3:0] | key_joy2[3:0]  ),
     .mouse_1p     ( mouse_1p      ),
@@ -323,14 +328,41 @@ jtframe_lightgun #(.WIDTH(WIDTH), .HEIGHT(HEIGHT)
     .joyana1      ( ana1          ),
     .joyana2      ( ana2          ),
     .mouse_strobe ( mouse_strobe  ),
-    .gun_1p_x     ( gun_1p_x      ),
-    .gun_1p_y     ( gun_1p_y      ),
+    .gun_1p_x     ( sep_gun1_x    ),
+    .gun_1p_y     ( sep_gun1_y    ),
     .gun_2p_x     ( gun_2p_x      ),
     .gun_2p_y     ( gun_2p_y      ),
-    .cross1_x     ( cross1_x      ),
-    .cross1_y     ( cross1_y      ),
+    .cross1_x     ( sep_cross1_x  ),
+    .cross1_y     ( sep_cross1_y  ),
     .cross2_x     ( cross2_x      ),
     .cross2_y     ( cross2_y      )
+);
+
+jtframe_lightgun_single #(.BUTTONS(BUTTONS)) u_gun_single(
+    .rst              ( rst               ),
+    .clk              ( clk               ),
+    .en               ( gun_single        ),
+    .raw1_in          ( raw_joy1          ),
+    .raw2_in          ( raw_joy2          ),
+    .joy1_in          ( lvr_joy1          ),
+    .joy2_in          ( game_joy2         ),
+    .start_in         ( sep_start         ),
+    .gun1_x_in        ( sep_gun1_x        ),
+    .gun1_y_in        ( sep_gun1_y        ),
+    .gun2_x_in        ( gun_2p_x          ),
+    .gun2_y_in        ( gun_2p_y          ),
+    .cross1_x_in      ( sep_cross1_x      ),
+    .cross1_y_in      ( sep_cross1_y      ),
+    .cross2_x_in      ( cross2_x          ),
+    .cross2_y_in      ( cross2_y          ),
+    .cross_disable_in ( sep_cross_disable ),
+    .joy1             ( game_joy1         ),
+    .start            ( game_start        ),
+    .gun1_x           ( gun_1p_x          ),
+    .gun1_y           ( gun_1p_y          ),
+    .cross1_x         ( cross1_x          ),
+    .cross1_y         ( cross1_y          ),
+    .cross_disable    ( cross_disable     )
 );
 
 jtframe_beta_lock u_lock(

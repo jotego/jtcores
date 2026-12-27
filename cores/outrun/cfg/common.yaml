@@ -13,7 +13,6 @@ s16b:
     - jts16b_mapper.v
 s16:
   - get:
-    - jts16_cen.v
     - jts16_fd1089.v
     - jts16_fd1094.v
     - jts16_fd1094_dec.v
@@ -35,7 +34,6 @@ jtframe:
       - jtframe_z80.yaml
   - from: clocking
     get:
-      - jtframe_frac_cen.v
       - jtframe_sync.v
   - from: video
     get:

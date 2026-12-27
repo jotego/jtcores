@@ -156,9 +156,8 @@ clean_jtbin() {
 
 refresh_schematics() {
 	echo "Refreshing schematics"
+	rm -f "$JTBIN"/sch/{adapter,odyssey,rng}.pdf
 	jtframe sch --git
-	echo "Deleting non-arcade PCB schematics"
-	rm -f $JTBIN/sch/{adapter,odyssey,rng}.pdf
 }
 
 regenerate_mra() {

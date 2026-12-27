@@ -1,0 +1,200 @@
+[global]
+author=["jotego"]
+
+[Audio]
+# -23 LUFS from the MiSTer regression of 2026-12-09 (core gain 0.32).
+# Confirmed on 2026-12-10. dakkochn needs about 2 dB more than 0xFF gives
+volume = [
+    { machine="4dwarrio", value=0x66 },
+    { machine="blockgal", value=0xCB },
+    { machine="brain", value=0x55 },
+    { machine="bullfgt", value=0xAD },
+    { machine="choplift", value=0xD4 },
+    { machine="dakkochn", value=0xFF },
+    { machine="flicky", value=0xB5 },
+    { machine="gardia", value=0x53 },
+    { machine="hvymetal", value=0x93 },
+    { machine="imsorry", value=0x67 },
+    { machine="mrviking", value=0x6A },
+    { machine="myhero", value=0x6C },
+    { machine="pitfall2", value=0x8E },
+    { machine="raflesia", value=0x5A },
+    { machine="regulus", value=0x54 },
+    { machine="seganinj", value=0xC4 },
+    { machine="shtngmst", value=0xFF },
+    { machine="spatter", value=0x79 },
+    { machine="starjack", value=0xFA },
+    { machine="swat", value=0xE1 },
+    { machine="teddybb", value=0xA7 },
+    { machine="tokisens", value=0xC4 },
+    { machine="ufosensi", value=0xBB },
+    { machine="upndown", value=0x84 },
+    { machine="wbml", value=0x80 },
+    { machine="wboy", value=0x63 },
+    { machine="wmatch", value=0xD7 },
+]
+
+[parse]
+sourcefile=[ "system1.cpp" ]
+
+[parse.skip]
+# Not supported yet: Noboranka (MCU).
+# Block Gal bootleg (blockgalb) needs unbanked separate opcodes
+setnames=[
+    "nob", "nobb", "blockgalb"
+]
+
+[dipsw]
+# DakkoChan House: MAME only lists the coinage. Without a default the upper
+# byte (SWB, read at 0D) would be zero. Values read by MAME
+defaults=[ { setname="dakkochn", value="fe,ff" } ]
+
+[buttons]
+names=[
+    { machine="wbml",     names="Attack,Jump" },
+    { machine="ufosensi", names="Shot,Bomb,Jump" },
+    { machine="shtngmst", names="Trigger" },
+    # the right stick is also read from the right analog stick
+    { machine="wmatch",   names="Turn,Right stick right,Right stick left,Right stick up,Right stick down", map="LAYXB" },
+]
+
+[header]
+info="""
+Bytes 0-9: start of the ROM regions (offset table). The PROMs come first
+Byte 10 bit 0: MC-8123 encrypted main CPU
+Byte 10 bit 1: opcodes in the upper half of the main CPU ROM (bootlegs)
+Byte 10 bit 2: row scroll
+Byte 10 bits 5-3: Sega Z80 encryption chip
+Byte 11 bit 0: System 1 board, bit 1: Z80 PIO, bits 3-2: ROM banking
+Byte 11 bit 4: 8751 MCU, bit 5: Shooting Master light gun, bit 6: Water Match twin joysticks
+Byte 12 bits 3-0: Sega 315-50xx encryption chip, bit 4: SN76489 #2 at 2 MHz, bit 5: dials, bit 6: colours from palette RAM
+Byte 12 bit 7: DakkoChan House key matrix
+"""
+registers=[
+    { name="enc_en", pos="10[0]", desc="MC-8123 encrypted main CPU", values=[
+        { setnames=["wbml","wbmljo","tokisens","dakkochn","ufosensi","blockgal"], value=1 } ] },
+    { name="opc_en", pos="10[1]", desc="separate opcode ROM half", values=[
+        { setnames=["wbmljb","wbmlb","wbmlb2","wbmlbg","wbmlbge","wbmlvc","wbmlh","ufosensib"], value=1 } ] },
+    { name="rowscr", pos="10[2]", desc="row scroll", values=[
+        { setnames=["choplift","chopliftu","chopliftbl","ufosensi","ufosensib"], value=1 } ] },
+    { name="crp_sel", pos="10[5:3]", desc="Sega 315-51xx/317-000x encryption: 1=5176 2=5177 3=5162 4=5178 5=5179 6=317-0006 7=317-0007", values=[
+        { value=6, setnames=["gardia","gardiaj"] }, { value=7, setnames=["gardiab"] },
+        { value=1, setnames=["wboysys2a"] },
+        { value=2, setnames=["wboy", "wboyub", "wboysys2"] },
+        { value=3, setnames=["4dwarrio", "raflesia", "wboy4"] },
+        { value=4, setnames=["wboy2"] },
+        { value=5, setnames=["wboy6"] } ] },
+    { name="cpt_sel", pos="12[3:0]", desc="Sega 315-50xx encryption (jtsys1_crpt)", values=[
+        { value=1, setnames=["sscandal", "myherobl", "myherok"] },
+        { value=2, setnames=["teddybb", "teddybbo", "teddybbobl"] },
+        { value=3, setnames=["imsorry", "imsorryj"] },
+        { value=4, setnames=["wboyo", "wboy3", "wboy5", "wboyblt", "hvymetal"] },
+        { value=5, setnames=["flickyo", "flickys1", "flickyup", "flickyupa", "nprinces", "flicky", "flickya", "flickyb", "nprincesb"] },
+        { value=6, setnames=["upndown", "nprinceso"] },
+        { value=7, setnames=["seganinj", "ninja"] },
+        { value=8, setnames=["bullfgt", "thetogyu"] },
+        { value=9, setnames=["wmatch"] },
+        { value=10, setnames=["regulus", "reguluso"] },
+        { value=11, setnames=["mrviking", "mrvikingj"] },
+        { value=12, setnames=["swat", "seganinja"] },
+        { value=13, setnames=["pitfall2", "pitfall2a"] },
+        { value=14, setnames=["spattera"] },
+        { value=15, setnames=["spatter", "ssanchan", "teddybboa"] } ] },
+    { name="palram", pos="12[6]", desc="colours from the palette RAM (no colour PROMs)", values=[ { value=1, setnames=[
+        "starjack", "starjacks", "upndown", "upndownu", "regulus", "reguluso",
+        "regulusu", "mrviking", "mrvikingj", "swat", "flickyo", "flickys1",
+        "flickyup", "flickyupa", "wmatch", "bullfgt", "nprinces", "nprincesu",
+        "wboy2", "wboy2u", "wboy6", "wbdeluxe", "raflesiau", "flicky",
+        "flickya", "flickyb", "flickys2", "thetogyu", "spatter", "spattera",
+        "ssanchan", "pitfall2", "pitfall2a", "pitfall2u", "seganinj",
+        "seganinju", "seganinja", "ninja", "nprinceso", "nprincesb", "imsorry",
+        "imsorryj", "teddybb", "teddybbo", "teddybboa", "teddybbobl", "myhero",
+        "sscandal", "myherobl", "myherok", "4dwarrio", "raflesia", "wboy",
+        "wboyo", "wboy3", "wboy4", "wboyu", "wboy5", "wboyub", "wboyblt",
+        "blockgal" ] } ] },
+    { name="mjkey", pos="12[7]", desc="DakkoChan House key matrix on ports 0 and 4", values=[ { value=1, setnames=["dakkochn"] } ] },
+    { name="dial_en", pos="12[5]", desc="dials (Block Gal)", values=[ { value=1, setnames=["blockgal"] } ] },
+    { name="sn2_slow", pos="12[4]", desc="SN76489 #2 at 2 MHz", values=[ { value=1, setnames=["gardia","gardiab","gardiaj"] } ] },
+    { name="sys1", pos="11[0]", desc="System 1 board", values=[ { value=1, setnames=[ "gardia", "blockgal",
+        "starjack", "starjacks", "upndown", "upndownu", "regulus", "reguluso",
+        "regulusu", "mrviking", "mrvikingj", "swat", "flickyo", "flickys1",
+        "flickyup", "flickyupa", "wmatch", "bullfgt", "nprinces", "nprincesu",
+        "wboy2", "wboy2u", "wboy6", "wbdeluxe", "raflesiau", "flicky",
+        "flickya", "flickyb", "flickys2", "thetogyu", "spatter", "spattera",
+        "ssanchan", "pitfall2", "pitfall2a", "pitfall2u", "seganinj",
+        "seganinju", "seganinja", "ninja", "nprinceso", "nprincesb", "imsorry",
+        "imsorryj", "teddybb", "teddybbo", "teddybboa", "teddybbobl", "myhero",
+        "sscandal", "myherobl", "myherok", "4dwarrio", "raflesia", "wboy",
+        "wboyo", "wboy3", "wboy4", "wboyu", "wboy5", "wboyub", "wboyblt",
+        "hvymetal", "brain" ] } ] },
+    { name="mcu", pos="11[4]", desc="8751 MCU", values=[
+        { value=1, setnames=[ "choplift", "shtngmst" ] } ] },
+    { name="twin", pos="11[6]", desc="Water Match twin joysticks", values=[
+        { value=1, setnames=[ "wmatch" ] } ] },
+    { name="gun", pos="11[5]", desc="Shooting Master light gun", values=[
+        { value=1, setnames=[ "shtngmst" ] } ] },
+    { name="pio", pos="11[1]", desc="Z80 PIO", values=[ { value=1, setnames=[ "gardia", "blockgal",
+        "flicky", "flickya", "flickyb", "flickys2", "thetogyu", "spatter",
+        "spattera", "ssanchan", "pitfall2", "pitfall2a", "pitfall2u",
+        "seganinj", "seganinju", "seganinja", "ninja", "nprinceso",
+        "nprincesb", "imsorry", "imsorryj", "teddybb", "teddybbo", "teddybboa",
+        "teddybbobl", "myhero", "sscandal", "myherobl", "myherok", "4dwarrio",
+        "raflesia", "wboy", "wboyo", "wboy3", "wboy4", "wboyu", "wboy5",
+        "wboyub", "wboyblt", "hvymetal", "brain" ] } ] },
+    { name="bank_mode", pos="11[3:2]", desc="ROM banking: 0=bits 3,2 1=none 2=bits 6,2", values=[
+        { value=2, setnames=[ "hvymetal", "brain", "gardia", "gardiab", "gardiaj" ] },
+        { value=1, setnames=[ "blockgal",
+        "starjack", "starjacks", "upndown", "upndownu", "regulus", "reguluso",
+        "regulusu", "mrviking", "mrvikingj", "swat", "flickyo", "flickys1",
+        "flickyup", "flickyupa", "wmatch", "bullfgt", "nprinces", "nprincesu",
+        "wboy2", "wboy2u", "wboy6", "wbdeluxe", "raflesiau", "flicky",
+        "flickya", "flickyb", "flickys2", "thetogyu", "spatter", "spattera",
+        "ssanchan", "pitfall2", "pitfall2a", "pitfall2u", "seganinj",
+        "seganinju", "seganinja", "ninja", "nprinceso", "nprincesb", "imsorry",
+        "imsorryj", "teddybb", "teddybbo", "teddybboa", "teddybbobl", "myhero",
+        "sscandal", "myherobl", "myherok", "4dwarrio", "raflesia", "wboy",
+        "wboyo", "wboy3", "wboy4", "wboyu", "wboy5", "wboyub", "wboyblt" ] } ] },
+]
+# The PROMs go first so that their section always starts at 0 (JTFRAME_PROM_START)
+# The lookup PROM, present in all games, is the first one. System 1 games
+# have no colour PROMs and only the MC-8123 games have a key
+offset={ start=0, bits=8, regions=[ "lookup_proms", "maincpu", "soundcpu", "tiles", "sprites" ] }
+
+[ROM]
+regions=[
+    # 0x20000 data ROM
+    { name="maincpu", len=0x20000 },
+    # Bootlegs with 64 kB EPROMs: opcodes in the lower half, data in the upper
+    # half (MAME loads them with ROM_CONTINUE). The files are stored one after
+    # the other, see jtsys1_main.v
+    { name="maincpu", setnames=["wbmljb","wbmlb","wbmlb2","wbmlbge","wbmlh","ufosensib"], no_offset=true },
+    # These use a 32 kB EPROM for the last bank: same data and opcodes
+    { name="maincpu", setnames=["wbmlbg","wbmlvc"], no_offset=true, sequence=[0,1,2,2] },
+    { name="soundcpu", len=0x8000 },
+    # 32-bit words: one byte per colour plane, plane 0 in the low byte
+    # MAME wraps the tile code around the ROM size
+    { name="tiles",   width=32, sequence=[0,1,2,0], len=0x20000, mirror=true },
+    # two files per colour plane
+    { name="tiles",   width=32, sequence=[0,2,4,0,1,3,5,1], len=0x20000, mirror=true, no_offset=true, setnames=[
+        "starjack", "starjacks", "upndown", "upndownu", "regulus", "reguluso",
+        "regulusu", "mrviking", "mrvikingj", "swat", "flicky", "flickys2",
+        "flickys1", "flickyo", "flickyup", "flickyupa", "wmatch", "bullfgt",
+        "thetogyu", "spatter", "spattera", "ssanchan", "pitfall2", "pitfall2a",
+        "pitfall2u", "seganinj", "seganinju", "seganinja", "nprinces",
+        "nprinceso", "nprincesu", "nprincesb", "ninja", "imsorry", "imsorryj",
+        "teddybb", "teddybbo", "teddybboa", "hvymetal", "myhero", "sscandal",
+        "4dwarrio", "raflesia", "raflesiau", "wboy", "wboyub", "wboyo", "blockgal",
+        "wboy2", "wboy2u", "wboy3", "wboyblt", "wboy5", "wboy6", "wboyu",
+        "wbdeluxe" ] },
+    # MAME wraps the sprite bank around the ROM size
+    { name="sprites", len=0x40000, mirror=true },
+    # PROMs, in the order of the PROM BRAMs in mem.yaml. The MC-8123 key is
+    # the last one because the bootlegs do not have it
+    # fixed lengths keep the PROM layout when a game lacks a region
+    { name="color_proms", len=0x300 },
+    { name="maincpu:key", len=0x2000 },
+    # 8751 program, at a fixed offset after the key (MCU games have no key)
+    { name="mcu", start="MCU_START" },
+    { name="plds*", skip=true },
+]
+order=[ "lookup_proms", "color_proms", "maincpu:key", "mcu", "maincpu", "soundcpu", "tiles", "sprites" ]

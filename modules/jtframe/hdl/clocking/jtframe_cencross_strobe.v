@@ -23,8 +23,7 @@ always @(posedge clk) begin
         st_latch <= 1'b0;
     end else begin 
         last <= stin;
-        if( st_edge ) st_latch <= 1'b1;
-        if( stout ) st_latch <= 1'b0;
+        st_latch <= !cen && (st_latch || st_edge);
     end
 end
 

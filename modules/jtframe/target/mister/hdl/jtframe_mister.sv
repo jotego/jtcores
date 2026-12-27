@@ -275,7 +275,8 @@ wire [ 6:0] uio_bad_index;
 wire [95:0] uio_payload;
 wire [127:0] uio_cab_caps, uio_cap_caps;
 wire [255:0] uio_snapshot;
-wire [127:0] uio_cap_result, uio_aud_status;
+wire [127:0] uio_cap_result;
+wire [159:0] uio_aud_status;
 wire uio_snapshot_valid, uio_rst;
 wire [127:0] hps_status_full;
 
@@ -727,6 +728,7 @@ generate if(CAPTURE_BUILD) begin: g_capture
         .cab_frame_index  ( cab_frame_index         ),
         .cab_state        ( cab_state               ),
         .sample           ( snd_sample              ),
+        .snd_peak         ( snd_peak                ),
         .snd_l            ( snd_lin                 ),
         .snd_r            ( snd_rin                 ),
         .ddr_ok           ( cap_video_ok            ),
@@ -750,7 +752,7 @@ generate if(CAPTURE_BUILD) begin: g_capture
 end else begin: g_no_capture
     assign uio_cap_caps     = 128'd0;
     assign uio_cap_result   = 128'd0;
-    assign uio_aud_status   = 128'd0;
+    assign uio_aud_status   = 160'd0;
     assign cap_ddr_sel      = 1'b0;
     assign cap_ddr_lock     = 1'b0;
     assign cap_ddr_we       = 1'b0;
@@ -1348,8 +1350,6 @@ wire rot_clk;
 `ifdef JTFRAME_LF_BUFFER
     wire lfbuf_rst = rst | ioctl_rom;
 `ifndef JTFRAME_MR_LF_BRAM
-    wire rot_dout_ready = rot_busy ? 1'b0 : DDRAM_DOUT_READY;
-
     // DDR-backed line-frame buffer
     jtframe_lfbuf_ddr #(.HW(`JTFRAME_LF_HW),.VW(`JTFRAME_LF_VW)) u_lf_buf(
         .rst        ( lfbuf_rst     ),
@@ -1392,7 +1392,7 @@ wire rot_clk;
         .ddram_be   ( rot_be        ),
         .ddram_we   ( rot_we        ),
         .ddram_burstcnt  ( rot_burstcnt    ),
-        .ddram_dout_ready( rot_dout_ready ),
+        .ddram_dout_ready( DDRAM_DOUT_READY ),
         .st_addr    ( st_addr       ),
         .st_dout    ( st_lpbuf      )
     );

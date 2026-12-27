@@ -7,6 +7,7 @@ module jtcomsc_sound(
     input           rst,
     input           cen_fm,
     input           cen_fm2,
+    input           cen_640,
     // communication with main CPU
     input           snd_irq,
     input   [ 7:0]  snd_latch,
@@ -38,7 +39,6 @@ reg                 ram_cs, latch_cs, fm_cs, irq_cs, pcm_busy_cs;
 reg                 pcm_rst_cs, pcm_latch_cs;
 reg                 pcm_rstn, pcm_play;
 wire signed [15:0]  fm_snd;
-wire                cen_640, cen_320;
 wire                cpu_cen, irq_ack;
 reg                 pcm_play_cs;
 reg                 mem_acc, mem_upper;
@@ -125,15 +125,6 @@ jtframe_sysz80 #(.RAM_AW(11),.RECOVERY(0)) u_cpu(
     .ram_cs     ( ram_cs    ),
     .rom_cs     ( rom_cs    ),
     .rom_ok     ( rom_ok    )
-);
-
-jtframe_frac_cen u_adpcm_cen( // 640Hz
-    .rst        (  rst                ),
-    .clk        (  clk                ), // 24 MHz
-    .n          ( 10'd2               ),
-    .m          ( 10'd75              ),
-    .cen        ( { cen_320, cen_640 }),
-    .cenb       (                     )
 );
 
 jt03 u_fm(

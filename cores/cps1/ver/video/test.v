@@ -378,14 +378,10 @@ initial begin
     forever #(10.417/2) clk = ~clk; // 96 MHz
 end
 
-jtframe_cen96 u_pxl_cen(
-    .clk    ( clk       ),    // 96 MHz
-    .cen16  ( pxl2_cen  ),
-    .cen8   ( pxl_cen   ),
-    .cen12  (           ),
-    .cen6b  (           ),
-    .cen6   (           )
-);
+reg  [3:0] cencnt=0;
+assign pxl2_cen = cencnt==0 || cencnt==6;
+assign pxl_cen  = cencnt==0;
+always @(posedge clk) cencnt <= cencnt==4'd11 ? 4'd0 : cencnt+4'd1;
 
 integer framecnt;
 

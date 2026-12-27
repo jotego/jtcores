@@ -7,41 +7,12 @@ binary_sha256 = "5b74e125cd4c091df52b8fa6c9311bbd689ec2b15313323dd4da590c4c5914c
 [[ROM.patches]]
 setname = "megaman2"
 altversion = "High Scores"
-offset = 0x8A82
-data = "DA F9"
-
-[[ROM.patches]]
-setname = "megaman2"
-altversion = "High Scores"
-offset = 0x8B34
-data = "B9 EC"
-
-[[ROM.patches]]
-setname = "megaman2"
-altversion = "High Scores"
-offset = 0x8B5E
-data = "F5 25"
-
-[[ROM.patches]]
-setname = "megaman2"
-altversion = "High Scores"
-offset = 0x8B7E
-data = "A9 9B"
-
-[[ROM.patches]]
-setname = "megaman2"
-altversion = "High Scores"
-offset = 0x8C18
-data = "76 CA ?? ?? 7D 11"
-
-[[ROM.patches]]
-setname = "megaman2"
-altversion = "High Scores"
-offset = 0x1C26E
-data = "77 68 09 F8 29 1D"
-
-[[ROM.patches]]
-setname = "megaman2"
-altversion = "High Scores"
-offset = 0x1C93C
-data = "0F FD BC FD CD B8"
+hunks = [
+    { offset = 0x8A82, data = "DA F9" },
+    { offset = 0x8B34, data = "B9 EC" },
+    { offset = 0x8B5E, data = "F5 25" },
+    { offset = 0x8B7E, data = "A9 9B" },
+    { offset = 0x8C18, data = "76 CA ?? ?? 7D 11" },
+    { offset = 0x1C26E, data = "77 68 09 F8 29 1D" },
+    { offset = 0x1C93C, data = "0F FD BC FD CD B8" },
+]

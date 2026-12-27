@@ -265,6 +265,8 @@ jttoki_sound u_sound(
     .fm                 ( fm                 ),
     .pcm0               ( pcm0               ),
     .pcm1               ( pcm1               ),
+    .opl                ( opl                ),
+    .oki                ( oki                ),
 
     .rom_addr           ( snd_addr           ),
     .rom_data           ( snd_data           ),

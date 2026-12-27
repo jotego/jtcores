@@ -156,3 +156,19 @@ module jtframe_pll6671(
         .locked ( locked    )
     );
 endmodule
+
+module jtframe_pll5000(
+    input        inclk0,
+    output       c0,     // 40
+    output       locked
+);
+    jtframe_pll0 pll(
+        .inclk0 ( inclk0    ),
+        .c0     ( c0        ),
+        .c1     (           ),
+        .c2     (           ),
+        .c3     (           ),
+        .c4     (           ),
+        .locked ( locked    )
+    );
+endmodule

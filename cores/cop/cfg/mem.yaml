@@ -15,6 +15,10 @@ clocks:
         - cen6
         - cen3
         - cen1p5
+  clk24:
+    - freq: 8M
+      outputs:
+        - mcu
 download:
   post_addr: true
   post_data: true

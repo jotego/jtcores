@@ -40,7 +40,7 @@ wire        sclk, sdi, sdo, scs;
 assign { dipsw_c, dipsw_b, dipsw_a } = ~24'd0;
 
 wire [ 1:0] dsn;
-wire        cen16, cen12, cen8, cen10b;
+wire        cen10b;
 wire        cpu_cen, cpu_cenb;
 wire        turbo;
 
@@ -49,27 +49,7 @@ wire        turbo;
 assign debug_view = 0;
 assign {ram_we, ram_din, ram_dsn} = {~main_rnw, main_dout, dsn};
 
-// CPU clock enable signals come from 48MHz domain
 /* verilator lint_off PINMISSING */
-jtframe_cen48 u_cen48(
-    .clk        ( clk48         ),
-    .cen16      ( cen16         ),
-    .cen12      ( cen12         ),
-    .cen8       ( cen8          ),
-    .cen6       (               ),
-    .cen4       (               ),
-    .cen4_12    (               ),
-    .cen3       (               ),
-    .cen3q      (               ),
-    .cen1p5     (               ),
-    // 180 shifted signals
-    .cen12b     (               ),
-    .cen6b      (               ),
-    .cen3b      (               ),
-    .cen3qb     (               ),
-    .cen1p5b    (               )
-);
-
 localparam REGSIZE=24;
 
 // Turbo speed disables DMA

@@ -5,6 +5,10 @@
 module jtcastle_sound(
     input           clk,        // 24 MHz
     input           rst,
+    input           cen_fm2,
+    input           cen_fm,
+    input           cen2_fm,
+    input           cen4_fm,
     // communication with main CPU
     input           snd_irq,
     input   [ 7:0]  snd_latch,
@@ -37,10 +41,6 @@ reg         [ 7:0]  cpu_din;
 reg         [ 3:0]  banks;
 wire                m1_n, mreq_n, rd_n, wr_n, int_n, nmi_n, iorq_n, rfsh_n;
 reg                 ram_cs, latch_cs, fm_cs, scc_cs, dac_cs, bank_cs;
-wire                cen_fm2,     // 1.8 MHz
-                    cen_fm,     //  3.6 MHz
-                    cen2_fm,    //  7.2 MHz
-                    cen4_fm;    // 14.3 MHz
 wire                cpu_cen, irq_ack;
 reg                 mem_acc, mem_upper;
 wire        [ 7:0]  div_dout;
@@ -56,15 +56,6 @@ assign irq_ack   = !m1_n && !iorq_n;
 // and a mux. I can simplify it here:
 assign pcma_addr[18:17] = banks[1:0];
 assign pcmb_addr[18:17] = banks[3:2];
-
-jtframe_frac_cen #(.W(4),.WC(12)) u_cen(
-    .rst        ( rst       ),
-    .clk        ( clk       ),  // 24 MHz
-    .n          ( 12'd0735  ),  // 0.01% error
-    .m          ( 12'd2464  ),
-    .cen        ( {cen_fm2, cen_fm, cen2_fm, cen4_fm } ),
-    .cenb       (           )
-);
 
 always @(*) begin
     mem_acc  = !mreq_n && rfsh_n;

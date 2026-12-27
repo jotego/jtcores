@@ -29,7 +29,7 @@ nemesis  | Nemesis      | Beta
 nemesisuk| Nemesis (UK) | Beta
 konamigt | Konami GT    | Beta
 
-These are the supported ROM sets. MiSTer and Analogue Pocket are listed as beta targets in `.beta.yaml`. MiST and SiDi are skipped by `cfg/macros.def`. Neptuno is also skipped: the current design maps to 268 M9K blocks, while the target device provides 260. SiDi128 target validation is tracked in [JTCORES issue #211][issue211].
+These are the supported ROM sets. MiSTer and Analogue Pocket are listed as beta targets in `.beta.yaml`. MiST and SiDi are skipped by `cfg/macros.def`. SiDi128 target validation is tracked in [JTCORES issue #211][issue211].
 
 Target status:
 
@@ -38,7 +38,6 @@ Target | Status
 MiSTer | Beta
 Analogue Pocket | Beta
 SiDi128 | Validation results tracked in issue #211
-Neptuno | Skipped — 268 M9K required, 260 available
 MiST | Skipped
 SiDi | Skipped
 
@@ -100,7 +99,7 @@ Both AY-3-8910 chips use the shared JT49 implementation with `COMP=3'd6`, select
 ## Known Issues
 
 - Only the `nemesis`, `nemesisuk` and `konamigt` sets are supported.
-- MiST, SiDi and Neptuno are skipped by `cfg/macros.def`. MiSTer and Pocket remain beta; remaining supported-target build and timing results are tracked in [JTCORES issue #211][issue211].
+- MiST and SiDi are skipped by `cfg/macros.def`. MiSTer and Pocket remain beta; remaining supported-target build and timing results are tracked in [JTCORES issue #211][issue211].
 - The Konami GT gear indicator is not on the PCB. The core writes HIGH or LOW in the game font (character RAM codes 17, 18, 19, 1C, 1F, 27) at tilemap 0, row 28, columns 1-4, only over the blank E010 and only while tilemap 1 holds the dashboard tile F1B1 there. DIP switch **Gear Indicator** (bit 24, Konami GT only) turns it off. Scene simulations leave it off.
 - The common C23 audio pole approximates the board's shared analog output node and does not model the variable volume-control load.
 

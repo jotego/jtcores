@@ -10,6 +10,9 @@ jtutil-picorom \- PicoROM-based PCB work: load, verify, probe, power and bus tes
 .B jtutil picorom read
 \fINAME FILE\fR [\fB\-\-length\fR \fIN\fR]
 .br
+.B jtutil picorom capture
+\fINAME IMAGE\fR \fB\-\-base\fR \fIADDRESS\fR [\fB\-\-duration\fR 5s] [\fB\-\-send\fR \fIBYTE\fR]
+.br
 .B jtutil picorom rename
 \fIOLD NEW\fR
 .br
@@ -70,6 +73,16 @@ picorom_load.py tool.
 .TP
 .B read
 Saves the unit's current image.
+.TP
+.B capture
+Read timestamped accesses from an already running diagnostic ROM. Does not
+switch board power or load a ROM. The full image must match the unit outside
+a dedicated 1024-byte FF region at the aligned physical address
+\fB\-\-base\fR. Starting a session overwrites that region with recorder state.
+The inactive header remains after capture. Use only with a diagnostic that
+reserves this window. Optionally send one ASCII command with \fB\-\-send\fR.
+The \fB\-\-duration\fR range is 100ms to 1m. Empty captures, FIFO overflow,
+lost events and recorder stop return an error.
 .TP
 .B rename
 Changes the unit's name, kept in its flash. Replug its cable if it does not come back

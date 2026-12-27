@@ -137,6 +137,10 @@ jtcastle_video u_video (
 jtcastle_sound u_sound(
     .rst        ( rst           ),
     .clk        ( clk           ),
+    .cen_fm2    ( cen_fm2       ),
+    .cen_fm     ( cen_fm        ),
+    .cen2_fm    ( cen2_fm       ),
+    .cen4_fm    ( cen4_fm       ),
     // communication with main CPU
     .snd_irq    ( snd_irq       ),
     .snd_latch  ( snd_latch     ),

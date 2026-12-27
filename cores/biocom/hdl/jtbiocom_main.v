@@ -257,19 +257,25 @@ end
 wire [1:0] wram_dsn = {2{ram_cs}} & ~{UDSWn, LDSWn};
 wire       wmcu_wr  = mcu_wr & ram_cs;
 
-jtframe_dual_ram16 #(.AW(13)) u_work_ram (
+jtframe_dualwr_ram #(.AW(13)) u_work_lo(
     .clk0   ( clk            ),
+    .data0  ( mcu_dout       ),
+    .addr0  ( mcu_addr[13:1] ),
+    .we0    ( wmcu_wr        ),
     .clk1   ( clk            ),
-    // Port 0: CPU
-    .data0  ( cpu_dout       ),
-    .addr0  ( Aeff[13:1]     ),
-    .we0    ( wram_dsn       ),
-    .q0     ( wram_dout      ),
-    // Port 1: MCU
-    .data1  ( { 8'hff, mcu_dout} ) ,
-    .addr1  ( mcu_addr[13:1] ),
-    .we1    ( {1'b0,wmcu_wr} ),
-    .q1     (                )
+    .data1  ( cpu_dout[7:0]  ),
+    .addr1  ( Aeff[13:1]     ),
+    .we1    ( wram_dsn[0]    ),
+    .q1     ( wram_dout[7:0] )
+);
+
+jtframe_ram #(.AW(13)) u_work_hi(
+    .clk    ( clk            ),
+    .cen    ( 1'b1           ),
+    .data   ( cpu_dout[15:8] ),
+    .addr   ( Aeff[13:1]     ),
+    .we     ( wram_dsn[1]    ),
+    .q      ( wram_dout[15:8] )
 );
 
 /////////////////////////////////////////////////////
@@ -280,19 +286,25 @@ wire [10:0] oram_addr = blcnten ? obj_AB[11:1] : Aeff[11:1];
 wire [ 1:0] oram_dsn = {2{obj_cs}} & ~{UDSWn, LDSWn};
 wire        omcu_wr  = mcu_wr & obj_cs;
 
-jtframe_dual_ram16 #(.AW(11)) u_obj_ram (
+jtframe_dualwr_ram #(.AW(11)) u_obj_lo(
     .clk0   ( clk            ),
-    .clk1   ( clk        ),
-    // Port 0: CPU or Object DMA
-    .data0  ( cpu_dout       ),
-    .addr0  ( oram_addr      ),
-    .we0    ( oram_dsn       ),
-    .q0     ( oram_dout      ),
-    // Port 1: MCU
-    .data1  ( { 8'hff, mcu_dout} ) ,
-    .addr1  ( mcu_addr[11:1] ),
-    .we1    ( {1'b0,omcu_wr} ),
-    .q1     (                )
+    .data0  ( mcu_dout       ),
+    .addr0  ( mcu_addr[11:1] ),
+    .we0    ( omcu_wr        ),
+    .clk1   ( clk            ),
+    .data1  ( cpu_dout[7:0]  ),
+    .addr1  ( oram_addr      ),
+    .we1    ( oram_dsn[0]    ),
+    .q1     ( oram_dout[7:0] )
+);
+
+jtframe_ram #(.AW(11)) u_obj_hi(
+    .clk    ( clk            ),
+    .cen    ( 1'b1           ),
+    .data   ( cpu_dout[15:8] ),
+    .addr   ( oram_addr      ),
+    .we     ( oram_dsn[1]    ),
+    .q      ( oram_dout[15:8] )
 );
 
 // Data bus input

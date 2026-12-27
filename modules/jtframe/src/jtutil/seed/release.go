@@ -216,7 +216,7 @@ func (info seed_release) target_from_arg(arg string) (string, bool) {
 func (info seed_release) source_rbf(output string) string {
 	base := output
 	name := info.rbf_name() + ".rbf"
-	if info.is_mister_target() || info.target == "neptuno" {
+	if info.is_mister_target() {
 		base = filepath.Join(base, "output_files")
 	}
 	if info.target == "pocket" {

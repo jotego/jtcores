@@ -7,6 +7,7 @@ module jtsbaskt_snd(
     input               clk,
     input               snd_cen,    // 3.5MHz
     input               psg_cen,    // 1.7MHz
+    input               vlm_cen,
     // ROM
     output      [13:0]  rom_addr,
     output reg          rom_cs,
@@ -19,7 +20,7 @@ module jtsbaskt_snd(
     // Sound
     output     [15:0]   pcm_addr, // only 8kB ROMs actually used
     input      [ 7:0]   pcm_data,
-    input               pcm_ok,
+    output              pcm_cs,
     // sound output
     output signed [10:0] psg,
     output signed [ 9:0] vlm,
@@ -109,6 +110,7 @@ jtsbaskt_snd_dev #( .RAM_AW(RAM_AW),.CNTW(CNTW)) u_dev(
     .clk        ( clk       ),
     .snd_cen    ( snd_cen   ),    // 3.5MHz
     .psg_cen    ( psg_cen   ),    // 1.7MHz
+    .vlm_cen    ( vlm_cen   ),
     // Sound CPU
     .A          ( A         ),
     .din        ( din       ),
@@ -141,7 +143,7 @@ jtsbaskt_snd_dev #( .RAM_AW(RAM_AW),.CNTW(CNTW)) u_dev(
     // Sound
     .pcm_addr   ( pcm_addr  ), // only 8kB ROMs actually used
     .pcm_data   ( pcm_data  ),
-    .pcm_ok     ( pcm_ok    ),
+    .pcm_cs     ( pcm_cs    ),
 
     .psg        ( psg       ),
     .vlm        ( vlm       ),
@@ -156,6 +158,7 @@ initial rom_cs = 0;
 assign
     rom_addr   = 0,
     pcm_addr   = 0,
+    pcm_cs     = 0,
     psg        = 0,
     vlm        = 0,
     rdac       = 0,

@@ -17,6 +17,7 @@ module jtframe_lfbuf_ctrl #(parameter
     input               fb_keep,
     input      [VW-1:0] vrender,
     input      [VW-1:0] ln_v,
+    input      [HW-1:0] ln_last,
     // data written to external memory
     input               frame,
     input               fb_blank,
@@ -53,6 +54,7 @@ localparam [3:0] INIT       = { 3'd0, 1'd0 },
                  READIN     = { 3'd4, 1'd1 };
 
 localparam AW = HW+VW;
+localparam CLEAR = `ifdef JTFRAME_LF_OPAQUE 1'b0 `else 1'b1 `endif ;
 
 localparam [21:0] BUS_CFG = {
     2'd0, // reserved
@@ -151,7 +153,7 @@ always @( posedge clk ) begin
             do_wr <= 1;
             wr_v  <= ln_v;
         end
-        if( st==WRITEOUT && fb_over ) do_wr <= 0;
+        if( st==WRITEOUT && (fb_over || wr_addr>=ln_last) ) do_wr <= 0;
         if( st==IDLE && skip_blank_lines ) do_wr <= 0;
     end
 end
@@ -269,12 +271,12 @@ always @( posedge clk ) begin
                 if( cr_wait && !wait1 ) begin
                     wr_first_sel <= 0;
                     adq_en       <= 0;
-                    if( &wr_addr ) begin // This violates the max 4us time, but it is ok as refresh is not required
+                    if( wr_addr>=ln_last ) begin // This violates the max 4us time, but it is ok as refresh is not required
                         st      <= IDLE;
                         csn     <= 1;
                         cr_wen  <= 1;
                         fb_addr <= 0;
-                        fb_clr  <= 1;
+                        fb_clr  <= CLEAR;
                         line    <= ~line;
                         fb_done <= 1;
                         adq_en  <= 0;

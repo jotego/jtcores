@@ -13,7 +13,6 @@
 module jtkicker_obj(
     input               rst,
     input               clk,        // 48 MHz
-    input               clk24,      // 24 MHz
 
     input               pxl_cen,
 
@@ -72,7 +71,7 @@ assign obj2_we  = obj2_cs & ~cpu_rnw;
 // Mapped at 0x3000
 jtframe_dual_ram #(.SIMFILE("obj2.bin")) u_hi(
     // Port 0, CPU
-    .clk0   ( clk24         ),
+    .clk0   ( clk           ),
     .data0  ( cpu_dout      ),
     .addr0  ( cpu_addr      ),
     .we0    ( obj1_we       ),
@@ -88,7 +87,7 @@ jtframe_dual_ram #(.SIMFILE("obj2.bin")) u_hi(
 // Mapped at 0x2800
 jtframe_dual_ram #(.SIMFILE("obj1.bin")) u_low(
     // Port 0, CPU
-    .clk0   ( clk24         ),
+    .clk0   ( clk           ),
     .data0  ( cpu_dout      ),
     .addr0  ( cpu_addr      ),
     .we0    ( obj2_we       ),

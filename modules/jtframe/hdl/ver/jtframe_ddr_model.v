@@ -2,7 +2,7 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  * Date: 13-4-2022 */
 
-module jtframe_ddr_model(
+module jtframe_ddr_model #(parameter BUSY=0)(
     input         clk,
     output reg    busy,
     input   [7:0] burstcnt,
@@ -22,7 +22,7 @@ module jtframe_ddr_model(
     reg [ 7:0] rcnt, wcnt;
     reg [ 3:0] dout_cnt;
     reg [SW-1:0] raddr, waddr, wr_addr;
-    reg        rding, wring;
+    reg        rding;
 
     assign dout = mem[raddr];
 
@@ -38,14 +38,13 @@ module jtframe_ddr_model(
         wr_addr    = 0;
         dout_ready = 0;
         rding      = 0;
-        wring      = 0;
         for( aux=0; aux<SIZE; aux=aux+1 ) begin
             mem[aux] = 0;
         end
     end
 
     always @(posedge clk) begin
-        busy <= 0;
+        busy <= ($random&15) < BUSY;
         busy_cnt <= busy_cnt+1'd1;
 
         dout_ready <= 0;
@@ -72,23 +71,19 @@ module jtframe_ddr_model(
         end
 
         if( we && !busy ) begin
-            wr_addr = (!wring || wcnt==0) ? addr[SW-1:0] : waddr;
+            wr_addr = wcnt==0 ? addr[SW-1:0] : waddr;
             for( aux=0;aux<8;aux=aux+1)
                 if( be[aux] ) mem[wr_addr][8*aux+:8] <= din[8*aux+:8];
-            wring <= 1;
             if( burstcnt <= 8'd1 ) begin
                 wcnt  <= 0;
                 waddr <= wr_addr;
-            end else if( !wring || wcnt==0 ) begin
+            end else if( wcnt==0 ) begin
                 wcnt  <= burstcnt-8'd1;
                 waddr <= wr_addr+1'd1;
             end else begin
                 wcnt  <= wcnt-8'd1;
                 waddr <= wr_addr+1'd1;
             end
-        end else begin
-            wring <= 0;
-            wcnt  <= 0;
         end
     end
 

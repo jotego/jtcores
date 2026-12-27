@@ -7,41 +7,12 @@ binary_sha256 = "703ed4a2ea24c542a25d044cc5de8fda153a5a2de552dfd644ce2899743eb28
 [[ROM.patches]]
 setname = "dimahoo"
 altversion = "High Scores"
-offset = 0x1180E
-data = "0B DF"
-
-[[ROM.patches]]
-setname = "dimahoo"
-altversion = "High Scores"
-offset = 0x118C6
-data = "E6 22"
-
-[[ROM.patches]]
-setname = "dimahoo"
-altversion = "High Scores"
-offset = 0x118EA
-data = "B1 8C"
-
-[[ROM.patches]]
-setname = "dimahoo"
-altversion = "High Scores"
-offset = 0x1190A
-data = "1B DE"
-
-[[ROM.patches]]
-setname = "dimahoo"
-altversion = "High Scores"
-offset = 0x1199E
-data = "00 E5 ?? ?? B9 17"
-
-[[ROM.patches]]
-setname = "dimahoo"
-altversion = "High Scores"
-offset = 0x4074A
-data = "65 E8 3D 75 2B EB"
-
-[[ROM.patches]]
-setname = "dimahoo"
-altversion = "High Scores"
-offset = 0x40ADE
-data = "D7 ?? E4 7B E0 D3"
+hunks = [
+    { offset = 0x1180E, data = "0B DF" },
+    { offset = 0x118C6, data = "E6 22" },
+    { offset = 0x118EA, data = "B1 8C" },
+    { offset = 0x1190A, data = "1B DE" },
+    { offset = 0x1199E, data = "00 E5 ?? ?? B9 17" },
+    { offset = 0x4074A, data = "65 E8 3D 75 2B EB" },
+    { offset = 0x40ADE, data = "D7 ?? E4 7B E0 D3" },
+]

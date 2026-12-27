@@ -1,0 +1,29 @@
+[tasks]
+check
+cover
+
+[options]
+check: mode bmc
+cover: mode cover
+depth 112
+
+[engines]
+check: abc bmc3
+cover: smtbmc --nopresat bitwuzla
+
+[script]
+read -formal -sv jtframe_dual_ram.v jtframe_dual_ram16.v jtframe_cache_req.sv jtframe_cache_ctrl.sv jtframe_cache_data.sv jtframe_cache_tags.sv jtframe_cache.sv test.sv
+prep -top test -flatten
+memory_map
+opt
+check -assert
+
+[files]
+../../../hdl/ram/jtframe_dual_ram.v
+../../../hdl/ram/jtframe_dual_ram16.v
+../../../hdl/sdram/jtframe_cache_req.sv
+../../../hdl/sdram/jtframe_cache_ctrl.sv
+../../../hdl/sdram/jtframe_cache_data.sv
+../../../hdl/sdram/jtframe_cache_tags.sv
+../../../hdl/sdram/jtframe_cache.sv
+test.sv

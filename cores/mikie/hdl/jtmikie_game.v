@@ -100,6 +100,8 @@ jtmikie_main u_main(
 jtmikie_snd u_sound(
     .rst        ( rst       ),
     .clk        ( clk       ),
+    .psg1_cen   ( psg1_cen  ),
+    .psg2_cen   ( psg2_cen  ),
     // ROM
     .rom_addr   ( snd_addr  ),
     .rom_cs     ( snd_cs    ),

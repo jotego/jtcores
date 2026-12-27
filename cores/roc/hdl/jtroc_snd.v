@@ -5,6 +5,7 @@
 module jtroc_snd(
     input                rst,
     input                clk,
+    input                psg_cen,
     // ROM
     output       [13:0]  rom_addr, // the schematics a third 4kB ROM chip, which is unused
     output  reg          rom_cs,
@@ -27,7 +28,6 @@ localparam [7:0] PSG_GAIN = 8'h10;
 reg  [ 7:0] din;
 wire [ 7:0] ram_dout, dout, psg0_dout, psg1_dout;
 wire        irq_ack, int_n;
-wire        psg_cen;
 wire [ 9:0] psg0_snd, psg1_snd;
 reg         ram_cs, filter_cs;
 reg  [ 4:1] sen; // control lines for PSG chips
@@ -54,13 +54,6 @@ function [3:0] dec( input [1:0] e );
           e==2 ? 4'b0100 :
                  4'b1000;
 endfunction
-
-jtframe_cen3p57 #(.CLK24(1)) u_cen3p57(
-    .rst      ( rst      ),
-    .clk      ( clk      ),
-    .cen_3p57 (          ),
-    .cen_1p78 ( psg_cen  )
-);
 
 always @(posedge clk, posedge rst) begin
     if( rst ) begin

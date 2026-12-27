@@ -7,41 +7,12 @@ binary_sha256 = "1f7a35ea1b4b27f7fdf110d3d255039228dfc327c360f1e5ec5989b99e50223
 [[ROM.patches]]
 setname = "ringdest"
 altversion = "High Scores"
-offset = 0x24F8
-data = "11 EE 44 7F 2F 24"
-
-[[ROM.patches]]
-setname = "ringdest"
-altversion = "High Scores"
-offset = 0xAC8C0
-data = "52 9F"
-
-[[ROM.patches]]
-setname = "ringdest"
-altversion = "High Scores"
-offset = 0xAC936
-data = "DA A7"
-
-[[ROM.patches]]
-setname = "ringdest"
-altversion = "High Scores"
-offset = 0xAC95C
-data = "67 2D"
-
-[[ROM.patches]]
-setname = "ringdest"
-altversion = "High Scores"
-offset = 0xAC980
-data = "F6 99"
-
-[[ROM.patches]]
-setname = "ringdest"
-altversion = "High Scores"
-offset = 0xACB12
-data = "A7 3D ?? ?? F9 B7"
-
-[[ROM.patches]]
-setname = "ringdest"
-altversion = "High Scores"
-offset = 0xAF47C
-data = "E0 5B 90 1B FC 61"
+hunks = [
+    { offset = 0x24F8, data = "11 EE 44 7F 2F 24" },
+    { offset = 0xAC8C0, data = "52 9F" },
+    { offset = 0xAC936, data = "DA A7" },
+    { offset = 0xAC95C, data = "67 2D" },
+    { offset = 0xAC980, data = "F6 99" },
+    { offset = 0xACB12, data = "A7 3D ?? ?? F9 B7" },
+    { offset = 0xAF47C, data = "E0 5B 90 1B FC 61" },
+]

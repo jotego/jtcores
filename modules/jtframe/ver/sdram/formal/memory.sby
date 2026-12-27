@@ -1,0 +1,80 @@
+[tasks]
+arb0_prove arb arb0 prove
+arb0_cover arb arb0 cover
+flush0_prove flush flush0 prove
+flush0_cover flush flush0 cover
+flush1_prove flush flush1 prove
+flush1_cover flush flush1 cover
+ctrl0_prove ctrl ctrl0 prove
+ctrl0_cover ctrl ctrl0 cover
+ctrl1_prove ctrl ctrl1 prove
+ctrl1_cover ctrl ctrl1 cover
+slot0_prove slot slot0 prove
+slot0_cover slot slot0 cover
+slot1_prove slot slot1 prove
+slot1_cover slot slot1 cover
+slot2_prove slot slot2 prove
+slot2_cover slot slot2 cover
+rom0_prove rom rom0 prove
+rom0_cover rom rom0 cover
+rom1_prove rom rom1 prove
+rom1_cover rom rom1 cover
+rom2_prove rom rom2 prove
+rom2_cover rom rom2 cover
+download0_prove download download0 prove
+download0_cover download download0 cover
+refresh0_prove refresh refresh0 prove
+refresh0_cover refresh refresh0 cover
+refresh1_prove refresh refresh1 prove
+refresh1_cover refresh refresh1 cover
+
+[options]
+prove: mode prove
+prove: depth 5
+cover: mode cover
+cover: depth 36
+
+[engines]
+smtbmc bitwuzla
+
+[script]
+plugin -i slang
+arb0: read_slang --formal --top jtframe_cache_mux_arb jtframe_cache_mux_arb.v cache_mux_arb.sv
+arb: prep -top jtframe_cache_mux_arb
+flush0: read_slang --formal --top jtframe_cache_mux_flush -G INVAL_MASK0=3 -G INVAL_MASK1=6 -G INVAL_MASK2=128 jtframe_cache_mux_flush.v cache_mux_flush.sv
+flush1: read_slang --formal --top jtframe_cache_mux_flush -G INVAL_MASK0=255 -G INVAL_MASK1=1 -G INVAL_MASK2=15 -G INVAL_MASK3=240 jtframe_cache_mux_flush.v cache_mux_flush.sv
+flush: prep -top jtframe_cache_mux_flush
+ctrl0: read_slang --formal --top jtframe_cache_ctrl jtframe_cache_req.sv jtframe_cache_ctrl.sv cache_ctrl.sv
+ctrl1: read_slang --formal --top jtframe_cache_ctrl -G DW=32 -G ENDIAN=1 -G BLKSIZE=32 jtframe_cache_req.sv jtframe_cache_ctrl.sv cache_ctrl.sv
+ctrl: prep -top jtframe_cache_ctrl
+slot0: read_slang --formal --top jtframe_ramslot_ctrl jtframe_ramslot_ctrl.v ramslot_ctrl.sv
+slot1: read_slang --formal --top jtframe_ramslot_ctrl -G DW0=8 jtframe_ramslot_ctrl.v ramslot_ctrl.sv
+slot2: read_slang --formal --top jtframe_ramslot_ctrl -G SW=6 -G WRSW=2 -G DW1=16 jtframe_ramslot_ctrl.v ramslot_ctrl.sv
+slot: prep -top jtframe_ramslot_ctrl
+rom0: read_slang --formal --top jtframe_romrq_bcache jtframe_romrq_bcache.v romrq_bcache.sv
+rom1: read_slang --formal --top jtframe_romrq_bcache -G DW=16 jtframe_romrq_bcache.v romrq_bcache.sv
+rom2: read_slang --formal --top jtframe_romrq_bcache -G DW=32 jtframe_romrq_bcache.v romrq_bcache.sv
+rom: prep -top jtframe_romrq_bcache
+download0: read_slang --formal --top jtframe_dwnld jtframe_dwnld.v dwnld.sv
+download: prep -top jtframe_dwnld
+refresh0: read_slang --formal --top jtframe_sdram64_rfsh jtframe_sdram64_rfsh.v sdram64_rfsh.sv
+refresh1: read_slang --formal --top jtframe_sdram64_rfsh -G HF=0 jtframe_sdram64_rfsh.v sdram64_rfsh.sv
+refresh: prep -top jtframe_sdram64_rfsh
+check -assert
+
+[files]
+../../../hdl/sdram/jtframe_cache_req.sv
+../../../hdl/sdram/jtframe_cache_mux_arb.v
+cache_mux_arb.sv
+../../../hdl/sdram/jtframe_cache_mux_flush.v
+cache_mux_flush.sv
+../../../hdl/sdram/jtframe_cache_ctrl.sv
+cache_ctrl.sv
+../../../hdl/sdram/jtframe_ramslot_ctrl.v
+ramslot_ctrl.sv
+../../../hdl/sdram/jtframe_romrq_bcache.v
+romrq_bcache.sv
+../../../hdl/sdram/jtframe_dwnld.v
+dwnld.sv
+../../../hdl/sdram/jtframe_sdram64_rfsh.v
+sdram64_rfsh.sv

@@ -1,0 +1,22 @@
+[tasks]
+prove
+cover
+
+[options]
+prove: mode prove
+cover: mode cover
+cover: depth 12
+
+[engines]
+prove: abc pdr
+cover: smtbmc bitwuzla
+
+[script]
+plugin -i slang
+read_slang --formal --top jtframe_wait_on_shared jtframe_wait_on_shared.v properties.sv
+prep -top jtframe_wait_on_shared
+check -assert
+
+[files]
+../../../hdl/ram/jtframe_wait_on_shared.v
+properties.sv

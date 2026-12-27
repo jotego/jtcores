@@ -8,6 +8,9 @@ module jtsf_sound #(
 )(
     input              rst,
     input              clk,
+    input              cen_fm,
+    input              cen_fm2,
+    input              cenp384,
     // Interface with main CPU
     input       [ 7:0] snd_latch,
     input              snd_nmi_n,
@@ -27,45 +30,7 @@ module jtsf_sound #(
     output signed [11:0] pcm0, pcm1
 );
 `ifndef NOSOUND
-wire               cen1p5, adpcm_sample;
-wire               cen_fm, cen_fm2, cenp384;
-wire               cen3, cen3p5, cen1p7;
-reg         [ 7:0] pcm_gain;
-
-//assign cen_fm  = cen3;
-//assign cen_fm2 = cen1p5;
-assign cen_fm  = cen3p5;
-assign cen_fm2 = cen1p7;
-
-/* verilator lint_off PINMISSING */
-jtframe_cen48 u_cenalt(
-    .clk    ( clk       ),
-    .cen12  (           ),
-    .cen12b (           ),
-    .cen8   (           ),
-    .cen6   (           ),
-    .cen6b  (           ),
-    .cen4   (           ),
-    .cen3   ( cen3      ),
-    .cen3q  (           ),
-    .cen3b  (           ),
-    .cen3qb (           ),
-    .cen1p5 ( cen1p5    ),
-    .cen1p5b(           )
-);
-/* verilator lint_on PINMISSING */
-
-jtframe_cen3p57 u_cen (
-    .rst        ( rst       ),
-    .clk        ( clk       ),
-    .cen_3p57   ( cen3p5    ),
-    .cen_1p78   ( cen1p7    )
-);
-
-jtframe_cenp384 u_cenp384(
-    .clk      ( clk       ),
-    .cen_p384 ( cenp384   )
-);
+wire               adpcm_sample;
 
 jtbiocom_sound #(.LAYOUT(9),.RECOVERY(1)) u_fmcpu(
     .rst        ( rst       ),

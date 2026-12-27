@@ -21,6 +21,8 @@ clocks:
       outputs:
         - pxl2_48cen
         - pxl_48cen
+    - freq: 20M
+      outputs: [ cen20 ]
   clk24:
     - freq: 8M
       outputs: [ mcu_cen ]

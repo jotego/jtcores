@@ -19,7 +19,7 @@ module jtkunio_mcu(
 );
 
 reg  [7:0] din;
-reg        irq, mcu_wrnl;
+reg        irq, mcu_wrnl, mcu_rdnl;
 
 /* verilator tracing_on */
 wire [7:0] pa_out, pb_out;
@@ -35,8 +35,10 @@ always @(posedge clk, posedge rst) begin
         stn      <= 1;
         irq      <= 0;
         mcu_wrnl <= 0;
+        mcu_rdnl <= 1;
     end else begin
         mcu_wrnl <= mcu_wrn;
+        mcu_rdnl <= mcu_rdn;
         if( !mcu_wrn && mcu_wrnl ) begin
             dout <= pa_out;
             stn  <= 0; // MCU semaphore in MAME jargon
@@ -46,7 +48,7 @@ always @(posedge clk, posedge rst) begin
             din <= cpu_dout;
             // if(!irq) $display("Wr %X to MCU",cpu_dout);
         end
-        if( !mcu_rdn || clr ) begin
+        if( (!mcu_rdnl && mcu_rdn) || clr ) begin
             irq <= 0;
         end
         if( clr | rd ) stn <= 1;

@@ -107,7 +107,9 @@ assign ioctl_din = ioctl_addr[3] ? x1001_ioctl_din : x1012_ioctl_din;
 always @(posedge clk) begin
     LHBL_l <= LHBL;
     cen244 <= 0;
-    if( ~LHBL & LHBL_l ) {cen244,cnt244} <= nx_244;
+    if( rst ) begin
+        cnt244 <= 0;
+    end else if( ~LHBL & LHBL_l ) {cen244,cnt244} <= nx_244;
 end
 
 always @(posedge clk) begin
