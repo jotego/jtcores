@@ -167,7 +167,7 @@ jts18_main u_main(
     .fd1094_en   ( fd1094_en  ),
     .key_we      ( key_we     ),
     // MCU
-    .rst24       ( rst        ),
+    .rst24       ( rst24      ),
     .clk24       ( clk24      ),  // To ease MCU compilation
     .mcu_cen     ( mcu_cen    ),
     .mcu_en      ( mcu_en     ),
