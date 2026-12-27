@@ -48,67 +48,60 @@ module jt680x_ctrl #(parameter M6802=0)(
 
 localparam USTEP_W = M6802 ? 5 : 4;
 localparam AW = USTEP_W + 8;
-reg  [AW-1:0] uaddr, jsr_ret;
-wire [AW-1:0] rom_addr = uaddr;
-wire [AW-1:0] ret_addr = jsr_ret;
-wire [AW-1:0] rom_target, ivrd_addr, isrv_addr;
+wire [AW-1:0] uaddr = rom.uaddr;
 wire [USTEP_W-1:0] nx_ualo = uaddr[USTEP_W-1:0] + 1'd1;
-wire rom_jump, swi, invalid, still;
-wire [2:0] rom_ea;
-assign ea_sel = rom_ea;
+wire swi, still;
 reg  nmi_l, pendng;
 
 wire maskable = irq | irq_icf | irq_ocf | irq_tof | irq_sci | irq2 | irq_cmf;
 
 generate
-    if(M6802) begin : gen_6802
-        jt6802_ucode u_rom(
-            .addr         ( uaddr      ),
-            .ret_addr     ( jsr_ret    ),
-            .jump         ( rom_jump   ),
-            .jump_addr    ( rom_target ),
-            .reset_addr   ( ivrd_addr  ),
-            .irq_addr     ( isrv_addr  ),
-            .o_alt        ( alt        ),
-            .o_alu16      ( alu16      ),
-            .o_branch     ( branch     ),
-            .o_brlatch    ( brlatch    ),
-            .o_fetch      ( fetch      ),
-            .o_inc_pc     ( inc_pc     ),
-            .o_md_shift   ( md_shift   ),
-            .o_op0inv     ( op0inv     ),
-            .o_wr         ( wr         ),
-            .o_ni         ( ni         ),
-            .o_halt       ( halt       ),
-            .o_swi        ( swi        ),
-            .o_invalid    ( invalid    ),
-            .o_carry_sel  ( carry_sel  ),
-            .o_ea_sel     ( rom_ea     ),
-            .o_opnd_sel   ( opnd_sel   ),
-            .o_alu_sel    ( alu_sel    ),
-            .o_ld_sel     ( ld_sel     ),
-            .o_rmux_sel   ( rmux_sel   ),
-            .o_cc_sel     ( cc_sel     )
-        );
+    if(M6802) begin : rom
+        `include "6802_param.vh"
+        `include "6802.vh"
         assign vma = !invalid && !ba;
-    end else begin : gen_6801
-        wire [4:0] jsr_sel;
+    end else begin : rom
+        wire alt, alu16, branch, brlatch, fetch, inc_pc, md_shift;
+        wire op0inv, wr, ni, halt, swi;
+        wire [1:0] carry_sel, opnd_sel;
+        wire [3:0] alu_sel, ld_sel, rmux_sel;
+        wire [4:0] cc_sel, jsr_sel;
+        wire pc_sel = inc_pc;
+        wire shift_sel = md_shift;
         wire [1:0] ea_sel;
         `include "6801_param.vh"
         `include "6801.vh"
-
-        always @* begin
-            uaddr   = rom_addr;
-            jsr_ret = ret_addr;
-        end
-        assign rom_jump = jsr_en;
-        assign rom_target = jsr_ua;
-        assign ivrd_addr = IVRD_SEQA;
-        assign isrv_addr = ISRV_SEQA;
-        assign rom_ea = {1'b0,ea_sel};
         assign vma = fetch || wr;
     end
+
+    if(M6802) begin : wide_ea
+        assign ea_sel = rom.ea_sel;
+    end else begin : extend_ea
+        assign ea_sel = {1'b0,rom.ea_sel};
+    end
 endgenerate
+
+assign alt       = rom.alt;
+assign alu16     = rom.alu16;
+assign branch    = rom.branch;
+assign brlatch   = rom.brlatch;
+assign fetch     = rom.fetch;
+assign inc_pc    = rom.pc_sel;
+assign md_shift  = rom.shift_sel;
+assign op0inv    = rom.op0inv;
+assign wr        = rom.wr;
+assign ni        = rom.ni;
+assign halt      = rom.halt;
+assign swi       = rom.swi;
+assign carry_sel = rom.carry_sel;
+assign opnd_sel  = rom.opnd_sel;
+assign alu_sel   = rom.alu_sel;
+assign ld_sel    = rom.ld_sel;
+assign rmux_sel  = rom.rmux_sel;
+assign cc_sel    = rom.cc_sel;
+
+wire [AW-1:0] ivrd_addr = rom.IVRD_SEQA;
+wire [AW-1:0] isrv_addr = rom.ISRV_SEQA;
 
 assign still = ni & ext_halt;
 
@@ -122,8 +115,8 @@ end
 
 always @(posedge clk) begin
     if( rst ) begin
-        uaddr      <= ivrd_addr;
-        jsr_ret    <= 0;
+        rom.uaddr      <= ivrd_addr;
+        rom.jsr_ret    <= 0;
         iv         <= 4'o17; // reset vector
         ba         <= 0;
         stack_busy <= 1;
@@ -132,7 +125,7 @@ always @(posedge clk) begin
     end else if(cen) begin
         irq_ack <= 0;
         if( nmi & ~nmi_l ) pendng <= 1;
-        if(!halt && !still) uaddr[USTEP_W-1:0] <= nx_ualo;
+        if(!halt && !still) rom.uaddr[USTEP_W-1:0] <= nx_ualo;
         if( swi ) iv <= 4'o15; // lowest priority
         if(  halt | (ni & ext_halt) ) ba<=1;
         if( ~halt & ~ext_halt       ) ba<=0;
@@ -143,7 +136,7 @@ always @(posedge clk) begin
             if( !still && ( !halt || ( ~ext_halt &
                 ( pendng | ( ~i & maskable ) |
                     ( uaddr[USTEP_W+7:USTEP_W]==8'h1a & maskable ) ) ) ) ) begin
-                uaddr <= { md[7:0], {USTEP_W{1'b0}} };
+                rom.uaddr <= { md[7:0], {USTEP_W{1'b0}} };
                 stack_busy <= 0;
                 // ops[md[7:0]] <= 1;
                 // if( ops_old != ops ) begin
@@ -156,27 +149,27 @@ always @(posedge clk) begin
             if( ~i & ~ext_halt ) begin // maskable interrupts by priority
                 if(!pendng && maskable) irq_ack <= 1;
                 // alt signal used to bypass the register push to the stack (set by WAI instruction)
-                if( irq_sci) begin iv <= 4'o10; uaddr <= alt ? ivrd_addr : isrv_addr; stack_busy<=1; end // lowest priority
-                if( irq_cmf) begin iv <= 4'o06; uaddr <= alt ? ivrd_addr : isrv_addr; stack_busy<=1; end
-                if( irq2   ) begin iv <= 4'o05; uaddr <= alt ? ivrd_addr : isrv_addr; stack_busy<=1; end
-                if( irq_tof) begin iv <= 4'o11; uaddr <= alt ? ivrd_addr : isrv_addr; stack_busy<=1; end
-                if( irq_ocf) begin iv <= 4'o12; uaddr <= alt ? ivrd_addr : isrv_addr; stack_busy<=1; end
-                if( irq_icf) begin iv <= 4'o13; uaddr <= alt ? ivrd_addr : isrv_addr; stack_busy<=1; end
-                if( irq    ) begin iv <= 4'o14; uaddr <= alt ? ivrd_addr : isrv_addr; stack_busy<=1; end // highest priority
+                if( irq_sci) begin iv <= 4'o10; rom.uaddr <= alt ? ivrd_addr : isrv_addr; stack_busy<=1; end // lowest priority
+                if( irq_cmf) begin iv <= 4'o06; rom.uaddr <= alt ? ivrd_addr : isrv_addr; stack_busy<=1; end
+                if( irq2   ) begin iv <= 4'o05; rom.uaddr <= alt ? ivrd_addr : isrv_addr; stack_busy<=1; end
+                if( irq_tof) begin iv <= 4'o11; rom.uaddr <= alt ? ivrd_addr : isrv_addr; stack_busy<=1; end
+                if( irq_ocf) begin iv <= 4'o12; rom.uaddr <= alt ? ivrd_addr : isrv_addr; stack_busy<=1; end
+                if( irq_icf) begin iv <= 4'o13; rom.uaddr <= alt ? ivrd_addr : isrv_addr; stack_busy<=1; end
+                if( irq    ) begin iv <= 4'o14; rom.uaddr <= alt ? ivrd_addr : isrv_addr; stack_busy<=1; end // highest priority
             end
             if( M6802 && halt && !ext_halt && !i && maskable ) ba <= 0;
             if( pendng && (!M6802 || !ext_halt) ) begin
                 if(M6802 && halt) ba <= 0;
                 iv <= 4'o16;
-                uaddr <= alt ? ivrd_addr : isrv_addr;
+                rom.uaddr <= alt ? ivrd_addr : isrv_addr;
                 stack_busy <= 1;
                 pendng <= 0;
             end
         end
-        if( rom_jump ) begin
-            jsr_ret <= uaddr;
-            jsr_ret[USTEP_W-1:0] <= nx_ualo;
-            uaddr   <= rom_target;
+        if( rom.jsr_en ) begin
+            rom.jsr_ret <= uaddr;
+            rom.jsr_ret[USTEP_W-1:0] <= nx_ualo;
+            rom.uaddr   <= rom.jsr_ua;
         end
     end
 end

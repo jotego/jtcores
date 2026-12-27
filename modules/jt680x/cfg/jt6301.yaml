@@ -7,3 +7,6 @@ jt680x:
     ucode:
       src: "6301.yaml"
       output: "6801"
+  - ucode:
+      src: 6802.yaml
+      output: 6802
