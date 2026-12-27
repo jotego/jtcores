@@ -43,6 +43,14 @@ jtframe/target/gamebub:
     get: [jtframe_gamebub_fb.sv]
   - when: [JTFRAME_LF_BUFFER]
     get: [jtframe_gamebub_lf.sv]
+  - from: syn
+    when: [JTFRAME_LF_BUFFER]
+    unless: [SIMULATION]
+    get: [sram_lf.xdc]
+  - from: syn
+    when: [GAMEBUB_FB_SRAM]
+    unless: [SIMULATION]
+    get: [sram_fb.xdc]
 jtframe:
   - from: video
     when: [JTFRAME_LF_BUFFER]

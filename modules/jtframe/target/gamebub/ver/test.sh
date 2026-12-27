@@ -9,12 +9,14 @@ sim="$work/sim"
 target=modules/jtframe/target/gamebub/hdl
 hdl=modules/jtframe/hdl
 if [[ -f $target/jtframe_gamebub_fb.sv ]]; then
-    iverilog -g2012 -grelative-include -I. -s fb_tb -o "$sim" "$target/jtframe_gamebub_fb.sv" "$here/fb_tb.sv"
+    iverilog -g2012 -grelative-include -I. -s fb_tb -o "$sim" "$target/jtframe_gamebub_fb.sv" \
+        "$here/is61wv25616.sv" "$here/fb_tb.sv"
     vvp "$sim"
 fi
 if [[ -f $target/jtframe_gamebub_lf.sv ]]; then
     iverilog -g2012 -grelative-include -I. -s lf_tb -o "$sim" "$target/jtframe_gamebub_lf.sv" \
-        "$hdl"/video/{jtframe_lfbuf_line,jtframe_blank_length}.sv "$hdl/ram/jtframe_dual_ram.sv" "$here/lf_tb.sv"
+        "$hdl"/video/{jtframe_lfbuf_line,jtframe_blank_length}.sv "$hdl/ram/jtframe_dual_ram.sv" \
+        "$here/is61wv25616.sv" "$here/lf_tb.sv"
     vvp "$sim"
     exit 0
 fi

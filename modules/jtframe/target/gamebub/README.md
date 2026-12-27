@@ -206,6 +206,12 @@ mixer sees the new value at the next `pxl_cen`. The adapter uses 9 horizontal
 and 8 vertical address bits without zoom. It supports `JTFRAME_PXLCLK=6`
 in either clock mode and `JTFRAME_PXLCLK=8` with `JTFRAME_SDRAM96`.
 
+The [IS61WV25616BLL-10](https://www.issi.com/WW/pdf/61-64WV25616.pdf)
+can start driving DQ immediately when OE falls. At phase 0 the FPGA
+releases DQ and puts the read address on the bus. OE falls at phase 1.
+The adapter still samples at phase 2 (normal) or 4 (fast), then waits
+two clocks before driving write data.
+
 ## Display framebuffer
 
 The LCD and HDMI share two framebuffers in BRAM by default. When SRAM
@@ -372,9 +378,17 @@ The burst path adds one register in normal mode to align the first word with
 
 [Vivado synthesis](framework/verilog/handheld/synthesis.tcl) uses automatic
 gated-clock conversion. This lets Vivado map clock gates such as the HuC6280
-sound clock to register enables. External SDRAM and SRAM input and output
-delays are still unconstrained. Verify memory and gameplay on hardware.
+sound clock to register enables. External SDRAM delays remain unconstrained.
 Vivado uses XDC. The generator reports omitted Quartus SDC files.
+
+The asynchronous SRAM has no external clock. The [line buffer](syn/sram_lf.xdc)
+and [display](syn/sram_fb.xdc) constraints limit the FPGA portions of the
+read and write paths, including the DQ tristate controls. They assume
+0.5 ns per PCB leg. The line buffer reserves 0.75 ns for clock skew
+and uncertainty, and the display reserves at least 1 ns. These are
+design allowances. Verify them against routed clocks and board delays.
+The datapath limits check maximum delays. The controller phases and
+pin tests cover write setup, data hold and the handoff between drivers.
 
 ## Simulation
 
@@ -405,6 +419,7 @@ for the different DQ sampling edges in normal and fast mode. Cores using
 
 For `JTFRAME_LF_BUFFER`, [the line framebuffer](hdl/jtframe_gamebub_lf.sv)
 uses a [256K × 16 SRAM model](ver/gamebub_lf_sim.sv) on its own bus.
+It checks for an idle clock whenever DQ changes direction.
 The fast models resolve whole clocks. They cannot verify pin setup and
 hold margins or PCB delays.
 
@@ -455,9 +470,11 @@ at three access times and counts active lines and pixels in a frame.
 Omit `FRAME=1` for the shorter checks. The test uses behavioral clocks
 and does not boot a game.
 
-With `GAMEBUB_FB_SRAM` enabled, the same command also checks the display
-controller against a 12 ns SRAM model. It exercises rotated LCD and HDMI
-scanout, concurrent pixel writes, bus turnaround and host reads.
+With `GAMEBUB_FB_SRAM` enabled, the same command first checks the display
+controller against the [ISSI pin model](ver/is61wv25616.sv). It exercises
+rotated LCD and HDMI scanout, concurrent pixel writes, bus turnaround
+and host reads. The subsequent GNG host test expects interleaved SDRAM.
+Use `-d GAMEBUB_SDRAM_INTERLEAVE` for that test.
 
 For CPS2, build the core and run the test against its generated RTL.
 
@@ -479,5 +496,6 @@ modules/jtframe/target/gamebub/ver/test.sh "$JTROOT/cores/rungun/gamebub"
 ```
 
 This checks SRAM writes and all active pixels with a synthetic renderer
-and a 12 ns SRAM model. The Gals test also checks sparse writes when
-entering and leaving `fb_keep` mode.
+and the same ISSI pin model. Both adapter tests include unequal FPGA
+pin delays and propagation in both directions. The Gals test also
+checks sparse writes when entering and leaving `fb_keep` mode.

@@ -84,10 +84,12 @@ always @(posedge clk) begin
 
         case (phase)
             0: begin
+                // The IS61WV25616 can drive DQ as soon as OE falls.
+                // Release the FPGA pins one clock before enabling it.
                 sram_dataDir <= 0;
-                sram_oeN <= 0;
                 sram_address <= {read_page, read_y, game_hdump};
             end
+            1: sram_oeN <= 0;
             SAMPLE: sram_oeN <= 1;
             SETUP: begin
                 sram_dataDir <= take_word && !(fb_keep && fb_din == LFBUF_CLR);

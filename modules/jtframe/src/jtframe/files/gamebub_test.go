@@ -194,6 +194,9 @@ func TestGamebubFramebuffer(t *testing.T) {
 			if slices.Contains(files, sram) != tc.external {
 				t.Errorf("expected SRAM controller enabled = %t", tc.external)
 			}
+			if slices.Contains(basenames(files), "sram_fb.xdc") != tc.external || slices.Contains(basenames(files), "sram_lf.xdc") {
+				t.Errorf("unexpected SRAM constraints for %s", tc.name)
+			}
 		})
 	}
 }
@@ -283,7 +286,11 @@ func TestGamebubLineBuffer(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			for _, name := range []string{"target/gamebub/hdl/jtframe_gamebub_lf.sv", "hdl/video/jtframe_lfbuf_line.sv"} {
+			for _, name := range []string{
+				"target/gamebub/hdl/jtframe_gamebub_lf.sv",
+				"target/gamebub/syn/sram_lf.xdc",
+				"hdl/video/jtframe_lfbuf_line.sv",
+			} {
 				if _, err := os.Stat(filepath.Join("rtl/modules/jtframe", name)); err != nil {
 					t.Fatal(err)
 				}

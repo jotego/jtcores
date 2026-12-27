@@ -10,8 +10,14 @@ wire pop, hdone, sram_ceN, sram_weN, sram_oeN, sram_dataDir;
 wire [1:0] sram_writeMaskN;
 wire [17:0] sram_address;
 wire [15:0] sram_dataOut;
+wire [15:0] sram_dataIn;
+gamebub_sram_pins #(.OUT_NS(11.0), .OE_NS(11.0), .IN_NS(9.0)) sram(.*);
+// Keep the expected image independent of the chip's write model.
 reg [15:0] mem[0:262143];
-wire [15:0] #12 sram_dataIn = !sram_oeN && !sram_ceN ? mem[sram_address] : 16'hzzzz;
+task automatic preload(input [17:0] a, input [15:0] data);
+    mem[a]=data;
+    sram.chip.preload(a,data);
+endtask
 integer produced=0, consumed=0, written=0, peak=0, requests=0;
 integer pixels=0, source=0;
 reg feed=1;
@@ -22,9 +28,10 @@ function automatic [11:0] color(input [17:0] a);
 endfunction
 wire [11:0] wdata = color(waddr);
 jtframe_gamebub_fb dut(.*);
-always #18.5 clk = ~clk;
+realtime half_period=16.0;
+always #(half_period) clk = ~clk;
 always #125 if (!rst && feed) begin
-    if (source%512<384) produced=produced+1;
+    if (source%512<384) produced<=produced+1;
     source=source+1;
 end
 always @(posedge clk) if (!rst) begin
@@ -76,6 +83,8 @@ end
 task automatic scan(input integer width,height,out_width,out_height,total, input bit rotated);
     integer rows, cols, offset, porch, x;
     begin
+        // Stress the 32 ns LCD budget and the 27.03 MHz HDMI clock.
+        half_period=rotated ? 16.0 : 18.497;
         rows=rotated ? out_width : out_height;
         cols=rotated ? out_height : out_width;
         offset=((rotated ? 480 : 720)-cols)/2;
@@ -106,7 +115,7 @@ task automatic read_first(input bit page);
 endtask
 
 initial begin
-    for(integer i=0;i<131072;i++) mem[i]=color(i);
+    for(integer i=0;i<131072;i++) preload(i,color(i));
     repeat(5) @(negedge clk);
     rst=0;
     scan(320,224,640,448,622,1);
@@ -121,10 +130,10 @@ initial begin
     read_first(0);
     read_first(1);
     // A frame gap must expire the cache even when the page address repeats.
-    mem[0]=16'h0ace;
+    preload(0,16'h0ace);
     read_first(0);
     repeat(1100) @(negedge clk);
-    mem[0]=0;
+    preload(0,0);
     read_first(0);
     if (pixels!=320*224*8+360*240*4+384*224+640*480*2+4 || written!=produced || requests==0)
         $fatal(1,"Incomplete transfer");

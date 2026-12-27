@@ -21,15 +21,20 @@ jtframe_gamebub_lf u_lf (.*);
 // The separate pin test checks sub-cycle setup, hold and bus turnaround.
 bit [15:0] mem [0:262143];
 bit initialized;
+bit drove, read_enabled;
 reg [17:0] last_addr;
 wire ready = `JTFRAME_MCLK <= 100000000 || last_addr == sram_address;
 assign sram_dataIn = !sram_ceN && !sram_oeN && ready ? mem[sram_address] : 16'b0;
 always @(posedge clk) begin
     last_addr <= sram_address;
+    drove <= !sram_ceN && sram_dataDir;
+    read_enabled <= !sram_ceN && !sram_oeN;
     // jtsim toggles the clocks briefly before asserting the first reset.
     if (rst) initialized <= 1;
     if (initialized && !sram_ceN) begin
         if (!sram_oeN && sram_dataDir) $fatal(1, "Game Bub SRAM contention");
+        if ((!sram_oeN && drove) || (sram_dataDir && read_enabled))
+            $fatal(1, "Game Bub SRAM changed direction without a turnaround clock");
         if (!sram_weN) begin
             if (!sram_dataDir) $fatal(1, "Game Bub SRAM write without data");
             if (!sram_writeMaskN[0]) mem[sram_address][7:0] <= sram_dataOut[7:0];

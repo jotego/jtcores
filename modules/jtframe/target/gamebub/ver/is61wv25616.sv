@@ -28,14 +28,16 @@ module is61wv25616 (
 
     for (genvar i=0; i<2; i++) begin : lane
         bit [7:0] mem [0:262143];
-        wire writing = !ce_n && !we_n && !mask_n[i];
+        // An unknown WE at power-up settling to inactive isn't a write.
+        wire writing = {ce_n, we_n, mask_n[i]} === 3'b000;
         realtime selected, data_changed;
         always @(dq[8*i+:8]) data_changed = $realtime;
         always @(negedge mask_n[i]) selected = $realtime;
         always @(negedge writing) if ($realtime > 0) begin
             if ($realtime - addr_changed < 8 || $realtime - ce_start < 8 ||
                 $realtime - selected < 8 || $realtime - wr_start < (oe_n ? 8 : 10) ||
-                $realtime - data_changed < 6 || !fpga_drive)
+                $realtime - data_changed < 6 || !fpga_drive ||
+                $isunknown(addr) || $isunknown(dq[8*i+:8]))
                 $fatal(1, "%m SRAM write timing at %t, addr=%h", $realtime, addr);
             mem[addr] <= dq[8*i+:8];
         end
@@ -46,9 +48,42 @@ module is61wv25616 (
         assign #3 byte_off = !mask_n[i];
         wire drive = (ce_n ? chip_off : chip_on) && (!oe_n && we_n || output_off) &&
                      (!mask_n[i] || byte_off);
-        wire valid = chip && output_valid && byte_valid && held == sampled;
+        // The pins can still drive during disable, but the last value is
+        // no longer guaranteed once a select goes inactive.
+        wire valid = !ce_n && !oe_n && we_n && !mask_n[i] &&
+                     chip && output_valid && byte_valid && held == sampled;
         assign dq[8*i+:8] = drive ? (valid ? mem[sampled] : 8'hxx) : 8'hzz;
         always @(posedge drive or posedge fpga_drive)
             if (drive && fpga_drive) $fatal(1, "%m SRAM contention at %t", $realtime);
     end
+
+    task automatic preload(input [17:0] address, input [15:0] data);
+        lane[0].mem[address] = data[7:0];
+        lane[1].mem[address] = data[15:8];
+    endtask
+endmodule
+
+// Pin delays for the adapter tests, in ns. Exercise both turnarounds in
+// one run. DQ starts driving early and releases late, OE can enable the
+// chip immediately and the chip can keep driving for 4 ns after OE rises.
+module gamebub_sram_pins #(
+    parameter real OUT_NS, OE_NS, IN_NS
+) (
+    input wire [17:0] sram_address,
+    input wire sram_ceN, sram_oeN, sram_weN, sram_dataDir,
+    input wire [1:0] sram_writeMaskN,
+    input wire [15:0] sram_dataOut,
+    output wire [15:0] sram_dataIn
+);
+    localparam real BOARD = 0.5;
+    wire [17:0] #(OUT_NS + BOARD) addr = sram_address;
+    wire [15:0] #(OUT_NS + BOARD) data = sram_dataOut;
+    wire #(2.0, OUT_NS + BOARD) drive = sram_dataDir;
+    wire #(2.0, OUT_NS + BOARD) we_n = sram_weN;
+    wire #(OE_NS + BOARD) oe_n = sram_oeN;
+    wire [15:0] dq;
+    assign dq = drive ? data : 16'hzzzz;
+    assign #(IN_NS + BOARD) sram_dataIn = dq;
+    is61wv25616 chip (.addr, .ce_n(sram_ceN), .oe_n, .we_n,
+        .mask_n(sram_writeMaskN), .dq, .fpga_drive(drive));
 endmodule

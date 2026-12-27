@@ -42,8 +42,9 @@ wire [7:0] ln_v;
 wire [15:0] ln_pxl,ln_dout,sram_dataOut;
 wire [1:0] sram_writeMaskN;
 wire [17:0] sram_address;
-reg [15:0] sram[0:262143];
-wire [15:0] #12 sram_dataIn = !sram_oeN ? sram[sram_address] : 16'hzzzz;
+wire [15:0] sram_dataIn;
+// Exercise the pad budgets in syn/sram_lf.xdc, including late DQ release.
+gamebub_sram_pins #(.OUT_NS(7.25), .OE_NS(5.75), .IN_NS(5.4)) sram(.*);
 jtframe_gamebub_lf dut(.*);
 integer writes=0, reads=0;
 reg sparse=0;
@@ -58,7 +59,6 @@ always @(posedge sram_weN) if(!rst && !sram_ceN) begin
         $fatal(1,"SRAM write %h data %h expected %h",sram_address,sram_dataOut,expected_write);
     if (fb_keep && (sram_address[17] || sram_dataOut==0))
         $fatal(1,"Keep mode overwrote a transparent pixel or used page one");
-    sram[sram_address]=sram_dataOut;
     writes=writes+1;
 end
 
