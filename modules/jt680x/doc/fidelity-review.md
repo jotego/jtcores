@@ -10,12 +10,12 @@ Generated HDL remains a local simulation artifact.
 
 ## Scope and reproducibility
 
-The active configurations are `jt6801.yaml` (MC6801/MC6803 execution),
+The configurations assessed here are `jt6801.yaml` (MC6801/MC6803 execution),
 `jt6301.yaml` (HD6301 execution, selected through HD63701V/Y wrappers),
 `jt6805.yaml` (MC6805/68705 execution), `jt65c02.yaml` (the original Rockwell
 R65C02 target profile), and `jtdeco222.yaml` (the DECO222 opcode/data
-adaptation on the 65C02 core). README references to MC6800/MC6802/HD63705 do not select
-separate configurations here. For the HD profile, the V0 sheet supplies
+adaptation on the 65C02 core). The MC6802 and NSC8105 profiles have separate
+[verification coverage](../README.md#mc6802-core). For the HD profile, the V0 sheet supplies
 instruction timing and the Y0 sheet supplies IRQ2/CMI vectors; that does not
 establish identical behavior for every member of either family.
 

@@ -1,16 +1,19 @@
 package main
 
 import (
-	"fmt"
 	"os"
 	"os/exec"
 )
 
 func main() {
-	cmd := exec.Command("jtframe", "ucode", "jt680x", "6802_seicro", "-o", "6801")
-	cmd.Stdout = os.Stdout
-	cmd.Stderr = os.Stderr
-	if err := cmd.Run(); err != nil {
-		panic(fmt.Sprintf("generate Seicro MC6802 ucode profile: %v", err))
+	for _, args := range [][]string{
+		{"ucode", "jt680x", "6801"},
+		{"ucode", "jt680x", "../../../cores/seicro/ucode/seicro", "-o", "6802"},
+	} {
+		cmd := exec.Command("jtframe", args...)
+		cmd.Stdout, cmd.Stderr = os.Stdout, os.Stderr
+		if err := cmd.Run(); err != nil {
+			panic(err)
+		}
 	}
 }

@@ -49,15 +49,11 @@ task check_byte;
 endtask
 
 initial begin
-    // Exhaustively check pure raw passthrough or NSC bit permutation, with
-    // only the documented runtime-specific Frisky raw-FC dispatch exception.
     for(k=0;k<256;k=k+1) check_byte(k[7:0],1'b0,1'b0);
     for(k=0;k<256;k=k+1) check_byte(k[7:0],1'b0,1'b1);
     for(k=0;k<256;k=k+1) check_byte(k[7:0],1'b1,1'b0);
     for(k=0;k<256;k=k+1) check_byte(k[7:0],1'b1,1'b1);
 
-    // Representative undefined and extension bytes retain their raw mapping;
-    // this test does not assign behavior to otherwise-unspecified opcodes.
     check_byte(8'h00,1'b0,1'b0);
     check_byte(8'h03,1'b0,1'b0);
     check_byte(8'h12,1'b0,1'b0);

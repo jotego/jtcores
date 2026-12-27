@@ -8,6 +8,9 @@ reg clk=0, rst=1, nsc8105=0, frisky=0;
 wire [15:0] addr;
 wire [7:0] dout, din, opcode_raw, opcode;
 wire e, vma, wr, done, instruction_end, opcode_fetch;
+reg [55:0] saved_state;
+wire [55:0] cpu_state = {cpu.u_cpu.u_regs.a, cpu.u_cpu.u_regs.b, cpu.u_cpu.u_regs.x,
+                         cpu.u_cpu.u_regs.s, cpu.u_cpu.u_regs.cc};
 integer master_ticks=0, fetch_count=0, write_count=0, read_count=0, k;
 integer fetch_tick[0:31], fetch_reads[0:31];
 reg [15:0] fetch_addr[0:31];
@@ -30,13 +33,15 @@ always @(posedge clk) begin
     if(!rst && done && vma && wr) write_count <= write_count+1;
 end
 
-jtframe_ram #(.AW(16)) u_ram(
-    .clk  ( clk       ),
-    .cen  ( done      ),
-    .addr ( addr      ),
-    .data ( dout      ),
+jtframe_ram #(
+    .AW ( 16 )
+) u_ram(
+    .clk  ( clk               ),
+    .cen  ( done              ),
+    .addr ( addr              ),
+    .data ( dout              ),
     .we   ( done && vma && wr ),
-    .q    ( din       )
+    .q    ( din               )
 );
 
 jtseicro_opcode u_opcode(
@@ -46,7 +51,9 @@ jtseicro_opcode u_opcode(
     .opcode     ( opcode     )
 );
 
-jt6802 #(.EXT_DECODE(1)) cpu(
+jt6802 #(
+    .EXT_DECODE ( 1 )
+) cpu(
     .rst             ( rst             ),
     .cpu_rst         ( rst             ),
     .clk             ( clk             ),
@@ -60,15 +67,15 @@ jt6802 #(.EXT_DECODE(1)) cpu(
     .addr            ( addr            ),
     .dout            ( dout            ),
     .e               ( e               ),
-    .vma              ( vma             ),
-    .wr               ( wr              ),
-    .done             ( done             ),
-    .instruction_end  ( instruction_end  ),
-    .opcode_fetch     ( opcode_fetch     ),
-    .ext_halt         ( 1'b0            ),
-    .ba               (                 ),
-    .irq              ( 1'b0            ),
-    .nmi              ( 1'b0            )
+    .vma             ( vma             ),
+    .wr              ( wr              ),
+    .done            ( done            ),
+    .instruction_end ( instruction_end ),
+    .opcode_fetch    ( opcode_fetch    ),
+    .ext_halt        ( 1'b0            ),
+    .ba              (                 ),
+    .irq             ( 1'b0            ),
+    .nmi             ( 1'b0            )
 );
 
 task clear_program;
@@ -124,8 +131,6 @@ task check_cycles;
 endtask
 
 initial begin
-    // The native legal NOP anchors the public-boundary master-tick counter:
-    // MAME gives it two E cycles (8 master ticks at 4x E).
     clear_program();
     u_ram.mem[16'h8000]=8'h01;
     u_ram.mem[16'h8001]=8'h86; u_ram.mem[16'h8002]=8'h55;
@@ -138,8 +143,6 @@ initial begin
     check_cycles(1,2);
     $display("CHECK Seicro CPU cycle counter calibration: native NOP is MAME 2 E cycles");
 
-    // MAME BRN is unconditional false, 4 E cycles, so execution falls through
-    // even with a nonzero displacement.
     clear_program();
     u_ram.mem[16'h8000]=8'h21; u_ram.mem[16'h8001]=8'h02;
     u_ram.mem[16'h8002]=8'h86; u_ram.mem[16'h8003]=8'h11;
@@ -148,7 +151,7 @@ initial begin
     u_ram.mem[16'h8009]=8'hb7; u_ram.mem[16'h800a]=8'h02; u_ram.mem[16'h800b]=8'h01;
     u_ram.mem[16'h800c]=8'h20; u_ram.mem[16'h800d]=8'hfe;
     launch_cpu();
-    wait(u_ram.mem[16'h0201]===8'h42);
+    wait(write_count==2);
     repeat(2) @(negedge clk);
     if(cpu.u_cpu.u_regs.a!==8'h42 || u_ram.mem[16'h0200]!==8'h11 ||
         u_ram.mem[16'h0201]!==8'h42)
@@ -156,10 +159,8 @@ initial begin
     check_fetch(0,16'h8000,8'h21,8'h21);
     check_fetch(1,16'h8002,8'h86,8'h86);
     check_cycles(1,4);
-    $display("CHECK Seicro BRN: target PC, skipped fallthrough and MAME 4-cycle count");
+    $display("CHECK Seicro BRN: fallthrough PC and MAME 4-cycle count");
 
-    // MAME direct JSR $9D takes 6 cycles, pushes return PC $8005, and RTS
-    // restores S/PC before the caller stores A.
     clear_program();
     u_ram.mem[16'h8000]=8'h8e; u_ram.mem[16'h8001]=8'h01; u_ram.mem[16'h8002]=8'hf0;
     u_ram.mem[16'h8003]=8'h9d; u_ram.mem[16'h8004]=8'h40;
@@ -173,9 +174,9 @@ initial begin
         u_ram.mem[16'h01ef]!==8'h80 || u_ram.mem[16'h01f0]!==8'h05)
         $fatal(1,"direct JSR target/return frame mismatch: target=%h S=%h bytes=%h %h",
             fetch_addr[2],cpu.u_cpu.u_regs.s,u_ram.mem[16'h01ef],u_ram.mem[16'h01f0]);
-    wait(u_ram.mem[16'h0201]===8'h5a);
+    wait(write_count==3);
     repeat(2) @(negedge clk);
-    if(cpu.u_cpu.u_regs.s!==16'h01f0 || cpu.u_cpu.u_regs.a!==8'h5a)
+    if(cpu.u_cpu.u_regs.s!==16'h01f0 || cpu.u_cpu.u_regs.a!==8'h5a || u_ram.mem[16'h0201]!==8'h5a)
         $fatal(1,"RTS did not restore stack and caller flow");
     check_fetch(1,16'h8003,8'h9d,8'h9d);
     check_fetch(2,16'h0040,8'h39,8'h39);
@@ -183,9 +184,6 @@ initial begin
     check_cycles(2,6);
     $display("CHECK Seicro direct JSR/RTS: exact stack frame, target and MAME 6-cycle count");
 
-    // NSC bytes encode the native LDX/NOP opcodes through the same bit
-    // permutation; instruction operands remain ordinary unpermuted bytes.
-    // Raw $B2 maps to extension ID $71 and stores its first operand at X+disp.
     clear_program();
     nsc8105=1;
     u_ram.mem[16'h8000]=8'hcd; u_ram.mem[16'h8001]=8'h02; u_ram.mem[16'h8002]=8'h00;
@@ -204,8 +202,6 @@ initial begin
     check_cycles(2,6);
     $display("CHECK NSC raw B2/$71 STIM: indexed immediate store, flags and MAME 6-cycle count");
 
-    // NSC raw $BB is bit-permuted to $7B. BTST computes memory & immediate
-    // mask and clears C/V while updating N/Z; it does not modify memory.
     clear_program();
     nsc8105=1;
     u_ram.mem[16'h8000]=8'hcd; u_ram.mem[16'h8001]=8'h02; u_ram.mem[16'h8002]=8'h00;
@@ -223,7 +219,6 @@ initial begin
     check_cycles(2,6);
     $display("CHECK NSC raw BB/$7B BTST: indexed mask flags, no memory write and MAME 6-cycle count");
 
-    // MAME maps raw $EC to ADDX immediate (despite the old ADCX name).
     clear_program();
     nsc8105=1;
     u_ram.mem[16'h8000]=8'hcd; u_ram.mem[16'h8001]=8'h00; u_ram.mem[16'h8002]=8'hff;
@@ -238,9 +233,6 @@ initial begin
     check_cycles(2,5);
     $display("CHECK NSC raw EC ADDX immediate: X update and MAME 5-cycle count (flags are MAME-guessed)");
 
-    // MAME raw $FC adds the extended memory word to X in 4 E cycles. This
-    // overlay sequence currently needs 5 E cycles; retain the discrepancy as
-    // an explicit review result while checking the arithmetic and bus reads.
     clear_program();
     nsc8105=1;
     u_ram.mem[16'h8000]=8'hcd; u_ram.mem[16'h8001]=8'h01; u_ram.mem[16'h8002]=8'h00;
@@ -250,7 +242,7 @@ initial begin
     u_ram.mem[16'h0210]=8'h00; u_ram.mem[16'h0211]=8'h23;
     launch_cpu();
     wait(fetch_count>=3);
-    if(cpu.u_cpu.u_regs.x!==16'h0123)
+    if(cpu.u_cpu.u_regs.x!==16'h0123 || cpu.u_cpu.u_regs.cc[3:0]!==4'b0000)
         $fatal(1,"NSC raw FC ADDX extended expected X=0123, got %04h",cpu.u_cpu.u_regs.x);
     check_fetch(1,16'h8003,8'hfc,8'hfc);
     check_fetch(2,16'h8006,8'hff,8'hff);
@@ -260,19 +252,24 @@ initial begin
             fetch_reads[2]-fetch_reads[1]);
     $display("CHECK NSC raw FC ADDX extended: X=0123; MAME reference 4 E, RTL profile 5 E");
 
-    // Frisky standard mode alone translates raw $FC to private ID $13 and
-    // consumes the provisional two-byte compatibility payload. The raw byte's
-    // non-Frisky behavior is unspecified and is checked only for passthrough
-    // by the decoder test.
     clear_program();
     frisky=1;
-    u_ram.mem[16'h8000]=8'hfc; u_ram.mem[16'h8001]=8'h01; u_ram.mem[16'h8002]=8'h01;
-    u_ram.mem[16'h8003]=8'h01; u_ram.mem[16'h8004]=8'h20; u_ram.mem[16'h8005]=8'hfe;
+    u_ram.mem[16'hfffe]=8'hd9; u_ram.mem[16'hffff]=8'hdd;
+    u_ram.mem[16'hd9dd]=8'hce; u_ram.mem[16'hd9de]=8'hef; u_ram.mem[16'hd9df]=8'he0;
+    u_ram.mem[16'hd9e0]=8'h0d;
+    u_ram.mem[16'hd9e1]=8'hfc; u_ram.mem[16'hd9e2]=8'hff; u_ram.mem[16'hd9e3]=8'h62;
+    u_ram.mem[16'hd9e4]=8'ha6; u_ram.mem[16'hd9e5]=8'h00;
+    u_ram.mem[16'hff62]=8'h00; u_ram.mem[16'hff63]=8'h04;
     launch_cpu();
-    wait(fetch_count>=2);
-    check_fetch(0,16'h8000,8'hfc,8'h13);
-    check_fetch(1,16'h8003,8'h01,8'h01);
-    $display("CHECK Frisky raw FC compatibility: private $13 dispatch is mode-gated; behavior is undocumented");
+    wait(fetch_count==3);
+    check_fetch(2,16'hd9e1,8'hfc,8'h13);
+    saved_state=cpu_state;
+    wait(fetch_count==4);
+    check_fetch(3,16'hd9e4,8'ha6,8'ha6);
+    check_cycles(3,4);
+    if(cpu_state!==saved_state || write_count!=0 || fetch_reads[3]-fetch_reads[2]!=3)
+        $fatal(1,"Frisky FC must skip two bytes without register, flag or memory changes");
+    $display("CHECK friskytb D9E1: FC FF 62 resumes at D9E4 with state preserved");
 
     $display("PASS Seicro native MC6802 compatibility execution");
     $finish;

@@ -98,7 +98,10 @@ always @(posedge clk) begin
     end
 end
 
-jt680x #(.EXT_DECODE(EXT_DECODE)) u_cpu(
+jt680x #(
+    .M6802      ( 1          ),
+    .EXT_DECODE ( EXT_DECODE )
+) u_cpu(
     .rst       ( engine_rst ),
     .clk       ( clk        ),
     .cen       ( cpu_cen    ),

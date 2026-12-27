@@ -2,7 +2,7 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  * Date: 22-11-2023 */
 /* verilator coverage_off */
-module jt680x #(parameter EXT_DECODE=0)(
+module jt680x #(parameter EXT_DECODE=0, M6802=0)(
     input             rst,
     input             clk,
     input             cen,  // crystal clock freq. = 4x E pin freq.
@@ -45,25 +45,19 @@ wire        inc_pc;
 wire        md_shift;
 wire        op0inv;
 wire [ 1:0] carry_sel;
-`ifdef JT680X_6802
 wire [ 2:0] ea_sel;
-`else
-wire [ 1:0] ea_sel;
-`endif
 wire [ 1:0] opnd_sel;
 wire [ 3:0] iv;
 wire [ 3:0] alu_sel;
 wire [ 3:0] ld_sel;
 wire [ 3:0] rmux_sel;
-`ifdef JT680X_6802
-wire [ 3:0] cc_sel;
-`else
 wire [ 4:0] cc_sel;
-`endif
 
 assign opcode_raw = md[7:0];
 
-jt680x_ctrl u_ctrl(
+jt680x_ctrl #(
+    .M6802 ( M6802 )
+) u_ctrl(
     .rst        ( rst       ),
     .clk        ( clk       ),
     .cen        ( cen       ),
@@ -106,7 +100,9 @@ jt680x_ctrl u_ctrl(
     .stack_busy (           )
 );
 
-jt680x_alu u_alu(
+jt680x_alu #(
+    .M6802 ( M6802 )
+) u_alu(
     .rst        ( rst       ),
     .clk        ( clk       ),
     .cen        ( cen       ),

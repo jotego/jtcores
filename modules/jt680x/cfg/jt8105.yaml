@@ -1,0 +1,12 @@
+# SPDX-FileCopyrightText: 2026 JOTEGO
+# SPDX-License-Identifier: GPL-3.0-or-later
+# NSC8105 profile used by Seicro.
+
+jt680x:
+  - get:
+    - jt6802.v
+    - jt6802_ucode.v
+    - jt6801.yaml
+  - ucode:
+      src: 8105.yaml
+      output: 6802

@@ -16,7 +16,6 @@ audio:
   rsum: 47k
   rsum_feedback_res: true
   gain: 0.5
-  rc: { r: 0, c: 0 }
   channels:
     - name: psg_snd
       data_width: 16

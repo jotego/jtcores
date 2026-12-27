@@ -16,7 +16,6 @@ wire [2:0] dac_weight={2'd0,dac[0]}+{1'b0,dac[1],1'b0}+
 wire [13:0] psg_product=psg*porta[3:0];
 wire [6:0] dac_product=porta[7:4]*dac_weight;
 
-// 32768 counts per 5 V; AY amplitude provisionally 0.6 VDD.
 wire [22:0] psg_level=psg_product*9'd289;
 wire [14:0] dac_level=dac_product*8'd226;
 

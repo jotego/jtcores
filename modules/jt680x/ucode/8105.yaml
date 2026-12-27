@@ -1,23 +1,16 @@
 # SPDX-FileCopyrightText: 2026 JOTEGO
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Seicro-only opcode extensions layered over the strict native MC6802 profile.
+# NSC8105 instructions after opcode bit permutation, used by Seicro.
 
-config:
-  implicit: true
-  entry_len: 32
-  entries: 256
-  cycle_factor: 4
-  bus_error: berr
 include:
   - 6802.yaml
 ops:
   - { name: BRN,      op: 0x21, cycles: 4 }
-  - { name: JSRD,      op: 0x9d, cycles: 6 }
+  - { name: JSRD,     op: 0x9d, cycles: 6 }
   - { name: STIM,     op: 0x71, cycles: 6 }
   - { name: BTST,     op: 0x7b, cycles: 6 }
   - { name: ADCX,     op: 0xec, cycles: 5 }
   - { name: ADDX,     op: 0xfc, cycles: 5 }
-  - { name: FCCOMPAT, op: 0x13, cycles: 4 }
 ucode:
   - mnemo: [ BRN ]
     seq:
@@ -134,19 +127,6 @@ ucode:
       - m_ea, invalid
       - m_ea, invalid
       - m_ea, invalid
-      -
-      -
-      - fetch
-      - ni
-  # Frisky non-NSC $FC behavior is undocumented; its compatibility sequence
-  # remains provisional and is selected only by the Seicro opcode adapter.
-  - mnemo: [ FCCOMPAT ]
-    seq:
-      - inc_pc, imm16_jsr
-      - invalid
-      - invalid
-      - invalid
-      - invalid
       -
       -
       - fetch

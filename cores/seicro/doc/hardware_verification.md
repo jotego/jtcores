@@ -134,15 +134,12 @@ not a fixed MCU-cycle delay. Coincident request/release ordering is modeled,
 not measured. CPU/watchdog reset does not reset the independent WAIT/MR latches.
 
 The MCU uses the shared [jt680x MC6802 engine](../../../modules/jt680x/README.md)
-with a Seicro-local opcode adapter and profile. MAME's NSC8105 table and
-handlers are the reference for the four extension operations; no NSC8105
-datasheet or measured silicon timing is available here. The profile preserves
-the prior PR's five-E raw `$FC` ADDX sequence, while MAME lists four E cycles.
-The extra cycle accounts for the two absolute-address reads, two operand reads,
-and following opcode fetch; this is a software compatibility choice, not a
-hardware timing claim. The directed fixture checks the result and flags and
-records the five-E bus sequence. Undocumented Frisky Tom raw `$FC` dispatch is
-also a compatibility layer, unsupported by the Motorola manual or schematics.
+with an opcode adapter for the NSC8105. Its extended ADDX (`$FC`) takes
+five E cycles from fetch to fetch. The byte-wide bus must transfer two address
+bytes, two operand bytes and the next opcode. MAME lists four cycles, which
+would require overlapping two of these transfers. No silicon measurement
+is available. On `friskytb`, MAME instead skips the three bytes at `$D9E1`.
+The [MCU notes](../README.md) detail the traces and board-specific handling.
 
 ## Video blanking and colour
 
@@ -220,8 +217,9 @@ reads MCLK low, using the qualified 2147-family function.
 | /CDTALD | 4D type 157: A14=P, B13=/CDT3, S1=/H8, /G15=GND, output 12=/CDTALD. Low at H135/151/167/183/199/215/231/247; otherwise the counters increment. |
 
 The generic object buffer has not been equated with these physical banks,
-addresses or write/clear phases. `jtseicro_blanking` models the traced controls
-separately; physical latch ordering is not fully integrated into the renderer.
+addresses or write/clear phases. The [blanking test model](../ver/hdl/jtseicro_blanking.v)
+checks the traced controls separately. Physical latch ordering is not fully
+integrated into the renderer.
 
 ### CD bus and write control
 

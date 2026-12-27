@@ -4,10 +4,12 @@ By Jose Tejada (@topapate)
 
 ## MC6802 core
 
-Use `modules/jt680x/cfg/jt6802.yaml` and instantiate `jt6802`. The consuming
-core must define `JT680X_6802` in its `cfg/macros.def`; the profile selects the
-6802 microcode, while the macro selects the matching datapath and control
-logic.
+Use `cfg/jt6802.yaml` and instantiate `jt6802`. The wrapper sets the
+`M6802` parameter on its own `jt680x` instance. The default `jt680x` still
+uses the 6801/6301 controller. The 6802 configuration generates both
+`6801.uc` and `6802.uc`, so a 6801 and a 6802 can share a design. The
+6802 field declarations keep the shared register and ALU selectors in
+the same order as the 6801 and append the extra address and CPX operations.
 
 `cen` is four times the nominal E clock. `ready` is active high and `mr_n` is
 active low; either can hold a high-E transfer. `enable` pauses the external
@@ -23,11 +25,20 @@ the decoded opcode on `opcode`; `opcode_raw` exposes the byte read from memory.
 That mode is intended for an explicit derivative decoder, which must decide
 which extension bytes are enabled.
 
-Local checks:
+`cfg/jt8105.yaml` selects the NSC8105 extensions for the 6802 engine.
+Use `EXT_DECODE=1` with an external opcode permutation. The Frisky Tom
+compatibility sequence belongs to the Seicro core.
+
+Seicro ties `irq` and `nmi` low. IRQ and NMI entry, WAI wake-up and RTI
+are exercised by the wrapper unit tests. The decode test runs a 6801 and
+a 6802 concurrently and checks their different CPX flags.
+
+### Local checks
 
 ```sh
 source setprj.sh
-jtframe ucode jt680x 6802 --output 6801 --report
+jtframe ucode jt680x 6801
+jtframe ucode jt680x 6802 --report
 "$JTFRAME/bin/simunit-all.sh" --only jt6802 --jobs 1
 ```
 

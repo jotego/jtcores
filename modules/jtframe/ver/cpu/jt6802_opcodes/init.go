@@ -10,10 +10,12 @@ import (
 
 func main() {
 	// Generate the selected profile's includes in the simunit scratch directory.
-	cmd := exec.Command("jtframe", "ucode", "jt680x", "6802", "--output", "6801")
-	cmd.Stdout, cmd.Stderr = os.Stdout, os.Stderr
-	if err := cmd.Run(); err != nil {
-		panic(err)
+	for _, profile := range []string{"6801", "6802"} {
+		cmd := exec.Command("jtframe", "ucode", "jt680x", profile)
+		cmd.Stdout, cmd.Stderr = os.Stdout, os.Stderr
+		if err := cmd.Run(); err != nil {
+			panic(err)
+		}
 	}
 
 	// Sparse $A000 ROM, reset vector, and comparison words. The CPU accesses

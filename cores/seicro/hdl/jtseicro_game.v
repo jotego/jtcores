@@ -30,15 +30,6 @@ always @(posedge clk) begin
         {radial,frisky,nsc8105}<=prog_data[2:0];
 end
 
-`ifdef SIMSCENE
-always @(posedge clk) begin
-    if(!rst && (sharedram_we || videoram_we || colorram_we ||
-       spriteram0_we || spriteram1_we || row_scroll_we ||
-       mcu_sharedram_we || maincpu_cs || mcu_cs || psg_snd!=0 || dac_snd!=0))
-        $fatal(1,"SEICRO_SCENE_ACTIVITY");
-end
-`endif
-
 assign sharedram_addr=cpu_addr[10:0];
 assign videoram_addr=cpu_addr[9:0];
 assign colorram_addr={cpu_addr[9:6],cpu_addr[4:0]};

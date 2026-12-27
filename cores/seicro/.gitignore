@@ -4,6 +4,7 @@
 /status.md
 /doc/sch/*.pdf
 !/ver/hdl/
+!/ver/hdl/jtseicro_blanking.v
 !/ver/hdl/*/
 !/ver/hdl/*/.simunit
 !/ver/hdl/*/gather.f

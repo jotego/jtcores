@@ -31,7 +31,7 @@ Run from the repository root after sourcing `setprj.sh`:
 ```sh
 source setprj.sh
 python3 modules/jtframe/ver/cpu/jt6802_opcodes/verify_manifest.py
-simunit.sh --run modules/jtframe/ver/cpu/jt6802_opcodes
+simunit.sh --run modules/jtframe/ver/cpu/jt6802_opcodes | tee /tmp/jt6802-opcodes.log
 python3 modules/jtframe/ver/cpu/jt6802_opcodes/verify_manifest.py \
-  tasks/jtcores-164/artifacts/jt6802-opcodes-simunit.log
+  /tmp/jt6802-opcodes.log
 ```

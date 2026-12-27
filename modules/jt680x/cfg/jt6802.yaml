@@ -1,10 +1,8 @@
 jt680x:
   - get:
     - jt6802.v
-    - jt680x_alu.v
-    - jt680x_ctrl.v
-    - jt680x_regs.v
-    - jt680x.v
+    - jt6802_ucode.v
+    - jt6801.yaml
   - ucode:
       src: 6802.yaml
-      output: 6801
+      output: 6802

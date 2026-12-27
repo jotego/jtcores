@@ -17,18 +17,23 @@ module jtseicro_snd(
 
 wire [7:0] porta_out, portb_out;
 wire porta_oe, portb_oe;
-reg [7:0] portb;
+wire [7:0] portb;
 reg mcu_clk_l;
 wire mcu_clk = !portb_oe || portb_out[2];
 
-`ifdef NOMAIN
-reg [7:0] scene_portb[0:0];
-initial begin
-    $readmemh("seicro_portb.hex",scene_portb);
-    portb = scene_portb[0];
-    $display("SEICRO_SCENE_PORTB=%02x",portb);
-end
+jtframe_8bit_reg #(
+`ifdef SIMSCENE
+    .SIMFILE ( "rest.bin" ),
 `endif
+    .OFFSET  ( 1728       )
+) u_portb(
+    .rst     ( rst        ),
+    .clk     ( clk        ),
+    .wr_n    ( 1'b0       ),
+    .din     ( portb_out  ),
+    .cs      ( portb_oe   ),
+    .dout    ( portb      )
+);
 
 `ifdef NOMAIN
 assign irq_en = portb[0];
@@ -39,17 +44,11 @@ assign flip = portb[1];
 
 always @(posedge clk) begin
     if(rst) begin
-`ifndef NOMAIN
-        portb <= 0;
-`endif
         mcu_run <= 0;
         mcu_clk_l <= 1;
     end else begin
         mcu_clk_l <= mcu_clk;
         if(!mcu_clk_l && mcu_clk) mcu_run <= 1;
-        if(portb_oe) begin
-            portb <= portb_out;
-        end
     end
 end
 

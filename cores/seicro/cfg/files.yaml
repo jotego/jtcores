@@ -5,6 +5,7 @@
 seicro:
   - get: [ "*.v" ]
 jtframe:
+  - get: [ jtframe_8bit_reg.v ]
   - from: cpu
     get: [ jtframe_z80.yaml ]
   - from: video
@@ -12,4 +13,7 @@ jtframe:
 jt12:
   - get: [ jt49.yaml ]
 jt680x:
-  - get: [ jt6802_seicro.yaml ]
+  - get: [ jt6801.yaml, jt6802.v, jt6802_ucode.v ]
+  - ucode:
+      src: ../../../cores/seicro/ucode/seicro.yaml
+      output: 6802
