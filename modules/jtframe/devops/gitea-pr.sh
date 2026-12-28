@@ -70,6 +70,7 @@ check_framework() {
     "$JTFRAME/bin/jtsim-funcs-test.sh"
     make -C "$JTFRAME/verilator/tests/cabinet" test
     "$JTFRAME/bin/jtbin2mr-test.sh"
+    "$JTFRAME/bin/jtbeta-test.sh"
     "$JTFRAME/bin/simunit-all-test.sh"
     "$JTFRAME/devops/reg-cabs-test.sh"
     "$JTFRAME/devops/save-reports-test.sh"

@@ -129,7 +129,7 @@ prepare_work() {
     # the path is replaced with sed when normalizing the output
     [[ "$WORK" =~ ^[A-Za-z0-9._/+-]+$ ]] || fatal "use a work folder path with only letters, digits and ._/+-"
     # fixed dummy beta key: never the real one, as reports get posted
-    printf '\x4a\x54\x47\x43' > "$WORK/fixture/beta.bin"
+    printf 'JTGC-dummy-beta-key-for-reports-' > "$WORK/fixture/beta.bin"
     # workers run a copy, so editing or checking out the script during a run is safe
     mkdir -p "$WORK/tool"
     cp "$SELF" "$(dirname "$SELF")/gen-compare-funcs" "$WORK/tool/"

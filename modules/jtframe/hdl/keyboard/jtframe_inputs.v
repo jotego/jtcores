@@ -368,7 +368,7 @@ jtframe_lightgun_single #(.BUTTONS(BUTTONS)) u_gun_single(
 jtframe_beta_lock u_lock(
     .clk        ( clk           ),
     .ioctl_lock ( ioctl_lock    ),
-    .ioctl_addr (ioctl_addr[1:0]),
+    .ioctl_addr (ioctl_addr[7:0]),
     .ioctl_dout ( ioctl_dout    ),
     .ioctl_wr   ( ioctl_wr      ),
     .locked     ( locked        )
