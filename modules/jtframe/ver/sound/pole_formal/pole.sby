@@ -1,0 +1,33 @@
+[tasks]
+low_exact prove
+high_exact prove
+equ_exact prove
+low_converge low_small prove
+high_converge high_small prove
+equ_converge equ_small prove
+low_cover low_small cover
+high_cover high_small cover
+
+[options]
+prove: mode prove
+prove: depth 3
+cover: mode cover
+cover: depth 16
+
+[engines]
+smtbmc bitwuzla
+
+[script]
+plugin -i slang
+low_exact: read_slang --formal --top jtframe_pole -G WS=16 -G WA=15 -G HIGHPASS=0 jtframe_pole.v properties.sv
+high_exact: read_slang --formal --top jtframe_pole -G WS=16 -G WA=15 -G HIGHPASS=1 jtframe_pole.v properties.sv
+equ_exact: read_slang --formal --top jtframe_pole -G WS=16 -G WA=14 -G HIGHPASS=0 jtframe_pole.v properties.sv
+low_small: read_slang --formal --top jtframe_pole -G WS=6 -G WA=5 -G HIGHPASS=0 -D CONVERGENCE jtframe_pole.v properties.sv
+high_small: read_slang --formal --top jtframe_pole -G WS=6 -G WA=5 -G HIGHPASS=1 -D CONVERGENCE jtframe_pole.v properties.sv
+equ_small: read_slang --formal --top jtframe_pole -G WS=7 -G WA=4 -G HIGHPASS=0 -D CONVERGENCE jtframe_pole.v properties.sv
+prep -top jtframe_pole
+check -assert
+
+[files]
+../../../hdl/sound/jtframe_pole.v
+properties.sv

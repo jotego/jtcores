@@ -44,3 +44,15 @@ type Summary struct {
 	Games    []GameResult   `json:"games"`
 	Coverage map[string]int `json:"coverage"`
 }
+
+func (s Summary) is_clean() bool {
+	if s.Status != "complete" || len(s.Games) == 0 || s.Coverage[string(Pass)] != len(s.Games) {
+		return false
+	}
+	for _, g := range s.Games {
+		if g.SndPeak != nil && *g.SndPeak > 0 {
+			return false
+		}
+	}
+	return len(advise_volume(s.Games)) == 0
+}

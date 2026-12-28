@@ -22,12 +22,15 @@ module jtframe_hipass #(parameter
     output reg signed [WS-1:0] sout
 );
 
-reg signed [WS-1:0] factor, prod_l, fmux, sin_l, delta;
-reg signed [WS  :0] diff, sum;
+reg signed [WS-1:0] factor, fmux, sin_l, delta;
+reg signed [WS  :0] diff, full;
 
 wire signed [   WS-1:0] aext = { {WS-WA{1'b0}}, a };
 wire signed [   WS-1:0] bext = { {WS-WA{1'b0}}, b };
 reg  signed [ 2*WS-1:0] prod;
+reg  signed [WS+WA-1:0] last_prod;
+reg  signed [WS+WA  :0] sum;
+reg         [   WA-1:0] fraction;
 reg v, v2;
 
 always @(*) begin
@@ -37,20 +40,24 @@ always @(*) begin
     factor = sample ? bext  : aext;
     fmux   = sample ? delta : sout;
     prod   = factor * fmux;
-    sum    = {prod[WS+WA-1],prod[WS+WA-1:WA]}+{prod_l[WS-1],prod_l};
-    v2     = sum[WS]!=sum[WS-1];
+    sum    = $signed(prod[WS+WA-1:0]) + last_prod;
+    full   = sum[WS+WA:WA];
+    v2     = full[WS]!=full[WS-1];
 end
 
 always @(posedge clk) begin
     if( rst ) begin
-        sout   <= 0;
-        prod_l <= 0;
+        sin_l     <= 0;
+        sout      <= 0;
+        last_prod <= 0;
+        fraction  <= 0;
     end else begin
         if(sample) begin
-            sin_l <= sin;
-            sout  <= v2 ? {sum[WS],{WS-1{~sum[WS]}}} : sum[WS-1:0];
+            sin_l    <= sin;
+            sout     <= v2 ? {full[WS],{WS-1{~full[WS]}}} : full[WS-1:0];
+            fraction <= sum[WA-1:0];
         end else begin // calculate (1-a)*y[k-1]
-            prod_l <= prod[WS+WA-1:WA];
+            last_prod <= prod[WS+WA-1:0] + {{WS{1'b0}},fraction};
         end
     end
 end

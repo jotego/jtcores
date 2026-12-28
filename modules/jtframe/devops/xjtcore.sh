@@ -22,13 +22,13 @@ if [ $1 = --debug ]; then
 fi
 
 if [ -z "$BETAKEY" ]; then
-    BETAKEY=`printf "%04X%04X" $RANDOM $RANDOM`
+    BETAKEY=$(head -c 32 /dev/urandom | xxd -p -c 64)
     echo "WARNING: remote compilation with no beta key. Assigning random one"
 fi
 
 export JTUTIL=/jtutil
 mkdir $JTUTIL
-printf "%08x" 0x$BETAKEY | xxd -r -p > $JTUTIL/beta.bin
+echo -n "$BETAKEY" | xxd -r -p > $JTUTIL/beta.bin
 ls -l $JTUTIL/beta.bin
 
 

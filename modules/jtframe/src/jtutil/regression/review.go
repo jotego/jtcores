@@ -27,11 +27,6 @@ func Review(root, addr string, out io.Writer) error {
 	return http.ListenAndServe(addr, review_handler(root))
 }
 
-type review_core struct {
-	Name                            string
-	New, Fail, Error, Rejected, Ref int
-}
-
 type review_game struct {
 	Core, Set, Slot string
 	Frames          []review_frame
@@ -67,7 +62,6 @@ type review_page struct {
 	Errors   []review_game
 	Rejected []review_game
 	Next     string // next core with pending games
-	Cores    []review_core
 	Refs     []review_game
 }
 
@@ -78,12 +72,7 @@ func review_handler(root string) http.Handler {
 			http.NotFound(w, r)
 			return
 		}
-		cores, e := review_cores(root)
-		if e != nil {
-			http.Error(w, e.Error(), http.StatusInternalServerError)
-			return
-		}
-		review_render(w, review_index, review_page{Cores: cores})
+		serve_index(root, w, r)
 	})
 	mux.HandleFunc("/core/", func(w http.ResponseWriter, r *http.Request) {
 		core := strings.TrimPrefix(r.URL.Path, "/core/")
@@ -193,7 +182,7 @@ func review_handler(root string) http.Handler {
 	return mux
 }
 
-func review_render(w http.ResponseWriter, t *template.Template, page review_page) {
+func review_render(w http.ResponseWriter, t *template.Template, page any) {
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Header().Set("Cache-Control", "no-store")
 	if e := t.Execute(w, page); e != nil {
@@ -230,36 +219,6 @@ func is_dir(path string) bool {
 	return e == nil && info.IsDir()
 }
 
-func review_cores(root string) ([]review_core, error) {
-	if !is_dir(root) {
-		return nil, fmt.Errorf("%s is not a folder", root)
-	}
-	var cores []review_core
-	for _, core := range review_dirs(root) {
-		c := review_core{Name: core}
-		for _, set := range review_dirs(filepath.Join(root, core)) {
-			game := filepath.Join(root, core, set)
-			switch pending_slot(game) {
-			case "new":
-				c.New++
-			case "fail":
-				c.Fail++
-			}
-			if is_dir(filepath.Join(game, "error")) {
-				c.Error++
-			}
-			if is_dir(filepath.Join(game, "rejected")) {
-				c.Rejected++
-			}
-			if is_dir(filepath.Join(game, "ref")) {
-				c.Ref++
-			}
-		}
-		cores = append(cores, c)
-	}
-	return cores, nil
-}
-
 func review_core_page(root, core string) (review_page, error) {
 	page := review_page{Core: core}
 	for _, set := range review_dirs(filepath.Join(root, core)) {
@@ -286,13 +245,13 @@ func review_core_page(root, core string) (review_page, error) {
 			}
 		}
 	}
-	cores, e := review_cores(root)
+	rows, e := review_rows(root)
 	if e != nil {
 		return page, e
 	}
-	for _, c := range cores {
-		if c.Name > core && c.New+c.Fail > 0 {
-			page.Next = c.Name
+	for _, row := range rows {
+		if row.Core > core && row.has_any([]string{"new", "fail"}) {
+			page.Next = row.Core
 			break
 		}
 	}
@@ -301,6 +260,7 @@ func review_core_page(root, core string) (review_page, error) {
 
 func review_refs_page(root, core string) (review_page, error) {
 	page := review_page{Core: core}
+	var rows []review_row
 	for _, set := range review_dirs(filepath.Join(root, core)) {
 		game := filepath.Join(root, core, set)
 		if !is_dir(filepath.Join(game, "ref")) {
@@ -312,6 +272,13 @@ func review_refs_page(root, core string) (review_page, error) {
 		}
 		g.Pending = pending_slot(game)
 		page.Refs = append(page.Refs, g)
+		rows = append(rows, review_row{Core: core, Set: set, Marks: map[string]bool{}})
+	}
+	add_run_data(root, rows)
+	for i, row := range rows {
+		if level, ok := row.last_run_level(); ok && page.Refs[i].Audio {
+			page.Refs[i].Levels = append(page.Refs[i].Levels, level)
+		}
 	}
 	return page, nil
 }
@@ -459,6 +426,12 @@ summary { cursor:pointer; color:var(--muted); margin:4px 0; }
 .frame img { display:block; image-rendering:pixelated; height:auto; }
 .frame.differs { outline:2px solid var(--bad); padding:2px; }
 .trio { display:flex; gap:2px; }
+.filters { display:flex; flex-wrap:wrap; gap:8px; align-items:center; } .sep { width:12px; }
+.chip { color:var(--fg); text-decoration:none; padding:3px 12px; border:1px solid var(--line); border-radius:14px; background:var(--card); }
+.chip.on { background:var(--accent); border-color:var(--accent); color:var(--bg); }
+.wide { overflow-x:auto; } .games { font-size:13px; } .games td,.games th { white-space:nowrap; } .games td:nth-child(2),.games th:nth-child(2),.games td:nth-child(3),.games th:nth-child(3),.games th:last-child { text-align:left; }
+.note { color:var(--muted); font-size:12px; }
+.games td:last-child { text-align:left; white-space:normal; min-width:200px; } a.tag { text-decoration:none; }
 .levels { font-size:12px; margin:4px 0 8px; } .levels td.changed { color:var(--bad); font-weight:bold; }
 pre { font-size:12px; color:var(--muted); margin:4px 0; white-space:pre-wrap; }
 button { font:inherit; padding:3px 12px; cursor:pointer; }
@@ -486,22 +459,13 @@ document.addEventListener('play', e => { document.querySelectorAll('audio').forE
 document.addEventListener('DOMContentLoaded', () => { try { const z = localStorage.getItem('zoom'); if (z) zoom(z); } catch (e) {} document.querySelectorAll('.exclude').forEach(b => b.closest('.game').classList.toggle('excluded', b.checked)); count(); });
 </script>`
 
-var review_index = template.Must(template.New("index").Parse(`<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Regression review</title>` + review_style + `</head><body>
-<h1>Regression review</h1>
-<table><tr><th>core</th><th>new</th><th>fail</th><th>error</th><th>rejected</th><th>ref</th></tr>
-{{range .Cores}}{{if or .New .Fail .Error .Rejected .Ref}}<tr><td><a href="/core/{{.Name}}">{{.Name}}</a></td>
-<td>{{if .New}}{{.New}}{{end}}</td><td>{{if .Fail}}{{.Fail}}{{end}}</td><td>{{if .Error}}{{.Error}}{{end}}</td><td>{{if .Rejected}}{{.Rejected}}{{end}}</td><td>{{if .Ref}}<a href="/refs/{{.Name}}">{{.Ref}}</a>{{end}}</td></tr>{{end}}{{end}}
-</table>
-</body></html>`))
-
 var review_core_tmpl = template.Must(template.New("core").Parse(`<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{{.Core}} review</title>` + review_style + review_script + `</head><body{{if .Next}} data-next="/core/{{.Next}}"{{end}}>
 <p><a href="/">all cores</a> · <a href="/refs/{{.Core}}">references</a>{{if .Next}} · next: <a href="/core/{{.Next}}">{{.Next}}</a>{{end}}</p>
 <h1>{{.Core}}</h1>
 {{if not .Games}}<p>Nothing waits for review.</p>{{end}}
 {{$core := .Core}}
-{{range .Games}}<div class="game" data-pending data-set="{{.Set}}">
+{{range .Games}}<div class="game" id="{{.Set}}" data-pending data-set="{{.Set}}">
 <h2><label><input type="checkbox" class="exclude" onchange="toggle(this)"> exclude</label>
 {{.Set}} <span class="tag {{.Slot}}">{{.Slot}}{{if .Reject}} · <span class="bad">{{.Reject}}</span>{{else if eq .Slot "fail"}} · <span{{if .Differ}} class="bad"{{end}}>{{.Differ}}/{{len .Frames}} frames differ</span>{{if ne .RefFrames (len .Frames)}} · <span class="bad">ref has {{.RefFrames}} frames</span>{{end}}{{if .AudioTotal}} · <span{{if .AudioDiffer}} class="bad"{{end}}>audio {{.AudioDiffer}}/{{.AudioTotal}} frames differ</span>{{end}}{{end}}</span>
 <button onclick="post('/accept','{{$core}}',['{{.Set}}'])">accept</button>
@@ -509,7 +473,7 @@ var review_core_tmpl = template.Must(template.New("core").Parse(`<!doctype html>
 {{if .Log}}<pre>{{range .Log}}{{.}}
 {{end}}</pre>{{end}}
 {{$g := .}}{{if .Audio}}<p class="audio">{{if and (eq .Slot "fail") .RefAudio}}ref <audio controls preload="none" src="/file/{{$core}}/{{.Set}}/ref/audio.flac"></audio> {{end}}capture <audio controls preload="none" src="/file/{{$core}}/{{.Set}}/{{.Slot}}/audio.flac"></audio></p>
-{{if .Levels}}<table class="levels"><tr><th></th><th>loudness</th><th>peak</th><th>audible</th><th title="Replay samples with mixer saturation">snd_peak</th></tr>
+{{if .Levels}}<table class="levels"><tr><th></th><th>loudness</th><th>peak</th><th>audible</th><th>saturation</th></tr>
 {{range .Levels}}<tr><td>{{.Name}}</td><td{{if .Changed}} class="changed"{{end}}>{{.Loudness}}</td><td>{{.Peak}}</td><td>{{.Audible}}</td><td{{if .Clipped}} class="changed"{{end}}>{{.SndPeak}}</td></tr>
 {{end}}</table>{{end}}{{end}}
 {{if .VideoPass}}<details><summary>video matches ref: {{len .Frames}} frames</summary>{{end}}
@@ -522,8 +486,8 @@ var review_core_tmpl = template.Must(template.New("core").Parse(`<!doctype html>
 {{end}}{{end}}</div>{{if .VideoPass}}</details>{{end}}
 {{if .Files}}<p>{{range .Files}}<a href="/file/{{$core}}/{{$g.Set}}/{{$g.Slot}}/{{.}}" target="_blank">{{.}}</a> {{end}}</p>{{end}}
 </div>{{end}}
-{{if .Errors}}<h2>Errors</h2>{{range .Errors}}{{$g := .}}<p>{{.Set}}: {{range .Files}}<a href="/file/{{$core}}/{{$g.Set}}/error/{{.}}" target="_blank">{{.}}</a> {{end}}</p>{{end}}{{end}}
-{{if .Rejected}}<h2>Rejected</h2><p>{{range .Rejected}}{{.Set}} ({{len .Frames}} frames) {{end}}</p>{{end}}
+{{if .Errors}}<h2>Errors</h2>{{range .Errors}}{{$g := .}}<p id="error-{{.Set}}">{{.Set}}: {{range .Files}}<a href="/file/{{$core}}/{{$g.Set}}/error/{{.}}" target="_blank">{{.}}</a> {{end}}</p>{{end}}{{end}}
+{{if .Rejected}}<h2 id="rejected">Rejected</h2><p>{{range .Rejected}}{{.Set}} ({{len .Frames}} frames) {{end}}</p>{{end}}
 {{if .Games}}<div class="bar"><button onclick="post('/accept','{{.Core}}',selected())">accept <span id="count"></span> games not excluded</button>
 <span>Games not excluded become the reference. When no game is left, the next core opens.</span>
 <span>zoom <button onclick="zoom(.5)">½×</button><button onclick="zoom(1)">1×</button><button onclick="zoom(2)">2×</button></span></div>{{end}}
@@ -533,16 +497,16 @@ var review_refs_tmpl = template.Must(template.New("refs").Parse(`<!doctype html>
 <title>{{.Core}} references</title>` + review_style + review_script + `</head><body>
 <p><a href="/">all cores</a> · <a href="/core/{{.Core}}">pending review</a></p>
 <h1>{{.Core}} references</h1>
-{{if not .Refs}}<p>No game has a reference.</p>{{end}}
+{{if not .Refs}}<p>No game has a reference.</p>{{else}}<p class="note">saturation: total time in the replay with the mixer clipping. A dash means that the capture is older than this measurement.</p>{{end}}
 {{$core := .Core}}
-{{range .Refs}}{{$g := .}}<div class="game" data-set="{{.Set}}">
+{{range .Refs}}{{$g := .}}<div class="game" id="{{.Set}}" data-set="{{.Set}}">
 <h2>{{.Set}} <span class="tag">{{len .Frames}} frames</span>
 {{if .Pending}}<span class="tag {{.Pending}}">has {{.Pending}} frames: <a href="/core/{{$core}}">review them first</a></span>
 {{else}}<button onclick="reject_ref('{{$core}}','{{.Set}}')">reject reference</button>{{end}}</h2>
 {{if .Log}}<pre>{{range .Log}}{{.}}
 {{end}}</pre>{{end}}
 {{if .Audio}}<p class="audio">ref <audio controls preload="none" src="/file/{{$core}}/{{.Set}}/ref/audio.flac"></audio></p>
-{{if .Levels}}<table class="levels"><tr><th></th><th>loudness</th><th>peak</th><th>audible</th><th title="Replay samples with mixer saturation">snd_peak</th></tr>
+{{if .Levels}}<table class="levels"><tr><th></th><th>loudness</th><th>peak</th><th>audible</th><th>saturation</th></tr>
 {{range .Levels}}<tr><td>{{.Name}}</td><td>{{.Loudness}}</td><td>{{.Peak}}</td><td>{{.Audible}}</td><td{{if .Clipped}} class="changed"{{end}}>{{.SndPeak}}</td></tr>
 {{end}}</table>{{end}}{{end}}
 <div class="frames">{{range .Frames}}<div class="frame"><a href="/file/{{$core}}/{{$g.Set}}/ref/{{.Name}}" target="_blank"><img loading="lazy" width="{{.W}}" height="{{.H}}" src="/file/{{$core}}/{{$g.Set}}/ref/{{.Name}}"></a>{{.Frame}}</div>

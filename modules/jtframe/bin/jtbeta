@@ -17,53 +17,95 @@
 # Version: 2.0
 # Date: 15-5-2024
 
+KEY_REPO=jotego/jtcores
+KEY_LEN=32
+
 main() {
+    parse_args "$@"
     check_folder JTUTIL
-    check_folder JTROOT
-    local JTBETA=`realpath $JTUTIL/../jtbeta`
-    check_folder JTBETA
-    make_new_key
-    upload_to_jtcores
-    upload_to_jtbeta $JTBETA
+    if [ -n "$PUBLISH" ]; then
+        publish_key
+    else
+        make_new_key
+    fi
+}
+
+parse_args() {
+    PUBLISH=
+    while [ $# -gt 0 ]; do
+        case "$1" in
+            --publish) PUBLISH=1;;
+            -h|--help) show_help; exit 0;;
+            *) echo "jtbeta: unknown argument $1" >&2; show_help >&2; exit 1;;
+        esac
+        shift
+    done
+}
+
+show_help() {
+    cat <<EOF
+jtbeta [--publish]
+
+Without arguments, makes a new beta key:
+  - stores it in the BETAKEY secret of $KEY_REPO in GitHub
+  - writes beta.bin and jtbeta.zip in \$JTUTIL and commits beta.bin
+
+Compile all the cores after that. The supporters do not get the key yet.
+
+--publish   Copies the current key to the jtbeta repository, next to \$JTUTIL,
+            and commits it. jtrelease.sh calls it for each release.
+-h, --help  This help screen
+
+jtbeta does not push any commit.
+EOF
 }
 
 check_folder() {
-    env_var_name="$1"
-    local folder=`echo \\$$env_var_name | envsubst`
-    echo $folder
-    if [[ -z "$folder" || ! -d "$folder" ]]; then
-        echo "\$$env_var_name must point to a valid folder"
-        return 1
+    if [[ -z "${!1}" || ! -d "${!1}" ]]; then
+        echo "jtbeta: \$$1 must point to a valid folder" >&2
+        exit 1
     fi
 }
 
 make_new_key() {
-    cd $JTUTIL
-    git pull
-    BETAKEY=$(printf "%04X%04X" $RANDOM $RANDOM)
-    echo -n $BETAKEY | xxd -r -p > beta.bin
-    zip jtbeta.zip beta.bin
-    echo "Beta key updated in \$JTUTIL"
+    if ! gh auth status > /dev/null 2>&1; then
+        echo "jtbeta: gh must be installed and logged in to update the key in GitHub" >&2
+        exit 1
+    fi
+    git -C "$JTUTIL" pull --ff-only
+    WORK=$(mktemp -d)
+    trap 'rm -rf -- "$WORK"' EXIT
+    head -c $KEY_LEN /dev/urandom > "$WORK/beta.bin"
+    zip -qj "$WORK/jtbeta.zip" "$WORK/beta.bin"
+    xxd -p -c 64 "$WORK/beta.bin" | tr -d '\n' | gh secret set BETAKEY -R $KEY_REPO
+    cp "$WORK/beta.bin" "$WORK/jtbeta.zip" "$JTUTIL"
+    git -C "$JTUTIL" commit -q -m "new beta key" -- beta.bin
+    echo "New beta key in $JTUTIL and GitHub. Now compile all the cores for the release"
 }
 
-upload_to_jtcores() {
-    cd $JTROOT
-    if which gh > /dev/null; then
-        gh secret set BETAKEY -b $BETAKEY
-    else
-        echo "Warning: GitHub BETAKEY secret not updated"
-        echo "Install github CLI for automatic update of GitHub secrets"
+publish_key() {
+    local files=(jtbeta.zip mister/games/mame/jtbeta.zip pocket/Assets/jtpatreon/common/beta.bin)
+    JTBETA=$(realpath "$JTUTIL/../jtbeta")
+    check_folder JTBETA
+    check_key
+    git -C "$JTBETA" pull --ff-only
+    install -D -m 664 "$JTUTIL/jtbeta.zip" "$JTBETA/${files[0]}"
+    install -D -m 664 "$JTUTIL/jtbeta.zip" "$JTBETA/${files[1]}"
+    install -D -m 664 "$JTUTIL/beta.bin"   "$JTBETA/${files[2]}"
+    git -C "$JTBETA" add -- "${files[@]}"
+    if git -C "$JTBETA" diff --quiet HEAD -- "${files[@]}"; then
+        echo "The beta key was already in $JTBETA"
+        return
+    fi
+    git -C "$JTBETA" commit -q -m "new beta key" -- "${files[@]}"
+    echo "Beta key committed in $JTBETA. Push it together with JTBIN"
+}
+
+check_key() {
+    if ! unzip -p "$JTUTIL/jtbeta.zip" beta.bin | cmp -s - "$JTUTIL/beta.bin"; then
+        echo "jtbeta: jtbeta.zip and beta.bin hold different keys in $JTUTIL" >&2
+        exit 1
     fi
 }
 
-upload_to_jtbeta() {
-    jtbeta="$1"
-    cd $jtbeta
-    git pull
-    cp $JTUTIL/jtbeta.zip .
-    git add jtbeta.zip
-    git commit -m "new beta key"
-    git push
-}
-
-main $*
+main "$@"
