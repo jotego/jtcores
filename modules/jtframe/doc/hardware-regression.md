@@ -344,7 +344,9 @@ the recorded peak well below 0 dBFS.
 After draining the FIFO, Main reads the two extra status words when available
 and writes the decimal count to `audio.peak`. Older readers can still read
 eight words. With an older Main or RBF the file is absent and the review
-table shows a dash. Zero means the counter was present and saw no peaks.
+table shows a dash. The review pages give the count as time, at 192,000 samples
+per second: 49,484 samples are 257.7 ms. `none` means that the counter was
+present and saw no peaks.
 
 `jtutil regression` stores the count in the `# snd_peak` header of `audio.crc`
 and in the progress JSON under `snd_peak`. A nonzero count triggers a
@@ -397,6 +399,12 @@ jotego/jtcores, through `gh`), `gitea` (an issue in `GITEA_REPOSITORY` at
 `GITEA_SERVER_URL`, with `GITEA_TOKEN`; the repository must be private) or
 `none`. `--core` runs publish nothing.
 
+Gitea reports get the `regression` label, which is created when the repository
+does not have it. The issue is closed when every game passes with the right
+volume. It stays open when there are new, failed or errored games, games in the
+`Audio levels` section or games that saturate the mixer. Start-up pops do not
+keep it open.
+
 ## Review commands
 
 ```sh
@@ -422,9 +430,24 @@ It refuses a game that already has `new/` or `fail/` frames.
 game removes `rejected/` unless it ends in an error.
 
 `--review[=address]` serves web pages, at `localhost:8090` by default; use
-`--review=:8090` to reach them from other computers. The first page lists the
-cores with `new`, `fail`, `error`, `rejected` or `ref` games. A core page shows
-every pending game of the core in one page, with all its frames. A `fail` frame
+`--review=:8090` to reach them from other computers. The first page counts the
+games of each core that are in `new`, `fail`, `error`, `rejected` or `ref`, and
+those with audio problems:
+
+- `volume`: more than 2 LU away from the loudness target
+- `saturation`: the mixer clips, and the column gives for how long in total
+  during the replay. Their volume is not checked
+- `pop`: sound in the first 100 ms after reset
+
+The audio data comes from the latest run in `log/` that measured each game, so
+it is there for the games that pass too. The buttons at the top choose which
+games to see, and several can be on at once. `to review` and `audio problems`
+select a group. The page then lists those games with their levels, the volume
+advice and links to their captures. The selection is in the address, such as
+`/?show=volume&show=saturation`, so it can be bookmarked. The numbers in the
+table open the list for that core.
+
+A core page shows every pending game of the core in one page, with all its frames. A `fail` frame
 that differs from `ref` shows the reference, the capture and a picture with the
 differing pixels in red. Each game has its own accept and reject buttons and an
 exclude box, unticked at first. The button at the bottom accepts every game
@@ -433,7 +456,9 @@ to the next core with pending games, or to the first page after the last one.
 Error games list their Main logs, and rejected games their names.
 
 The references page of a core, linked from the first page and the core page,
-shows the `ref/` frames and audio of each game. Rejecting a reference moves
+shows the `ref/` frames and audio of each game. Its level table has a second row
+with the latest run that measured the game, because older references have no
+saturation count. Rejecting a reference moves
 `ref/` to `rejected/`, replacing an older `rejected/`, and logs REJECT-REF with
 `--------`, so the next capture of the game is `new`. A game with `new/` or
 `fail/` frames must be reviewed first.

@@ -73,7 +73,7 @@ func TestMixerPeakCount(t *testing.T) {
 		t.Error("audio.peak left in capture")
 	}
 	rows := review_levels(game, "new")
-	if len(rows) != 1 || rows[0].SndPeak != "65539" || !rows[0].Clipped {
+	if len(rows) != 1 || rows[0].SndPeak != "341.3 ms" || !rows[0].Clipped {
 		t.Fatalf("peak review: %+v", rows)
 	}
 	if err := os.Rename(filepath.Join(game, "new"), filepath.Join(game, "ref")); err != nil {

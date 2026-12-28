@@ -346,11 +346,11 @@ func TestReviewLevels(t *testing.T) {
 	res.Body.Close()
 	for _, want := range []string{
 		"<tr><td>ref</td><td>-21.0 LUFS</td><td>-2.4 dBFS</td><td>74%</td><td>–</td></tr>",
-		"<tr><td>capture</td><td>-15.0 LUFS</td><td>-0.1 dBFS</td><td>80%</td><td class=\"changed\">2</td></tr>",
+		"<tr><td>capture</td><td>-15.0 LUFS</td><td>-0.1 dBFS</td><td>80%</td><td class=\"changed\">under 0.1 ms</td></tr>",
 		`<tr><td>change</td><td class="changed">&#43;6.0 dB</td><td>&#43;2.3 dB</td><td>-</td><td></td></tr>`,
 		"<tr><td>ref</td><td>-12.0 LUFS</td>",
 		`<tr><td>change</td><td>&#43;0.0 dB</td>`,
-		"<tr><td>capture</td><td>silent</td><td>-</td><td>0%</td><td>0</td></tr>",
+		"<tr><td>capture</td><td>silent</td><td>-</td><td>0%</td><td>none</td></tr>",
 	} {
 		if !strings.Contains(string(page), want) {
 			t.Errorf("the page lacks %q", want)
