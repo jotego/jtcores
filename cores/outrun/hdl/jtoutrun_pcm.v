@@ -50,6 +50,8 @@ reg  [ 7:0] delta, cfg_din;
 reg         cfg_we, was_enb;
 reg         wr_en; // st==7 actually changed cfg_en, so st==8 must write it back
 wire        cfg_cpu_collision, cfg_ram_we;
+wire        ch_write;
+reg         ctrl_dirty, mid_dirty, high_dirty;
 
 reg  [23: 0] cur_addr;
 reg  [23: 8] loop_addr;
@@ -67,6 +69,22 @@ assign pcm_data = rom_data - 8'h80;
 assign cfg_ram_addr       = { cfg_addr[4:3], cur_ch, cfg_addr[2:0] };
 assign cfg_cpu_collision  = we && !cfg_ram_addr[8] && cpu_addr == cfg_ram_addr[7:0];
 assign cfg_ram_we         = cfg_we & ~cfg_cpu_collision;
+assign ch_write           = we && cpu_addr[7:3] == {1'b1,cur_ch};
+
+always @(posedge clk) begin
+    if( rst || (st==15 && cen) ) begin
+        ctrl_dirty <= 0;
+        mid_dirty  <= 0;
+        high_dirty <= 0;
+    end else begin
+        if( st==0 && !cen ) ctrl_dirty <= cfg_cpu_collision;
+        else if( ch_write && cpu_addr[2:0]==6 ) ctrl_dirty <= 1;
+        if( st==2 && !cen ) mid_dirty <= cfg_cpu_collision;
+        else if( st>=2 && ch_write && cpu_addr[2:0]==4 ) mid_dirty <= 1;
+        if( st==3 && !cen ) high_dirty <= cfg_cpu_collision;
+        else if( st>=3 && ch_write && cpu_addr[2:0]==5 ) high_dirty <= 1;
+    end
+end
 
 // only AW=8 is needed for the CPU. Using AW=9
 // to store the scratch value for lower
@@ -128,10 +146,10 @@ always @* begin
 
     vol_mux = st[0] ? vol_left : vol_right;
     case( st )
-         8: begin cfg_we = wr_en;    cfg_din = cfg_en; end
-         9: begin cfg_we = 1;        cfg_din = cur_addr[ 7: 0]; end
-        10: begin cfg_we = !was_enb; cfg_din = cur_addr[15: 8]; end
-        11: begin cfg_we = !was_enb; cfg_din = cur_addr[23:16]; end
+         8: begin cfg_we = wr_en && !ctrl_dirty;    cfg_din = cfg_en; end
+         9: begin cfg_we = 1;                       cfg_din = cur_addr[ 7: 0]; end
+        10: begin cfg_we = !was_enb && !mid_dirty;  cfg_din = cur_addr[15: 8]; end
+        11: begin cfg_we = !was_enb && !high_dirty; cfg_din = cur_addr[23:16]; end
         default: begin cfg_we = 0; cfg_din = 0; end
     endcase
 end

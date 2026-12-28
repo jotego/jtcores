@@ -1,6 +1,17 @@
-include:
-  - file: audio.yaml
-    core: sbaskt
+audio:
+  gain: 3.98
+  rsum: 1k
+  channels:
+    - name: vlm
+      module: vlm5030
+      rsum: 1k
+      pre: 10.5
+      highpass: { r: 4.7k, c: 94n }
+      rc: [{ r: 10k, c: 47.7n }, { r: 120k, c: 330p }]
+    - { name: psg, module: jt89, rsum: 1.22k, rc: [
+        { r: 2.23k, c: 100n }, { r: 2.2k, c: 220n },
+        { r: 2.23k, c: 100n }], rc_en: true }
+    - { name: rdac, data_width: 8, dcrm: true, rsum: 3.3k, rc: [{ r: 3.3k, c: 220n }], rc_en: true, pre: 0.5 }
 params:
   - { name: SCR_OFFSET, value: "`SCR_START >> 1" }
   - { name: OBJ_OFFSET, value: "`OBJ_START >> 1" }

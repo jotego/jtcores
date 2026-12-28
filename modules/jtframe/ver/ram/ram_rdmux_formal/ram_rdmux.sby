@@ -1,0 +1,22 @@
+[tasks]
+prove
+cover
+
+[options]
+prove: mode prove
+cover: mode cover
+cover: depth 12
+
+[engines]
+prove: abc pdr
+cover: smtbmc bitwuzla
+
+[script]
+plugin -i slang
+read_slang --formal --top jtframe_ram_rdmux jtframe_ram_rdmux.v properties.sv
+prep -top jtframe_ram_rdmux
+check -assert
+
+[files]
+../../../hdl/ram/jtframe_ram_rdmux.v
+properties.sv

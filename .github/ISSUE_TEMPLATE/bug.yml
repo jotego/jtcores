@@ -1,0 +1,104 @@
+name: Core bug
+description: A game does not behave like the original arcade board
+labels: ["core bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for the report. One game and one problem per issue, please.
+        Check the open issues first and the notes of the core in `cores/<core>/README.md`.
+  - type: input
+    id: core
+    attributes:
+      label: Core
+      description: Name of the core file, without the date
+      placeholder: jtcps1
+    validations:
+      required: true
+  - type: input
+    id: game
+    attributes:
+      label: Game
+      description: Game title and MAME set name, as shown in the MRA file
+      placeholder: Final Fight (ffight)
+    validations:
+      required: true
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Platform
+      multiple: true
+      options:
+        - MiSTer
+        - Analogue Pocket
+        - SiDi128
+        - SiDi
+        - MiST
+        - NeptUNO
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Core version
+      description: Date in the file name of the core, or the commit it was built from
+      placeholder: jtcps1_20261220.rbf
+    validations:
+      required: true
+  - type: input
+    id: last-good
+    attributes:
+      label: Last version that worked
+      description: Leave empty if it never worked or you do not know
+  - type: dropdown
+    id: video
+    attributes:
+      label: Video output
+      multiple: true
+      options:
+        - HDMI
+        - Analog 15 kHz (CRT, RGB, component)
+        - Analog 31 kHz (VGA, scan doubler)
+        - Direct video
+        - Analogue Pocket screen or dock
+    validations:
+      required: true
+  - type: input
+    id: controls
+    attributes:
+      label: Controllers
+      description: Only for input problems. Device, adapter and connection (USB, SNAC, JAMMA, Bluetooth)
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Stage, moment of the game, DIP switches and OSD options that are not at their defaults
+    validations:
+      required: true
+  - type: textarea
+    id: observed
+    attributes:
+      label: What happens
+      description: Attach a photo, video or audio recording when possible
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What should happen
+      description: Tell us how you know. A video of the original PCB is the best reference, then MAME
+    validations:
+      required: true
+  - type: dropdown
+    id: reference
+    attributes:
+      label: Checked against
+      multiple: true
+      options:
+        - Original PCB
+        - MAME
+        - Another FPGA core
+        - Not checked
+    validations:
+      required: true

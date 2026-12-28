@@ -25,6 +25,7 @@ type GameResult struct {
 	Stage    string      `json:"stage,omitempty"`
 	Message  string      `json:"message,omitempty"`
 	Audio    *game_audio `json:"audio,omitempty"`
+	SndPeak  *uint32     `json:"snd_peak,omitempty"`
 	StartPop *float64    `json:"start_pop_dbfs,omitempty"`
 }
 
@@ -42,4 +43,16 @@ type Summary struct {
 	Status   string         `json:"status"`
 	Games    []GameResult   `json:"games"`
 	Coverage map[string]int `json:"coverage"`
+}
+
+func (s Summary) is_clean() bool {
+	if s.Status != "complete" || len(s.Games) == 0 || s.Coverage[string(Pass)] != len(s.Games) {
+		return false
+	}
+	for _, g := range s.Games {
+		if g.SndPeak != nil && *g.SndPeak > 0 {
+			return false
+		}
+	}
+	return len(advise_volume(s.Games)) == 0
 }

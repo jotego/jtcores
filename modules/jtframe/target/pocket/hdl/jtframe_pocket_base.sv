@@ -180,9 +180,10 @@ wire        key_en;
 wire [15:0] cont1_key,  cont2_key,  cont3_key,  cont4_key,
             cont1_trig, cont2_trig, cont3_trig, cont4_trig,
             cont1,      cont2,      cont3,      cont4;
-wire [31:0] cont1_joy,  cont2_joy,  cont3_joy,  cont4_joy;
+wire [31:0] cont1_joy,  cont2_joy,  cont3_joy,  cont4_joy,
+            plyr1_joy,  plyr2_joy,  plyr3_joy,  plyr4_joy;
 wire [23:0] button_map_rom, button_map;
-wire [ 3:0] analog_en;
+wire [ 3:0] analog_en, plyr_en;
 
 // bridge host commands
 wire        ds_done;
@@ -312,11 +313,11 @@ jtframe_pocket_joystick u_joystick(
     .cont2      ( cont2     ),
     .cont3      ( cont3     ),
     .cont4      ( cont4     ),
-    .cont1_joy  ( cont1_joy ),
-    .cont2_joy  ( cont2_joy ),
-    .cont3_joy  ( cont3_joy ),
-    .cont4_joy  ( cont4_joy ),
-    .analog_en  ( analog_en ),
+    .cont1_joy  ( plyr1_joy ),
+    .cont2_joy  ( plyr2_joy ),
+    .cont3_joy  ( plyr3_joy ),
+    .cont4_joy  ( plyr4_joy ),
+    .analog_en  ( plyr_en   ),
     .joystick1  ( joystick1 ),
     .joystick2  ( joystick2 ),
     .joystick3  ( joystick3 ),
@@ -470,10 +471,20 @@ jtframe_pocket_ctrlmux u_controllers(
     .snac2      ( snac_p2    ),
     .snac3      ( snac_p3    ),
     .snac4      ( snac_p4    ),
+    .cont1_joy  ( cont1_joy  ),
+    .cont2_joy  ( cont2_joy  ),
+    .cont3_joy  ( cont3_joy  ),
+    .cont4_joy  ( cont4_joy  ),
+    .analog_en  ( analog_en  ),
     .plyr1      ( cont1      ),
     .plyr2      ( cont2      ),
     .plyr3      ( cont3      ),
     .plyr4      ( cont4      ),
+    .plyr1_joy  ( plyr1_joy  ),
+    .plyr2_joy  ( plyr2_joy  ),
+    .plyr3_joy  ( plyr3_joy  ),
+    .plyr4_joy  ( plyr4_joy  ),
+    .plyr_en    ( plyr_en    ),
     .debug_bus  ( debug_bus  )
 );
 

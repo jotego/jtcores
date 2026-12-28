@@ -5,7 +5,6 @@
 module jtroadf_video(
     input               rst,
     input               clk,        // 48 MHz
-    input               clk24,      // 24 MHz
 
     input               pxl_cen,
     input               pxl2_cen,
@@ -101,7 +100,6 @@ jtkicker_vtimer #(.LAYOUT(LAYOUT)) u_vtimer(
 jtroadf_scroll u_scroll(
     .rst        ( rst       ),
     .clk        ( clk       ),
-    .clk24      ( clk24     ),
 
     .pxl_cen    ( pxl_cen   ),
 
@@ -143,7 +141,6 @@ jtroadf_scroll u_scroll(
 jtroadf_obj u_obj(
     .rst        ( rst       ),
     .clk        ( clk       ),      // 48 MHz
-    .clk24      ( clk24     ),      // 24 MHz
 
     .pxl_cen    ( pxl_cen   ),
     .is_hyper   ( is_hyper  ),

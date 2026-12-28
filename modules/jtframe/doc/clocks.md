@@ -73,9 +73,11 @@ A game must run the same way every time it leaves reset, so hardware regressions
 
 Clock enables generated inside the game module by free-running counters are not covered unless they get the game reset. `jtframe_frac_cen`, `jtframe_gated_cen` and `jtframe_cendiv` keep running during reset and restart when their `rst` input is released. `jtframe_frac_cen` and `jtframe_gated_cen` register `rst` before using it, so the reset never drives their `cen` outputs combinationally: they restart one clock cycle after the release and give no pulse in that cycle. Connect `rst` to the game reset and restart other counters when the game reset is released if the game needs to repeat exactly. Check that a new CPU wrapper or clock divider does not keep a phase across the reset either.
 
+Each block must get the reset of its own clock: `rst24` with `clk24`, `rst48` with `clk48` and so on. The resets of the game module are released once the _cen_ signals of their domain have restarted. A block on `clk24` that gets `rst` may see one stray _cen_ pulse at the release, depending on how long the reset lasted, and start in a different way each time. `lint-one.sh` runs `jtframe resets` to find these connections.
+
 # Internal JTFRAME Clocks
 
-The clocks passed to the target subsystem (jtframe_mist, jtframe_mister or jtframe_neptuno) are three:
+The clocks passed to the target subsystem (jtframe_mist or jtframe_mister) are three:
 
 clock     |  Use                    | Frequency
 ----------|-------------------------|--------------------

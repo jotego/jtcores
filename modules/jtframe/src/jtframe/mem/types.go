@@ -194,6 +194,8 @@ type AudioCh struct {
 	Rout      string          `yaml:"-"`   // output impedance, from the module
 	Pre       string          `yaml:"pre"` // pre-amplifier gain
 	Vpp       string          `yaml:"vpp"` // peak-to-peak voltage range, 1.0=>5V
+	Highpass  *AudioRC        `yaml:"highpass"`
+	HPole     string          `yaml:"-"`
 	RC        []AudioRC       `yaml:"rc"`
 	Fir       string          `yaml:"fir"` // CSV file containing filter coefficients
 	SallenKey *AudioSallenKey `yaml:"sallen-key"`
@@ -216,6 +218,7 @@ type AudioCh struct {
 // AudioModule holds the properties of a sound module in audio_mod.yaml
 type AudioModule struct {
 	Data_width int    `yaml:"data_width"`
+	SumBits    int    `yaml:"sum_bits"`
 	Unsigned   bool   `yaml:"unsigned"`
 	Stereo     bool   `yaml:"stereo"`
 	DCrm       bool   `yaml:"dcrm"`
@@ -223,11 +226,23 @@ type AudioModule struct {
 	Rout       string `yaml:"rout"` // output impedance
 }
 
+type audioGain float64
+
+func (g *audioGain) UnmarshalYAML(unmarshal func(any) error) error {
+	if err := unmarshal((*float64)(g)); err != nil {
+		return err
+	}
+	if !(*g > 0) {
+		return fmt.Errorf("audio gain must be positive when specified")
+	}
+	return nil
+}
+
 type AudioPCB struct {
 	Rfb   string    `yaml:"rfb"`   // feedback resistor of final opamp
 	Rsums []string  `yaml:"rsums"` // summing resistor for each channel
 	Pres  []float64 `yaml:"pres"`  // pre-gains
-	Gain  float64   `yaml:"gain"`  // multiplies audio.gain for this PCB
+	Gain  audioGain `yaml:"gain"`  // multiplies audio.gain for this PCB
 	// Derived, not in YAML
 	Gaincfg string `yaml:"-"`
 }
@@ -237,7 +252,7 @@ type Audio struct {
 	RC                AudioRC   `yaml:"rc"`
 	Rsum              string    `yaml:"rsum"`
 	Rsum_feedback_res bool      `yaml:"rsum_feedback_res"`
-	Gain              float64   `yaml:"gain"` // additional global gain
+	Gain              audioGain `yaml:"gain"` // additional global gain
 	Channels          []AudioCh `yaml:"channels"`
 	// Fractional divider information to generate 192kHz clock
 	FracW      int        `yaml:"-"`
@@ -246,6 +261,7 @@ type Audio struct {
 	PCB        []AudioPCB `yaml:"pcb"`
 	PCB_offset int        `yaml:"pcb_offset"` // header byte with the PCB index
 	// Derived information
+	Boost      bool   `yaml:"-"`
 	GlobalPole string `yaml:"-"`
 	GlobalFcut int    `yaml:"-"`
 	Stereo     bool   `yaml:"-"`

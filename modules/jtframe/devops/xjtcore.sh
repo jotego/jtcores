@@ -28,13 +28,13 @@ if [ $1 = --debug ]; then
 fi
 
 if [ -z "$BETAKEY" ]; then
-    BETAKEY=`printf "%04X%04X" $RANDOM $RANDOM`
+    BETAKEY=$(head -c 32 /dev/urandom | xxd -p -c 64)
     echo "WARNING: remote compilation with no beta key. Assigning random one"
 fi
 
 export JTUTIL=/jtutil
 mkdir $JTUTIL
-printf "%08x" 0x$BETAKEY | xxd -r -p > $JTUTIL/beta.bin
+echo -n "$BETAKEY" | xxd -r -p > $JTUTIL/beta.bin
 ls -l $JTUTIL/beta.bin
 
 
@@ -48,13 +48,11 @@ if [ -e $CORES/$CORENAME/cfg/macros.def ]; then
         if [ $TARGET != pocket ]; then SKIPPOCKET=--skipPocket; else unset SKIPPOCKET; fi
         jtframe mra $NODBG --skipROM $SKIPPOCKET $CORENAME
         echo "Compiling for $TARGET"
-        # set -e would abort here on a failed build, before the gen stash
-        # below. Capture the code and re-raise it AFTER stashing, so a FAILED
-        # build still uploads the exact sources fed to Quartus for triage.
-        set +e
-        jtutil seed --max-trials "$SEED_TRIALS" $CORENAME -$TARGET $NODBG --nolinter
-        SEED_RC=$?
-        set -e
+        SEED_RC=0
+        jtutil seed --max-trials "$SEED_TRIALS" $CORENAME -$TARGET $NODBG --nolinter || SEED_RC=$?
+        if [ "$TARGET" = mister ]; then
+            "$JTFRAME/devops/save-reports.sh" "$CORENAME" "$TARGET" || echo "WARNING: Quartus reports not saved"
+        fi
         # Stash a self-contained, rebuildable mirror of everything fed to
         # Quartus (generated sources, every file the .qip/.qsf chains reference
         # - recursively, Tcl path forms included - and the SEARCH_PATH dirs the

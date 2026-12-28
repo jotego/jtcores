@@ -112,3 +112,12 @@ Release builds are produced by a GitHub action for all FPGA platforms supported.
 Once downloaded, execute `jtrelease.sh hash` to copy the release. A environment variable called JTBUILDS can be defined and export. Builds will be searched for in the path set by JTBUILDS.
 
 `jtrelease.sh` produces the necessary files in JTBIN and leaves JTBIN in a new branch, ready to be merged and pushed, which must be done manually as a final check. The script also runs `cpbeta.sh`, which creates zip files for each FPGA platform and copies them to the path pointed to by the environment variable JTFRIDAY.
+
+### Changing the beta key
+
+1. Run `jtbeta`. It stores a new key in the `BETAKEY` secret of GitHub and in `$JTUTIL`, and commits `beta.bin` there. The supporters do not get it yet.
+2. Compile all the cores, so the bitstreams use the new key.
+3. Run `jtrelease.sh hash` for that build. It stops when the build was made with another key. It also calls `jtbeta --publish`, which commits the key to the *jtbeta* repository for supporters.
+4. Review and push JTBIN, *jtbeta* and `$JTUTIL` together.
+
+Supporters must update the cores and the key at the same time. A new core stays locked with an old key, and an old core with a new key.

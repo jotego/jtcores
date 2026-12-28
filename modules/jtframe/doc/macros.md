@@ -24,7 +24,7 @@ jtframe also sets these macros. Do not define them in macros.def.
 Macro             | Set when                                                  | Value
 ------------------|-----------------------------------------------------------|-------------------------------------------------------------------
 *target*          | always                                                    | The target name in capitals, such as MISTER, set to 1
-SEPARATOR         | always                                                    | `-;` for MiSTer and SiDi128, blank for MiST, SiDi and NeptUNO
+SEPARATOR         | always                                                    | `-;` for MiSTer and SiDi128, blank for MiST and SiDi
 JTFRAME_MEMGEN    | cfg/mem.yaml exists                                       | Blank. The game module is wrapped by the generated `GAMETOP`
 MISTER_FB         | JTFRAME_VERTICAL is set                                   | Blank. Enables the MiSTer frame buffer
 BETA              | the core is a beta for the target in `$JTROOT/.beta.yaml` | Blank

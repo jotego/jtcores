@@ -14,6 +14,9 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+
+	"jotego/jtframe/common"
+	"jotego/jtframe/macros"
 )
 
 func Test_sallen_key_fir(t *testing.T) {
@@ -157,15 +160,23 @@ func TestCalcA(t *testing.T) {
 	if a != "5BB9" {
 		t.Errorf("Got %s expected 5BB9", a)
 	}
-	// higher than fs/2
-	rc.R = "1k"
-	rc.C = "1n"
-	a, fc, _ = calc_a(rc, fs, bits, 0)
-	if fc != 159155 {
-		t.Errorf("Got %d expected 159155", fc)
+	for _, tc := range []struct {
+		c  string
+		fc int
+	}{
+		{"1n", 159155},
+		{"2.5n", 63662},
+		{"3.31573n", 48000},
+	} {
+		rc.C = tc.c
+		_, fc, err := calc_a(rc, fs, bits, 0)
+		if fc != tc.fc || err == nil || !strings.Contains(err.Error(), "zero RC coefficient") {
+			t.Errorf("c=%s: got %d Hz, %v", tc.c, fc, err)
+		}
 	}
-	if a != "0000" {
-		t.Errorf("Got %s expected 0000", a)
+	rc.C = "3.316n"
+	if a, _, err := calc_a(rc, fs, bits, 0); err != nil || a == "0000" {
+		t.Fatalf("valid pole just below fs/4: %s %v", a, err)
 	}
 }
 
@@ -177,7 +188,9 @@ func TestMake_rc(t *testing.T) {
 		},
 	}
 	const fs = float64(192000)
-	make_rc(&ch, fs)
+	if err := make_rc(&ch, fs); err != nil {
+		t.Fatal(err)
+	}
 	if ch.Filters != 1 {
 		t.Errorf("Expecting 1 filter, got %d", ch.Filters)
 	}
@@ -195,7 +208,9 @@ func TestMake_rc(t *testing.T) {
 		{R: "10k", C: "47n"},
 		{R: " 1k", C: "220n"},
 	}
-	make_rc(&ch, fs)
+	if err := make_rc(&ch, fs); err != nil {
+		t.Fatal(err)
+	}
 	if ch.Filters != 1 {
 		t.Errorf("Expecting 1 filter, got %d", ch.Filters)
 	}
@@ -209,25 +224,204 @@ func TestMake_rc(t *testing.T) {
 		t.Errorf("Invalid pole encoding %s", ch.Pole)
 	}
 	t.Logf("ch.Pole=%s", ch.Pole)
-	// final one
-	ch.RC = []AudioRC{
-		{R: "2.5k", C: "1n"},
-		{R: "10k", C: "47p"},
+}
+
+func TestZeroAudioPoles(t *testing.T) {
+	bad := AudioRC{R: "10k", C: "47p"}
+	good := AudioRC{R: "1k", C: "10n"}
+	bypass := AudioRC{R: "0", C: "0"}
+	ch := AudioCh{Name: "vlm", RC: []AudioRC{bad, {R: "2.5k", C: "1n"}}}
+	err := make_rc(&ch, 192000)
+	for _, want := range []string{"vlm rc[0]", "338628 Hz", "vlm rc[1]", "63662 Hz"} {
+		if err == nil || !strings.Contains(err.Error(), want) {
+			t.Fatalf("missing %q in %v", want, err)
+		}
 	}
-	make_rc(&ch, fs)
-	if ch.Filters != 1 {
-		t.Errorf("Expecting 1 filter, got %d", ch.Filters)
+	for _, rc := range []AudioRC{bad, {R: "1k"}, {R: "0", C: "10n"}, {R: "1rout", C: "10n"}} {
+		if err := fill_global_pole(&Audio{RC: rc}, 192000); err == nil || !strings.Contains(err.Error(), "audio.rc") {
+			t.Errorf("global rc %+v: %v", rc, err)
+		}
+		ch = AudioCh{Name: "pcm", Rc_en: true, RC: []AudioRC{good, bypass, good, rc}}
+		if err := make_rc(&ch, 192000); err == nil || !strings.Contains(err.Error(), "pcm rc[3]") {
+			t.Errorf("switched rc %+v: %v", rc, err)
+		}
 	}
-	if ch.Fcut[0] != 63662 {
-		t.Errorf("Expecting 63662Hz, got %d", ch.Fcut[0])
+	ch = AudioCh{Name: "pcm", Rc_en: true, RC: []AudioRC{good, bypass, bypass, good}}
+	if err := make_rc(&ch, 192000); err != nil || ch.Pole != "pcm_rcen[0]?{15'h00,15'h4A23} : pcm_rcen[1]?{15'h4A23,15'h00} : 30'h0" {
+		t.Fatalf("explicit bypass: %s %v", ch.Pole, err)
 	}
-	if ch.Fcut[1] != 338628 {
-		t.Errorf("Expecting 338628Hz, got %d", ch.Fcut[1])
+}
+
+func TestMixerGainRange(t *testing.T) {
+	for _, tc := range []struct {
+		gain  audioGain
+		boost bool
+		code  string
+	}{
+		{0, false, "80"}, {1.999, false, "FF"}, {2, true, "80"},
+		{2.6, true, "A6"}, {3.999, true, "FF"}, {4, false, ""}, {-1, false, ""},
+	} {
+		cfg := MemConfig{Audio: Audio{Gain: tc.gain, Channels: []AudioCh{{Name: "fm", Rsum: "1k"}},
+			PCB: []AudioPCB{{Rfb: "1k", Rsums: []string{"1k"}}}}}
+		err := Make_audio(&cfg, "test", t.TempDir())
+		if tc.code == "" {
+			if err == nil || !strings.Contains(err.Error(), "audio.gain") {
+				t.Errorf("gain %g: %v", tc.gain, err)
+			}
+			continue
+		}
+		a := cfg.Audio
+		if err != nil || a.Boost != tc.boost || a.Channels[0].Gain != "8'h"+tc.code || a.PCB[0].Gaincfg != "48'h"+tc.code {
+			t.Errorf("gain %g: boost %v, channel %s, pcb %s, err %v", tc.gain, a.Boost, a.Channels[0].Gain, a.PCB[0].Gaincfg, err)
+		}
 	}
-	if strings.Index(ch.Pole, "-") != -1 {
-		t.Errorf("Invalid pole encoding %s", ch.Pole)
+}
+
+func TestZeroAudioGain(t *testing.T) {
+	for _, buf := range []string{"audio: {gain: 0}", "audio: {pcb: [{gain: 0}]}"} {
+		if err := common.UnmarshalYAML([]byte(buf), &MemConfig{}); err == nil || !strings.Contains(err.Error(), "gain") {
+			t.Errorf("%s: %v", buf, err)
+		}
 	}
-	t.Logf("ch.Pole=%s", ch.Pole)
+	ch := []AudioCh{{Name: "fm", gain: 1}, {Name: "psg", gain: 1.0 / 128}}
+	if err := normalize_channels(ch, 1, false); err != nil || ch[1].Gain != "8'h01" {
+		t.Fatalf("minimum gain: %s %v", ch[1].Gain, err)
+	}
+	for _, v := range []float64{0, 1.0 / 129} {
+		ch[1].gain = v
+		if err := normalize_channels(ch, 1, false); err == nil || !strings.Contains(err.Error(), "psg") || !strings.Contains(err.Error(), "0x00") {
+			t.Errorf("gain %g: %v", v, err)
+		}
+	}
+	pcb := []AudioPCB{{Rfb: "1k", Rsums: []string{"1k", "999k"}, Pres: []float64{1, 0}}}
+	if err := fill_PCB_configurations(pcb, 1); err != nil || pcb[0].Gaincfg != "48'h00_80" {
+		t.Fatalf("disabled channel: %s %v", pcb[0].Gaincfg, err)
+	}
+	pcb[0].Pres = nil
+	if err := fill_PCB_configurations(pcb, 1); err == nil || !strings.Contains(err.Error(), "audio.pcb[0]: channel 1") || !strings.Contains(err.Error(), "0x00") {
+		t.Errorf("PCB gain: %v", err)
+	}
+	pcb[0].Pres = []float64{0, 0}
+	if err := fill_PCB_configurations(pcb, 1); err == nil {
+		t.Error("accepted a silent mixer")
+	}
+}
+
+func TestZeroFIR(t *testing.T) {
+	dir := t.TempDir()
+	t.Setenv("CORES", dir)
+	cfg := filepath.Join(dir, "test", "cfg")
+	if err := os.MkdirAll(cfg, 0755); err != nil {
+		t.Fatal(err)
+	}
+	ch := AudioCh{Name: "pcm", Fir: "test.csv"}
+	for _, tc := range []struct {
+		data  string
+		valid bool
+	}{
+		{"", false},
+		{"0\n0.000001\n", false},
+		{"0\n0.5\n-0.5\n", true},
+	} {
+		if err := os.WriteFile(filepath.Join(cfg, ch.Fir), []byte(tc.data), 0644); err != nil {
+			t.Fatal(err)
+		}
+		err := make_fir("test", dir, &ch, 192000)
+		if tc.valid {
+			if err != nil {
+				t.Fatal(err)
+			}
+		} else if err == nil || !strings.Contains(err.Error(), "Q15") {
+			t.Errorf("FIR %q: %v", tc.data, err)
+		}
+	}
+}
+
+func TestAudioSumBits(t *testing.T) {
+	old := audio_modules
+	t.Cleanup(func() { audio_modules = old })
+	audio_modules = nil
+	t.Setenv("JTFRAME", filepath.Join("..", "..", ".."))
+	t.Cleanup(macros.Backup())
+	macros.MakeFromMap(map[string]string{"JTFRAME_MCLK": "48000000"})
+	for _, feedback := range []bool{false, true} {
+		cfg := MemConfig{Audio: Audio{
+			Rsum: "1k", Rsum_feedback_res: feedback,
+			Channels: []AudioCh{
+				{Name: "sum", Module: "jt03_psg", Rsum: "1k"},
+				{Name: "single", Module: "jt03_psg_split", Rsum: "1k"},
+				{Name: "half", Module: "jt03_psg", Rsum: "1k", Pre: "0.5"},
+				{Name: "raw", Data_width: 8, Vpp: "0.284", Rsum: "1k"},
+			},
+			PCB: []AudioPCB{{Rfb: "1k", Rsums: []string{"1k", "1k", "1k", "1k"}}},
+		}}
+		if err := Make_audio(&cfg, "test", t.TempDir()); err != nil {
+			t.Fatal(err)
+		}
+		for i, want := range []string{"8'h80", "8'h20", "8'h40", "8'h20"} {
+			ch := cfg.Audio.Channels[i]
+			if ch.Gain != want {
+				t.Errorf("feedback=%t %s gain = %s, want %s", feedback, ch.Name, ch.Gain, want)
+			}
+		}
+		if got := cfg.Audio.PCB[0].Gaincfg; got != "48'h80_80_80_80" {
+			t.Errorf("unexpected PCB gains %s", got)
+		}
+	}
+}
+
+func TestAudioAccumulatorCalibration(t *testing.T) {
+	old := audio_modules
+	t.Cleanup(func() { audio_modules = old })
+	audio_modules = nil
+	t.Setenv("JTFRAME", filepath.Join("..", "..", ".."))
+	t.Cleanup(macros.Backup())
+	macros.MakeFromMap(map[string]string{"JTFRAME_MCLK": "48000000"})
+	for _, tc := range []struct {
+		name string
+		bits int
+		gain string
+	}{
+		{"vlm5030", 0, "0.323"},
+		{"jt03_fm", 0, "0.5"},
+		{"jt89", 2, "0.66"},
+		{"jt6295", 2, "1"},
+		{"jt12", 3, "2.6"},
+		{"jtcus30", 3, "2"},
+	} {
+		cfg := MemConfig{Audio: Audio{Rsum: "1k", Rsum_feedback_res: true, Channels: []AudioCh{
+			{Name: "sum", Module: tc.name, Rsum: "1k"},
+			{Name: "reference", Data_width: 16, Vpp: tc.gain, Rsum: "1k"},
+		}}}
+		if err := Make_audio(&cfg, "test", t.TempDir()); err != nil {
+			t.Fatal(err)
+		}
+		mod := audio_modules[tc.name]
+		if mod.SumBits != tc.bits || cfg.Audio.Channels[0].gain != cfg.Audio.Channels[1].gain {
+			t.Errorf("%s: vpp=%s sum_bits=%d, want effective gain %s with %d bits", tc.name, mod.Vpp, mod.SumBits, tc.gain, tc.bits)
+		}
+	}
+}
+
+func TestInvalidSumBits(t *testing.T) {
+	old := audio_modules
+	t.Cleanup(func() { audio_modules = old })
+	audio_modules = nil
+	root := t.TempDir()
+	t.Setenv("JTFRAME", root)
+	dir := filepath.Join(root, "hdl", "sound")
+	if err := os.MkdirAll(dir, 0755); err != nil {
+		t.Fatal(err)
+	}
+	for _, bits := range []int{-1, 8, 9} {
+		buf := fmt.Sprintf("bad: {data_width: 8, sum_bits: %d}", bits)
+		if err := os.WriteFile(filepath.Join(dir, "audio_mod.yaml"), []byte(buf), 0644); err != nil {
+			t.Fatal(err)
+		}
+		if err := load_audio_modules(); err == nil || !strings.Contains(err.Error(), "sum_bits") || !strings.Contains(err.Error(), "bad") {
+			t.Errorf("sum_bits=%d: got %v", bits, err)
+		}
+	}
 }
 
 func Test_normalize_gains(t *testing.T) {
@@ -450,5 +644,31 @@ func TestMissingAudioModulesIsAnError(t *testing.T) {
 	t.Setenv("JTFRAME", t.TempDir())
 	if e := load_audio_modules(); e == nil {
 		t.Error("expected an error for a missing audio_mod.yaml")
+	}
+}
+
+func TestChannelHighpass(t *testing.T) {
+	hp := AudioRC{R: "4.7k", C: "86.6n"}
+	lp := AudioRC{R: "10.07k", C: "47n"}
+	for _, ch := range []AudioCh{
+		{Name: "plain"},
+		{Name: "fixed", RC: []AudioRC{lp, lp}},
+		{Name: "switch", RC: []AudioRC{lp, lp, lp}, Rc_en: true},
+		{Name: "fir", Fir: "example.csv"},
+	} {
+		base := ch
+		if err := make_rc(&base, 192000); err != nil || base.HPole != "" {
+			t.Fatalf("bypass %+v: %v", base, err)
+		}
+		ch.Highpass = &hp
+		if err := make_rc(&ch, 192000); err != nil || ch.HPole != "15'h7E5E" || ch.Pole != base.Pole || ch.Filters != base.Filters {
+			t.Fatalf("highpass %+v: %v", ch, err)
+		}
+	}
+	for _, bad := range []AudioRC{{}, {R: "1k"}, {R: "0", C: "0"}, {R: "10k", C: "47p"}, {R: "1M", C: "10u"}, {R: "1k", C: "5x"}} {
+		ch := AudioCh{Name: "voice", Highpass: &bad}
+		if err := make_rc(&ch, 192000); err == nil || !strings.Contains(err.Error(), "voice highpass") {
+			t.Errorf("%+v: %v", bad, err)
+		}
 	}
 }

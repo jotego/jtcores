@@ -36,6 +36,7 @@ type progress_game struct {
 	Seconds  float64     `json:"seconds,omitempty"`
 	Message  string      `json:"message,omitempty"`
 	Audio    *game_audio `json:"audio,omitempty"`
+	SndPeak  *uint32     `json:"snd_peak,omitempty"`
 	StartPop *float64    `json:"start_pop_dbfs,omitempty"`
 }
 
@@ -72,7 +73,7 @@ func (r *runner) save_locked() error {
 		return e
 	}
 	path := r.progress_path(r.key)
-	e = os.WriteFile(path+".tmp", append(data, '\n'), 0640)
+	e = os.WriteFile(path+".tmp", append(data, '\n'), shared_file)
 	if e != nil {
 		return e
 	}
@@ -94,6 +95,7 @@ func (r *runner) finalize(j *job, dir string) (Outcome, string, error) {
 	if lufs, _, peak, ok := audio_header(filepath.Join(dir, audio_crc_name)); ok && j.audio_note == "" && !math.IsNaN(lufs) && !math.IsNaN(peak) {
 		j.audio = &game_audio{LUFS: lufs, Peak: peak, GameVol: j.game_vol}
 	}
+	j.snd_peak = audio_snd_peak(filepath.Join(dir, audio_crc_name))
 	if pop, ok := audio_start_pop(filepath.Join(dir, audio_crc_name)); ok {
 		j.start_pop = &pop
 	}
@@ -243,7 +245,7 @@ func (r *runner) publish_error(j *job) {
 // temporary folder and a rename, and removes the other result folders.
 // An error keeps new, fail and rejected: it says nothing about the game. ref is never touched
 func (r *runner) publish_slot(game, slot, src string) error {
-	e := os.MkdirAll(game, 0750)
+	e := os.MkdirAll(game, shared_dir)
 	if e != nil {
 		return e
 	}
@@ -262,6 +264,10 @@ func (r *runner) publish_slot(game, slot, src string) error {
 		if e != nil {
 			return e
 		}
+		if e = os.Chmod(tmp, shared_dir|os.ModeSetgid); e != nil {
+			os.RemoveAll(tmp)
+			return e
+		}
 		files, e := os.ReadDir(src)
 		if e != nil {
 			return e
@@ -272,7 +278,6 @@ func (r *runner) publish_slot(game, slot, src string) error {
 				return e
 			}
 		}
-		os.Chmod(tmp, 0750)
 		os.RemoveAll(dst + ".old")
 		if e = os.Rename(dst, dst+".old"); e != nil && !os.IsNotExist(e) {
 			return e
@@ -286,7 +291,7 @@ func (r *runner) publish_slot(game, slot, src string) error {
 }
 
 func copy_file(src, dst string) error {
-	return common.CopyFile(src, dst, 0640)
+	return common.CopyFile(src, dst, shared_file)
 }
 
 func sorted_keys[T any](m map[string]T) []string {

@@ -5,13 +5,13 @@ server (`http://gitea.jotego.es/jotego/jtcores`) runs the lighter checks on
 pull requests with `.gitea/workflows/pull-request.yaml`. Core compilations
 stay on GitHub.
 
-| Check          | Commands                                                                                                  | GitHub workflow       |
-|----------------|-----------------------------------------------------------------------------------------------------------|-----------------------|
-| `beta`         | `beta-checks.sh`                                                                                          | `beta-checks.yml`     |
-| `affected`     | jotego/jtcheck, comment on the pull request                                                               | `affected-cores.yaml` |
-| `framework`    | jtsim/cabinet/jtbin2mr/reg-cabs/simunit-all tests, `reg-cabs.sh --check`, `go-checks.sh`, `go test ./...` | `framework.yaml`      |
-| `simunit-KofN` | `simunit-all.sh --shard K/N`, rotation suite in shard N                                                   | `simunit.yaml`        |
-| `lint`         | `lint-all.sh`, `lint-mra.sh`                                                                              | `linter.yaml`         |
+| Check          | Commands                                                                                                               | GitHub workflow       |
+|----------------|------------------------------------------------------------------------------------------------------------------------|-----------------------|
+| `beta`         | `beta-checks.sh`                                                                                                       | `beta-checks.yml`     |
+| `affected`     | jotego/jtcheck, comment on the pull request                                                                            | `affected-cores.yaml` |
+| `framework`    | jtsim/cabinet/jtbin2mr/reg-cabs/save-reports/simunit-all tests, `reg-cabs.sh --check`, `go-checks.sh`, `go test ./...` | `framework.yaml`      |
+| `simunit-KofN` | `simunit-all.sh --shard K/N`, rotation suite in shard N                                                                | `simunit.yaml`        |
+| `lint`         | `lint-all.sh`, `lint-mra.sh`                                                                                           | `linter.yaml`         |
 
 `go-checks.sh` fails when a Go file in `jtframe` or `jtutil` is not
 gofmt-clean, or when `go vet` or staticcheck report anything. staticcheck is
@@ -49,6 +49,14 @@ Differences from GitHub:
   The log tail of a failed test is printed after its FAIL line. Tests that skip
   on GitHub skip here too because act_runner sets `GITHUB_ACTIONS=true`.
 - Jobs run under `nice -n 10` because the hosts are also used interactively.
+
+## Formal verification
+
+The separate formal workflow fetches the exact PR head, push or manual
+revision on a `jtcores-host` runner. It uses the [formal runner](formal.md)
+and installs the pinned suite once per runner user. A fresh workspace avoids
+picking up generated files from earlier jobs. Failed runs keep logs and VCDs
+in the results path printed by the step. The formal suites need no submodules.
 
 ## Pushing master to GitHub
 

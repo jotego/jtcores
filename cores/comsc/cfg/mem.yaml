@@ -4,7 +4,7 @@ game: "contra"
 audio:
   rsum: 2.7k
   rsum_feedback_res: true
-  gain: 1.9
+  gain: 0.475
   channels:
     - { name: fm,   module: jt03_fm, rsum: 5.9k, rc: [{ r: 830,  c: 33n }] }
     # equivalent pole. PCM gain may be incorrect. The schematics shows a -6dB gain

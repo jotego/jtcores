@@ -1,0 +1,53 @@
+.TH JTFRAME-RESETS 1 "December 2026" "JTFRAME" "User Commands"
+.SH NAME
+jtframe-resets \- find blocks that get the reset of another clock domain
+.SH SYNOPSIS
+.B jtframe resets
+.RI "[core-name...] [flags]"
+.SH DESCRIPTION
+\fBjtframe resets\fR
+reads the Verilog files in the
+\fBhdl\fR
+folder of each core and reports the instances that run on one JTFRAME clock but
+get the reset of another one, such as
+\fB.clk(clk24)\fR
+with
+\fB.rst(rst)\fR.
+That reset is released before the clock enables of the domain restart, so the
+block may see a stray pulse and start in a different way each time.
+.PP
+Without a core name, it uses the core of the current folder. The exit status is
+not zero when something is reported.
+\fBlint-one.sh\fR
+and
+\fBlint-all.sh\fR
+run this check.
+.SS Rules
+.IP \[bu] 2
+\fBclk24\fR, \fBclk48\fR and \fBclk96\fR go with \fBrst24\fR, \fBrst48\fR and
+\fBrst96\fR. \fBclk\fR goes with \fBrst\fR, and it is the same clock as
+\fBclk96\fR if \fBJTFRAME_SDRAM96\fR is defined, or as \fBclk48\fR otherwise.
+.IP \[bu] 2
+Ports are paired by name: \fBrst_rom\fR with \fBclk_rom\fR. A reset port without
+its own clock port is valid if it matches any of the clocks of the instance.
+.IP \[bu] 2
+Only modules where the right reset is available are reported.
+.IP \[bu] 2
+Reviewed exceptions, with their reason, are listed in
+\fB$JTFRAME/src/jtframe/resets/resets.go\fR.
+An exception that is no longer needed is reported too.
+.SS Limits
+The check follows signal names in module instances. It does not see
+\fBalways\fR blocks, clocks or resets that were renamed, resets that are an
+expression or derived from others, nor registers without a reset. It uses the
+macros of the MiSTer target.
+.SH FLAGS
+.TP
+.B \-h, \-\-help
+Show the short command help.
+.TP
+.B \-v, \-\-verbose
+Enable verbose output.
+.SH SEE ALSO
+.BR jtframe (1),
+.BR jtframe-mem (1)

@@ -44,7 +44,7 @@ module jtkchamp_main(
 wire        m1_n, mreq_n, rfsh_n, iorq_n, rd_n, wr_n,
             bus_cen, nmi_n;
 reg         nmi_on, bus_bsyn, iord_cs, iowr_cs;
-reg  [ 7:0] cpu_din, cab_dout, dec, ctrl_1p, ctrl_2p;
+reg  [ 7:0] cpu_din, cab_dout, dec, ctrl_1p, ctrl_2p, vid_dout;
 wire [15:0] A;
 wire [ 7:0] ram_dout;
 reg         macc_n, ram_cs, snd_rst_rq;
@@ -135,11 +135,15 @@ always @* begin
             rom_data[1], rom_data[2], rom_data[3], rom_data[0] };
 end
 
+always @(posedge clk) begin
+    vid_dout <= vram_cs ? vram_dout : oram_dout;
+end
+
 always @* begin
     cpu_din = rom_cs  ? ((m1_n | ~enc)? rom_data : dec) :
               ram_cs  ? ram_dout  :
-              vram_cs ? vram_dout :
-              oram_cs ? oram_dout :
+              vram_cs ? vid_dout  :
+              oram_cs ? vid_dout  :
               iord_cs ? cab_dout  : 8'hff;
 end
 

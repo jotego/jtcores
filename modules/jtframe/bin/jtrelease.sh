@@ -18,6 +18,7 @@ HASHLONG=`get_full_hash`
 recompile_tool jtframe
 recompile_tool jtutil
 unzip_release $REF $DST
+check_beta_key $DST
 
 echo "Copying to $JTBIN"
 cd $JTBIN
@@ -38,6 +39,7 @@ make_game_list
 make_sound_balance_audit
 make_pocket_beta_helper
 commit_release
+"$SCRIPT_DIR/jtbeta" --publish
 tag_release_in_jtcores
 show_md5_diff
 clean_up

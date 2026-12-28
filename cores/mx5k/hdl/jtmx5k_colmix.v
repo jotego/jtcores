@@ -7,7 +7,6 @@
 module jtmx5k_colmix(
     input               rst,
     input               clk,
-    input               clk24,
     input               pxl2_cen,
     input               pxl_cen,
     input               preLHBL,
@@ -52,7 +51,7 @@ assign col_addr = MERGE ? { gfx1_pxl[4],  gfx1_pal[3:0], gfx1_pxl[3:0], pal_half
 assign { blue, green, red } = col_out;
 
 jtframe_dual_ram #(.AW(10)) u_ram(
-    .clk0   ( clk24     ),
+    .clk0   ( clk       ),
     .clk1   ( clk       ),
     // Port 0
     .data0  ( cpu_dout  ),

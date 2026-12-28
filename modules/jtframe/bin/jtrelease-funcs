@@ -146,6 +146,21 @@ unzip_release() {
 	if [ -d release/release ]; then mv release/release/* release; rmdir release/release; fi
 }
 
+check_beta_key() {
+	local path="$1/release/pocket/raw/Assets"
+	local built local_md5
+	built=$(grep -rhoP --include='*.mra' 'zip="jtbeta.zip".* asm_md5="\K[0-9a-f]{32}' "$path" | sort -u || true)
+	if [ -z "$built" ]; then
+		echo "Warning: the build does not tell which beta key it uses"
+		return
+	fi
+	local_md5=$(md5sum < "$JTUTIL/beta.bin" | cut -d' ' -f1)
+	if [ "$built" != "$local_md5" ]; then
+		echo "The build was not compiled with the beta key in $JTUTIL. Compile all the cores again" >&2
+		return 1
+	fi
+}
+
 clean_jtbin() {
 	if [ ! -d .git ]; then return; fi
 	git reset --hard
@@ -156,9 +171,8 @@ clean_jtbin() {
 
 refresh_schematics() {
 	echo "Refreshing schematics"
+	rm -f "$JTBIN"/sch/{adapter,odyssey,rng}.pdf
 	jtframe sch --git
-	echo "Deleting non-arcade PCB schematics"
-	rm -f $JTBIN/sch/{adapter,odyssey,rng}.pdf
 }
 
 regenerate_mra() {

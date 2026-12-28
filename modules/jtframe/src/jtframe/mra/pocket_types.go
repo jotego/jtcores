@@ -185,6 +185,7 @@ type CoreInstance struct {
 
 type CoreInstMeta struct {
 	name, desc string
+	mra        string
 	clone      bool
 	inst       CoreInstance
 }

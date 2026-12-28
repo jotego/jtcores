@@ -52,7 +52,7 @@ func extract_section(line string, target string, section *string) (bool, error) 
 
 func target_uses_dipbase(target string) bool {
 	switch target {
-	case "mist", "sidi", "neptuno":
+	case "mist", "sidi":
 		return true
 	default:
 		return false
@@ -363,7 +363,7 @@ func uses_sdram_cache_file(corename, filename string, visited map[string]bool) b
 func set_separator(target string) {
 	var separator string
 	switch target {
-	case "mist", "sidi", "neptuno":
+	case "mist", "sidi":
 		separator = ""
 	case "mister", "sidi128":
 		separator = "-;"

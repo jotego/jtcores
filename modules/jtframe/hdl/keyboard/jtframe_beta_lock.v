@@ -5,7 +5,7 @@
 module jtframe_beta_lock(
     input              clk,
     input              ioctl_lock,
-    input       [ 1:0] ioctl_addr,
+    input       [ 7:0] ioctl_addr,
     input       [ 7:0] ioctl_dout,
     input              ioctl_wr,
 
@@ -24,8 +24,8 @@ module jtframe_beta_lock(
         end
 
         always @(posedge clk) begin
-            if( ioctl_lock && ioctl_wr )
-                lock_key[ ioctl_addr ] <= ioctl_dout;
+            if( ioctl_lock && ioctl_wr && ioctl_addr[7:2]==0 )
+                lock_key[ ioctl_addr[1:0] ] <= ioctl_dout;
             locked <= UNLOCKKEY != { lock_key[3], lock_key[2], lock_key[1], lock_key[0] };
         end
     `else

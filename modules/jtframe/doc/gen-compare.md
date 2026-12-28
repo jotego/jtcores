@@ -30,7 +30,7 @@ calls for firmware (as31, asl, p2bin, opbasm).
 |-------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | `--merge-base <branch>` | Base is `git merge-base <branch> <head>`; head defaults to `HEAD`                                                                                                                           |
 | `--cores a,b,...`       | Cores to run. Default: every core with `cfg/macros.def` in either commit                                                                                                                    |
-| `--targets t,...`       | Default: mist sidi sidi128 mister pocket neptuno                                                                                                                                            |
+| `--targets t,...`       | Default: mist sidi sidi128 mister pocket                                                                                                                                                    |
 | `--modes dbg,nodbg`     | Default: both                                                                                                                                                                               |
 | `--no-mra`              | Skip `jtframe mra`. The `*_header.v` files it writes are then missing, so `files syn` and `files sim` fail on both sides for the cores that need them and their file lists are not compared |
 | `--no-md5`              | MRA files without `asm_md5`, so no ROM zip is read                                                                                                                                          |
@@ -144,7 +144,7 @@ listed once in `failed-on-both.txt`; its partial output is dropped, so it is
 not compared. In the shared `sim` folder only the files that the step added go,
 as listed in `<step>.files`. The summary header gives the count. The steps that
 are known to fail are listed in `GC_EXPECTED_FAILS` in `gen-compare-funcs`:
-`files sim` on sidi and neptuno, which have no `cfg/sim.yaml`, and `files syn`
+`files sim` on sidi, which has no `cfg/sim.yaml`, and `files syn`
 and `files sim` for moo, because `jtframe mmr moo` does not write
 `modules/jt05415x/hdl/jt054156_mmr.v` in a fresh tree. With `--no-mra`, a
 `files syn` or `files sim` failure is also expected if its stderr says that a

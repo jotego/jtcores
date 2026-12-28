@@ -28,9 +28,23 @@ always @(posedge clk) begin
 end
 
 // refresh request every 1000 cycles
-wire rfsh = cycles%1000 == 0;
+wire check_debt = $test$plusargs("check_debt");
+wire rfsh = check_debt ? (cycles+19)%6144 == 0 : cycles%1000 == 0;
 // back-to-back writes first, then random gaps
-wire [7:0] gaps = cycles<100_000 ? 8'hff : lfsr[7:0];
+wire [7:0] gaps = cycles<(check_debt ? 36500 : 100_000) ? 8'hff : lfsr[7:0];
+
+reg check_next = 0, saw_collision = 0;
+reg [6:0] expected;
+always @(posedge clk) if (check_debt) begin
+    if (check_next) saw_collision <= 1;
+    if (check_next && uut_hf.uut.u_rfsh.cnt != expected)
+        $fatal(1, "Refresh debt at cycle %0d: expected %0d, got %0d",
+            cycles-1, expected, uut_hf.uut.u_rfsh.cnt);
+    check_next <= rfsh && !uut_hf.uut.init && uut_hf.uut.u_rfsh.st[9] &&
+                  uut_hf.uut.u_rfsh.cnt != 0 && uut_hf.uut.u_rfsh.cnt < 55 &&
+                  !uut_hf.uut.u_rfsh.help;
+    expected <= uut_hf.uut.u_rfsh.cnt + 7'd8;
+end
 
 wire lf_bad, hf_bad;
 wire [31:0] lf_wr, hf_wr, lf_ref, hf_ref;
@@ -62,6 +76,7 @@ initial begin
     assert_msg( lf_wr>1000 && hf_wr>1000, "too few programming writes");
     assert_msg( lf_ref>100 && hf_ref>100, "too few refresh commands");
     assert_msg( !lf_bad && !hf_bad, "read/write to a closed bank");
+    assert_msg( !check_debt || saw_collision, "No simultaneous refresh and completion");
     pass();
 end
 

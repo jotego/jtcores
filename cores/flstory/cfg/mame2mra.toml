@@ -5,7 +5,7 @@ author=["jotego"]
 volume = [
 	{ machine="nycaptor", value=0xEB },
 	{ machine="cyclshtg", value=0xEC },
-    { machine="flstory", value=0xE3 },
+    { machine="flstory", value=0xBF },
     { machine="onna34ro", value=0x4E },
     { machine="rumba", value=0x72 },
     { machine="victnine", value=0xBB },

@@ -16,6 +16,11 @@ For I/O (SDRAM download, etc.) the following indexes are used
 
 The cheat ROM and the beta key files must be stored in the folder `/Assets/jtpatreon/common`
 
+`beta.bin` holds 32 random bytes, made by `jtbeta`. The core compares only the
+first four with **JTFRAME_UNLOCKKEY**. The rest keep the checksums listed in the
+MRA and Pocket JSON files from giving the key away. `jtframe` still takes the old
+4-byte files, with a warning.
+
 In order to use cartridges:
 
 - Define **JTFRAME_CART_OFFSET** in *macros.def*

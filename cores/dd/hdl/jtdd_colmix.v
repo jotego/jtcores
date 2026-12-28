@@ -4,7 +4,6 @@
 
 
 module jtdd_colmix(
-    input              clk_cpu,
     input              clk,
     input              rst,
     (*direct_enable*) input pxl_cen,
@@ -66,7 +65,7 @@ end
 
 jtframe_dual_ram #(.AW(9),.SIMFILE("pal_gr.bin")) u_pal_gr(
     // CPU
-    .clk0   ( clk_cpu     ),
+    .clk0   ( clk         ),
     .data0  ( cpu_dout    ),
     .addr0  ( cpu_AB[8:0] ),
     .we0    ( pal_gr_we   ),
@@ -81,7 +80,7 @@ jtframe_dual_ram #(.AW(9),.SIMFILE("pal_gr.bin")) u_pal_gr(
 
 jtframe_dual_ram #(.AW(9),.DW(4),.SIMFILE("pal_b.bin")) u_pal_b(
     // CPU
-    .clk0   ( clk_cpu     ),
+    .clk0   ( clk         ),
     .data0  (cpu_dout[3:0]),
     .addr0  ( cpu_AB[8:0] ),
     .we0    ( pal_b_we    ),

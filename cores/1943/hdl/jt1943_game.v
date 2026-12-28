@@ -160,7 +160,7 @@ jtgng_sound u_sound (
     );
 `else
     jttrojan_mcu u_mcu(
-        .rst        ( rst             ),
+        .rst        ( rst24           ),
         .clk_rom    ( clk             ),
         .clk        ( clk24           ),
         .cen        ( mcu_cen         ),
