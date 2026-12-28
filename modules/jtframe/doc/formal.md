@@ -53,6 +53,8 @@ the remaining suites. No matches also returns an error.
 - [Memory controllers and refresh](../ver/sdram/formal/README.md)
 - [Cache data coherence](../ver/sdram/cache_formal/README.md)
 - [HD6309 division](../ver/cpu/hd6309_div_formal/README.md)
+- [One-pole audio filter](../ver/sound/pole_formal/README.md)
+- [High-pass audio filter](../ver/sound/hipass_formal/README.md)
 
 ## CI
 

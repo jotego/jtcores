@@ -1,0 +1,30 @@
+[tasks]
+equ_exact exact prove
+cvsd_exact exact prove
+converge small prove
+cvsd_converge cvsd_small prove
+cover small
+
+[options]
+prove: mode prove
+prove: depth 3
+cover: mode cover
+cover: depth 16
+
+[engines]
+exact: smtbmc yices
+small: smtbmc bitwuzla
+cvsd_small: smtbmc bitwuzla
+
+[script]
+plugin -i slang
+equ_exact: read_slang --formal --top jtframe_hipass -G WS=16 -G WA=14 jtframe_hipass.v properties.sv
+cvsd_exact: read_slang --formal --top jtframe_hipass -G WS=24 -G WA=16 jtframe_hipass.v properties.sv
+small: read_slang --formal --top jtframe_hipass -G WS=6 -G WA=5 -D CONVERGENCE jtframe_hipass.v properties.sv
+cvsd_small: read_slang --formal --top jtframe_hipass -G WS=8 -G WA=4 -D CONVERGENCE jtframe_hipass.v properties.sv
+prep -top jtframe_hipass
+check -assert
+
+[files]
+../../../hdl/sound/jtframe_hipass.v
+properties.sv
