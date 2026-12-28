@@ -177,6 +177,17 @@ jtutil regression --busy            # is a regression running?
 A regression only needs the MiSTer files. `gh workflow run compile-all.yaml -R jotego/jtcores -f targets=mister`
 builds just those, which is quicker than a full compile-all. Its zip has the same name and lacks the other platforms.
 
+The same run keeps the Quartus reports of the MiSTer builds in a separate GitHub artifact, `<short hash>-reports`.
+`$JTFRAME/devops/save-reports.sh` selects them. `<core>/` holds the map, fit and timing reports and summaries of the
+published RBF, or `<core>/failed-<seed>/` those of every seed when none was published. They are not copied to
+`$JOTEGO/core-builds`. To read them:
+
+```sh
+gh run download <run id> -R jotego/jtcores -n <short hash>-reports -D <empty folder>
+```
+
+`flow.rpt` is left out because it lists the macros, and with them the beta key.
+
 `--commit` takes any commit name that git resolves and unpacks `release/mister`,
 `release/cab` and the top-level MRA files of the compile-all zip named after
 its 7-character short hash. `--poll` asks `gh` for the latest successful
