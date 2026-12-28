@@ -9,9 +9,6 @@ import (
 )
 
 func main() {
-	if err := exec.Command("jtframe", "ucode", "jt680x", "6802").Run(); err != nil {
-		panic(err)
-	}
 	assertDigest(os.Getenv("JTROOT")+"/modules/jt680x/ucode/6801.yaml", "baf841439c7905da2a4b88494c5db8e1e13132e2bd756c2d513d91d3fd079782")
 	assertDigest(os.Getenv("JTROOT")+"/modules/jt680x/ucode/680x.yaml", "5f10bd56dfd2ea0b16d73de3598007e76921de94f829bed88e3d23075e68400d")
 	assertDigest(os.Getenv("JTROOT")+"/modules/jt680x/ucode/6801_bus.yaml", "0e0b026d8faecec6a6f6849a59f77fa6f27de97328b0993345cf1e101520303b")

@@ -1,5 +1,8 @@
 jt680x:
-  - get: [ jt6801_base.yaml ]
+  - get:
+    - jt680x_alu.v
+    - jt680x_ctrl.v
+    - jt680x_regs.v
+    - jt680x.v
   - ucode:
-      src: 6802.yaml
-      output: 6802
+      src: "6801.yaml"

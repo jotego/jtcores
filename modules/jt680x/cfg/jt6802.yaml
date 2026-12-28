@@ -1,2 +1,8 @@
 jt680x:
-  - get: [ jt6801.yaml, jt6802.v ]
+  - get:
+    - jt6802.v
+    - jt6802_ucode.v
+    - jt6801.yaml
+  - ucode:
+      src: 6802.yaml
+      output: 6802

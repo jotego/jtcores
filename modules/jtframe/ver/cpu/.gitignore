@@ -1,5 +1,3 @@
 jt6802_*/6802_cfg.vh
 jt6802_*/6802_dec.vh
 jt6802_*/6802_fields.vh
-jt6801_timing/6802_*.vh
-jt6301_timing/6802_*.vh

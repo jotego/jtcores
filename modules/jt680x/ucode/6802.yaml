@@ -1,6 +1,5 @@
 # MC6802 executes the documented MC6800 instruction set.
 config:
-  rom: external
   flags: [alt, branch, alu16, brlatch, wr, invalid, halt, swi, op0inv, ni, fetch]
   fields:
     - { name: pc, values: [inc] }
