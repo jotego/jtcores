@@ -20,7 +20,6 @@ This branch includes extra arcade cores that are not present in the repository's
 | `f1grpr` | `f1gp` | F-1 Grand Prix |
 | `geebee` | `geebee` | Gee Bee |
 | `hrdhd` | `hardhead`, `hardheadb`, `hardheadb3`, `pop_hh` | Hard Head / Popper |
-| `monacogp` | `monacogp` | Monaco GP |
 | `nnjema` | `ninjemak` | Ninja Emaki |
 | `nnjema` | `galivan` | Cosmo Police Galivan |
 | `nnjema` | `dangar` | Ufo Robo Dangar |
