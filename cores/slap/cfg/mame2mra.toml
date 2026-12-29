@@ -13,6 +13,7 @@ registers=[
     { name="a76", pos="12[0]", values=[{setname="slapfigha",value=1}] },
     { name="tigerh", pos="12[1]", values=[{machine="tigerh",value=1}] },
 ]
+frames=[{width=8}]
 
 [buttons]
 names=[{names="Fire,Select"}, {machine="tigerh",names="Fire,Bomb"}]

@@ -14,6 +14,7 @@ clocks:
     - freq: 3M
       outputs: [mcu_cen, psg_cen]
 audio:
+  gain: 0.25
   channels:
     - { name: psg1, module: jt49, rsum: 1k }
     - { name: psg2, module: jt49, rsum: 1k }
