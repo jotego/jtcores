@@ -53,6 +53,7 @@ func saveLicense(path string) {
 
 func (pck *pocket_run) save_pocket() error {
 	var bytestream []byte
+	pck.set_scaler_modes()
 	meta, pck_dir := &pck.meta, &pck.dir
 	platform_name, platform_type := pck.platform_name, pck.platform_type
 

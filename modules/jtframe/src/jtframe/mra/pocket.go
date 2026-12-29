@@ -28,6 +28,7 @@ type pocket_run struct {
 	instances                    []CoreInstMeta
 	interacts                    []Interact
 	mappers                      []InputMap
+	narrow_crop, wide_crop       pocket_crop
 	verbose                      bool
 }
 
@@ -104,31 +105,10 @@ func (pck *pocket_run) init(cfg Mame2MRA, args *Args) error {
 	meta.Core.Metadata.Url = args.URL
 	meta.Core.Metadata.Version = macros.Get("JTFRAME_COMMIT")
 	meta.Core.Metadata.Platform_ids[0] = platform_name
-	// Scaler video modes
-	// 0 = no rotation, no clip
-	// 1 = 270 rot, 2=90 rot
-	// 3 = no rot, -16 clip
-	// 4 = 270 rot, 5=90 rot
-	// 6 = no rot, -32 clip
-	// 7 = 270 rot
-
 	meta.Video.Scaler_modes[0].Width = macros.GetInt("JTFRAME_WIDTH")
 	meta.Video.Scaler_modes[0].Height = macros.GetInt("JTFRAME_HEIGHT")
 	meta.Video.Scaler_modes[0].Aspect_w = macros.GetInt("JTFRAME_ARX")
 	meta.Video.Scaler_modes[0].Aspect_h = macros.GetInt("JTFRAME_ARY")
-	for k := 1; k < 8; k++ {
-		meta.Video.Scaler_modes = append(meta.Video.Scaler_modes, meta.Video.Scaler_modes[0])
-	}
-	meta.Video.Scaler_modes[1].Rotation = 270
-	meta.Video.Scaler_modes[2].Rotation = 90
-	meta.Video.Scaler_modes[3].Width -= 16
-	meta.Video.Scaler_modes[4].Height -= 16
-	meta.Video.Scaler_modes[5].Height -= 16
-	meta.Video.Scaler_modes[4].Rotation = 270
-	meta.Video.Scaler_modes[5].Rotation = 90
-	meta.Video.Scaler_modes[7].Rotation = 270
-	meta.Video.Scaler_modes[6].Width -= 32
-	meta.Video.Scaler_modes[7].Height -= 32
 	set_display_modes(cfg, &meta.Video)
 	return pck.make_dirs(args.pocketdir)
 }
@@ -177,6 +157,9 @@ func (pck *pocket_run) pico(data []byte) {
 }
 
 func (pck *pocket_run) add(machine *MachineXML, cfg Mame2MRA, args *Args, def_dipsw string, coremod int, mra *XMLNode, rom_md5 string) error {
+	if e := pck.add_crop(machine.Name, coremod); e != nil {
+		return e
+	}
 	meta := &pck.meta
 	meta.Core.Cores[0].Name = cfg.rbf
 	meta.Core.Cores[0].Filename = strings.ToLower(cfg.rbf) + ".rbf_r"
