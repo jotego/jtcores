@@ -9,6 +9,7 @@ module jt680x_alu #(parameter M6802=0)(
     input          rst,
     input          clk,
     input          cen,
+    input          cpx,
     input          alu16,
     input   [ 1:0] carry_sel,
     input   [ 3:0] alu_sel,
@@ -22,7 +23,6 @@ module jt680x_alu #(parameter M6802=0)(
 );
 
 `include "6801_param.vh"
-localparam [3:0] CPX_ALU=4'd11;
 
 reg  c8, c16, cx,
      v8, v16,
@@ -88,13 +88,12 @@ always @* begin
             v8  = &{op0[ 7],~op1[ 7],~rslt[ 7]}|&{~op0[ 7],op1[ 7],rslt[ 7]};
             v16 = &{op0[15],~op1[15],~rslt[15]}|&{~op0[15],op1[15],rslt[15]};
         end
-        CPX_ALU: if(M6802) begin
+        default: if(cpx) begin
             rslt[ 7:0] = op0[7:0] - op1[7:0];
             rslt[15:8] = op0[15:8] - op1[15:8];
             c16 = cin;
             v16 = &{op0[15],~op1[15],~rslt[15]}|&{~op0[15],op1[15],rslt[15]};
         end
-        default: rslt = op0;
     endcase
 
     z8  = rslt[ 7:0]==0;

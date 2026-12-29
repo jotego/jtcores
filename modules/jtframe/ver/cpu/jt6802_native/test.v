@@ -54,10 +54,10 @@ task seed_program;
     input carry_seed;
     begin
         mem[16'hfffe]=8'ha3; mem[16'hffff]=8'h5c;
-        mem[16'ha35c]=8'hce; mem[16'ha35d]=8'h12; mem[16'ha35e]=8'h00; // LDX #$1200
-        mem[16'ha35f]=carry_seed ? 8'h0d : 8'h0c;                   // SEC / CLC
-        mem[16'ha360]=8'h8c; mem[16'ha361]=8'h12; mem[16'ha362]=8'h01; // CPX #$1201
-        mem[16'ha363]=8'h01;                                         // NOP
+        mem[16'ha35c]=8'hce; mem[16'ha35d]=8'h12; mem[16'ha35e]=8'h00;
+        mem[16'ha35f]=carry_seed ? 8'h0d : 8'h0c;
+        mem[16'ha360]=8'h8c; mem[16'ha361]=8'h12; mem[16'ha362]=8'h01;
+        mem[16'ha363]=8'h01;
         reset_hi_reads=0; reset_lo_reads=0; reset_op_fetch=0;
         ldx_hi_reads=0; ldx_lo_reads=0; cpx_hi_reads=0; cpx_lo_reads=0; cpx_watch=1;
     end
@@ -118,9 +118,9 @@ task check_store;
     reg found;
     begin
         mem[16'hfffe]=8'ha3; mem[16'hffff]=8'h5c;
-        mem[16'ha35c]=8'h86; mem[16'ha35d]=8'h5a; // LDAA #$5A
-        mem[16'ha35e]=8'h97; mem[16'ha35f]=8'h20; // STAA $20
-        mem[16'ha360]=8'h01;                     // NOP
+        mem[16'ha35c]=8'h86; mem[16'ha35d]=8'h5a;
+        mem[16'ha35e]=8'h97; mem[16'ha35f]=8'h20;
+        mem[16'ha360]=8'h01;
         mem[16'h0020]=8'haa;
         writes=0; reset_hi_reads=0; reset_lo_reads=0; reset_op_fetch=0;
         store_watch=1;

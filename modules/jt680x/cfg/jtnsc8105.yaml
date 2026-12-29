@@ -4,9 +4,10 @@
 
 jt680x:
   - get:
+    - jtnsc8105.v
     - jt6802.v
     - jt6802_ucode.v
     - jt6801.yaml
   - ucode:
-      src: 8105.yaml
+      src: nsc8105.yaml
       output: 6802

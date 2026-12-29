@@ -26,6 +26,7 @@ module jt680x_ctrl #(parameter M6802=0)(
     input        ext_halt,  // active high
     output reg   ba,
     // control
+    output       cpx, ea_prev, ea_page, ea_x,
     output       alt,
     output       alu16,
     output       branch,
@@ -62,22 +63,38 @@ wire maskable = irq | irq_icf | irq_ocf | irq_tof | irq_sci | irq2 | irq_cmf;
 
 generate
     if(M6802) begin : gen_6802
-        wire [12:0] flags;
-        wire [23:0] selectors;
-
         jt6802_ucode u_rom(
-            .addr       ( rom_addr   ),
-            .ret_addr   ( ret_addr   ),
-            .jump       ( rom_jump   ),
-            .jump_addr  ( rom_target ),
-            .reset_addr ( ivrd_addr  ),
-            .irq_addr   ( isrv_addr  ),
-            .flags      ( flags      ),
-            .selectors  ( selectors  )
+            .addr          ( rom_addr   ),
+            .ret_addr      ( ret_addr   ),
+            .jump          ( rom_jump   ),
+            .jump_addr     ( rom_target ),
+            .reset_addr    ( ivrd_addr  ),
+            .irq_addr      ( isrv_addr  ),
+            .ctl_alt       ( alt        ),
+            .ctl_alu16     ( alu16      ),
+            .ctl_branch    ( branch     ),
+            .ctl_brlatch   ( brlatch    ),
+            .ctl_fetch     ( fetch      ),
+            .ctl_inc_pc    ( inc_pc     ),
+            .ctl_md_shift  ( md_shift   ),
+            .ctl_op0inv    ( op0inv     ),
+            .ctl_wr        ( wr         ),
+            .ctl_ni        ( ni         ),
+            .ctl_halt      ( halt       ),
+            .ctl_swi       ( swi        ),
+            .ctl_invalid   ( invalid    ),
+            .ctl_cpx       ( cpx        ),
+            .ctl_ea_prev   ( ea_prev    ),
+            .ctl_ea_page   ( ea_page    ),
+            .ctl_ea_x      ( ea_x       ),
+            .ctl_carry_sel ( carry_sel  ),
+            .ctl_ea_sel    ( rom_ea     ),
+            .ctl_opnd_sel  ( opnd_sel   ),
+            .ctl_alu_sel   ( alu_sel    ),
+            .ctl_ld_sel    ( ld_sel     ),
+            .ctl_rmux_sel  ( rmux_sel   ),
+            .ctl_cc_sel    ( cc_sel     )
         );
-
-        assign {alt,alu16,branch,brlatch,fetch,inc_pc,md_shift,op0inv,wr,ni,halt,swi,invalid} = flags;
-        assign {carry_sel,rom_ea,opnd_sel,alu_sel,ld_sel,rmux_sel,cc_sel} = selectors;
         assign vma = !invalid && !ba;
     end else begin : gen_6801
         wire [4:0] jsr_sel;
@@ -93,6 +110,10 @@ generate
         assign rom_target = jsr_ua;
         assign ivrd_addr = IVRD_SEQA;
         assign isrv_addr = ISRV_SEQA;
+        assign cpx = 1'b0;
+        assign ea_prev = 1'b0;
+        assign ea_page = 1'b0;
+        assign ea_x = 1'b0;
         assign rom_ea = {1'b0,ea_sel};
         assign vma = fetch || wr;
     end

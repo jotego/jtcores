@@ -137,16 +137,15 @@ task cycle_one;
         mem.mem[16'hFFFA]=8'hA0; mem.mem[16'hFFFB]=8'h02;
         mem.mem[16'hFFFE]=8'hA0; mem.mem[16'hFFFF]=8'h00;
         case(mode)
-            1: mem.mem[16'hA001]=8'h00; // relative branch target is next instruction
+            1: mem.mem[16'hA001]=8'h00;
             2: begin mem.mem[16'hA001]=8'h00; mem.mem[16'hA002]=8'h00; end
-            3: mem.mem[16'hA001]=8'h20; // direct data at $0020
-            4: mem.mem[16'hA001]=8'h00; // indexed X resets to zero
+            3: mem.mem[16'hA001]=8'h20;
+            4: mem.mem[16'hA001]=8'h00;
             5: begin mem.mem[16'hA001]=8'h00; mem.mem[16'hA002]=8'h20; end
             default:;
         endcase
         if(op==8'h8c || op==8'h8e || op==8'hce) mem.mem[16'hA002]=8'h00;
         if(op==8'h8c || op==8'h8e || op==8'hce) mem.mem[16'hA003]=8'h00;
-        // Return from interrupt/subroutine to a known NOP after the tested byte.
         if(op==8'h3b) begin
             mem.mem[16'h0001]=8'h00; mem.mem[16'h0002]=8'h00; mem.mem[16'h0003]=8'h00;
             mem.mem[16'h0004]=8'h00; mem.mem[16'h0005]=8'h00; mem.mem[16'h0006]=8'hA0; mem.mem[16'h0007]=8'h02;
@@ -215,16 +214,16 @@ initial begin
     wait_retire(16'hA02B,4'b1000); wait_retire(16'hA02D,4'b1000);
     wait_retire(16'hA02F,4'b1000); wait_retire(16'hA032,4'b1000);
     if(dut.u_cpu.u_regs.x!==16'h8000) begin failures=failures+1; $display("FAIL CPX changed X=%04x",dut.u_cpu.u_regs.x); end
-    wait_pc(16'hA03C); // BNE took its +2 displacement; skipped LDAA left A=$7F
+    wait_pc(16'hA03C);
     if(dut.u_cpu.u_regs.a!==8'h7f) begin failures=failures+1; $display("FAIL BRA A=%02x expected 7f",dut.u_cpu.u_regs.a); end
-    wait_pc(16'hA03E); // BEQ is not taken with Z=0
+    wait_pc(16'hA03E);
     wait_pc(16'hA03F);
     if(dut.u_cpu.u_regs.s!==16'h00fe || mem.mem[16'h00ff]!==8'h7f) begin failures=failures+1; $display("FAIL PSHA stack S=%04x byte[ff]=%02x",dut.u_cpu.u_regs.s,mem.mem[16'h00ff]); end
     wait_pc(16'hA041);
     if(dut.u_cpu.u_regs.s!==16'h00ff || dut.u_cpu.u_regs.a!==8'h7f) begin failures=failures+1; $display("FAIL PULA S=%04x A=%02x",dut.u_cpu.u_regs.s,dut.u_cpu.u_regs.a); end
     wait_pc(16'hA043);
     if(mem.mem[16'h0030]!==8'h7f) begin failures=failures+1; $display("FAIL STAA memory[30]=%02x",mem.mem[16'h0030]); end
-    wait_retire(16'hA048,4'b1010); // indexed INC: $7F -> $80, N/V set
+    wait_retire(16'hA048,4'b1010);
     if(mem.mem[16'h0030]!==8'h80) begin failures=failures+1; $display("FAIL indexed INC memory[30]=%02x",mem.mem[16'h0030]); end
     trace_bsr=1; bsr_trace_count=0;
     wait_pc(16'hA04E);
@@ -238,8 +237,6 @@ initial begin
     $readmemh("program.hex",mem.mem);
     for(opcode_index=0;opcode_index<256;opcode_index=opcode_index+1)
         if(manual_oracle[opcode_index][15]) cycle_one(opcode_index[7:0]);
-    // Load/store, ALU/DAA, and stack-wrap architectural checks over the
-    // separate $B000 program image with the same synchronous RAM instance.
     rst=1; cpu_rst=0; ready=1; mr_n=1; enable=1; ext_halt=0; irq=0; nmi=0;
     mem.mem[16'hFFFE]=8'hB0; mem.mem[16'hFFFF]=8'h00;
     repeat(8) @(negedge clk);
@@ -299,19 +296,16 @@ initial begin
     trace_ordinary=0;
     $display("ORDINARY ARCHITECTURE complete: ALU, flags, logic, shifts, DAA, byte/word loads/stores, stack wrap");
 
-    // Directed JSR checks use fresh, runtime-seeded programs so these cases
-    // remain independent of the generated manifest/program image. The stack
-    // stores the return PC high byte at S and low byte at S-1.
     rst=1; cpu_rst=0; ready=1; mr_n=1; enable=1; ext_halt=0; irq=0; nmi=0;
-    mem.mem[16'hB100]=8'hce; mem.mem[16'hB101]=8'hb1; mem.mem[16'hB102]=8'h20; // LDX #$B120
-    mem.mem[16'hB103]=8'had; mem.mem[16'hB104]=8'h00; // JSR $00,X
-    mem.mem[16'hB105]=8'h01; // return marker
-    mem.mem[16'hB106]=8'h20; mem.mem[16'hB107]=8'hfe; // hold here
-    mem.mem[16'hB120]=8'h39; // RTS
-    mem.mem[16'hB200]=8'hbd; mem.mem[16'hB201]=8'hb2; mem.mem[16'hB202]=8'h20; // JSR $B220
-    mem.mem[16'hB203]=8'h01; // return marker
-    mem.mem[16'hB204]=8'h20; mem.mem[16'hB205]=8'hfe; // hold here
-    mem.mem[16'hB220]=8'h39; // RTS
+    mem.mem[16'hB100]=8'hce; mem.mem[16'hB101]=8'hb1; mem.mem[16'hB102]=8'h20;
+    mem.mem[16'hB103]=8'had; mem.mem[16'hB104]=8'h00;
+    mem.mem[16'hB105]=8'h01;
+    mem.mem[16'hB106]=8'h20; mem.mem[16'hB107]=8'hfe;
+    mem.mem[16'hB120]=8'h39;
+    mem.mem[16'hB200]=8'hbd; mem.mem[16'hB201]=8'hb2; mem.mem[16'hB202]=8'h20;
+    mem.mem[16'hB203]=8'h01;
+    mem.mem[16'hB204]=8'h20; mem.mem[16'hB205]=8'hfe;
+    mem.mem[16'hB220]=8'h39;
     mem.mem[16'hFFFE]=8'hB1; mem.mem[16'hFFFF]=8'h00;
     repeat(8) @(negedge clk);
     rst=0;

@@ -4,13 +4,14 @@
 `timescale 1ns/1ps
 module test;
 
-reg clk=0, rst=1, nsc8105=0, frisky=0;
+reg clk=0, rst=1, nsc8105=0;
 wire [15:0] addr;
-wire [7:0] dout, din, opcode_raw, opcode;
+wire [7:0] dout, din;
+wire [7:0] opcode_raw=cpu.opcode_raw, opcode=cpu.opcode;
 wire e, vma, wr, done, instruction_end, opcode_fetch;
 reg [55:0] saved_state;
-wire [55:0] cpu_state = {cpu.u_cpu.u_regs.a, cpu.u_cpu.u_regs.b, cpu.u_cpu.u_regs.x,
-                         cpu.u_cpu.u_regs.s, cpu.u_cpu.u_regs.cc};
+wire [55:0] cpu_state = {cpu.u_6802.u_cpu.u_regs.a, cpu.u_6802.u_cpu.u_regs.b, cpu.u_6802.u_cpu.u_regs.x,
+                         cpu.u_6802.u_cpu.u_regs.s, cpu.u_6802.u_cpu.u_regs.cc};
 integer master_ticks=0, fetch_count=0, write_count=0, read_count=0, k;
 integer fetch_tick[0:31], fetch_reads[0:31];
 reg [15:0] fetch_addr[0:31];
@@ -22,10 +23,10 @@ always @(posedge clk) begin
     master_ticks <= master_ticks+1;
     if(!rst && done && vma && !wr) read_count <= read_count+1;
     if(!rst && opcode_fetch && fetch_count<32) begin
+        fetch_addr[fetch_count] = addr;
         #1;
         fetch_tick[fetch_count] = master_ticks;
         fetch_reads[fetch_count] = read_count;
-        fetch_addr[fetch_count] = addr;
         fetch_raw[fetch_count] = opcode_raw;
         fetch_decoded[fetch_count] = opcode;
         fetch_count = fetch_count+1;
@@ -44,16 +45,8 @@ jtframe_ram #(
     .q    ( din               )
 );
 
-jtseicro_opcode u_opcode(
-    .nsc8105    ( nsc8105    ),
-    .frisky     ( frisky     ),
-    .opcode_raw ( opcode_raw ),
-    .opcode     ( opcode     )
-);
-
-jt6802 #(
-    .EXT_DECODE ( 1 )
-) cpu(
+jtnsc8105 cpu(
+    .m6802           ( !nsc8105        ),
     .rst             ( rst             ),
     .cpu_rst         ( rst             ),
     .clk             ( clk             ),
@@ -62,8 +55,6 @@ jt6802 #(
     .ready           ( 1'b1            ),
     .mr_n            ( 1'b1            ),
     .din             ( din             ),
-    .opcode          ( opcode          ),
-    .opcode_raw      ( opcode_raw      ),
     .addr            ( addr            ),
     .dout            ( dout            ),
     .e               ( e               ),
@@ -82,7 +73,6 @@ task clear_program;
     begin
         rst=1;
         nsc8105=0;
-        frisky=0;
         fetch_count=0;
         master_ticks=0;
         write_count=0;
@@ -132,11 +122,21 @@ endtask
 
 initial begin
     clear_program();
+    for(k=0;k<512;k=k+1) begin
+        rst=1;
+        fetch_count=0;
+        nsc8105=k[8];
+        u_ram.mem[16'h8000]=k[7:0];
+        launch_cpu();
+        wait(fetch_count==1);
+        check_fetch(0,16'h8000,k[7:0],nsc8105 ? {k[6],k[7],k[5:2],k[0],k[1]} : k[7:0]);
+    end
+    clear_program();
     u_ram.mem[16'h8000]=8'h01;
     u_ram.mem[16'h8001]=8'h86; u_ram.mem[16'h8002]=8'h55;
     u_ram.mem[16'h8003]=8'h20; u_ram.mem[16'h8004]=8'hfe;
     launch_cpu();
-    wait(cpu.u_cpu.u_regs.a===8'h55);
+    wait(cpu.u_6802.u_cpu.u_regs.a===8'h55);
     wait(fetch_count>=2);
     check_fetch(0,16'h8000,8'h01,8'h01);
     check_fetch(1,16'h8001,8'h86,8'h86);
@@ -153,7 +153,7 @@ initial begin
     launch_cpu();
     wait(write_count==2);
     repeat(2) @(negedge clk);
-    if(cpu.u_cpu.u_regs.a!==8'h42 || u_ram.mem[16'h0200]!==8'h11 ||
+    if(cpu.u_6802.u_cpu.u_regs.a!==8'h42 || u_ram.mem[16'h0200]!==8'h11 ||
         u_ram.mem[16'h0201]!==8'h42)
         $fatal(1,"BRN must fall through with nonzero displacement");
     check_fetch(0,16'h8000,8'h21,8'h21);
@@ -170,13 +170,13 @@ initial begin
     u_ram.mem[16'h0040]=8'h39;
     launch_cpu();
     wait(fetch_count>=3);
-    if(fetch_addr[2]!==16'h0040 || cpu.u_cpu.u_regs.s!==16'h01ee ||
+    if(fetch_addr[2]!==16'h0040 || cpu.u_6802.u_cpu.u_regs.s!==16'h01ee ||
         u_ram.mem[16'h01ef]!==8'h80 || u_ram.mem[16'h01f0]!==8'h05)
         $fatal(1,"direct JSR target/return frame mismatch: target=%h S=%h bytes=%h %h",
-            fetch_addr[2],cpu.u_cpu.u_regs.s,u_ram.mem[16'h01ef],u_ram.mem[16'h01f0]);
+            fetch_addr[2],cpu.u_6802.u_cpu.u_regs.s,u_ram.mem[16'h01ef],u_ram.mem[16'h01f0]);
     wait(write_count==3);
     repeat(2) @(negedge clk);
-    if(cpu.u_cpu.u_regs.s!==16'h01f0 || cpu.u_cpu.u_regs.a!==8'h5a || u_ram.mem[16'h0201]!==8'h5a)
+    if(cpu.u_6802.u_cpu.u_regs.s!==16'h01f0 || cpu.u_6802.u_cpu.u_regs.a!==8'h5a || u_ram.mem[16'h0201]!==8'h5a)
         $fatal(1,"RTS did not restore stack and caller flow");
     check_fetch(1,16'h8003,8'h9d,8'h9d);
     check_fetch(2,16'h0040,8'h39,8'h39);
@@ -191,11 +191,11 @@ initial begin
     u_ram.mem[16'h8006]=8'h02; u_ram.mem[16'h8007]=8'h20; u_ram.mem[16'h8008]=8'hfe;
     launch_cpu();
     wait(fetch_count>=3);
-    if(u_ram.mem[16'h0204]!==8'ha5 || cpu.u_cpu.u_regs.x!==16'h0200 ||
-        {cpu.u_cpu.u_regs.n,cpu.u_cpu.u_regs.z,cpu.u_cpu.u_regs.v}!==3'b100)
+    if(u_ram.mem[16'h0204]!==8'ha5 || cpu.u_6802.u_cpu.u_regs.x!==16'h0200 ||
+        {cpu.u_6802.u_cpu.u_regs.n,cpu.u_6802.u_cpu.u_regs.z,cpu.u_6802.u_cpu.u_regs.v}!==3'b100)
         $fatal(1,"NSC STIM expected $A5 at X+$04 and N/Z/V=100; got mem=%02h X=%04h NZV=%b fetch1=%h/%h fetch2=%h/%h",
-            u_ram.mem[16'h0204],cpu.u_cpu.u_regs.x,
-            {cpu.u_cpu.u_regs.n,cpu.u_cpu.u_regs.z,cpu.u_cpu.u_regs.v},
+            u_ram.mem[16'h0204],cpu.u_6802.u_cpu.u_regs.x,
+            {cpu.u_6802.u_cpu.u_regs.n,cpu.u_6802.u_cpu.u_regs.z,cpu.u_6802.u_cpu.u_regs.v},
             fetch_raw[1],fetch_decoded[1],fetch_raw[2],fetch_decoded[2]);
     check_fetch(1,16'h8003,8'hb2,8'h71);
     check_fetch(2,16'h8006,8'h02,8'h01);
@@ -210,8 +210,8 @@ initial begin
     u_ram.mem[16'h0204]=8'ha5;
     launch_cpu();
     wait(fetch_count>=3);
-    if(cpu.u_cpu.u_regs.x!==16'h0200 || write_count!=0 ||
-        {cpu.u_cpu.u_regs.n,cpu.u_cpu.u_regs.z,cpu.u_cpu.u_regs.v,cpu.u_cpu.u_regs.c}!==4'b1000 ||
+    if(cpu.u_6802.u_cpu.u_regs.x!==16'h0200 || write_count!=0 ||
+        {cpu.u_6802.u_cpu.u_regs.n,cpu.u_6802.u_cpu.u_regs.z,cpu.u_6802.u_cpu.u_regs.v,cpu.u_6802.u_cpu.u_regs.c}!==4'b1000 ||
         u_ram.mem[16'h0204]!==8'ha5)
         $fatal(1,"NSC BTST expected nonzero masked result and N/Z/V/C=1000 without a write");
     check_fetch(1,16'h8003,8'hbb,8'h7b);
@@ -226,8 +226,8 @@ initial begin
     u_ram.mem[16'h8005]=8'h02; u_ram.mem[16'h8006]=8'h20; u_ram.mem[16'h8007]=8'hfe;
     launch_cpu();
     wait(fetch_count>=3);
-    if(cpu.u_cpu.u_regs.x!==16'h0100)
-        $fatal(1,"NSC raw EC ADDX immediate expected X=0100, got %04h",cpu.u_cpu.u_regs.x);
+    if(cpu.u_6802.u_cpu.u_regs.x!==16'h0100)
+        $fatal(1,"NSC raw EC ADDX immediate expected X=0100, got %04h",cpu.u_6802.u_cpu.u_regs.x);
     check_fetch(1,16'h8003,8'hec,8'hec);
     check_fetch(2,16'h8005,8'h02,8'h01);
     check_cycles(2,5);
@@ -242,8 +242,8 @@ initial begin
     u_ram.mem[16'h0210]=8'h00; u_ram.mem[16'h0211]=8'h23;
     launch_cpu();
     wait(fetch_count>=3);
-    if(cpu.u_cpu.u_regs.x!==16'h0123 || cpu.u_cpu.u_regs.cc[3:0]!==4'b0000)
-        $fatal(1,"NSC raw FC ADDX extended expected X=0123, got %04h",cpu.u_cpu.u_regs.x);
+    if(cpu.u_6802.u_cpu.u_regs.x!==16'h0123 || cpu.u_6802.u_cpu.u_regs.cc[3:0]!==4'b0000)
+        $fatal(1,"NSC raw FC ADDX extended expected X=0123, got %04h",cpu.u_6802.u_cpu.u_regs.x);
     check_fetch(1,16'h8003,8'hfc,8'hfc);
     check_fetch(2,16'h8006,8'hff,8'hff);
     check_cycles(2,5);
@@ -253,23 +253,26 @@ initial begin
     $display("CHECK NSC raw FC ADDX extended: X=0123; MAME reference 4 E, RTL profile 5 E");
 
     clear_program();
-    frisky=1;
     u_ram.mem[16'hfffe]=8'hd9; u_ram.mem[16'hffff]=8'hdd;
     u_ram.mem[16'hd9dd]=8'hce; u_ram.mem[16'hd9de]=8'hef; u_ram.mem[16'hd9df]=8'he0;
     u_ram.mem[16'hd9e0]=8'h0d;
-    u_ram.mem[16'hd9e1]=8'hfc; u_ram.mem[16'hd9e2]=8'hff; u_ram.mem[16'hd9e3]=8'h62;
+    u_ram.mem[16'hd9e1]=8'h01; u_ram.mem[16'hd9e2]=8'h01; u_ram.mem[16'hd9e3]=8'h01;
     u_ram.mem[16'hd9e4]=8'ha6; u_ram.mem[16'hd9e5]=8'h00;
     u_ram.mem[16'hff62]=8'h00; u_ram.mem[16'hff63]=8'h04;
     launch_cpu();
     wait(fetch_count==3);
-    check_fetch(2,16'hd9e1,8'hfc,8'h13);
     saved_state=cpu_state;
-    wait(fetch_count==4);
-    check_fetch(3,16'hd9e4,8'ha6,8'ha6);
-    check_cycles(3,4);
-    if(cpu_state!==saved_state || write_count!=0 || fetch_reads[3]-fetch_reads[2]!=3)
-        $fatal(1,"Frisky FC must skip two bytes without register, flag or memory changes");
-    $display("CHECK friskytb D9E1: FC FF 62 resumes at D9E4 with state preserved");
+    wait(fetch_count==6);
+    check_fetch(2,16'hd9e1,8'h01,8'h01);
+    check_fetch(3,16'hd9e2,8'h01,8'h01);
+    check_fetch(4,16'hd9e3,8'h01,8'h01);
+    check_fetch(5,16'hd9e4,8'ha6,8'ha6);
+    check_cycles(3,2);
+    check_cycles(4,2);
+    check_cycles(5,2);
+    if(cpu_state!==saved_state || write_count!=0)
+        $fatal(1,"friskytb NOPs changed registers, flags or memory");
+    $display("CHECK friskytb NOPs resume at D9E4 with state preserved");
 
     $display("PASS Seicro native MC6802 compatibility execution");
     $finish;

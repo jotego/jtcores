@@ -36,6 +36,7 @@ wire [15:0] decoded_md = {md[15:8],decoded};
 wire [ 3:0] rslt_cc;
 wire        h, rslt_h, c, i;
 
+wire        cpx, ea_prev, ea_page, ea_x;
 wire        alt;
 wire        alu16;
 wire        branch;
@@ -81,7 +82,11 @@ jt680x_ctrl #(
     .i          ( i         ),
     .iv         ( iv        ),
     // control
+    .ea_prev    ( ea_prev   ),
+    .ea_page    ( ea_page   ),
+    .ea_x       ( ea_x      ),
     .alt        ( alt       ),
+    .cpx        ( cpx       ),
     .alu16      ( alu16     ),
     .branch     ( branch    ),
     .brlatch    ( brlatch   ),
@@ -106,6 +111,7 @@ jt680x_alu #(
     .rst        ( rst       ),
     .clk        ( clk       ),
     .cen        ( cen       ),
+    .cpx        ( cpx       ),
     .alu16      ( alu16     ),
     .carry_sel  ( carry_sel ),
     .alu_sel    ( alu_sel   ),
@@ -124,6 +130,9 @@ jt680x_regs u_regs(
     .cen        ( cen       ),
     .md         ( md        ),
     .opcode     ( decoded   ),
+    .ea_prev    ( ea_prev   ),
+    .ea_page    ( ea_page   ),
+    .ea_x       ( ea_x      ),
     .alt        ( alt       ),
     .brlatch    ( brlatch   ),
     .branch     ( branch    ),

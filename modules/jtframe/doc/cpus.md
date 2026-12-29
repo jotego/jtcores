@@ -9,9 +9,10 @@ that allow the selection between different modules for the same CPU.
 
 CPU selection is done via verilog [macros](macros.md).
 
-Resource utilization based on MiST (Cyclone III), except the rows marked
-EP4CE22 (Cyclone IV E EP4CE22F17C6, Quartus 20.1). Cyclone IV E logic elements
-are the same 4-input LEs as Cyclone III ones.
+Resource utilization is based on MiST (Cyclone III) unless marked otherwise.
+EP4CE22 rows use the Cyclone IV E EP4CE22F17C6 with Quartus 20.1.
+The [Yosys rows](../../jt680x/README.md#resource-usage) count Cyclone IV E
+4-input LUTs before packing, with microcode synthesized as logic.
 
 Processor    | Logic Cells | BRAM | Remarks
 -------------|------------:|-----:|-------------------------------------------------------------------------
@@ -21,6 +22,8 @@ i8751        |        2631 |    5 | jtframe_8751mcu (jt8051 version)
 M6809        |        2992 |    0 | mc6809i
 Konami CPU   |        2521 |    2 | JTKCPU
 Z80          |        2476 |    2 | jtframe_sysz80 (T80s)
+MC6802       |        1823 |    0 | jt6802, 212 flip-flops (Yosys 0.72)
+NSC8105      |        1942 |    0 | jtnsc8105, 212 flip-flops (Yosys 0.72)
 jt680x       |        1556 |    0 | 6801 variant (ucode synthesized as logic)
 jt680x       |         516 |   19 | 6801 variant (ucode synthesized as BRAM)
 6801_core.sv |        1039 |    0 | 3rd party 6801 core

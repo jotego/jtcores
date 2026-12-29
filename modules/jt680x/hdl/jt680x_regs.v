@@ -8,6 +8,7 @@ module jt680x_regs(
     input             cen,
     input      [ 7:0] opcode,
     // CONTROL
+    input             ea_prev, ea_page, ea_x,
     input             alt,
     input             branch,
     input             brlatch,
@@ -35,7 +36,6 @@ module jt680x_regs(
 );
 
 `include "6801_param.vh"
-localparam [2:0] O_EA=3'd3, P_EA=3'd4, X_EA=3'd5;
 
 reg  [ 7:0] a, b, md_alt;
 reg  [15:0] x, s, rmux, ea, pc;
@@ -62,12 +62,14 @@ always @* begin
           default: rmux = { md[15:8], alt ? md_alt : md[7:0] };
     endcase
     case( ea_sel )
-        O_EA: addr = pc-16'd1;
-        X_EA: addr = x;
-        P_EA: addr = {x[15:8],ea[7:0]};
         {1'b0,S_EA}: addr = s;
         {1'b0,M_EA}: addr = ea;
-        default: addr = pc;
+        default: begin
+            if(ea_prev)      addr = pc-16'd1;
+            else if(ea_x)    addr = x;
+            else if(ea_page) addr = {x[15:8],ea[7:0]};
+            else             addr = pc;
+        end
     endcase
     dout = md_shift ? md[15:8] : md[7:0];
 end

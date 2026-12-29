@@ -6,8 +6,8 @@ the MC6802 opcode order. The MCU runs at 3.072 MHz with four phases per E
 cycle (768 kHz). Both interrupt inputs are tied low.
 
 The [MC6802 profile](../../modules/jt680x/ucode/6802.yaml) covers 197
-documented opcodes. The [NSC8105 profile](../../modules/jt680x/ucode/8105.yaml)
-adds BRN, direct JSR and four NSC operations. The board adapter permutes
+documented opcodes. The [NSC8105 profile](../../modules/jt680x/ucode/nsc8105.yaml)
+adds BRN, direct JSR and four NSC operations. The shared `jtnsc8105` module permutes
 opcode bits 6/7 and 0/1 only in NSC mode. Operand bytes are unchanged.
 
 ## Extended ADDX
@@ -21,7 +21,8 @@ Silicon timing remains unverified.
 
 ## Frisky Tom set 3
 
-The `friskytb` ROM contains `FC FF 62` at `$D9E1`. With coin at frame 720
+MAME credits `friskytb` to Nichibutsu and assumes an HD46802P or compatible
+MCU. The ROM contains `FC FF 62` at `$D9E1`. With coin at frame 720
 and start at 752, a 35-second MAME 0.282 MCU trace hit this PC twice.
 Both times the next instruction was `LDA $00,X` at `$D9E4`. MAME's
 `m6800_insn` dispatches `$FC` to `illegl3`, which advances the PC by two
@@ -29,10 +30,12 @@ more bytes without changing registers or flags. The corresponding NSC
 routine in `friskyt` uses ADDX at `$D9E5`. The similar code suggests a
 leftover NSC instruction, but does not establish what the physical CPU does.
 
-Only the [board overlay](ucode/seicro.yaml) defines the private skip sequence.
-The adapter maps `$FC` to it for `frisky && !nsc8105`. MAME assigns four E cycles to illegal opcodes via its `XX` placeholder.
-The test checks that provisional timing, the next PC, registers, flags
-and absence of writes.
+The [ROM patch](cfg/mame2mra.toml) replaces these three bytes with
+`01 01 01` only for `friskytb`. The shared program ROM starts at MCU
+address `$8000`, so the patch offset is `$59E1` before the MRA header.
+The three MC6802 NOPs reach `$D9E4` with registers and flags unchanged.
+They take six E cycles, compared with four for MAME's illegal instruction.
+The real chip's behaviour at `$D9E1` remains unknown.
 
 ## Undocumented immediate stores
 

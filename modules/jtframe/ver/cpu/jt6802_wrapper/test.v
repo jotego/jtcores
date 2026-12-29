@@ -114,17 +114,17 @@ task seed_memory;
         mem[16'hfffc]=8'ha1; mem[16'hfffd]=8'h00;
         mem[16'hfff8]=8'ha2; mem[16'hfff9]=8'h00;
         mem[16'hfffa]=8'ha3; mem[16'hfffb]=8'h00;
-        mem[16'ha000]=8'h8e; mem[16'ha001]=8'h00; mem[16'ha002]=8'hff; // LDS #$00FF
-        mem[16'ha003]=8'hc6; mem[16'ha004]=8'h5a;                     // LDAB #$5A
-        mem[16'ha005]=8'hce; mem[16'ha006]=8'h12; mem[16'ha007]=8'h34; // LDX #$1234
-        mem[16'ha008]=8'h86; mem[16'ha009]=8'h80;                     // LDAA #$80
-        mem[16'ha00a]=8'h0d;                                         // SEC
-        mem[16'ha00b]=8'h0e;                                         // CLI, making IRQ eligible
-        mem[16'ha00c]=8'h20; mem[16'ha00d]=8'hfe;                     // loop at A00C
-        mem[16'ha100]=8'h3b;                                         // RTI restores the NMI frame
-        mem[16'ha101]=8'h20; mem[16'ha102]=8'hfe;                     // returned branch loop
-        mem[16'ha200]=8'h20; mem[16'ha201]=8'hfe;                     // IRQ handler loop
-        mem[16'ha300]=8'h20; mem[16'ha301]=8'hfe;                     // SWI handler loop
+        mem[16'ha000]=8'h8e; mem[16'ha001]=8'h00; mem[16'ha002]=8'hff;
+        mem[16'ha003]=8'hc6; mem[16'ha004]=8'h5a;
+        mem[16'ha005]=8'hce; mem[16'ha006]=8'h12; mem[16'ha007]=8'h34;
+        mem[16'ha008]=8'h86; mem[16'ha009]=8'h80;
+        mem[16'ha00a]=8'h0d;
+        mem[16'ha00b]=8'h0e;
+        mem[16'ha00c]=8'h20; mem[16'ha00d]=8'hfe;
+        mem[16'ha100]=8'h3b;
+        mem[16'ha101]=8'h20; mem[16'ha102]=8'hfe;
+        mem[16'ha200]=8'h20; mem[16'ha201]=8'hfe;
+        mem[16'ha300]=8'h20; mem[16'ha301]=8'hfe;
         mem_q=8'hff;
         cycles=0; writes=0; frame_writes=0; reset_hi=0; reset_lo=0; reset_fetch=0; reset_reads=0;
         nmi_hi=0; nmi_lo=0; nmi_handler_fetch=0; rti_return_fetch=0; reads_a000=0;
@@ -207,13 +207,10 @@ initial begin
     seed_memory();
     repeat(8) @(negedge clk);
     rst=0;
-    // cpu_rst must resynchronize the engine from every external phase while
-    // enable is stopped, then expose the reset vector as the first bus reads.
     reset_audit=1;
     for(k=0;k<4;k=k+1) restart_at_phase(k[1:0]);
     reset_audit=0;
 
-    // Generic ready hold freezes the high-E read and preserves its visible bus.
     wait_for_a000_high_e();
     held_addr=addr; held_dout=dout; held_wr=wr; held_vma=vma; held_e=e;
     paused_uaddr=dut.u_cpu.u_ctrl.uaddr; paused_pc=dut.u_cpu.u_regs.pc; paused_phase=dut.phase;
@@ -237,8 +234,6 @@ initial begin
     while(!done && timeout<20) begin @(posedge clk); #1; timeout=timeout+1; end
     if(!done || addr!==held_addr) $fatal(1,"ready release did not complete the held transfer");
 
-    // MR must extend a high-E phase by an even number of CEN edges for both
-    // release parities, with no accepted transfer while asserted.
     for(hold_count=2;hold_count<=3;hold_count=hold_count+1) begin
         wait_for_a000_high_e();
         held_addr=addr; held_dout=dout; held_wr=wr; held_vma=vma; held_e=e;
@@ -258,8 +253,6 @@ initial begin
         if(!done || addr!==held_addr) $fatal(1,"MR release failed to complete the held transfer");
     end
 
-    // Stall an actual write with ready low. The whole transaction stays
-    // stable and resumes as exactly one memory write.
     mem[16'ha000]=8'h8e; mem[16'ha001]=8'h00; mem[16'ha002]=8'hff;
     mem[16'ha003]=8'h86; mem[16'ha004]=8'h5a;
     mem[16'ha005]=8'h97; mem[16'ha006]=8'h20;
@@ -285,13 +278,11 @@ initial begin
     while(reads_a000==0 && timeout<1000) begin @(posedge clk); #1; timeout=timeout+1; end
     if(reads_a000==0) $fatal(1,"CPU reset after write hold did not restart");
 
-    // Pulse NMI wholly inside a ready wait while the host also owns the bus.
-    // The wrapper must retain it until HALT/BA is released, then vector once.
     wait_for_a000_high_e();
     ready=0; ext_halt=1;
     nmi_audit=1; frame_writes=0; nmi_handler_seen=0; rti_return_fetch=0;
     nmi_accept_cycle=-1; nmi_entry_ticks=-1;
-    flags_before_nmi=4'b1001; // LDAA #$80 then SEC: N=1, Z=0, V=0, C=1
+    flags_before_nmi=4'b1001;
     assert_no_completion(3);
     @(negedge clk); irq=1; nmi=1;
     @(negedge clk); nmi=0;
@@ -327,20 +318,16 @@ initial begin
     if(nmi_entry_ticks!=48) $fatal(1,"normal NMI entry took %0d CEN clocks, expected 48 (12E)",nmi_entry_ticks);
     nmi_audit=0;
 
-    // IRQ is masked after reset. It must not vector before CLI. Then WAI
-    // stacks once, releases BA on accepted IRQ, and wakes through IVRD only.
-    mem[16'ha000]=8'h8e; mem[16'ha001]=8'h00; mem[16'ha002]=8'hff; // LDS #$00FF
-    mem[16'ha003]=8'h0e;                                         // CLI
-    mem[16'ha004]=8'h3e;                                         // WAI
-    mem[16'ha005]=8'h20; mem[16'ha006]=8'hfe;                     // loop after RTI
-    mem[16'ha200]=8'h3b;                                         // IRQ handler RTI
+    mem[16'ha000]=8'h8e; mem[16'ha001]=8'h00; mem[16'ha002]=8'hff;
+    mem[16'ha003]=8'h0e;
+    mem[16'ha004]=8'h3e;
+    mem[16'ha005]=8'h20; mem[16'ha006]=8'hfe;
+    mem[16'ha200]=8'h3b;
     mem[16'ha201]=8'h20; mem[16'ha202]=8'hfe;
     irq_hi=0; irq_lo=0; irq_handler_fetch=0; wai_fetch=0;
     wai_frame_writes=0; wai_extra_writes=0; wai_audit=0;
     irq_accept_cycle=-1; irq_wake_ticks=-1;
     cpu_rst=1; repeat(3) @(negedge clk); cpu_rst=0;
-    // The masked IRQ pulse is sampled while executing LDS and must not be
-    // acknowledged or cause a vector access.
     irq=1; repeat(3) @(negedge clk); irq=0;
     repeat(40) begin
         @(posedge clk); #1;
@@ -380,7 +367,6 @@ initial begin
         $fatal(1,"WAI IRQ RTI restore failed PC=%04x S=%04x I=%b",dut.u_cpu.u_regs.pc,dut.u_cpu.u_regs.s,dut.u_cpu.u_regs.i);
     wai_audit=0;
 
-    // A normal, unmasked IRQ performs the full 12E frame-and-vector path.
     irq_hi=0; irq_lo=0; irq_handler_fetch=0; normal_irq_accept_cycle=-1; normal_irq_entry_ticks=-1;
     timeout=0;
     while(dut.u_cpu.u_regs.pc!==16'ha005 && timeout<1000) begin @(posedge clk); #1; timeout=timeout+1; end
@@ -395,8 +381,6 @@ initial begin
     if(dut.u_cpu.u_regs.s!==16'h00ff || dut.u_cpu.u_regs.i!==1'b0)
         $fatal(1,"normal IRQ RTI did not restore S/I S=%04x I=%b",dut.u_cpu.u_regs.s,dut.u_cpu.u_regs.i);
 
-    // With I set, WAI must ignore a maskable IRQ but still wake for NMI.
-    // If both are pending, NMI wins and reuses the WAI frame.
     seed_memory();
     mem[16'ha003]=8'h3e; mem[16'ha004]=8'h20; mem[16'ha005]=8'hfe;
     mem[16'ha100]=8'h3b; mem[16'ha101]=8'h20; mem[16'ha102]=8'hfe;
@@ -437,12 +421,10 @@ initial begin
         $fatal(1,"I-set WAI NMI RTI restore failed PC=%04x S=%04x I=%b",dut.u_cpu.u_regs.pc,dut.u_cpu.u_regs.s,dut.u_cpu.u_regs.i);
     nmi_audit=0; wai_audit=0;
 
-    // JSR indexed and extended must push the post-operand return PC and land
-    // on the effective target. RTS must restore the return PC and SP.
     seed_memory();
-    mem[16'ha003]=8'hbd; mem[16'ha004]=8'hb1; mem[16'ha005]=8'h00; // JSR $B100
+    mem[16'ha003]=8'hbd; mem[16'ha004]=8'hb1; mem[16'ha005]=8'h00;
     mem[16'ha006]=8'h20; mem[16'ha007]=8'hfe;
-    mem[16'hb100]=8'h39; // RTS
+    mem[16'hb100]=8'h39;
     cpu_rst=1; repeat(3) @(negedge clk); cpu_rst=0;
     timeout=0;
     while(reads_a000==0 && timeout<1000) begin @(posedge clk); #1; timeout=timeout+1; end
@@ -456,8 +438,8 @@ initial begin
         $fatal(1,"extended JSR/RTS did not restore PC/SP PC=%04x S=%04x",dut.u_cpu.u_regs.pc,dut.u_cpu.u_regs.s);
 
     seed_memory();
-    mem[16'ha003]=8'hce; mem[16'ha004]=8'hb1; mem[16'ha005]=8'h00; // LDX #$B100
-    mem[16'ha006]=8'had; mem[16'ha007]=8'h00;                     // JSR 0,X
+    mem[16'ha003]=8'hce; mem[16'ha004]=8'hb1; mem[16'ha005]=8'h00;
+    mem[16'ha006]=8'had; mem[16'ha007]=8'h00;
     mem[16'ha008]=8'h20; mem[16'ha009]=8'hfe;
     mem[16'hb100]=8'h39;
     cpu_rst=1; repeat(3) @(negedge clk); cpu_rst=0;
@@ -473,13 +455,11 @@ initial begin
     if(timeout>=2000 || dut.u_cpu.u_regs.s!==16'h00ff || dut.u_cpu.u_regs.pc!==16'ha008)
         $fatal(1,"indexed JSR/RTS did not restore PC/SP PC=%04x S=%04x",dut.u_cpu.u_regs.pc,dut.u_cpu.u_regs.s);
 
-    // PULA must wait for an accepted high-E read before loading A. This
-    // catches the stale-data path if the stack read is consumed in low E.
     seed_memory();
-    mem[16'ha003]=8'h86; mem[16'ha004]=8'h5a; // LDAA #$5A
-    mem[16'ha005]=8'h36;                     // PSHA
-    mem[16'ha006]=8'h86; mem[16'ha007]=8'h00; // LDAA #0
-    mem[16'ha008]=8'h32;                     // PULA
+    mem[16'ha003]=8'h86; mem[16'ha004]=8'h5a;
+    mem[16'ha005]=8'h36;
+    mem[16'ha006]=8'h86; mem[16'ha007]=8'h00;
+    mem[16'ha008]=8'h32;
     mem[16'ha009]=8'h20; mem[16'ha00a]=8'hfe;
     cpu_rst=1; repeat(3) @(negedge clk); cpu_rst=0;
     timeout=0;

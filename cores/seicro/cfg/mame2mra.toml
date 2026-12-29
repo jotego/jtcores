@@ -40,6 +40,9 @@ offset=[
 ]
 
 [ROM]
+patches=[
+    { setname="friskytb", offset=0x59e1, data="01 01 01" },
+]
 regions=[
     { name="maincpu", width=8, len=0x7800 },
     { name="gfx", start="JTFRAME_BA1_START", width=8, len=0x4000 },
