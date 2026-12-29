@@ -12268,7 +12268,7 @@
 		(on_board yes)
 		(dnp no)
 		(uuid "eb6f55c7-e425-4fce-8448-a587363ee019")
-		(property "Reference" "R4"
+		(property "Reference" "R4MUX"
 			(at 290.83 230.124 0)
 			(effects
 				(font
@@ -12356,7 +12356,7 @@
 		(instances
 			(project "moomesa"
 				(path "/45e9fe2d-9112-4e6d-bd21-a45253e31d3f/66df6e6f-8a17-45ae-8d04-0c9d05a2f819"
-					(reference "R4")
+					(reference "R4MUX")
 					(unit 1)
 				)
 			)
