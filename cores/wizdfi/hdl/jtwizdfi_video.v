@@ -21,6 +21,16 @@ module jtwizdfi_video(
     output            pf4_enabled, flip, LHBL, LVBL, HS, VS
 );
 
+`ifdef SIMSCENE
+localparam FIXED_FLASH = 1;
+reg [7:0] flash [0:0];
+initial $readmemh("wizdfi_flash.hex",flash);
+wire flash_visible = flash[0][0];
+`else
+localparam FIXED_FLASH = 0;
+wire flash_visible = 1'b0;
+`endif
+
 localparam [8:0] HLAST = 9'd441;
 
 wire [ 8:0] hdump, vdump, vrender;
@@ -296,10 +306,11 @@ jtdeco56_rom #(
 );
 
 jtcninja_decospr #(
-    .CODEW      ( 15     ),
-    .XBASE      ( 9'd304 ),
-    .XFLIP_BASE ( 9'd319 ),
-    .XVIS_END   ( 9'd319 )
+    .FIXED_FLASH ( FIXED_FLASH ),
+    .CODEW       ( 15          ),
+    .XBASE       ( 9'd304      ),
+    .XFLIP_BASE  ( 9'd319      ),
+    .XVIS_END    ( 9'd319      )
 ) u_sprite1(
     .rst           ( rst           ),
     .clk           ( clk           ),
@@ -310,7 +321,7 @@ jtcninja_decospr #(
     .LHBL          ( LHBL          ),
     .LVBL          ( LVBL          ),
     .vrender       ( vrender       ),
-    .flash_visible ( 1'b0          ),
+    .flash_visible ( flash_visible ),
     .hdump         ( hdump         ),
     .oram_addr     ( obj1_ram_addr ),
     .oram_dout     ( obj1_ram_data ),
@@ -322,10 +333,11 @@ jtcninja_decospr #(
 );
 
 jtcninja_decospr #(
-    .CODEW      ( 13     ),
-    .XBASE      ( 9'd304 ),
-    .XFLIP_BASE ( 9'd319 ),
-    .XVIS_END   ( 9'd319 )
+    .FIXED_FLASH ( FIXED_FLASH ),
+    .CODEW       ( 13          ),
+    .XBASE       ( 9'd304      ),
+    .XFLIP_BASE  ( 9'd319      ),
+    .XVIS_END    ( 9'd319      )
 ) u_sprite2(
     .rst           ( rst           ),
     .clk           ( clk           ),
@@ -336,7 +348,7 @@ jtcninja_decospr #(
     .LHBL          ( LHBL          ),
     .LVBL          ( LVBL          ),
     .vrender       ( vrender       ),
-    .flash_visible ( 1'b0          ),
+    .flash_visible ( flash_visible ),
     .hdump         ( hdump         ),
     .oram_addr     ( obj2_ram_addr ),
     .oram_dout     ( obj2_ram_data ),

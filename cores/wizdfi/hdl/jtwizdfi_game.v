@@ -240,6 +240,10 @@ jtwizdfi_colmix u_mix(
     .blue        ( blue            )
 );
 
+`ifdef NOSOUND
+assign {snd_cs, snd_addr, sndram_we, sndram_addr, sndram_din} = 0;
+assign {oki1_addr[18:0], oki2_addr, opm_l, opm_r, pcm1, pcm2} = 0;
+`else
 jtwizdfi_snd u_snd(
     .rst        ( rst             ),
     .clk        ( clk             ),
@@ -268,5 +272,7 @@ jtwizdfi_snd u_snd(
     .pcm1       ( pcm1            ),
     .pcm2       ( pcm2            )
 );
+
+`endif
 
 endmodule
