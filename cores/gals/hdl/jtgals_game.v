@@ -15,7 +15,7 @@ wire        cpu_rnw;
 wire [ 3:0] oki_bank;
 wire        flip;
 
-reg         prot_wdog = 1'b0;
+wire        prot_wdog;
 
 assign ram_we   = ram_cs & ~cpu_rnw;
 assign dip_flip = ~flip;
@@ -24,10 +24,14 @@ assign debug_view = { 7'd0, fb_keep };
 assign ioctl_din  = 8'd0;
 `endif
 
-always @(posedge clk) begin
-    if (header && prog_we && prog_addr[1:0] == 2'd0)
-        prot_wdog <= prog_data[0];
-end
+jtgals_header u_header(
+    .clk       ( clk            ),
+    .header    ( header         ),
+    .prog_we   ( prog_we        ),
+    .prog_addr ( prog_addr[7:0] ),
+    .prog_data ( prog_data      ),
+    .prot_wdog ( prot_wdog      )
+);
 
 jtgals_main u_main(
     .rst            ( rst             ),

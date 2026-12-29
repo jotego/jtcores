@@ -32,7 +32,7 @@ calls for firmware (as31, asl, p2bin, opbasm).
 | `--cores a,b,...`       | Cores to run. Default: every core with `cfg/macros.def` in either commit                                                                                                                    |
 | `--targets t,...`       | Default: mist sidi sidi128 mister pocket                                                                                                                                                    |
 | `--modes dbg,nodbg`     | Default: both                                                                                                                                                                               |
-| `--no-mra`              | Skip `jtframe mra`. The `*_header.v` files it writes are then missing, so `files syn` and `files sim` fail on both sides for the cores that need them and their file lists are not compared |
+| `--no-mra`              | Skip `jtframe mra`. The `*_header.v` files it writes are then missing from the file lists. In older commits `files syn` and `files sim` fail for the cores that need them                   |
 | `--no-md5`              | MRA files without `asm_md5`, so no ROM zip is read                                                                                                                                          |
 | `--roms DIR`            | MAME zips. Default `$HOME/.mame/roms`. If it is missing, `--no-md5` is assumed                                                                                                              |
 | `--jobs N`              | Parallel generator jobs. Default nproc/2, at most 8                                                                                                                                         |
@@ -67,7 +67,7 @@ give the same output.
    `jtframe mra <core> --git --skipROM --nodbg --md5 --path <roms>` (nodbg), and
    `jtframe mra <core> --git --skipROM` (dbg). `.rom` files are not written;
    `asm_md5` holds their MD5. `JTBIN` points to the step folder. It runs first
-   because `files syn` needs the `*_header.v` files that it writes. The
+   because `files syn` lists the `*_header.v` files that it writes. The
    script creates `rom/` first, as `jtframe mra` writes the Pocket copy
    script `rom/cp_<core>.sh` only when that folder exists.
 4. **Generator phase.** For each core, target and mode, the steps of `jtcore`
@@ -146,7 +146,7 @@ as listed in `<step>.files`. The summary header gives the count. The steps that
 are known to fail are listed in `GC_EXPECTED_FAILS` in `gen-compare-funcs`:
 `files sim` on sidi, which has no `cfg/sim.yaml`, and `files syn`
 and `files sim` for moo, because `jtframe mmr moo` does not write
-`modules/jt05415x/hdl/jt054156_mmr.v` in a fresh tree. With `--no-mra`, a
+`modules/jt05415x/hdl/jt054156_mmr.v` in a fresh tree. With `--no-mra`, in older commits a
 `files syn` or `files sim` failure is also expected if its stderr says that a
 `*_header.v` file did not match any file (`GC_NO_MRA_STDERR`). Any other step that fails on
 both sides is listed in `unexpected-failures.txt` and the summary, and the

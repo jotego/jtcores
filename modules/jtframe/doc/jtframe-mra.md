@@ -174,7 +174,8 @@ defaults=[
 [header]
 # Specify the length in macros.def: JTFRAME_HEADER=length
 # The header signal will be high during the header length
-# verilog: if( prog_addr==0 && prog_we && header ) mycfg <= prog_data;
+# Read the header in Verilog with the module generated from registers, below.
+# Do not decode prog_addr by hand
 info="Describe the header"
 fill=0xff
 # this can be used in mem.yaml for audio gain selection. A machine gets the index of
@@ -192,7 +193,7 @@ data = [
 	{ machine="...", setname="...", dev="...", offset=3, data="12 32 43 ..." },
 	...
 ]
-# automatic header module generation
+# automatic header module generation, see "Header registers"
 registers = [
 	{ name="scr2bpp",   pos="1[0]", values=[{machine="hopmappy", value=1}], desc="Scroll uses only 2 color planes" },
 	{ name="sndext_en", pos="2[0]", values=[{machines=["genpeitd","rthunder","wndrmomo"], value=1}], desc="Additional board for PCM sound" },
@@ -337,3 +338,50 @@ carts=["rom","bin"]
 # Pocket firmware file name, for consoles
 firmware="bios.bin"
 ```
+
+## Header registers
+
+Each entry of `[header] registers` is a configuration value stored in the ROM
+header. `jtframe mra` writes it in the MRA files and generates
+`cores/<core>/hdl/jt<core>_header.v`, which reads it in the FPGA:
+
+```
+registers=[
+    { name="game_id",   pos="0[1:0]", desc="0=1942, 1=Vulgus", values=[{ machine="vulgus", value=1 }] },
+    { name="fd1094_en", pos="17[0]",  desc="FD1094 encryption", values=[{ dev="fd1094", value=1 }] },
+    { name="pcbid",     pos="2[7:0]", desc="PCB id" },
+]
+```
+
+- `pos` is `byte[msb:lsb]`. A comma-separated list joins several bytes, most
+  significant first.
+- `values` takes `machine`, `machines`, `setname`, `setnames` and `dev`. The
+  best match wins and `value` is an integer, not a hexadecimal string. The
+  register is 0 in the other sets.
+- A register without `values` reads a byte written by `data`, such as `pcb_id`.
+- It is an error for two registers to share a bit, for a register to be out of
+  the header, or for a register with `values` to use a byte of `data` or of the
+  `offset` table, which takes at least bytes 0 to 9.
+
+Connect the module in the game file:
+
+```Verilog
+jt1942_header u_header(
+    .clk       ( clk            ),
+    .header    ( header         ),
+    .prog_we   ( prog_we        ),
+    .prog_addr ( prog_addr[7:0] ),
+    .prog_data ( prog_data      ),
+    .game_id   ( game_id        )
+);
+```
+
+The address port is 8 bits wide in every core, but the module only compares the
+bits that `JTFRAME_HEADER` needs, so the rest take no logic. If `mem.yaml` sets `game`, the module
+takes the name of that game, as in `jtoutrun_header` for `shanon`, so the shared
+game file works in both cores.
+
+`jtcore` and `jtsim` create the file with `gen-header.sh` when it is missing or
+older than `mame2mra.toml` or `mem.yaml`, and `jtframe files` adds it to the project. Do not
+list it in `files.yaml` or commit it.
+

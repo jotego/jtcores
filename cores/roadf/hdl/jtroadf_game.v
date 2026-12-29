@@ -35,7 +35,7 @@ assign dip_flip = (~is_hyper)^flip;
 assign main_pause = dip_pause & ~ioctl_ram;
 
 wire        is_scr, is_obj;
-reg         is_hyper=0;
+wire        is_hyper;
 
 assign debug_view = { 3'd0, is_hyper, 1'd0, st_snd[2:0] };
 assign is_scr   = ioctl_addr[21:0] >= SCR_START && ioctl_addr[21:0]<OBJ_START;
@@ -52,9 +52,14 @@ always @(*) begin
     end
 end
 
-always @(posedge clk) begin
-    if( header && prog_we && prog_addr[2:0]==0 ) is_hyper <= prog_data[0];
-end
+jtroadf_header u_header(
+    .clk       ( clk            ),
+    .header    ( header         ),
+    .prog_we   ( prog_we        ),
+    .prog_addr ( prog_addr[7:0] ),
+    .prog_data ( prog_data      ),
+    .is_hyper  ( is_hyper       )
+);
 
 jtroadf_main u_main(
     .rst            ( rst24         ),

@@ -43,36 +43,6 @@ extra=[
 ]
 
 [header]
-info="""
-
-		byte 0: PCB id
-		byte 1: 0 == same orientation as flstory
-		        1 == flipped both XY
-		        2 =  flipped only Y - to be tested -
-		        4 =  use dipsw[24] for screen flip
-		byte 2: 0 == MCU enabled
-		        1 ==     disabled
-		       0? == sub Z80 disabled
-		       1? ==         enabled
-		      1?? == Z80 scrambled bits decoded
-		    01??? == 2 ROM banks
-		    1???? == 4 ROM banks
-		byte 3: 0 == coins are active low
-		        1 ==                  high
-		    1???? == unused IO bits set to 1
-		   1????? == two PSG chips
-		  1?????? == 8kB of shared RAM
-		byte 4: 0 == GFX config register at $DF03
-		        1 == GFX config register at $DCE0
-		byte 5: 0 == use priority RAM
-		        1 == obj always have priority
-		byte 6: 0 == 4-bit palette for background
-		        1 == 3-bit palette
-		       0? == 2 buttons
-		       1? == 6 buttons
-		      0?? == 4 banks for sprites
-		      1?? == 2 banks
-"""
 fill=0
 PCBs = [
 	{ machine ="flstory"  },
@@ -84,26 +54,30 @@ PCBs = [
 ]
 data = [
 	{ pcb_id=true, offset=0 },
-	{ machines=["onna34ro"],            offset=1, data="01" },
-	{ machines=["rumba"],               offset=1, data="10" },
-	# Disable MCU
-	{ setname="onna34roa",              offset=2, data="01" },
-	# Enable sub Z80 and number of banks
-	{ setname="nycaptor",               offset=2, data="0A" }, # 2 banks
-	{ setname="cyclshtg",               offset=2, data="12" }, # 4 banks
-	# Enable sub Z80 and enable main Z80 decoding
-	{ setname="colt",                   offset=2, data="17" }, # 4 banks
-	{ setname="bronx",                  offset=2, data="17" }, # 4 banks
-	# coins active high/low
-	{ setname="rumba",                  offset=3, data="01" },
-	# unused IO bits set high, coins active high, two PSG chips, 8kB shared RAM
-	{ machines=["nycaptor","cyclshtg"], offset=3, data="71" },
-	# GFX config register location
-	{ machines=["rumba","victnine"],    offset=4, data="01" },
-	# Layer priority
-	{ machines=["rumba","victnine"],    offset=5, data="01" },
-	# Palette
-	{ setname="victnine",               offset=6, data="07" },
+]
+registers=[
+    { name="pcbid",   pos="0[2:0]", desc="PCB id" },
+    { name="mirror",  pos="1[0]",   desc="flipped both XY, 0=same as flstory", values=[{ machine="onna34ro", value=1 }] },
+    { name="osdflip", pos="1[4]",   desc="use dipsw[24] for screen flip", values=[{ machine="rumba", value=1 }] },
+    { name="mcu_enb", pos="2[0]",   desc="MCU disabled", values=[{ setnames=["onna34roa","colt","bronx"], value=1 }] },
+    { name="sub",     pos="2[1]",   desc="sub Z80 enabled", values=[{ setnames=["nycaptor","cyclshtg","colt","bronx"], value=1 }] },
+    { name="dec",     pos="2[2]",   desc="Z80 scrambled bits decoded", values=[{ setnames=["colt","bronx"], value=1 }] },
+    { name="banks",   pos="2[4:3]", desc="1=2 ROM banks, 2=4 ROM banks", values=[
+        { setname="nycaptor", value=1 },
+        { setnames=["cyclshtg","colt","bronx"], value=2 },
+    ] },
+    { name="coinxor", pos="3[0]",   desc="coins are active high", values=[
+        { setname="rumba", value=1 },
+        { machines=["nycaptor","cyclshtg"], value=1 },
+    ] },
+    { name="iocfg",   pos="3[4]",   desc="unused IO bits set to 1", values=[{ machines=["nycaptor","cyclshtg"], value=1 }] },
+    { name="psg2_en", pos="3[5]",   desc="two PSG chips", values=[{ machines=["nycaptor","cyclshtg"], value=1 }] },
+    { name="ramcfg",  pos="3[6]",   desc="8kB of shared RAM", values=[{ machines=["nycaptor","cyclshtg"], value=1 }] },
+    { name="gfx",     pos="4[0]",   desc="GFX config register: 0=$DF03, 1=$DCE0", values=[{ machines=["rumba","victnine"], value=1 }] },
+    { name="prio",    pos="5[0]",   desc="obj always have priority, 0=priority RAM", values=[{ machines=["rumba","victnine"], value=1 }] },
+    { name="palw",    pos="6[0]",   desc="3-bit palette for background", values=[{ setname="victnine", value=1 }] },
+    { name="cab",     pos="6[1]",   desc="6 buttons", values=[{ setname="victnine", value=1 }] },
+    { name="obj",     pos="6[2]",   desc="2 banks for sprites, 0=4 banks", values=[{ setname="victnine", value=1 }] },
 ]
 
 [ROM]

@@ -15,18 +15,14 @@ module jtshouse_key(
     input         [7:0] din,
     output reg    [7:0] dout,
 
-    input               prog_en,
-    input               prog_wr,
-    input         [2:0] prog_addr,
-    input         [7:0] prog_data,
-
+    input        [63:0] key_cfg,
     output        [1:0] io_mode
 );
 
 // The random number generator follows MAME's implementation
 // for the sake of comparing debug traces
 
-reg  [7:0] cfg[0:7];
+wire [7:0] cfg[0:7];
 reg  [7:0] mmr[0:7];
 reg  [5:0] sel;
 wire [7:0] mmr_mux;
@@ -61,9 +57,12 @@ integer i, rng, nx_rng;
 
 assign mmr_mux = mmr[cfg[4][2:0]];
 
-always @(posedge clk) begin
-    if( prog_en & prog_wr ) cfg[prog_addr] <= prog_data;
-end
+generate
+    genvar k;
+    for( k=0; k<8; k=k+1 ) begin : cfg_bytes
+        assign cfg[k] = key_cfg[k*8+:8];
+    end
+endgenerate
 
 // Random number generator. Should research the real one: https://github.com/jotego/jtcores/issues/363
 // For now, I use JT51's LFSR

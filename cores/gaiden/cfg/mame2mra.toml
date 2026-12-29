@@ -17,19 +17,11 @@ rename=[
 ]
 
 [header]
-info="""byte 0: 0 = no frame buffer for sprites
-                     1 =    frame buffer enabled (1x)
-                    10 =    frame buffer enabled (2x)
-                   1?? = obj data delayed 1 pixel
-                 1???? = independent vertical size for objects
-             byte 1: 0 = wildfang MCU
-                     1 = raiga MCU"""
-data=[
-	{machine="shadoww", offset=0,data="00"},
-	{machine="wildfang",offset=0,data="01"},
-	{machine="stratof", offset=0,data="11"},
-
-	{machine="stratof", offset=1,data="01"},
+registers=[
+    { name="frmbuf",   pos="0[1:0]", desc="sprite frame buffer: 0=no, 1=1x, 2=2x", values=[{ machines=["wildfang","stratof"], value=1 }] },
+    { name="objdly",   pos="0[2]",   desc="object data delayed 1 pixel" },
+    { name="vsize_en", pos="0[4]",   desc="independent vertical size for objects", values=[{ machine="stratof", value=1 }] },
+    { name="mcutype",  pos="1[0]",   desc="0=wildfang MCU, 1=raiga MCU", values=[{ machine="stratof", value=1 }] },
 ]
 
 [buttons]

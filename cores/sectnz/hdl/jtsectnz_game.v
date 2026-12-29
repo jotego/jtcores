@@ -15,16 +15,21 @@ wire [ 7:0] cpu_dout, char_dout, scr_dout, main_ram, snd_latch;
 wire        rd, cpu_cen, char_busy, scr_busy, scr_cs, RnW, sres_b, snd_int,
             flip, char_cs, blue_cs, redgreen_cs, scr0,
             OKOUT, blcnten, bus_req, bus_ack;
-reg         game_cfg;
+wire        game_cfg;
 
 assign debug_view = { 6'd0, flip, game_cfg };
 assign dip_flip   = flip^game_cfg;
 assign scr_part   = scr0 ? { scr_data[27:24], scr_data[19:16], scr_data[11: 8], scr_data[ 3: 0] } :
                            { scr_data[31:28], scr_data[23:20], scr_data[15:12], scr_data[ 7: 4] };
 
-always @(posedge clk) begin
-    if( header && prog_addr[4:0]==0 && prog_we ) game_cfg <= prog_data[0];
-end
+jtsectnz_header u_header(
+    .clk       ( clk            ),
+    .header    ( header         ),
+    .prog_we   ( prog_we        ),
+    .prog_addr ( prog_addr[7:0] ),
+    .prog_data ( prog_data      ),
+    .game_cfg  ( game_cfg       )
+);
 
 jtcommnd_main #(.GAME(1)) u_main(
     .rst        ( rst           ),

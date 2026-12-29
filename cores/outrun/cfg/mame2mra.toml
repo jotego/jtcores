@@ -31,12 +31,17 @@ extra=[
 
 [header]
 fill=0
-data = [
-    { dev="fd1089a",     offset=0, data="02" },
-    { dev="fd1089b",     offset=0, data="03" },
-    { dev="fd1094",      offset=0, data="04" },
-    { machine="shangon", offset=1, data="01" },
-    { machine="toutrun", offset=1, data="02" }
+registers=[
+    { name="dec_type",  pos="0[0]",   desc="0=FD1089A, 1=FD1089B", values=[{ dev="fd1089b", value=1 }] },
+    { name="fd1089_en", pos="0[1]",   desc="FD1089 encryption", values=[
+        { dev="fd1089a", value=1 },
+        { dev="fd1089b", value=1 },
+    ] },
+    { name="fd1094_en", pos="0[2]",   desc="FD1094 encryption", values=[{ dev="fd1094", value=1 }] },
+    { name="game_id",   pos="1[1:0]", desc="0=Out Run, 1=Super Hang-On, 2=Turbo Out Run", values=[
+        { machine="shangon", value=1 },
+        { machine="toutrun", value=2 },
+    ] },
 ]
 
 

@@ -38,7 +38,7 @@ jtblkout_header u_header(
     .prog_we    ( prog_we        ),
     .blockout   ( blockout       ),
     .blockoutj  ( blockoutj      ),
-    .prog_addr  ( prog_addr[2:0] ),
+    .prog_addr  ( prog_addr[7:0] ),
     .prog_data  ( prog_data      )
 );
 

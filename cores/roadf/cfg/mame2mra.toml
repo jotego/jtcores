@@ -30,10 +30,8 @@ rename = [
 ]
 
 [header]
-info = """ Header to identify the game"""
-data = [
-    { machine="roadf",    offset=0, data="00" },
-    { machine="hyperspt", offset=0, data="01" },
+registers=[
+    { name="is_hyper", pos="0[0]", desc="Hyper Sports", values=[{ machine="hyperspt", value=1 }] },
 ]
 
 [ROM]

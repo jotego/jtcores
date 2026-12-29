@@ -16,13 +16,11 @@ names = [
 delete=[{names=["Unused","Unknown"]}]
 
 [header]
-info = """ Header to identify the PCB type
-        Byte 0 = 1 - Parodius
-        Byte 0 = 4 - Surprise Attack
-                 """
-data = [
-    { machine="parodius", offset=0, data="01" },
-    { machine="suratk",   offset=0, data="04" },
+registers=[
+    { name="game_id", pos="0[2:0]", desc="1=Parodius, 4=Surprise Attack", values=[
+        { machine="parodius", value=1 },
+        { machine="suratk", value=4 },
+    ] },
 ]
 
 [ROM]

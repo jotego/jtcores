@@ -20,11 +20,8 @@ extra=[
 ]
 
 [header]
-info="""Byte 0:
-             bit 0 = ULA watchdog"""
-data=[
-    { setname="galpanicb", data="01" },
-    { setname="galpanicc", data="01" },
+registers=[
+    { name="prot_wdog", pos="0[0]", desc="ULA watchdog", values=[{ setnames=["galpanicb","galpanicc"], value=1 }] },
 ]
 
 [ROM]

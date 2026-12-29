@@ -26,24 +26,23 @@ names = [
 ]
 
 [header]
-info="""
-
-        byte 0: PCB ID
-        byte 1:
-            bit    0 = GX878 (Gang Busters)
-            bits 2:1 = PCB config -> 0=Aliens, 1=Super Contra, 2=Thunder Cross"""
+info="byte 0: PCB ID"
 PCBs = [
     { machine=  "aliens"   },
     { machines=["crimfght","gbusters"] },
     { machine=  "thunderx" },
     { machine=  "scontra"  },
 ]
-data = [
-    { pcb_id=true,        offset=0 },
-    { machine="scontra",  offset=1, data="02" },
-    { machine="thunderx", offset=1, data="04" },
-    { machine="crimfght", offset=1, data="06" },
-    { machine="gbusters", offset=1, data="05" },
+data=[
+    { pcb_id=true, offset=0 },
+]
+registers=[
+    { name="gx878",   pos="1[0]",   desc="GX878 board (Gang Busters)", values=[{ machine="gbusters", value=1 }] },
+    { name="game_id", pos="1[2:1]", desc="PCB config: 0=Aliens, 1=Super Contra, 2=Thunder Cross, 3=Crime Fighters", values=[
+        { machine="scontra", value=1 },
+        { machines=["thunderx","gbusters"], value=2 },
+        { machine="crimfght", value=3 },
+    ] },
 ]
 
 [dipsw]

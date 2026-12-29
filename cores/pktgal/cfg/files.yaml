@@ -7,7 +7,6 @@ pktgal:
     - jtpktgal_bac06.v
     - jtpktgal_obj.v
     - jtpktgal_colmix.v
-    - jtpktgal_header.v
     - jtpktgal_bac06_mmr.v
 jtframe:
   - get:

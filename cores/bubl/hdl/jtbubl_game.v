@@ -10,7 +10,7 @@ wire        snd_rst, black_n, flip;
 wire [ 7:0] snd_latch, main_latch;
 reg  [ 7:0] debug_mux;
 
-reg         tokio, bootleg;
+wire        tokio, bootleg;
 wire [ 7:0] dipsw_a, dipsw_b;
 wire        main_flag, main_stb, snd_stb;
 
@@ -26,10 +26,15 @@ assign debug_view           = debug_mux;
 assign { dipsw_b, dipsw_a } = dipsw[15:0];
 assign dip_flip             = flip;
 
-always @(posedge clk) begin
-    if( prog_we && header && ioctl_addr[1:0]==0 ) { bootleg, tokio } <= prog_data[1:0];
-        // tokio <= prog_data==8'h7e; // single byte detection. Both tokyo and tokyob start like this at ioctl_addr==1
-end
+jtbubl_header u_header(
+    .clk       ( clk            ),
+    .header    ( header         ),
+    .prog_we   ( prog_we        ),
+    .prog_addr ( prog_addr[7:0] ),
+    .prog_data ( prog_data      ),
+    .tokio     ( tokio          ),
+    .bootleg   ( bootleg        )
+);
 
 always @(posedge clk) begin
     case( debug_bus[7:6] )

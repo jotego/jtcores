@@ -18,8 +18,9 @@ names=[
 ]
 
 [header]
-data=[ { machine="sectionz", offset=0, data="00" },
-       { machine="lwings",   offset=0, data="01" } ]
+registers=[
+    { name="game_cfg", pos="0[0]", desc="0=Section Z, 1=Legendary Wings", values=[{ machine="lwings", value=1 }] },
+]
 
 [dipsw]
 rename=[ {name="Bonus Life", to="Bonus"}]

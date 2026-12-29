@@ -339,7 +339,7 @@ jtcps2_header u_header(
     .clk        ( clk             ),
     .header     ( header          ),
     .prog_we    ( ioctl_wr        ),
-    .prog_addr  ( ioctl_addr[5:0] ),
+    .prog_addr  ( ioctl_addr[7:0] ),
     .prog_data  ( ioctl_dout      ),
     .joymode    ( joymode         )
 );

@@ -224,12 +224,6 @@ PCBs = [
 ]
 data = [
     { pcb_id=true, offset=0 },
-    { offset=0x10, dev="fd1089a", data="01" },
-    { offset=0x10, dev="fd1089b", data="02" },
-    { offset=0x11, dev="fd1094",  data="01" },
-    { offset=0x12, dev="mc8123",  data="01" },
-    { offset=0x13, dev="i8751",   data="01" },
-
     { setname="aceattac",   offset=0x18, data="17" },
     { setname="aliensyn",   offset=0x18, data="11" },
     { setname="aliensyn7",  offset=0x18, data="11" }, # same as the others
@@ -365,6 +359,16 @@ data = [
     { setname="sdibl4",     offset=0x18, data="12" },
     { setname="sdibl5",     offset=0x18, data="12" },
     { setname="sdibl6",     offset=0x18, data="12" }
+]
+registers=[
+    { name="fd1089",    pos="16[1:0]", desc="1=FD1089A, 2=FD1089B", values=[
+        { dev="fd1089a", value=1 },
+        { dev="fd1089b", value=2 },
+    ] },
+    { name="fd1094_en", pos="17[0]",   desc="FD1094 encryption", values=[{ dev="fd1094", value=1 }] },
+    { name="mc8123_en", pos="18[0]",   desc="MC8123 encryption", values=[{ dev="mc8123", value=1 }] },
+    { name="mcu_en",    pos="19[0]",   desc="i8751 MCU", values=[{ dev="i8751", value=1 }] },
+    { name="game_id",   pos="24[7:0]", desc="board type" },
 ]
 
 [[ROM.patches]]

@@ -30,12 +30,10 @@ extra=[
 ]
 
 [header]
-info=""""bit 0 -> enable non-symmetric speed in Tehkan WC bootleg
-              bit 1 -> No DIPSW1"""
 fill=0
-data = [
-	{ setname="tehkanwch", data="01" },
-	{ setname="gridiron",  data="02" }
+registers=[
+    { name="bootleg",  pos="0[0]", desc="non-symmetric speed in Tehkan WC bootleg", values=[{ setname="tehkanwch", value=1 }] },
+    { name="nodipsw1", pos="0[1]", desc="No DIPSW1", values=[{ setname="gridiron", value=1 }] },
 ]
 
 [ROM]

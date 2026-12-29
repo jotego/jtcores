@@ -80,10 +80,10 @@ func Test_header_regs(t *testing.T) {
 			Desc: "Enabler",
 			Values: []HeaderRegValue{
 				HeaderRegValue{
-					Selectable{
+					Selectable: Selectable{
 						Machine: "gng",
 					},
-					1,
+					Value: 1,
 				},
 			},
 		}},
@@ -229,7 +229,7 @@ func Test_calc_pos_multiple2(t *testing.T) {
 }
 
 func Test_header_template(t *testing.T) {
-	cfg := HeaderCfg{Registers: []HeaderReg{
+	cfg := HeaderCfg{len: 8, Registers: []HeaderReg{
 		HeaderReg{
 			Name: "gfx",
 			Pos:  "1[2]",

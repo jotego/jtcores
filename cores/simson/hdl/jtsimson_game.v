@@ -19,6 +19,7 @@ wire        tilesys_rom_dtack;
 wire [15:0] cpu_addr;
 wire [15:0] video_dumpa;
 reg  [ 7:0] debug_mux;
+wire [ 2:0] game_id;
 reg         simson, paroda, vendetta, esckids, suratk;
 
 assign debug_view = debug_mux;
@@ -27,13 +28,11 @@ assign ioctl_din  = video_dump;
 assign video_dumpa= ioctl_addr[15:0]-16'h80;
 
 always @(posedge clk) begin
-    if( header && prog_we && prog_addr[1:0]==0 ) begin
-        simson   <= prog_data[2:0]==0;
-        paroda   <= prog_data[2:0]==1;
-        vendetta <= prog_data[2:0]==2;
-        esckids  <= prog_data[2:0]==3;
-        suratk   <= prog_data[2:0]==4;
-    end
+    simson   <= game_id==0;
+    paroda   <= game_id==1;
+    vendetta <= game_id==2;
+    esckids  <= game_id==3;
+    suratk   <= game_id==4;
     case( debug_bus[7:6] )
         0: debug_mux <= st_main;
         1: debug_mux <= st_video;
@@ -41,6 +40,15 @@ always @(posedge clk) begin
         3: debug_mux <= {init,rmrd, 6'd0 };
     endcase
 end
+
+jtsimson_header u_header(
+    .clk       ( clk            ),
+    .header    ( header         ),
+    .prog_we   ( prog_we        ),
+    .prog_addr ( prog_addr[7:0] ),
+    .prog_data ( prog_data      ),
+    .game_id   ( game_id        )
+);
 
 /* verilator tracing_off */
 jtsimson_main u_main(

@@ -17,11 +17,9 @@ wire        bram_cs, vram_cs,  pal_cs, pal2_cs, flip;
 wire        cpu_rnw, vctrl_cs, vflag_cs,
             button_aid, // merges 1P, coin and
             colprom_we, mcuprom_we, eff_service;
-reg         hb_dly=0, dip_flip_xor=0,
-            coin_xor=0, banked_ram=0,
-            kageki=0, kabuki=0, kabuki_mod = 0, service_xor=0,
-            colprom_en=0, mcu_en=0, aid_en, fast_fm=0, drtoppel=0,
-            unlump=0;
+wire        hb_dly, dip_flip_xor, coin_xor, banked_ram,
+            kageki, kabuki, kabuki_mod, service_xor,
+            colprom_en, mcu_en, aid_en, fast_fm, drtoppel, unlump;
 
 assign dip_flip   = ~flip ^ dip_flip_xor;
 assign other_st   = { hb_dly, dip_flip_xor, coin_xor,   banked_ram,
@@ -42,15 +40,27 @@ assign eff_coin   = {2{coin_xor}}^( coin[1:0] & ({2{~button_aid}}| {&joystick2[3
 assign eff_service= service_xor ^ service;
 assign button_aid = `ifdef MISTER status[13]&aid_en `else 0 `endif ;
 
-always @(posedge clk) begin
-    if( prog_we && header ) begin
-        if( prog_addr==0 )
-            { hb_dly, dip_flip_xor, coin_xor, banked_ram,
-              kageki, kabuki, colprom_en, mcu_en } <= prog_data;
-        else if( prog_addr==1 )
-            { unlump, drtoppel, kabuki_mod, fast_fm, aid_en, service_xor } <= prog_data[5:0];
-    end
-end
+jtkiwi_header u_header(
+    .clk          ( clk            ),
+    .header       ( header         ),
+    .prog_we      ( prog_we        ),
+    .prog_addr    ( prog_addr[7:0] ),
+    .prog_data    ( prog_data      ),
+    .mcu_en       ( mcu_en         ),
+    .colprom_en   ( colprom_en     ),
+    .kabuki       ( kabuki         ),
+    .kageki       ( kageki         ),
+    .banked_ram   ( banked_ram     ),
+    .coin_xor     ( coin_xor       ),
+    .dip_flip_xor ( dip_flip_xor   ),
+    .hb_dly       ( hb_dly         ),
+    .service_xor  ( service_xor    ),
+    .aid_en       ( aid_en         ),
+    .fast_fm      ( fast_fm        ),
+    .kabuki_mod   ( kabuki_mod     ),
+    .drtoppel     ( drtoppel       ),
+    .unlump       ( unlump         )
+);
 
 /* verilator tracing_on */
 jtkiwi_main u_main(

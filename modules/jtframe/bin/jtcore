@@ -261,6 +261,7 @@ if [ $SKIP_COMPILE = FALSE ]; then
         # Create the QIP file
         if [ -e $CORES/$PRJ/cfg/mem.yaml ]; then jtframe mem $PRJ --target=$TARGET $LOCAL_GEN $NODBG || exit $?; fi
         jtframe mmr $PRJ
+        gen-header.sh $PRJ || exit $?
         jtframe files syn $PRJ --target=$TARGET $LOCAL_GEN || exit $?
         # Compilation
         if ! compile_quartus; then

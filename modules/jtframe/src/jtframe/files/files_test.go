@@ -395,3 +395,21 @@ func Test_broken_files_yaml(t *testing.T) {
 		t.Error("Expected Run to fail for a missing core")
 	}
 }
+
+func Test_get_header_file(t *testing.T) {
+	root := t.TempDir()
+	t.Setenv("CORES", filepath.Join(root, "cores"))
+	header_file := filepath.Join(root, "cores", "with", "hdl", "jtwith_header.v")
+	if e := os.MkdirAll(filepath.Dir(header_file), 0775); e != nil {
+		t.Fatal(e)
+	}
+	if e := os.WriteFile(header_file, nil, 0664); e != nil {
+		t.Fatal(e)
+	}
+	for core, want := range map[string]string{"with": header_file, "without": ""} {
+		fl := &file_list{args: Args{Corename: core}}
+		if got := fl.get_header_file(); got != want {
+			t.Errorf("%s: got %q, want %q", core, got, want)
+		}
+	}
+}

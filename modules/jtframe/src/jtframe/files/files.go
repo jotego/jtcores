@@ -54,6 +54,9 @@ func (fl *file_list) run() error {
 	if mem_file := fl.get_mem_file(); mem_file != "" {
 		filenames = append(filenames, mem_file)
 	}
+	if header_file := fl.get_header_file(); header_file != "" {
+		filenames = merge(filenames, []string{header_file})
+	}
 	if fl.args.Rel {
 		if e = make_relative_to_cwd(filenames); e != nil {
 			return e
@@ -111,6 +114,14 @@ func (fl *file_list) get_mem_file() string {
 	}
 	game_file = filepath.Join(cwd, game_file)
 	return game_file
+}
+
+func (fl *file_list) get_header_file() string {
+	header_file := common.CorePath(fl.args.Corename, "hdl", "jt"+fl.args.Corename+"_header.v")
+	if !common.FileExists(header_file) {
+		return ""
+	}
+	return header_file
 }
 
 func make_relative_to_cwd(filenames []string) (e error) {

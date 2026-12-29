@@ -1,7 +1,6 @@
 cps2:
   - get:
     - jtcps2_game.v
-    - jtcps2_header.v
   - when: [MISTER]
     get:
     - jtcps2_scoreprom.v

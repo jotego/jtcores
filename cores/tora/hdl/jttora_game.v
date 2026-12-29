@@ -40,7 +40,7 @@ wire [13:1] obj_AB;     // 1 more bit than older games
 wire [15:0] oram_dout;
 
 wire        prom_mcu, prom_prio;
-reg         jap,        // high if Japanese ROM was loaded
+wire        jap,        // high if Japanese ROM was loaded
             f1dream;    // selects F1-Dream version of the PB
 
 // A and B are inverted in this game (or in MAME definition)
@@ -53,10 +53,15 @@ assign debug_view = debug_mux;
 assign prom_prio = prom_we && ioctl_addr[12:8]==0;
 assign prom_mcu  = prom_we && ioctl_addr[12:8]!=0;
 
-always @(posedge clk) begin
-    if( header && ioctl_addr[2:0]==0 && prog_we )
-        { jap, f1dream } <= prog_data[1:0];
-end
+jttora_header u_header(
+    .clk       ( clk            ),
+    .header    ( header         ),
+    .prog_we   ( prog_we        ),
+    .prog_addr ( prog_addr[7:0] ),
+    .prog_data ( prog_data      ),
+    .f1dream   ( f1dream        ),
+    .jap       ( jap            )
+);
 
 always @* begin
     case( debug_bus[2:0] )

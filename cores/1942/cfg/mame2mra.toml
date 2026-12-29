@@ -26,15 +26,15 @@ extra=[
 ]
 
 [header]
-info = """ Header to identify the PCB type
-        Byte 0 = 0 for 1942, 1 for Vulgus, 2 for Higemaru
-        Byte 1 = XOR with flip
-"""
-data = [
-    { machine="vulgus",   offset=0, data="01" },
-    { machine="higemaru", offset=0, data="02 01" },
-    # vulgusa is flipped relative to the others
-    { setname = "vulgusa", offset=1, data="01" },
+registers=[
+    { name="game_id",  pos="0[1:0]", desc="0=1942, 1=Vulgus, 2=Higemaru", values=[
+        { machine="vulgus", value=1 },
+        { machine="higemaru", value=2 },
+    ] },
+    { name="flip_xor", pos="1[0]",   desc="inverts the screen flip", values=[
+        { machine="higemaru", value=1 },
+        { setname="vulgusa", value=1 },
+    ] },
 ]
 
 [buttons]

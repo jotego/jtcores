@@ -31,8 +31,9 @@ wire        prom_red_we, prom_green_we, prom_blue_we,
             prom_char_we, prom_scr_we, prom_obj_we,
             prom_d1_we, prom_d2_we, prom_irq_we;
 
-reg  [ 1:0] game_id=0;
-reg         flip_xor=0, eff_flip=0, hige=0;
+wire [ 1:0] game_id;
+wire        flip_xor;
+reg         eff_flip=0, hige=0;
 
 assign prom_red_we   = prom_we && prog_addr[11:8]==0; // sb-5.e8 - also used as Higemaru's palette
 assign prom_green_we = prom_we && prog_addr[11:8]==1; // sb-6.e9
@@ -53,14 +54,18 @@ assign chram_addr = cpu_AB[9:0];
 assign chram_we   = {2{char_cs&~wr_n}} & {cpu_AB[10],~cpu_AB[10]};
 assign not_higemaru = ~hige;
 
+jt1942_header u_header(
+    .clk       ( clk            ),
+    .header    ( header         ),
+    .prog_we   ( prog_we        ),
+    .prog_addr ( prog_addr[7:0] ),
+    .prog_data ( prog_data      ),
+    .game_id   ( game_id        ),
+    .flip_xor  ( flip_xor       )
+);
+
 always @(posedge clk) begin
     hige <= game_id==HIGEMARU;
-    if( header && prog_we ) begin
-        case(ioctl_addr[1:0])
-            0: game_id  <= prog_data[1:0];
-            1: flip_xor <= prog_data[0];
-        endcase
-    end
     // Vulgus has an "extra" DIP switch to enable screen flip
     eff_flip <= dip_flip ^ flip_xor;
 end

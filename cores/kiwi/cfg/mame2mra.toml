@@ -23,37 +23,41 @@ volume = [
 ]
 
 [header]
-info="""bit 0 = MCU
-             bit 1 = color PROM
-             bit 2 = Kabuki Z (specific sound features)
-             bit 3 = Kageki   (specific sound features)
-             bit 4 = banked RAM
-             bit 5 = coin XOR
-             bit 6 = dip_flip XOR
-             bit 7 = HB delay
-             Byte 1:
-             bit 0 = service XOR
-             bit 1 = button aid
-             bit 2 = 3 MHz for FM module
-             bit 3 = Kabuki Z with different memory map
-             bit 4 = 13 bits tilemap code
-             bit 5 = PSG channels summed, not shorted
-             Byte 2: PCB index for the audio gain (mem.yaml)"""
+info="Byte 2: PCB index for the audio gain (mem.yaml)"
 PCBs=[
     {},
     { setnames=["tnzs","tnzsj"] },
 ]
 data=[
     { pcb_id=true, offset=2 },
-    { setnames=["tnzso","tnzsjo","tnzsoa","tnzsop","tnzsuo"], data="B1 04" }, # HB dly, Banked RAM, MCU, 3MHz FM
-    { machines=["chukatai"], data="41 24" }, # MCU, 3MHz FM, PSG summed
-    { machines=["insectx"],  data="40" }, # dip_flip inversion
-    { machines=["drtoppel"], data="03 10" },
-    { machines=["extrmatn","plumppop" ], data="03" }, # MCU - Color PROM
-    { machines=["arknoid2"], data="03 03" }, # MCU - Color PROM, Service XOR, Button aid
-    { machine="kabukiz",  data="14 04" }, # Kabuki Z sound subsystem, Banked RAM, 3MHz FM
-    { setnames=["tnzs","tnzsj"],  data="94 0C" }, # Kabuki Z sound subsystem (with mod), Banked RAM, 3MHz FM, HB dly
-    { machine="kageki" ,  data="08" }, # Kageki   sound subsystem
+]
+registers=[
+    { name="mcu_en",       pos="0[0]", desc="MCU", values=[
+        { setnames=["tnzso","tnzsjo","tnzsoa","tnzsop","tnzsuo"], value=1 },
+        { machines=["chukatai","drtoppel","extrmatn","plumppop","arknoid2"], value=1 },
+    ] },
+    { name="colprom_en",   pos="0[1]", desc="color PROM", values=[{ machines=["drtoppel","extrmatn","plumppop","arknoid2"], value=1 }] },
+    { name="kabuki",       pos="0[2]", desc="Kabuki Z sound subsystem", values=[
+        { machine="kabukiz", value=1 },
+        { setnames=["tnzs","tnzsj"], value=1 },
+    ] },
+    { name="kageki",       pos="0[3]", desc="Kageki sound subsystem", values=[{ machine="kageki", value=1 }] },
+    { name="banked_ram",   pos="0[4]", desc="banked RAM", values=[
+        { setnames=["tnzso","tnzsjo","tnzsoa","tnzsop","tnzsuo","tnzs","tnzsj"], value=1 },
+        { machine="kabukiz", value=1 },
+    ] },
+    { name="coin_xor",     pos="0[5]", desc="coin XOR", values=[{ setnames=["tnzso","tnzsjo","tnzsoa","tnzsop","tnzsuo"], value=1 }] },
+    { name="dip_flip_xor", pos="0[6]", desc="dip_flip XOR", values=[{ machines=["chukatai","insectx"], value=1 }] },
+    { name="hb_dly",       pos="0[7]", desc="HB delay", values=[{ setnames=["tnzso","tnzsjo","tnzsoa","tnzsop","tnzsuo","tnzs","tnzsj"], value=1 }] },
+    { name="service_xor",  pos="1[0]", desc="service XOR", values=[{ machine="arknoid2", value=1 }] },
+    { name="aid_en",       pos="1[1]", desc="button aid", values=[{ machine="arknoid2", value=1 }] },
+    { name="fast_fm",      pos="1[2]", desc="3 MHz for FM module", values=[
+        { setnames=["tnzso","tnzsjo","tnzsoa","tnzsop","tnzsuo","tnzs","tnzsj"], value=1 },
+        { machines=["chukatai","kabukiz"], value=1 },
+    ] },
+    { name="kabuki_mod",   pos="1[3]", desc="Kabuki Z with different memory map", values=[{ setnames=["tnzs","tnzsj"], value=1 }] },
+    { name="drtoppel",     pos="1[4]", desc="13 bits tilemap code", values=[{ machine="drtoppel", value=1 }] },
+    { name="unlump",       pos="1[5]", desc="PSG channels summed, not shorted", values=[{ machine="chukatai", value=1 }] },
 ]
 
 [buttons]

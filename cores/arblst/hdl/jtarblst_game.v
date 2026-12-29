@@ -15,7 +15,7 @@ wire        flip, cpu_rnw, sub_rst,
             vram_cs, vctrl_cs, vflag_cs, tctrl_cs,
             shram_cs;
 
-reg game_id = 1'b0;
+wire game_id;
 
 // X1-012 tile origin: Meta Fox / Arbalester. HDL flip is active low.
 // Include the tile pipeline offset (29 - unflipped xoffset). Meta Fox's
@@ -25,10 +25,14 @@ reg game_id = 1'b0;
 wire [15:0] thoffs = flip ? (game_id ? 16'h1f : 16'h1d) :
                            (game_id ? 16'h1e2 : 16'h1e0);
 
-always @(posedge clk) if( prog_we && header ) case( prog_addr[3:0] )
-    4'd0: game_id <= prog_data[0];
-    default:;
-endcase
+jtarblst_header u_header(
+    .clk       ( clk            ),
+    .header    ( header         ),
+    .prog_we   ( prog_we        ),
+    .prog_addr ( prog_addr[7:0] ),
+    .prog_data ( prog_data      ),
+    .game_id   ( game_id        )
+);
 
 assign debug_view = st_video;
 assign dip_flip   = ~flip;

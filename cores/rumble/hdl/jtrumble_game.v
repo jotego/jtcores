@@ -13,7 +13,7 @@ wire [ 7:0] obj_din, snd_latch, cpu_dout, scr_dout, char_dout;
 wire [12:0] cpu_AB;
 wire [ 8:0] obj_AB;
 wire        cenfm, cpu_cen;
-reg         loud;
+wire        loud;
 
 wire [ 9:0] scr_hpos, scr_vpos;
 wire [ 8:0] vdump;
@@ -36,9 +36,14 @@ assign obj_sort   = obj_prea[0] ? { obj_data[24+:4], obj_data[16+:4], obj_data[8
 assign obj_addr   = obj_prea[16:1];
 assign prom_prio  = prom_we && prog_addr[9:8]==2'b10;
 
-always @(posedge clk) begin
-    if( header && prog_addr[3:0]==0 && prog_we ) loud <= prog_data[0];
-end
+jtrumble_header u_header(
+    .clk       ( clk            ),
+    .header    ( header         ),
+    .prog_we   ( prog_we        ),
+    .prog_addr ( prog_addr[7:0] ),
+    .prog_data ( prog_data      ),
+    .loud      ( loud           )
+);
 
 jtrumble_main u_main(
     .rst        ( rst24         ),

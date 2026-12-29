@@ -42,8 +42,8 @@ wire        sndmap_rd, sndmap_wr, sndmap_pbf, snd_rstb;
 
 // Protection
 wire        key_we, fd1089_we;
-reg         dec_en, dec_type,
-            fd1089_en, fd1094_en;
+reg         dec_en;
+wire        dec_type, fd1089_en, fd1094_en;
 wire [ 7:0] key_data;
 wire [12:0] key_addr;
 
@@ -51,7 +51,7 @@ wire        flip, video_en, sound_en, line_intn, sub_bsy;
 
 // Cabinet inputs
 wire [ 7:0] dipsw_a, dipsw_b;
-reg  [ 1:0] game_id;
+wire [ 1:0] game_id;
 wire [ 2:0] ctrl_type = status[22:20];
 wire        gear_show   = ~dipsw[17];
 
@@ -93,12 +93,6 @@ assign fd1089_we = prom_we && prog_addr[21: 8]==FD_PROM [21: 8];
     assign fb_keep = 1'b0;
 `endif
 
-initial begin
-    fd1089_en = 0;
-    fd1094_en = 0;
-    dec_type  = 0;
-end
-
 always @(posedge clk48) begin
     case( st_addr[7:6] )
         0: st_mux <= st_snd;
@@ -113,15 +107,19 @@ always @(posedge clk48) begin
     endcase
 end
 
+jtoutrun_header u_header(
+    .clk       ( clk            ),
+    .header    ( header         ),
+    .prog_we   ( prog_we        ),
+    .prog_addr ( prog_addr[7:0] ),
+    .prog_data ( prog_data      ),
+    .dec_type  ( dec_type       ),
+    .fd1089_en ( fd1089_en      ),
+    .fd1094_en ( fd1094_en      ),
+    .game_id   ( game_id        )
+);
+
 always @(posedge clk) begin
-    if( header && prog_we ) begin
-        if( prog_addr[3:0]==0 ) begin
-            fd1089_en <= prog_data[1];
-            dec_type  <= prog_data[0];
-            fd1094_en <= prog_data[2];
-        end
-        if( prog_addr[3:0]==1 ) game_id <= prog_data[1:0];
-    end
     dec_en <= fd1089_en | fd1094_en;
 end
 

@@ -19,15 +19,11 @@ names = [
 delete=[{names=["Unused","Unknown"]}]
 
 [header]
-info = """ Header to identify the PCB type
-        Byte 0 = 0 - The Simpsons
-                 1 - Reserved (Parodius)
-                 2 - Vendetta
-                 3 - Escape Kids"""
-data = [
-    { machine="simpsons", offset=0, data="00" },
-    { machine="vendetta", offset=0, data="02" },
-    { machine="esckids",  offset=0, data="03" },
+registers=[
+    { name="game_id", pos="0[2:0]", desc="0=The Simpsons, 2=Vendetta, 3=Escape Kids", values=[
+        { machine="vendetta", value=2 },
+        { machine="esckids", value=3 },
+    ] },
 ]
 
 [ROM]
