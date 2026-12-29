@@ -19,14 +19,15 @@ const (
 )
 
 type GameResult struct {
-	Core     string      `json:"core,omitempty"`
-	Setname  string      `json:"setname"`
-	Outcome  Outcome     `json:"outcome"`
-	Stage    string      `json:"stage,omitempty"`
-	Message  string      `json:"message,omitempty"`
-	Audio    *game_audio `json:"audio,omitempty"`
-	SndPeak  *uint32     `json:"snd_peak,omitempty"`
-	StartPop *float64    `json:"start_pop_dbfs,omitempty"`
+	Core      string          `json:"core,omitempty"`
+	Setname   string          `json:"setname"`
+	Outcome   Outcome         `json:"outcome"`
+	Stage     string          `json:"stage,omitempty"`
+	Message   string          `json:"message,omitempty"`
+	Audio     *game_audio     `json:"audio,omitempty"`
+	SndPeak   *uint32         `json:"snd_peak,omitempty"`
+	StartPop  *float64        `json:"start_pop_dbfs,omitempty"`
+	Exception *game_exception `json:"exception,omitempty"`
 }
 
 type BuildIdentity struct {
@@ -50,7 +51,7 @@ func (s Summary) is_clean() bool {
 		return false
 	}
 	for _, g := range s.Games {
-		if g.SndPeak != nil && *g.SndPeak > 0 {
+		if !g.Exception.allows(g.SndPeak) {
 			return false
 		}
 	}

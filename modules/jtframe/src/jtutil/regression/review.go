@@ -245,6 +245,7 @@ func review_core_page(root, core string) (review_page, error) {
 			}
 		}
 	}
+	accept_saturation(root, page.Games)
 	rows, e := review_rows(root)
 	if e != nil {
 		return page, e
@@ -260,7 +261,6 @@ func review_core_page(root, core string) (review_page, error) {
 
 func review_refs_page(root, core string) (review_page, error) {
 	page := review_page{Core: core}
-	var rows []review_row
 	for _, set := range review_dirs(filepath.Join(root, core)) {
 		game := filepath.Join(root, core, set)
 		if !is_dir(filepath.Join(game, "ref")) {
@@ -272,15 +272,28 @@ func review_refs_page(root, core string) (review_page, error) {
 		}
 		g.Pending = pending_slot(game)
 		page.Refs = append(page.Refs, g)
-		rows = append(rows, review_row{Core: core, Set: set, Marks: map[string]bool{}})
 	}
-	add_run_data(root, rows)
-	for i, row := range rows {
+	for i, row := range accept_saturation(root, page.Refs) {
 		if level, ok := row.last_run_level(); ok && page.Refs[i].Audio {
 			page.Refs[i].Levels = append(page.Refs[i].Levels, level)
 		}
 	}
 	return page, nil
+}
+
+func accept_saturation(root string, games []review_game) []review_row {
+	rows := make([]review_row, len(games))
+	for i, g := range games {
+		rows[i] = review_row{Core: g.Core, Set: g.Set, Marks: map[string]bool{}}
+	}
+	add_run_data(root, rows)
+	for i, row := range rows {
+		for k := range games[i].Levels {
+			level := &games[i].Levels[k]
+			level.Clipped = !row.Exception.allows(level.peaks)
+		}
+	}
+	return rows
 }
 
 func review_read_game(game, core, set, slot string) (review_game, error) {

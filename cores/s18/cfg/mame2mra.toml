@@ -47,7 +47,13 @@ defaults=[
 # follows the same structure as JTS16's
 offset = { bits=12, reverse=true, regions=["maincpu","soundcpu","tiles", "sprites", "maincpu:key", "mcu"] }
 
+PCBs = [
+    {},
+    { machine="bloxeed" },
+]
+
 data = [
+    { pcb_id=true, offset=0x1f },
     { offset=0x10, dev="fd1089a", data="01" },
     { offset=0x10, dev="fd1089b", data="02" },
     { offset=0x11, dev="fd1094",  data="01" },

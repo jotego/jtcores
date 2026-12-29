@@ -44,7 +44,7 @@ func vol_db(vol int) float64 { return 20 * math.Log10(float64(vol)/unity_game_vo
 func advise_volume(games []GameResult) []volume_advice {
 	var list []volume_advice
 	for _, g := range games {
-		if g.Audio == nil || g.SndPeak != nil && *g.SndPeak > 0 {
+		if g.Audio == nil || !g.Exception.allows(g.SndPeak) {
 			continue
 		}
 		a := *g.Audio
@@ -137,20 +137,23 @@ func format_start_pops(b *strings.Builder, games []GameResult) {
 
 func format_mixer_peaks(b *strings.Builder, games []GameResult) {
 	var checked int
-	var clipped []string
+	var clipped, accepted []string
 	for _, g := range games {
 		if g.SndPeak == nil {
 			continue
 		}
 		checked++
-		if *g.SndPeak != 0 {
+		if !g.Exception.allows(g.SndPeak) {
 			clipped = append(clipped, fmt.Sprintf("| `%s/%s` | %d |", g.Core, g.Setname, *g.SndPeak))
+		} else if *g.SndPeak != 0 {
+			accepted = append(accepted, fmt.Sprintf("| `%s/%s` | %d | %d | %s |", g.Core, g.Setname, *g.SndPeak, g.Exception.SndPeak, g.Exception.Reason))
 		}
 	}
 	if checked == 0 {
 		return
 	}
-	fmt.Fprintf(b, "\n## Mixer saturation\n\n%d of %d measured games asserted `snd_peak` during replay.\n", len(clipped), checked)
+	fmt.Fprintf(b, "\n## Mixer saturation\n\n%d of %d measured games asserted `snd_peak` during replay.\n", len(clipped)+len(accepted), checked)
+	format_accepted_peaks(b, accepted)
 	if len(clipped) == 0 {
 		return
 	}
@@ -158,6 +161,17 @@ func format_mixer_peaks(b *strings.Builder, games []GameResult) {
 	fmt.Fprintln(b, "\nCheck the channel gains and final volume before adjusting loudness. Volume advice excludes these games.")
 	fmt.Fprintln(b, "\n| Game | Samples with snd_peak |\n|---|---:|")
 	for _, row := range clipped {
+		fmt.Fprintln(b, row)
+	}
+}
+
+func format_accepted_peaks(b *strings.Builder, accepted []string) {
+	if len(accepted) == 0 {
+		return
+	}
+	sort.Strings(accepted)
+	fmt.Fprintf(b, "\nAccepted in `cfg/%s`:\n\n| Game | Samples with snd_peak | Limit | Reason |\n|---|---:|---:|---|\n", core_exceptions_name)
+	for _, row := range accepted {
 		fmt.Fprintln(b, row)
 	}
 }

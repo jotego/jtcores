@@ -43,6 +43,7 @@ type review_row struct {
 	SndPeak       *uint32
 	StartPop      *float64
 	Advice        *volume_advice
+	Exception     *game_exception
 	Message       string
 	Run, AudioRun string
 }
@@ -162,11 +163,12 @@ func read_runs(root string) []named_progress {
 
 func (row *review_row) set_audio(game *progress_game, run string) {
 	row.Audio, row.SndPeak, row.StartPop, row.AudioRun = game.Audio, game.SndPeak, game.StartPop, run
-	if advice := advise_volume([]GameResult{{Core: row.Core, Setname: row.Set, Audio: game.Audio, SndPeak: game.SndPeak}}); len(advice) > 0 {
+	row.Exception = game.Exception
+	if advice := advise_volume([]GameResult{{Core: row.Core, Setname: row.Set, Audio: game.Audio, SndPeak: game.SndPeak, Exception: game.Exception}}); len(advice) > 0 {
 		row.Advice = &advice[0]
 		row.Marks["volume"] = true
 	}
-	if game.SndPeak != nil && *game.SndPeak > 0 {
+	if !game.Exception.allows(game.SndPeak) {
 		row.Marks["saturation"] = true
 	}
 	if game.StartPop != nil {

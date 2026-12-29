@@ -71,6 +71,7 @@ type job struct {
 	audio          *game_audio
 	snd_peak       *uint32
 	start_pop      *float64
+	exception      *game_exception
 }
 
 var errBusy = errors.New("another regression holds the lock")
@@ -342,6 +343,7 @@ func (r *runner) load_jobs() (e error) {
 		return e
 	}
 	sort.Strings(cabs)
+	exceptions := map[string]map[string]*game_exception{}
 	for _, path := range cabs {
 		j := &job{set: strings.TrimSuffix(filepath.Base(path), ".cab"), logs: map[string][]byte{}}
 		info := mras[j.set]
@@ -349,6 +351,12 @@ func (r *runner) load_jobs() (e error) {
 		if r.set_core != nil {
 			j.core = r.set_core[j.set]
 		}
+		if exceptions[j.core] == nil && j.core != "" {
+			if exceptions[j.core], e = r.load_exceptions(j.core); e != nil {
+				return e
+			}
+		}
+		j.exception = exceptions[j.core][j.set]
 		key := j.core + "/" + j.set
 		old := r.progress.Games[key]
 		if old != nil && r.set_core == nil && (old.Result == Pass || old.Result == New || old.Result == Fail || old.Result == Error && r.Poll) {
@@ -427,7 +435,7 @@ func (r *runner) publish() error {
 	for _, key := range sorted_keys(p.Games) {
 		g := p.Games[key]
 		core, set, _ := strings.Cut(key, "/")
-		summary.Games = append(summary.Games, GameResult{Core: core, Setname: set, Outcome: g.Result, Stage: g.Board, Message: g.Message, Audio: g.Audio, StartPop: g.StartPop, SndPeak: g.SndPeak})
+		summary.Games = append(summary.Games, GameResult{Core: core, Setname: set, Outcome: g.Result, Stage: g.Board, Message: g.Message, Audio: g.Audio, StartPop: g.StartPop, SndPeak: g.SndPeak, Exception: g.Exception})
 		summary.Coverage[string(g.Result)]++
 	}
 	var e error

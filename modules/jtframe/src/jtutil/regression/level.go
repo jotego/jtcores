@@ -26,6 +26,7 @@ type review_level struct {
 	Name                             string
 	Loudness, Peak, Audible, SndPeak string
 	Clipped                          bool
+	peaks                            *uint32
 	Changed                          bool // the loudness moved by more than level_changed
 }
 
@@ -64,7 +65,7 @@ func (l audio_level) row(name string) review_level {
 	r.SndPeak = "–"
 	if l.SndPeak != nil {
 		r.SndPeak = saturation_time(*l.SndPeak)
-		r.Clipped = *l.SndPeak > 0
+		r.Clipped, r.peaks = *l.SndPeak > 0, l.SndPeak
 	}
 	if !math.IsNaN(l.LUFS) {
 		r.Loudness = fmt.Sprintf("%.1f LUFS", l.LUFS)
@@ -121,6 +122,6 @@ func (row review_row) last_run_level() (review_level, bool) {
 		return review_level{}, false
 	}
 	r := audio_level{LUFS: row.Audio.LUFS, Peak: row.Audio.Peak, SndPeak: row.SndPeak}.row("last run, " + row.AudioRun)
-	r.Audible = "-"
+	r.Audible, r.Clipped = "-", !row.Exception.allows(row.SndPeak)
 	return r, true
 }

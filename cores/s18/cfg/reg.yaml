@@ -1,0 +1,4 @@
+exceptions:
+  - setname: bloxeed
+    snd_peak: 1000
+    reason: The game over effect is much louder than the music

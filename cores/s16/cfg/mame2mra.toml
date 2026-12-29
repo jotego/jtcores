@@ -100,7 +100,12 @@ info="""
         byte 0x18:    board type
 """
 fill=0
+PCBs = [
+    {},
+    { machines=["aceattac","mjleague"] },
+]
 data = [
+    { pcb_id=true, offset=0 },
     { offset=0x10, dev="fd1089a",      data="01" },
     { offset=0x10, dev="fd1089b",      data="02" },
     { offset=0x11, dev="fd1094",       data="01" },
@@ -139,9 +144,12 @@ remove = [
 
 [Audio]
 volume = [
-    { setname="aceattaca", value=0xA3 },
+    { machine="aceattac", value=0xC4 },
     { machine="afighter", value=0x54 },
     { machine="alexkidd", value=0xFF },
-    { machine="quartet", value=0x63 },
+    { machine="bodyslam", value=0x9C },
+    { machine="mjleague", value=0x97 },
+    { machine="quartet", value=0x9C },
     { machine="sdi", value=0xD4 },
+    { machine="shinobi", value=0xEC },
 ]

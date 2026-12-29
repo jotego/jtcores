@@ -353,6 +353,24 @@ and in the progress JSON under `snd_peak`. A nonzero count triggers a
 warning in the summary and suppresses automatic volume suggestions for
 that game. The count does not affect PCM checksums or the pass verdict.
 
+When the saturation of a game is acceptable, list it in
+`cores/<core>/cfg/reg.yaml`:
+
+```yaml
+exceptions:
+  - setname: bloxeed
+    snd_peak: 1000
+    reason: The game over effect is much louder than the music
+```
+
+The three keys are required, and `reason` is one line without `|`. `snd_peak` is the largest accepted count. Up to
+it, the summary lists the game as accepted with its reason, the review page
+does not mark it as `saturation`, its volume is checked as usual and the Gitea
+report can close. A higher count is reported like in any other game. Full runs
+read the file from the commit of the build and `--core` runs from the working
+tree. The exception is saved with the result in the progress JSON, so a later
+edit does not change earlier runs.
+
 ### Start-up pops
 
 Games are silent right after reset, so sound in the first 100 ms of the capture
@@ -402,7 +420,8 @@ jotego/jtcores, through `gh`), `gitea` (an issue in `GITEA_REPOSITORY` at
 Gitea reports get the `regression` label, which is created when the repository
 does not have it. The issue is closed when every game passes with the right
 volume. It stays open when there are new, failed or errored games, games in the
-`Audio levels` section or games that saturate the mixer. Start-up pops do not
+`Audio levels` section or games that saturate the mixer without an exception in
+`cfg/reg.yaml`. Start-up pops do not
 keep it open.
 
 ## Review commands
@@ -436,7 +455,8 @@ those with audio problems:
 
 - `volume`: more than 2 LU away from the loudness target
 - `saturation`: the mixer clips, and the column gives for how long in total
-  during the replay. Their volume is not checked
+  during the replay. Their volume is not checked. Games within the limit of
+  their `cfg/reg.yaml` exception are not included
 - `pop`: sound in the first 100 ms after reset
 
 The audio data comes from the latest run in `log/` that measured each game, so

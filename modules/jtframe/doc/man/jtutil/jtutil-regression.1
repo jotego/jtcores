@@ -79,8 +79,20 @@ when its folders have the setgid bit.
 With a compatible Main and RBF, the run log shows
 \fBsnd_peak\fR, the number of replay sample intervals with mixer overload, at
 192,000 per second. The review pages show it as time in the saturation column.
-A dash indicates missing telemetry. A nonzero count suppresses volume
-recommendations for the game and leaves the comparison verdict unchanged.
+A dash indicates missing telemetry. Unless it is accepted as below, a nonzero
+count suppresses volume recommendations for the game. It leaves the comparison verdict unchanged.
+.PP
+The
+.B exceptions
+list in
+.B cores/<core>/cfg/reg.yaml
+accepts the saturation of a game up to a limit. Within it, the game is not
+reported as saturated and gets volume recommendations. Each entry needs
+.BR setname ,
+.B snd_peak
+(the largest accepted count) and
+.BR reason ,
+one line without the | character.
 .SS Lab file
 Values specific to one lab live in
 \fB$JOTEGO/regression.yaml\fR,
