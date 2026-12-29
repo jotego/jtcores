@@ -44,6 +44,6 @@ docker run --rm --pull=never \
         export PATH="$PWD/bin:$JTFRAME/bin:$PATH:."
         args=()
         if [[ -n "$DIETGO_CAB" ]]; then args+=("$DIETGO_CAB"); fi
-        jtsim -setname "$DIETGO_SET" -skipROM -mister -load -video "$DIETGO_FRAMES" -u JTFRAME_180SHIFT "${args[@]}"
+        jtsim -setname "$DIETGO_SET" -skipROM -mister -load -video "$DIETGO_FRAMES" "${args[@]}"
     ' > "$run/sim.log" 2>&1 || { tail -60 "$run/sim.log" >&2; exit 1; }
 tail -12 "$run/sim.log"

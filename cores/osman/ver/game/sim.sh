@@ -41,6 +41,6 @@ docker run --rm --pull=never \
         export PATH="$JTFRAME/bin:$PATH:."
         args=()
         if [[ -n "$OSMAN_CAB" ]]; then args+=("$OSMAN_CAB"); fi
-        jtsim -setname "$OSMAN_SET" -skipROM -mister -u JTFRAME_180SHIFT -load -video "$OSMAN_FRAMES" "${args[@]}"
+        jtsim -setname "$OSMAN_SET" -skipROM -mister -load -video "$OSMAN_FRAMES" "${args[@]}"
     ' > "$RUN/sim.log" 2>&1
 tail -12 "$RUN/sim.log"

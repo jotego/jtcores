@@ -75,7 +75,7 @@ banks_match() {
 }
 
 ln -sfn "$ROM/dietgo.rom" rom.bin
-args=(-setname dietgo -skipROM -mister -batch -fast -d NOMAIN -d NOSOUND -d SIMSCENE -video 3 -u JTFRAME_180SHIFT)
+args=(-setname dietgo -skipROM -mister -batch -fast -d NOMAIN -d NOSOUND -d SIMSCENE -video 3)
 export DIETGO_SCENE_DUMP="$PWD/scenes/${scenes[0]}/dump.bin"
 if ! banks_match; then
     if ! jtsim "${args[@]}" -load >build/scene-download.log 2>&1 || ! banks_match; then

@@ -70,7 +70,7 @@ docker image inspect "$image" >/dev/null
     for f in "$CORES/osman"/hdl/deco56*.hex; do ln -sf "$f" "${f##*/}"; done
     ln -sfn "$CORES/osman/hdl/amber" amber
     ln -sf "$CORES/osman/hdl/deco_consts.vh" deco_consts.vh
-    args=(-setname "$BACKFI_SET" -skipROM -mister -u JTFRAME_180SHIFT -video "$BACKFI_LIMIT" -batch -fast)
+    args=(-setname "$BACKFI_SET" -skipROM -mister -video "$BACKFI_LIMIT" -batch -fast)
     if [[ $BACKFI_MODE == boot ]]; then
         if [[ -n $BACKFI_CAB ]]; then args+=("$BACKFI_CAB"); fi
         factory="$ROM/${BACKFI_SET^^}.RAM"
@@ -79,7 +79,7 @@ docker image inspect "$image" >/dev/null
         tail -8 boot.log
         exit
     fi
-    jtutil sdram "$BACKFI_SET" -t mister -u JTFRAME_180SHIFT >replay-preload.log 2>&1 ||
+    jtutil sdram "$BACKFI_SET" -t mister >replay-preload.log 2>&1 ||
         { cat replay-preload.log; exit 1; }
     if [[ $BACKFI_VIEW == right ]]; then args+=(-d BACKFI_RIGHT); fi
     if [[ -s boot.log && -d frames ]]; then
