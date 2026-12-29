@@ -307,7 +307,7 @@ type SDRAMCfg struct {
 	Burst       string           `yaml:"burst"`
 	Big_endian  bool             `yaml:"big_endian"`
 	Cache_lanes []SDRAMCacheLine `yaml:"cache-lanes"`
-	Tag_ram     bool             `yaml:"-"`
+	Tag_ram     bool             `yaml:"tag_ram"`
 }
 
 type SDRAMBank struct {
