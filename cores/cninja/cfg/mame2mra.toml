@@ -40,7 +40,6 @@ Names = [
 
 [dipsw]
 bitcnt = 16
-base = 16
 delete=[{names=["Unused","Unknown"]}]
 
 [ROM]
