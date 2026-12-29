@@ -2,4 +2,4 @@
 # The CPU interface is not cen'ed but it has small combinational logic
 # so the risk of including it here is low
 set_multicycle_path -from {*|jt51:u_jt51|*} -to {*|jt51:u_jt51|*} -setup -end 2
-set_multicycle_path -from {*|jt51:u_jt51|*} -to {*|jt51:u_jt51|*} -hold -end 2
+set_multicycle_path -from {*|jt51:u_jt51|*} -to {*|jt51:u_jt51|*} -hold -end 1
