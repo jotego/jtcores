@@ -64,10 +64,10 @@ when the matching enable bit is set.
 The Pocket scaler needs the size of the cropped image, and `video.json` only has
 eight scaler modes for the whole core. `jtframe mra` sets the size of modes 3 to
 5 from the games with an 8-pixel black frame and that of modes 6 and 7 from the
-games with a 16-pixel one. All the games of a core with the same magnitude must
-crop the same axes: the command fails otherwise. Mode 5, used for 90 degrees of
-rotation, takes the 16-pixel size only when no game in the core uses the 8-pixel
-one.
+games with a 16-pixel one in either axis. The games of each group must crop
+exactly the same pixels and lines: the command fails otherwise. Mode 5, used for
+90 degrees of rotation, takes the 16-pixel size only when no game in the core
+belongs to the 8-pixel group.
 
 MiST does not support bit 7 or the bytes above it, so per-game volume, dial
 and one-player light gun options are not available there. MiSTer loads the bytes from MRA ROM index 1.

@@ -3,7 +3,12 @@
 
 package mra
 
-import "testing"
+import (
+	"encoding/json"
+	"os"
+	"path/filepath"
+	"testing"
+)
 
 func Test_scaler_modes_follow_crop_axis(t *testing.T) {
 	const (
@@ -65,5 +70,51 @@ func Test_scaler_modes_reject_mixed_axes(t *testing.T) {
 	}
 	if e := pck.add_crop("second", COREMOD_8PXL_FRAME<<COREMOD_VFRAME_BIT); e == nil {
 		t.Error("two axes with the same crop size were accepted")
+	}
+}
+
+func Test_Convert_writes_cropped_scaler_modes(t *testing.T) {
+	root := t.TempDir()
+	init_test_git(t, root)
+	t.Setenv("JTROOT", root)
+	t.Setenv("CORES", filepath.Join(root, "cores"))
+	t.Setenv("JTFRAME", filepath.Join(root, "modules", "jtframe"))
+	for name, data := range map[string]string{
+		"cores/crop/cfg/macros.def": "CORENAME=JTCROP\nJTFRAME_VERTICAL\nJTFRAME_WIDTH=296\nJTFRAME_HEIGHT=240\nJTFRAME_LF_HW=9\nJTFRAME_LF_VW=8\n",
+		"cores/crop/cfg/mame2mra.toml": `[parse]
+sourcefile=["crop.cpp"]
+[header]
+frames=[{width=8}]
+[ROM]
+regions=[{name="maincpu"}]
+`,
+		"doc/mame.xml": `<mame build="0.280"><machine name="crop" sourcefile="crop.cpp"><description>crop</description><rom name="code.bin" size="16" region="maincpu" offset="0"/><display width="296" height="240" rotate="270"/></machine></mame>`,
+	} {
+		path := filepath.Join(root, name)
+		if e := os.MkdirAll(filepath.Dir(path), 0775); e != nil {
+			t.Fatal(e)
+		}
+		if e := os.WriteFile(path, []byte(data), 0664); e != nil {
+			t.Fatal(e)
+		}
+	}
+	args := Args{Core: "crop", SkipROM: true, Xml_path: filepath.Join(root, "doc/mame.xml"), Rom_path: filepath.Join(root, "no-rom-directory")}
+	if e := args.Convert(); e != nil {
+		t.Fatal(e)
+	}
+	data, e := os.ReadFile(filepath.Join(root, "release/pocket/raw/Cores/jotego.jtcrop/video.json"))
+	if e != nil {
+		t.Fatal(e)
+	}
+	var file struct{ Video Video }
+	if e := json.Unmarshal(data, &file); e != nil {
+		t.Fatal(e)
+	}
+	modes := file.Video.Scaler_modes
+	if len(modes) != 8 {
+		t.Fatalf("got %d scaler modes", len(modes))
+	}
+	if modes[1].Width != 296 || modes[4].Width != 280 || modes[4].Height != 240 || modes[4].Rotation != 270 {
+		t.Errorf("wrong scaler modes: %+v", modes)
 	}
 }
