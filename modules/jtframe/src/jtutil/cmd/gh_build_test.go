@@ -55,7 +55,7 @@ func Test_gh_build_run_invokes_gh_sequence(t *testing.T) {
 	root := filepath.Join(tmp, "jtroot")
 	log := filepath.Join(tmp, "gh.log")
 	fake_gh := filepath.Join(tmp, "gh")
-	script := "#!/bin/sh\nprintf '%s\\n' \"$*\" >> \"$GH_LOG\"\ncase \"$1 $2\" in\n  \"workflow run\") echo https://github.com/jotego/jtcores/actions/runs/42 ;;\n  \"run view\") echo '{\"status\":\"queued\",\"conclusion\":\"\",\"jobs\":[]}' ;;\nesac\n"
+	script := "#!/bin/sh\nprintf '%s\\n' \"$*\" >> \"$GH_LOG\"\ncase \"$1 $2\" in\n  \"workflow run\") echo https://github.com/jotego/jtcores/actions/runs/42 ;;\n  \"run view\") echo '{\"status\":\"queued\",\"conclusion\":\"\",\"jobs\":[]}' ;;\n  \"run download\") mkdir -p \"$7\" ;;\nesac\n"
 	e := os.WriteFile(fake_gh, []byte(script), 0775)
 	if e != nil {
 		t.Fatal(e)
@@ -80,10 +80,10 @@ func Test_gh_build_run_invokes_gh_sequence(t *testing.T) {
 	for _, expected := range []string{
 		"workflow run compile-custom.yaml -f core=cps3,gng -f target=mister,pocket",
 		"run watch 42 --compact --exit-status --interval 10",
-		"run download 42 -n release-mister-cps3 -D " + filepath.Join(root, "release"),
-		"run download 42 -n release-pocket-cps3 -D " + filepath.Join(root, "release"),
-		"run download 42 -n release-mister-gng -D " + filepath.Join(root, "release"),
-		"run download 42 -n release-pocket-gng -D " + filepath.Join(root, "release"),
+		"run download 42 -n release-mister-cps3 -D ",
+		"run download 42 -n release-pocket-cps3 -D ",
+		"run download 42 -n release-mister-gng -D ",
+		"run download 42 -n release-pocket-gng -D ",
 	} {
 		if !strings.Contains(got, expected) {
 			t.Fatalf("missing gh call %q in:\n%s", expected, got)
@@ -99,7 +99,7 @@ func Test_gh_build_batch_uses_run_view(t *testing.T) {
 	root := filepath.Join(tmp, "jtroot")
 	log := filepath.Join(tmp, "gh.log")
 	fake_gh := filepath.Join(tmp, "gh")
-	script := "#!/bin/sh\nprintf '%s\\n' \"$*\" >> \"$GH_LOG\"\ncase \"$1 $2\" in\n  \"workflow run\") echo https://github.com/jotego/jtcores/actions/runs/42 ;;\n  \"run view\") echo '{\"status\":\"completed\",\"conclusion\":\"success\",\"jobs\":[{\"name\":\"compile (cps3, mister)\",\"status\":\"completed\",\"conclusion\":\"success\"}]}' ;;\nesac\n"
+	script := "#!/bin/sh\nprintf '%s\\n' \"$*\" >> \"$GH_LOG\"\ncase \"$1 $2\" in\n  \"workflow run\") echo https://github.com/jotego/jtcores/actions/runs/42 ;;\n  \"run view\") echo '{\"status\":\"completed\",\"conclusion\":\"success\",\"jobs\":[{\"name\":\"compile (cps3, mister)\",\"status\":\"completed\",\"conclusion\":\"success\"}]}' ;;\n  \"run download\") mkdir -p \"$7\" ;;\nesac\n"
 	e := os.WriteFile(fake_gh, []byte(script), 0775)
 	if e != nil {
 		t.Fatal(e)
@@ -126,7 +126,7 @@ func Test_gh_build_batch_uses_run_view(t *testing.T) {
 	for _, expected := range []string{
 		"workflow run compile-custom.yaml -f core=cps3 -f target=mister",
 		"run view 42 --json status,conclusion,jobs",
-		"run download 42 -n release-mister-cps3 -D " + filepath.Join(root, "release"),
+		"run download 42 -n release-mister-cps3 -D ",
 	} {
 		if !strings.Contains(got, expected) {
 			t.Fatalf("missing gh call %q in:\n%s", expected, got)
@@ -173,6 +173,7 @@ case "$1 $2" in
       exit 1
     fi
     echo '{"status":"completed","conclusion":"success","jobs":[{"name":"compile (cps3, mister)","status":"completed","conclusion":"success"}]}' ;;
+  "run download") mkdir -p "$7" ;;
 esac
 `
 	if e := os.WriteFile(fake_gh, []byte(script), 0775); e != nil {
@@ -195,7 +196,7 @@ const gh_build_404_msg = "HTTP 404: Not Found (https://api.github.com/repos/jote
 
 func Test_gh_build_retries_transient_404(t *testing.T) {
 	for _, batch := range []bool{true, false} {
-		root, log := gh_build_fake_404(t, 2, gh_build_404_msg)
+		_, log := gh_build_fake_404(t, 2, gh_build_404_msg)
 		gh_build_batch = batch
 		cfg, e := new_gh_build_config([]string{"cps3"}, []string{"mister"})
 		gh_build_batch = false
@@ -213,7 +214,7 @@ func Test_gh_build_retries_transient_404(t *testing.T) {
 		if n := strings.Count(got, "run view 42"); n != 3 {
 			t.Fatalf("batch=%v: expected 3 run view calls, got %d:\n%s", batch, n, got)
 		}
-		if !strings.Contains(got, "run download 42 -n release-mister-cps3 -D "+filepath.Join(root, "release")) {
+		if !strings.Contains(got, "run download 42 -n release-mister-cps3 -D ") {
 			t.Fatalf("batch=%v: artifact not downloaded:\n%s", batch, got)
 		}
 		if batch == strings.Contains(got, "run watch") {
@@ -251,5 +252,53 @@ func Test_gh_build_other_errors_fail_at_once(t *testing.T) {
 	buf, _ := os.ReadFile(log)
 	if n := strings.Count(string(buf), "run view 42"); n != 1 {
 		t.Fatalf("expected a single run view call, got %d:\n%s", n, buf)
+	}
+}
+
+func Test_gh_build_download_all(t *testing.T) {
+	tmp := t.TempDir()
+	t.Setenv("TMPDIR", tmp)
+	release := filepath.Join(tmp, "release")
+	script := `#!/bin/sh
+case "$5" in
+  *-slap) echo "no artifact matches any of the names or patterns provided" >&2; exit 1;;
+esac
+mkdir -p "$7/mra/_alternatives" "$7/mister"
+echo "$5" > "$7/mra/Same Game.mra"
+echo "$5" > "$7/mra/_alternatives/$5.mra"
+echo "$5" > "$7/mister/$5.rbf"
+`
+	if e := os.WriteFile(filepath.Join(tmp, "gh"), []byte(script), 0775); e != nil {
+		t.Fatal(e)
+	}
+	t.Setenv("PATH", tmp+":"+os.Getenv("PATH"))
+	if e := os.MkdirAll(filepath.Join(release, "mra"), 0775); e != nil {
+		t.Fatal(e)
+	}
+	for name, text := range map[string]string{"Same Game.mra": "a longer text than the new one\n", "Other.mra": "other\n"} {
+		if e := os.WriteFile(filepath.Join(release, "mra", name), []byte(text), 0664); e != nil {
+			t.Fatal(e)
+		}
+	}
+	cfg := &gh_build_config{cores: []string{"gng", "slap", "cps3"}, targets: []string{"mister"}, release: release, run_id: "42"}
+	e := cfg.download_all()
+	if e == nil || !strings.Contains(e.Error(), "release-mister-slap") {
+		t.Errorf("got %v, want an error about release-mister-slap", e)
+	}
+	for name, want := range map[string]string{
+		"mra/Same Game.mra": "release-mister-cps3\n",
+		"mra/Other.mra":     "other\n",
+		"mra/_alternatives/release-mister-gng.mra": "release-mister-gng\n",
+		"mister/release-mister-gng.rbf":            "release-mister-gng\n",
+		"mister/release-mister-cps3.rbf":           "release-mister-cps3\n",
+	} {
+		got, e := os.ReadFile(filepath.Join(release, name))
+		if e != nil || string(got) != want {
+			t.Errorf("%s: got %q, %v, want %q", name, got, e, want)
+		}
+	}
+	left, _ := filepath.Glob(filepath.Join(tmp, "jtutil-gh-build-*"))
+	if len(left) != 0 {
+		t.Errorf("temporary folder not removed: %v", left)
 	}
 }

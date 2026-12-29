@@ -6,16 +6,20 @@ package cmd
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io/fs"
 	"jotego/jtframe/common"
 	"net/url"
 	"os"
 	"os/exec"
+	"os/signal"
 	"path"
 	"path/filepath"
 	"strings"
+	"syscall"
 	"time"
 
 	"github.com/spf13/cobra"
@@ -113,21 +117,56 @@ func (cfg *gh_build_config) run() error {
 	if e != nil {
 		return e
 	}
-	e = os.MkdirAll(cfg.release, 0775)
+	return cfg.download_all()
+}
+
+func (cfg *gh_build_config) download_all() error {
+	work, e := common.MkdirTemp("jtutil-gh-build-")
 	if e != nil {
 		return e
 	}
+	defer os.RemoveAll(work)
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	var failed []error
 	for _, core := range cfg.cores {
 		for _, target := range cfg.targets {
+			if ctx.Err() != nil {
+				return errors.Join(append(failed, ctx.Err())...)
+			}
 			artifact := "release-" + target + "-" + core
 			fmt.Printf("Downloading %s into %s\n", artifact, cfg.release)
-			e = cfg.gh_run("run", "download", cfg.run_id, "-n", artifact, "-D", cfg.release)
-			if e != nil {
-				return e
+			if e := cfg.download(filepath.Join(work, artifact), artifact); e != nil {
+				failed = append(failed, fmt.Errorf("%s: %w", artifact, e))
 			}
 		}
 	}
-	return nil
+	return errors.Join(failed...)
+}
+
+func (cfg *gh_build_config) download(folder, artifact string) error {
+	if e := cfg.gh_run("run", "download", cfg.run_id, "-n", artifact, "-D", folder); e != nil {
+		return e
+	}
+	defer os.RemoveAll(folder)
+	return cfg.copy_to_release(folder)
+}
+
+func (cfg *gh_build_config) copy_to_release(folder string) error {
+	return filepath.WalkDir(folder, func(src string, entry fs.DirEntry, e error) error {
+		if e != nil {
+			return e
+		}
+		rel, e := filepath.Rel(folder, src)
+		if e != nil {
+			return e
+		}
+		dst := filepath.Join(cfg.release, rel)
+		if entry.IsDir() {
+			return os.MkdirAll(dst, 0775)
+		}
+		return common.CopyFile(src, dst, 0664)
+	})
 }
 
 func (cfg *gh_build_config) wait() error {
