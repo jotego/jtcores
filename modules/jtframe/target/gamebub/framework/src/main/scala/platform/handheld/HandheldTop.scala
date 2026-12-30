@@ -141,11 +141,20 @@ class HandheldTop[T <: Core](coreFactory: () => T, revision: Revision) extends M
     /** HDMI */
     val hdmiEnable = Output(Bool())
     val hdmiClockPowerDown = Output(Bool())
+    val hdmiExactClockSelected = Input(Bool())
+    val hdmiExactAudioStep = Input(UInt(24.W))
     val hdmiAudioClock = Output(Clock())
     val hdmiAudio = Output(Vec(2, UInt(16.W)))
     val hdmiRgb = Output(UInt(24.W))
     val hdmiCx = Input(UInt(10.W))
     val hdmiCy = Input(UInt(10.W))
+  val hdmiFrameWidth = Input(UInt(10.W))
+  val hdmiFrameHeight = Input(UInt(10.W))
+  val hdmiNativeActive = Input(Bool())
+  val hdmiPhaseAdjust = Output(UInt(2.W))
+  val hdmiNativeRequested = Output(Bool())
+  val hdmiNativeHTotal = Output(UInt(10.W))
+  val hdmiNativeVTotal = Output(UInt(10.W))
 
     /** Raw button input, not registered or inverted. */
     val buttons = Input(new InputBasicV0.Buttons)
@@ -217,6 +226,9 @@ class HandheldTop[T <: Core](coreFactory: () => T, revision: Revision) extends M
     aspectX: Int,
     aspectY: Int,
     integerRequested: Bool,
+    hdmiNativeRequested: Bool,
+    hdmiNativeHTotal: Int,
+    hdmiNativeVTotal: Int,
   ) = core.getInterface("video") match {
     case Some(video: VideoV0) => {
       coreVideo.dataR := video.data.r
@@ -236,11 +248,18 @@ class HandheldTop[T <: Core](coreFactory: () => T, revision: Revision) extends M
         video.aspectX,
         video.aspectY,
         video.integerScale,
+        video.hdmiNative,
+        video.hdmiNativeHTotal,
+        video.hdmiNativeVTotal,
       )
     }
     case Some(x) => throw new CoreException("Unknown 'video': " + x.getClass())
     case None => throw new CoreException("'video' is required")
   }
+
+  io.hdmiNativeRequested := hdmiNativeRequested
+  io.hdmiNativeHTotal := hdmiNativeHTotal.U
+  io.hdmiNativeVTotal := hdmiNativeVTotal.U
 
   // Video filter
   val videoFilterIn = Wire(ColorRGB(videoColorDepthR, videoColorDepthG, videoColorDepthB))
@@ -610,6 +629,21 @@ class HandheldTop[T <: Core](coreFactory: () => T, revision: Revision) extends M
 
   val reset_av = withClock(io.clock_av) { XpmCdcSyncRst(reset) }
   val displayReadingFrame = Wire(UInt(1.W))
+  val hdmiLines = Option.when(hdmiNativeHTotal != 858 || hdmiNativeVTotal != 525) {
+    val lines = Module(new GameBubHdmiLines(
+      videoWidth, videoHeight, videoColorDepthR + videoColorDepthG + videoColorDepthB
+    ))
+    lines.io.src_clk := clock
+    lines.io.src_reset := reset.asBool
+    lines.io.src_vblank := coreVideo.vblank
+    lines.io.dst_clk := io.clock_av
+    lines.io.dst_reset := reset_av.asBool
+    lines.io.hdmi_x := io.hdmiCx
+    lines.io.hdmi_y := io.hdmiCy
+    lines.io.frame_height := io.hdmiFrameHeight
+    lines
+  }
+  io.hdmiPhaseAdjust := hdmiLines.map(_.io.v_adjust).getOrElse(0.U)
   withClockAndReset (clock = io.clock_av, reset = reset_av) {
     val videoX = Wire(UInt(10.W))
     val videoY = Wire(UInt(10.W))
@@ -626,7 +660,8 @@ class HandheldTop[T <: Core](coreFactory: () => T, revision: Revision) extends M
     val framebufferRead = framebuffer.io.pixel.asTypeOf(ColorRGB(videoColorDepthR, videoColorDepthG, videoColorDepthB))
 
     // Apply core video filter
-    videoFilterIn := framebufferRead
+    val hdmiVideoRead = WireDefault(framebufferRead)
+    videoFilterIn := hdmiVideoRead
     val framebufferColor = videoFilterOut
     videoFilterReset := reset_av
 
@@ -685,8 +720,8 @@ class HandheldTop[T <: Core](coreFactory: () => T, revision: Revision) extends M
      * HDMI audio and video signal output
      * Video ID Code 2: 720x480 @ 60Hz
      */
-    val hdmiFrameWidth = 858
-    val hdmiFrameHeight = 525
+    val hdmiFrameWidth = io.hdmiFrameWidth
+    val hdmiFrameHeight = io.hdmiFrameHeight
     io.hdmiAudio := VecInit(audioData.left.asUInt, audioData.right.asUInt)
     io.hdmiAudioClock := DontCare
     // Pad to 24-bit RGB.
@@ -707,10 +742,21 @@ class HandheldTop[T <: Core](coreFactory: () => T, revision: Revision) extends M
     scaler.io.hdmi := hdmiEnable
     scaler.io.x := videoX
     scaler.io.y := videoY
-    val hdmiFramePulse = io.hdmiCy === (hdmiFrameHeight - 1).U
+    val hdmiFramePulse = io.hdmiCy === (hdmiFrameHeight - 1.U)
     scaler.io.vblank := Mux(hdmiEnable, hdmiFramePulse, dpiDriverIo.signals.vsync)
     framebufferReadAddress := scaler.io.address
-    framebuffer.io.displayRead := scaler.io.read
+    val streaming = hdmiEnable && io.hdmiNativeActive && hdmiLines.isDefined.B
+    framebuffer.io.displayRead := scaler.io.read && !streaming
+    hdmiLines.foreach { lines =>
+      lines.io.native_active := streaming
+      lines.io.read_enable := scaler.io.read
+      lines.io.read_x := scaler.io.sourceX
+      lines.io.read_y := scaler.io.sourceY
+      val pixel = ShiftRegister(lines.io.pixel, framebuffer.latency - 1)
+      when (streaming) {
+        hdmiVideoRead := pixel.asTypeOf(framebufferRead)
+      }
+    }
     framebufferInBounds := scaler.io.visible
 
     when (hdmiEnable) {
@@ -724,9 +770,9 @@ class HandheldTop[T <: Core](coreFactory: () => T, revision: Revision) extends M
       when (io.hdmiCx >= screenWidth.U) {
         // Make it so that adding wraps around to 0.
         // (frameWidth - 1) should be (2**width - 1)
-        videoX := io.hdmiCx + ((1 << io.hdmiCx.getWidth) - hdmiFrameWidth).U
+        videoX := io.hdmiCx - hdmiFrameWidth
         videoY := io.hdmiCy + 1.U
-        when (io.hdmiCy === (hdmiFrameHeight - 1).U) {
+        when (io.hdmiCy === (hdmiFrameHeight - 1.U)) {
           videoY := 0.U
         }
       }
@@ -750,12 +796,20 @@ class HandheldTop[T <: Core](coreFactory: () => T, revision: Revision) extends M
           videoY < (overlayOffsetY + (overlayHeight * overlayScale)).U
 
       // HDMI Audio
-      val audioClock = RegInit(false.B)
-      val audioCounter = Counter(27027000 / (48000 * 2))
-      when (audioCounter.inc()) {
-        audioClock := !audioClock
+      val exactClock = XpmCdcSingle(clock, io.hdmiExactClockSelected)
+      val standardAudio = RegInit(false.B)
+      val standardCounter = Counter(27027000 / (48000 * 2))
+      when (standardCounter.inc()) {
+        standardAudio := !standardAudio
       }
-      io.hdmiAudioClock := audioClock.asClock
+      val exactAudio = RegInit(false.B)
+      val audioPhase = RegInit(0.U(24.W))
+      val audioSum = audioPhase +& io.hdmiExactAudioStep
+      audioPhase := audioSum(23, 0)
+      when (audioSum(24)) {
+        exactAudio := !exactAudio
+      }
+      io.hdmiAudioClock := Mux(exactClock, exactAudio, standardAudio).asClock
     } .otherwise {
       val screenWidth = revision.displayWidth
       val screenHeight = revision.displayHeight
@@ -908,6 +962,12 @@ class HandheldTop[T <: Core](coreFactory: () => T, revision: Revision) extends M
     framebuffer.io.writePage := framebufferWriteIndex
     framebuffer.io.writeAddress := address
     framebuffer.io.writePixel := data.asUInt
+    hdmiLines.foreach { lines =>
+      lines.io.src_write := coreVideo.dataEnable && !coreVideo.hblank
+      lines.io.src_x := framebufferX
+      lines.io.src_y := framebufferY
+      lines.io.src_pixel := data.asUInt
+    }
 
     when (vblankEdge) {
       when (!controlFramebufferLock && !regDropFrame) {

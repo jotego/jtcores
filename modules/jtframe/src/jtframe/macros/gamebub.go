@@ -43,7 +43,7 @@ func make_gamebub_clocks() (int, error) {
 	Set("JTFRAME_MCLK", strconv.Itoa(hz.system))
 	Set("GAMEBUB_DISPLAY_HZ", strconv.Itoa(hz.display))
 	Set("GAMEBUB_SPI_HZ", strconv.Itoa(hz.spi))
-	return hz.system, nil
+	return hz.system, make_gamebub_hdmi(hz.system)
 }
 
 // Handwritten memory maps cannot tell us which addresses are writable.

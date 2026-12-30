@@ -19,6 +19,8 @@ class JTCore extends Module with Core {
       {{if .Macros.GAMEBUB_WIDE}}3, 3, 3{{else}}4, 4, 4{{end}}, period,
       aspectX = {{.Macros.JTFRAME_ARX}},
       aspectY = {{.Macros.JTFRAME_ARY}},
+      hdmiNativeHTotal = {{.Macros.GAMEBUB_HDMI_HTOTAL}},
+      hdmiNativeVTotal = {{.Macros.GAMEBUB_HDMI_VTOTAL}},
       framebufferInSram = {{if .Macros.GAMEBUB_FB_SRAM}}true{{else}}false{{end}},
     )
     val audio = new AudioV0()

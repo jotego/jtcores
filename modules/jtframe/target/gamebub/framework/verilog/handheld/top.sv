@@ -1,3 +1,7 @@
+`ifdef GAMEBUB_JTFRAME_DEFS
+`include "jtframe_defs.svh"
+`endif
+
 `default_nettype none
 
 module top_handheld (
@@ -138,6 +142,7 @@ module top_handheld (
     logic clk_av;
     logic clk_hdmi_locked;
     logic clk_hdmi_power_down;
+    logic hdmi_enable;
 
     // Manually construct IBUF for 50Mhz input clock to share between multiple MMCMs.
     wire clk_in_50mhz;
@@ -145,6 +150,35 @@ module top_handheld (
         .O (clk_in_50mhz),
         .I (clk_50mhz)
     );
+    logic hdmi_native_requested, hdmi_native_active;
+    wire hdmi_use_native_raster, exact_selected;
+`ifdef GAMEBUB_HDMI_MMCM_MULT
+    wire standard_pixel, standard_serial, standard_lock;
+    wire exact_pixel, exact_serial, exact_lock;
+    exact_hdmi_pair standard_clock(
+        .ref_clk(clk_in_50mhz), .reset(pll_reset), .power_down(clk_hdmi_power_down),
+        .pixel(standard_pixel), .serial(standard_serial), .locked(standard_lock)
+    );
+    exact_hdmi_pair #(
+        .INPUT_PERIOD(`GAMEBUB_HDMI_MMCM_PERIOD), .MULTIPLY(`GAMEBUB_HDMI_MMCM_MULT),
+        .DIVIDE(`GAMEBUB_HDMI_MMCM_DIV), .SERIAL_DIVIDE(`GAMEBUB_HDMI_MMCM_SER_DIV), .DERIVED(1)
+    ) native_clock(
+        .ref_clk(clk_sys), .reset(pll_reset || !clk_sys_locked), .power_down(clk_hdmi_power_down),
+        .pixel(exact_pixel), .serial(exact_serial), .locked(exact_lock)
+    );
+    exact_hdmi_switch output_clock(
+        .sys_clk(clk_sys), .reset(reset), .power_down(clk_hdmi_power_down),
+        .request_exact(hdmi_enable && hdmi_native_requested),
+        .standard_locked(standard_lock), .exact_locked(exact_lock),
+        .selected_exact(exact_selected), .output_ready(clk_hdmi_locked)
+    );
+    BUFGMUX_CTRL hdmi_pixel_mux(.I0(standard_pixel), .I1(exact_pixel), .S(exact_selected), .O(clk_hdmi));
+    BUFGMUX_CTRL hdmi_serial_mux(.I0(standard_serial), .I1(exact_serial), .S(exact_selected), .O(clk_hdmi_x5));
+
+
+    assign hdmi_use_native_raster = exact_selected;
+    localparam [23:0] HDMI_EXACT_AUDIO_STEP = 24'(`GAMEBUB_HDMI_AUDIO_STEP);
+`else
     clk_wiz_hdmi_clk_wiz clk_wiz_hdmi(
         .reset(pll_reset),
         .locked(clk_hdmi_locked),
@@ -153,6 +187,10 @@ module top_handheld (
         .clk_out_hdmi(clk_hdmi),
         .clk_out_hdmi_x5(clk_hdmi_x5)
     );
+    assign exact_selected = 1'b0;
+    assign hdmi_use_native_raster = hdmi_native_requested;
+    localparam [23:0] HDMI_EXACT_AUDIO_STEP = 24'd0;
+`endif
 
     // Manual BUFH in case Vivado places the two MMCMs in different top/bottom halves
     wire clk_hdmi_bufh;
@@ -161,7 +199,6 @@ module top_handheld (
         .I(clk_hdmi)
     );
     // AV clock mux, select between clk_dpi and clk_hdmi
-    logic hdmi_enable;
     BUFGMUX_CTRL bufgmux_av (
        .O(clk_av),
        .I0(clk_dpi),
@@ -209,6 +246,9 @@ module top_handheld (
     logic [1:0] inner_sdram_dqm;
 
     logic hdmi_audio_clock;
+    wire [9:0] hdmi_native_htotal, hdmi_native_vtotal;
+    wire [9:0] hdmi_frame_width, hdmi_frame_height;
+    wire [1:0] hdmi_phase_adjust;
     logic [15:0] hdmi_audio [1:0];
     logic [23:0] hdmi_rgb;
     logic [9:0] hdmi_cx;
@@ -265,6 +305,8 @@ module top_handheld (
         .io_dac_data(dac_din),
 
         .io_hdmiEnable(hdmi_enable),
+        .io_hdmiExactClockSelected(exact_selected),
+        .io_hdmiExactAudioStep(HDMI_EXACT_AUDIO_STEP),
         .io_hdmiClockPowerDown(clk_hdmi_power_down),
         .io_hdmiAudioClock(hdmi_audio_clock),
         .io_hdmiAudio_0(hdmi_audio[0]),
@@ -272,6 +314,13 @@ module top_handheld (
         .io_hdmiRgb(hdmi_rgb),
         .io_hdmiCx(hdmi_cx),
         .io_hdmiCy(hdmi_cy),
+        .io_hdmiFrameWidth(hdmi_frame_width),
+        .io_hdmiFrameHeight(hdmi_frame_height),
+        .io_hdmiNativeActive(hdmi_native_active),
+        .io_hdmiPhaseAdjust(hdmi_phase_adjust),
+        .io_hdmiNativeRequested(hdmi_native_requested),
+        .io_hdmiNativeHTotal(hdmi_native_htotal),
+        .io_hdmiNativeVTotal(hdmi_native_vtotal),
 
         .io_buttons_a(btn_a),
         .io_buttons_b(btn_b),
@@ -446,7 +495,14 @@ module top_handheld (
         .tmds(hdmi_tmds_data),
         .tmds_clock(hdmi_tmds_clock),
         .cx(hdmi_cx),
-        .cy(hdmi_cy)
+        .cy(hdmi_cy),
+        .native_requested(hdmi_use_native_raster),
+        .native_active(hdmi_native_active),
+        .native_v_adjust(hdmi_phase_adjust),
+        .native_htotal(hdmi_native_htotal),
+        .native_vtotal(hdmi_native_vtotal),
+        .frame_width(hdmi_frame_width),
+        .frame_height(hdmi_frame_height)
     );
 `ifdef BOARD_REV_1
     defparam hdmi.INVERT_D0 = 1;
