@@ -143,6 +143,12 @@ func TestReviewPagesAndActions(t *testing.T) {
 	if code != 200 || !strings.Contains(body, "1/2 frames differ") || !strings.Contains(body, "/diff/cps1/sf2/frame_00000100.png") || !strings.Contains(body, `next: <a href="/core/dd">`) {
 		t.Fatalf("core page %d %s", code, body)
 	}
+	if n := strings.Count(body, `<div class="player">`); n != 3 {
+		t.Errorf("%d players for 3 games", n)
+	}
+	if !strings.Contains(body, `<div class="frame differs" data-frame="100">`) || !strings.Contains(body, `<div class="frame" data-frame="200">`) {
+		t.Error("the player cannot read the frame numbers")
+	}
 	if strings.Contains(body, "/diff/cps1/sf2/frame_00000200.png") {
 		t.Error("a matching frame has a difference image")
 	}
@@ -236,6 +242,9 @@ func TestReviewRefs(t *testing.T) {
 	if !strings.Contains(body, "/file/cps1/ffight/ref/frame_00000100.png") || !strings.Contains(body, "reject_ref('cps1','ffight')") {
 		t.Errorf("references page misses ffight: %s", body)
 	}
+	if n := strings.Count(body, `<div class="player">`); n != 2 || !strings.Contains(body, `<div class="frame" data-frame="100">`) {
+		t.Errorf("%d players for 2 references", n)
+	}
 	if strings.Contains(body, "reject_ref('cps1','sf2')") || !strings.Contains(body, "has fail frames") {
 		t.Errorf("sf2 has fail frames but its reference can be rejected: %s", body)
 	}
@@ -286,8 +295,8 @@ func TestReviewAudio(t *testing.T) {
 	page, _ := io.ReadAll(res.Body)
 	res.Body.Close()
 	for _, want := range []string{"<span>0/1 frames differ</span> · <span class=\"bad\">audio 1/2 frames differ</span>", "fail · <span class=\"bad\">audio too silent, 4% audible</span>",
-		`ref <audio controls preload="none" src="/file/circus/circusc/ref/audio.flac">`,
-		`capture <audio controls preload="none" src="/file/circus/circusc/fail/audio.flac">`} {
+		`ref <audio controls preload="none" data-last="2" src="/file/circus/circusc/ref/audio.flac">`,
+		`capture <audio controls preload="none" data-last="2" src="/file/circus/circusc/fail/audio.flac">`} {
 		if !strings.Contains(string(page), want) {
 			t.Errorf("the page lacks %q", want)
 		}
@@ -379,6 +388,9 @@ func TestReviewFoldsMatchingVideo(t *testing.T) {
 	for _, g := range page.Games {
 		if want := g.Set == "sf2"; g.VideoPass() != want {
 			t.Errorf("%s: VideoPass=%v", g.Set, !want)
+		}
+		if g.Set == "mvsc" && (g.Last != 100 || g.RefLast != 200) {
+			t.Errorf("mvsc ends at %d and its ref at %d", g.Last, g.RefLast)
 		}
 	}
 	server := httptest.NewServer(review_handler(root))

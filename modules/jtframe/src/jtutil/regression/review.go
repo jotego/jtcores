@@ -32,6 +32,7 @@ type review_game struct {
 	Frames          []review_frame
 	Differ          int
 	RefFrames       int      // fail/ only: PNG frames in ref
+	Last, RefLast   int      // last frame of the slot and, in fail/ only, of ref
 	Files           []string // the non-PNG files of the slot, like Main logs
 	Log             []string // last lines of the game log
 	Audio, RefAudio bool     // audio.flac in the slot and in ref
@@ -312,8 +313,9 @@ func review_read_game(game, core, set, slot string) (review_game, error) {
 			continue
 		}
 		f := review_frame{Name: name, Frame: -1}
-		if n, e := strconv.Atoi(strings.TrimSuffix(strings.TrimPrefix(name, "frame_"), ".png")); e == nil {
+		if n, e := frame_number(name); e == nil {
 			f.Frame = n
+			g.Last = max(g.Last, n)
 		}
 		f.W, f.H = png_size(filepath.Join(game, slot, name))
 		if slot == "fail" {
@@ -330,6 +332,9 @@ func review_read_game(game, core, set, slot string) (review_game, error) {
 			for _, entry := range refs {
 				if !entry.IsDir() && review_file(entry.Name()) && strings.HasSuffix(entry.Name(), ".png") {
 					g.RefFrames++
+					if n, e := frame_number(entry.Name()); e == nil {
+						g.RefLast = max(g.RefLast, n)
+					}
 				}
 			}
 		}
@@ -359,6 +364,10 @@ func review_read_game(game, core, set, slot string) (review_game, error) {
 		}
 	}
 	return g, nil
+}
+
+func frame_number(name string) (int, error) {
+	return strconv.Atoi(strings.TrimSuffix(strings.TrimPrefix(name, "frame_"), ".png"))
 }
 
 func png_size(path string) (int, int) {
@@ -421,6 +430,9 @@ func diff_image(ref_path, fail_path string) (image.Image, error) {
 	return out, nil
 }
 
+const review_player = `<div class="player"><button onclick="play(this)">play</button>
+<input type="range" min="0" max="0" value="0" autocomplete="off" oninput="seek(this)" aria-label="frame"> <span class="at"></span><div class="screen"></div></div>`
+
 const review_style = `<style>
 :root { --bg:#fafafa; --fg:#222; --muted:#777; --line:#ddd; --card:#fff; --bad:#c0392b; --accent:#2766c4; }
 @media (prefers-color-scheme: dark) { :root { --bg:#181818; --fg:#ddd; --muted:#999; --line:#333; --card:#222; --bad:#e74c3c; --accent:#6aa0ff; } }
@@ -439,6 +451,8 @@ summary { cursor:pointer; color:var(--muted); margin:4px 0; }
 .frame img { display:block; image-rendering:pixelated; height:auto; }
 .frame.differs { outline:2px solid var(--bad); padding:2px; }
 .trio { display:flex; gap:2px; }
+.player { margin:6px 0; } .player button { min-width:70px; } .player input { width:300px; vertical-align:middle; }
+.screen { zoom:calc(var(--zoom,.5) * 2); display:flex; gap:6px; } .screen img { display:block; image-rendering:pixelated; height:auto; }
 .filters { display:flex; flex-wrap:wrap; gap:8px; align-items:center; } .sep { width:12px; }
 .chip { color:var(--fg); text-decoration:none; padding:3px 12px; border:1px solid var(--line); border-radius:14px; background:var(--card); }
 .chip.on { background:var(--accent); border-color:var(--accent); color:var(--bg); }
@@ -467,9 +481,90 @@ function reject_ref(core, set) { if (confirm('Move the reference of ' + set + ' 
 function toggle(box) { box.closest('.game').classList.toggle('excluded', box.checked); count(); }
 function selected() { return [...document.querySelectorAll('.game[data-pending]')].filter(g => !g.querySelector('.exclude').checked).map(g => g.dataset.set); }
 function zoom(z) { document.documentElement.style.setProperty('--zoom', z); try { localStorage.setItem('zoom', z); } catch (e) {} }
+const players = new Map(), silent_ms = 1000 / 1.2;
+function player(el) {
+	const game = el.closest('.game'), box = game && game.querySelector('.player');
+	if (!box) return null;
+	if (!players.has(box)) {
+		const pairs = game.querySelector('.trio');
+		const steps = [...game.querySelectorAll('.frame')].map(f => {
+			const srcs = [...f.querySelectorAll('img')];
+			const pair = pairs ? [srcs[0], srcs[1] || srcs[0]] : [srcs[0]];
+			return {frame: Number(f.dataset.frame), imgs: pair.map(s => { const i = new Image(s.getAttribute('width'), s.getAttribute('height')); i.decoding = 'sync'; i.src = s.src; return i; }), differs: srcs.length > 1};
+		});
+		players.set(box, {box, steps, at: -1, timer: 0, tick: 0, want: -1, audio: [...game.querySelectorAll('audio')].pop()});
+	}
+	return players.get(box);
+}
+function ready(step) { return Promise.all(step.imgs.map(i => i.decode().catch(() => {}))); }
+function show(p, at) {
+	if (at == p.at) return;
+	const step = p.steps[at];
+	p.at = at;
+	p.box.querySelector('input').value = at;
+	p.box.querySelector('.at').textContent = 'frame ' + step.frame + (step.imgs.length > 1 ? ': ref · capture' + (step.differs ? '' : ', equal') : '');
+	ready(step).then(() => {
+		if (p.at != at) return;
+		p.box.querySelector('.screen').replaceChildren(...step.imgs);
+		if (at + 1 < p.steps.length) ready(p.steps[at + 1]);
+	});
+}
+function label(p, text) { p.box.querySelector('button').textContent = text; }
+function stop_silent(p) { if (p.timer) { clearInterval(p.timer); p.timer = 0; label(p, 'play'); } }
+function play_silent(p) {
+	if (p.timer) { stop_silent(p); return; }
+	document.querySelectorAll('audio').forEach(a => a.pause());
+	players.forEach(stop_silent);
+	const last = p.steps.length - 1;
+	show(p, p.at == last ? 0 : Math.max(p.at, 0));
+	label(p, 'pause');
+	p.timer = setInterval(() => { if (p.at < last) show(p, p.at + 1); if (p.at == last) stop_silent(p); }, silent_ms);
+}
+function play(button) {
+	const p = player(button);
+	if (!p.audio) play_silent(p);
+	else if (p.audio.paused) p.audio.play().catch(() => {});
+	else p.audio.pause();
+}
+function follow(p) {
+	const a = p.audio;
+	if (p.want >= 0 || !(a.duration > 0)) return;
+	const frame = a.currentTime / a.duration * a.dataset.last + .5;
+	let at = 0;
+	while (at + 1 < p.steps.length && p.steps[at + 1].frame <= frame) at++;
+	show(p, at);
+}
+function track(p) { follow(p); if (!p.audio.paused) p.tick = requestAnimationFrame(() => track(p)); }
+function move_audio(p) {
+	const a = p.audio;
+	if (p.want < 0 || !(a.duration > 0)) return;
+	a.currentTime = p.want ? Math.min(p.steps[p.want].frame / a.dataset.last, 1) * a.duration : 0;
+	p.want = -1;
+}
+function seek(range) {
+	const p = player(range), at = Number(range.value);
+	show(p, at);
+	if (!p.audio) return;
+	p.want = at;
+	p.audio.preload = 'metadata';
+	move_audio(p);
+}
+const on_audio = {
+	play(p) { players.forEach(stop_silent); label(p, 'pause'); cancelAnimationFrame(p.tick); track(p); },
+	pause(p) { label(p, 'play'); },
+	ended(p) { label(p, 'play'); follow(p); },
+	seeked: follow,
+	loadedmetadata: move_audio,
+};
+for (const type in on_audio) document.addEventListener(type, e => {
+	const p = player(e.target);
+	if (!p) return;
+	if (type == 'play') p.audio = e.target;
+	if (p.audio == e.target) on_audio[type](p);
+}, true);
 function count() { const n = document.getElementById('count'); if (n) n.textContent = selected().length; }
 document.addEventListener('play', e => { document.querySelectorAll('audio').forEach(a => { if (a != e.target) a.pause(); }); }, true);
-document.addEventListener('DOMContentLoaded', () => { try { const z = localStorage.getItem('zoom'); if (z) zoom(z); } catch (e) {} document.querySelectorAll('.exclude').forEach(b => b.closest('.game').classList.toggle('excluded', b.checked)); count(); });
+document.addEventListener('DOMContentLoaded', () => { try { const z = localStorage.getItem('zoom'); if (z) zoom(z); } catch (e) {} document.querySelectorAll('.player').forEach(b => { b.querySelector('input').max = b.closest('.game').querySelectorAll('.frame').length - 1; }); document.querySelectorAll('.exclude').forEach(b => b.closest('.game').classList.toggle('excluded', b.checked)); count(); });
 </script>`
 
 var review_core_tmpl = template.Must(template.New("core").Parse(`<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -485,17 +580,18 @@ var review_core_tmpl = template.Must(template.New("core").Parse(`<!doctype html>
 <button onclick="post('/reject','{{$core}}',['{{.Set}}'])">reject</button></h2>
 {{if .Log}}<pre>{{range .Log}}{{.}}
 {{end}}</pre>{{end}}
-{{$g := .}}{{if .Audio}}<p class="audio">{{if and (eq .Slot "fail") .RefAudio}}ref <audio controls preload="none" src="/file/{{$core}}/{{.Set}}/ref/audio.flac"></audio> {{end}}capture <audio controls preload="none" src="/file/{{$core}}/{{.Set}}/{{.Slot}}/audio.flac"></audio></p>
+{{$g := .}}{{if .Audio}}<p class="audio">{{if and (eq .Slot "fail") .RefAudio}}ref <audio controls preload="none" data-last="{{.RefLast}}" src="/file/{{$core}}/{{.Set}}/ref/audio.flac"></audio> {{end}}capture <audio controls preload="none" data-last="{{.Last}}" src="/file/{{$core}}/{{.Set}}/{{.Slot}}/audio.flac"></audio></p>
 {{if .Levels}}<table class="levels"><tr><th></th><th>loudness</th><th>peak</th><th>audible</th><th>saturation</th></tr>
 {{range .Levels}}<tr><td>{{.Name}}</td><td{{if .Changed}} class="changed"{{end}}>{{.Loudness}}</td><td>{{.Peak}}</td><td>{{.Audible}}</td><td{{if .Clipped}} class="changed"{{end}}>{{.SndPeak}}</td></tr>
 {{end}}</table>{{end}}{{end}}
+{{if .Frames}}` + review_player + `{{end}}
 {{if .VideoPass}}<details><summary>video matches ref: {{len .Frames}} frames</summary>{{end}}
-<div class="frames">{{range .Frames}}{{if .Differs}}<div class="frame differs"><div class="trio">
+<div class="frames">{{range .Frames}}{{if .Differs}}<div class="frame differs" data-frame="{{.Frame}}"><div class="trio">
 <a href="/file/{{$core}}/{{$g.Set}}/ref/{{.Name}}" target="_blank"><img loading="lazy" width="{{.W}}" height="{{.H}}" src="/file/{{$core}}/{{$g.Set}}/ref/{{.Name}}" title="ref"></a>
 <a href="/file/{{$core}}/{{$g.Set}}/fail/{{.Name}}" target="_blank"><img loading="lazy" width="{{.W}}" height="{{.H}}" src="/file/{{$core}}/{{$g.Set}}/fail/{{.Name}}" title="capture"></a>
 <a href="/diff/{{$core}}/{{$g.Set}}/{{.Name}}" target="_blank"><img loading="lazy" width="{{.W}}" height="{{.H}}" src="/diff/{{$core}}/{{$g.Set}}/{{.Name}}" title="differences"></a></div>
 {{.Frame}}: ref · capture · differences</div>
-{{else}}<div class="frame"><a href="/file/{{$core}}/{{$g.Set}}/{{$g.Slot}}/{{.Name}}" target="_blank"><img loading="lazy" width="{{.W}}" height="{{.H}}" src="/file/{{$core}}/{{$g.Set}}/{{$g.Slot}}/{{.Name}}"></a>{{.Frame}}</div>
+{{else}}<div class="frame" data-frame="{{.Frame}}"><a href="/file/{{$core}}/{{$g.Set}}/{{$g.Slot}}/{{.Name}}" target="_blank"><img loading="lazy" width="{{.W}}" height="{{.H}}" src="/file/{{$core}}/{{$g.Set}}/{{$g.Slot}}/{{.Name}}"></a>{{.Frame}}</div>
 {{end}}{{end}}</div>{{if .VideoPass}}</details>{{end}}
 {{if .Files}}<p>{{range .Files}}<a href="/file/{{$core}}/{{$g.Set}}/{{$g.Slot}}/{{.}}" target="_blank">{{.}}</a> {{end}}</p>{{end}}
 </div>{{end}}
@@ -518,11 +614,12 @@ var review_refs_tmpl = template.Must(template.New("refs").Parse(`<!doctype html>
 {{else}}<button onclick="reject_ref('{{$core}}','{{.Set}}')">reject reference</button>{{end}}</h2>
 {{if .Log}}<pre>{{range .Log}}{{.}}
 {{end}}</pre>{{end}}
-{{if .Audio}}<p class="audio">ref <audio controls preload="none" src="/file/{{$core}}/{{.Set}}/ref/audio.flac"></audio></p>
+{{if .Audio}}<p class="audio">ref <audio controls preload="none" data-last="{{.Last}}" src="/file/{{$core}}/{{.Set}}/ref/audio.flac"></audio></p>
 {{if .Levels}}<table class="levels"><tr><th></th><th>loudness</th><th>peak</th><th>audible</th><th>saturation</th></tr>
 {{range .Levels}}<tr><td>{{.Name}}</td><td>{{.Loudness}}</td><td>{{.Peak}}</td><td>{{.Audible}}</td><td{{if .Clipped}} class="changed"{{end}}>{{.SndPeak}}</td></tr>
 {{end}}</table>{{end}}{{end}}
-<div class="frames">{{range .Frames}}<div class="frame"><a href="/file/{{$core}}/{{$g.Set}}/ref/{{.Name}}" target="_blank"><img loading="lazy" width="{{.W}}" height="{{.H}}" src="/file/{{$core}}/{{$g.Set}}/ref/{{.Name}}"></a>{{.Frame}}</div>
+{{if .Frames}}` + review_player + `{{end}}
+<div class="frames">{{range .Frames}}<div class="frame" data-frame="{{.Frame}}"><a href="/file/{{$core}}/{{$g.Set}}/ref/{{.Name}}" target="_blank"><img loading="lazy" width="{{.W}}" height="{{.H}}" src="/file/{{$core}}/{{$g.Set}}/ref/{{.Name}}"></a>{{.Frame}}</div>
 {{end}}</div>
 </div>{{end}}
 <div class="bar"><span>A rejected reference moves to rejected/ and the next capture of the game is new.</span>

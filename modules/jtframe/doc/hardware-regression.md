@@ -475,6 +475,14 @@ that is not excluded. When no pending game is left in the core, the page moves
 to the next core with pending games, or to the first page after the last one.
 Error games list their Main logs, and rejected games their names.
 
+The `play` button of each game shows its frames as an animation in step with the
+music of `audio.flac`: each frame appears at its time in the audio, and both end
+together. The audio controls and the slider move the two of them. For a `fail`
+game with differing frames, the reference is on the left and the capture on the
+right; the button plays the audio of the capture, and the controls of the `ref`
+audio also move the animation. A game without audio plays at 1.2 frames per
+second. The references page has the same player.
+
 The references page of a core, linked from the first page and the core page,
 shows the `ref/` frames and audio of each game. Its level table has a second row
 with the latest run that measured the game, because older references have no
