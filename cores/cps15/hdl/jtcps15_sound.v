@@ -7,6 +7,7 @@ module jtcps15_sound(
     input             clk96,
     input             clk48,
     input             cen8,
+    input             amp,
     input             vol_up,
     input             vol_down,
     output reg [12:0] volume, // volume moves in 2dB steps
@@ -41,8 +42,8 @@ module jtcps15_sound(
     input             prog_we,
 
     // Sound output
-    output reg signed [15:0] qsnd_l,
-    output reg signed [15:0] qsnd_r
+    output     signed [15:0] qsnd_l,
+    output     signed [15:0] qsnd_r
 );
 
 `ifndef NOSOUND
@@ -67,6 +68,7 @@ reg                dsp_irq; // UR6B in schematics
 reg         [ 1:0] dsp_datasel;
 reg  signed [15:0] reg_left, reg_right, pre_l, pre_r;
 wire signed [15:0] left, right;
+reg  signed [15:0] raw_l, raw_r;
 
 // DSP16 wires
 wire [15:0] dsp_ab, dsp_pbus_out;
@@ -103,9 +105,23 @@ jtcps15_qsnd_cen u_dspcen(
 
 // the DSP output only changes every 4000 clk96 cycles; jtframe_rcmix runs on clk48
 always @(posedge clk48) begin
-    qsnd_l <= left;
-    qsnd_r <= right;
+    raw_l <= left;
+    raw_r <= right;
 end
+
+jtcps15_filter u_filter(
+    .rst    ( rst    ),
+    .clk    ( clk48  ),
+`ifdef POCKET
+    .amp    ( 1'b0   ),
+`else
+    .amp    ( amp    ),
+`endif
+    .lin    ( raw_l  ),
+    .rin    ( raw_r  ),
+    .lout   ( qsnd_l ),
+    .rout   ( qsnd_r )
+);
 
 `ifdef SIMULATION
 wire bank_access = rom_cs & A[15];
@@ -410,10 +426,8 @@ jtdsp16 u_dsp16(
 assign main_busakn = 1'b1;
 assign main_waitn  = 1'b1;
 assign qsnd_cs     = 1'b0;
-initial begin
-    qsnd_l = 16'sd0;
-    qsnd_r = 16'sd0;
-end
+assign qsnd_l = 16'sd0;
+assign qsnd_r = 16'sd0;
 
 initial begin
     volume     = 13'd0;

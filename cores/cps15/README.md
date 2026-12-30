@@ -18,6 +18,8 @@ All CPS1 and CPS1.5 operate correctly on a 32MB SDRAM system. Some CPS2 games ma
 
 # Control
 
+**QSound Amp** is always off on Analogue Pocket. On other platforms it defaults to on. It adds the equalization of the Capcom CPB-001A to the stereo line output. Turn it off when using an original QSound amplifier to avoid applying the equalization twice. Both settings include the motherboard filters.
+
 MiSTer allows for gamepad redifinition. However, the keyboard can be used with more or less the same layout as MAME for MiST(er) platforms. Some important keys:
 
 -F12 OSD menu

@@ -18,6 +18,8 @@ All CPS1 and CPS1.5 operate correctly on a 32MB SDRAM system. Some CPS2 games ma
 
 # Control
 
+**QSound Amp** is always off on Analogue Pocket. On other platforms it defaults to on. It adds the equalization of the Capcom CPB-001A to the stereo line output. Turn it off when using an original QSound amplifier to avoid applying the equalization twice. Both settings include the motherboard filters.
+
 MiSTer allows for gamepad redifinition. However, the keyboard can be used with more or less the same layout as MAME for MiST(er) platforms. Some important keys:
 
 -F12 OSD menu
@@ -27,7 +29,7 @@ MiSTer allows for gamepad redifinition. However, the keyboard can be used with m
 
 For MiST, the first 6 gamepad buttons are used for game buttons, the next 2 buttons are used for credit and start buttons. If there is still one button left in the gamepad, it will be used for pause.
 
-There is an option to slow down the game (available only for CPS2). If you enable the 1P_hold_for_slow setting on the OSD, then while the 1P button is held the game will run at half the speed. Release the 1P button to go back to normal speed or disable the option in the OSD. Note that if the option is enabled the 2P, 3P and 4P buttons will also activate the slow down effect.
+On MiSTer, enable `1P_hold_for_slow` in the OSD to run CPS2 games at half speed while holding any player’s Start button. Release it to resume normal speed.
 
 # Setup
 

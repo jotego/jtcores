@@ -1,6 +1,7 @@
 cps15:
   - get:
     - jtcps15_sound.v
+    - jtcps15_filter.v
 jtframe:
   - from: cpu
     get:
