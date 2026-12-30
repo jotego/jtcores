@@ -1,13 +1,21 @@
-# attract mode, then a coin and the start sequence of boot.cab
-# b1 is the accelerator, b2 the brake
 capture 100
-=530
-2 coin
-18
-59 b1
-3 b1
-35 b1
-20 b2
-=1500
-600 b1
+=600
+10 coin
+10
+10
+=750
+10 1p
+=900
+10 coin
+=1050
+10 1p
+=1200
+loop
+	60 b1
+	12 b1 left
+	40 b1
+	12 b1 right
+	30 b1
+	10 b2
+repeat 17
 =4000

@@ -1,9 +1,21 @@
 capture 100
-# coin and 1P start, so the game plays sound
 =600
-5 coin
-=700
+10 coin
+10
+10
+=750
 10 1p
-=900
-10 1p
+=1200
+loop
+	20 right
+	4 b2
+	8
+	4 b1
+	8
+	20 left
+	4 b2
+	8
+	4 b1
+	10
+repeat 31
 =4000

@@ -1,106 +1,39 @@
 capture 100
-# coin, 1P start, then the ship moves around while firing. Button 2 takes the power-up
-=1100
-5 coin
-=1500
+=900
+10 coin
+10
+10
+=1200
 10 1p
-=1640
+=1300
+10 1p
+=1400
+10 1p
+=1500
 loop
-5 right b1
-5 right
-repeat 6
-loop
-5 up b1
-5 up
-repeat 6
-loop
-5 left b1
-5 left
-repeat 12
-loop
-5 down b1
-5 down
-repeat 6
-loop
-5 right b1
-5 right
-repeat 12
-loop
-5 up b1
-5 up
-repeat 6
-loop
-5 left b1
-5 left
-repeat 12
-loop
-5 down b1
-5 down
-repeat 6
-5 b2
-loop
-5 right b1
-5 right
-repeat 6
-loop
-5 up b1
-5 up
-repeat 6
-loop
-5 left b1
-5 left
-repeat 12
-loop
-5 down b1
-5 down
-repeat 6
-loop
-5 right b1
-5 right
-repeat 12
-loop
-5 up b1
-5 up
-repeat 6
-loop
-5 left b1
-5 left
-repeat 12
-loop
-5 down b1
-5 down
-repeat 6
-5 b2
-loop
-5 right b1
-5 right
-repeat 6
-loop
-5 up b1
-5 up
-repeat 6
-loop
-5 left b1
-5 left
-repeat 12
-loop
-5 down b1
-5 down
-repeat 6
-loop
-5 right b1
-5 right
-repeat 12
-loop
-5 up b1
-5 up
-repeat 6
-loop
-5 left b1
-5 left
-repeat 12
-loop
-5 down b1
-5 down
-repeat 6
+	4 left b1
+	6 left
+	4 left b1
+	6 left
+	4 b1
+	6 up
+	4 right b1
+	6 right
+	4 right b1
+	6 right
+	4 b1
+	6 down
+	4 left b1
+	6 left
+	4 left b1
+	6 left
+	4 b1
+	6 up
+	4 right b1
+	6 right
+	4 right b1
+	6 right
+	4 b1
+	6 down
+repeat 20
 =4000

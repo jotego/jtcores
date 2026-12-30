@@ -1,6 +1,117 @@
 capture 100
-=300
-coin
-4 1p
-  
+=600
+10 coin
+10
+10 2coin
+=750
+10 1p
+20
+10 2p
+=950
+10 2p
+=1100
+loop
+	4 left b1 2right
+	6 left 2right
+	2 left b1 2right
+	2 left b1 2b1 2right
+	2 left 2b1 2right
+	4 left 2right
+	2 b1 2right
+	2 b1 2b1 2right
+	2 up 2b1 2right
+	4 up 2right
+	4 right b1 2right
+	2 right 2right
+	4 right 2b1 2right
+	4 right b1 2right
+	6 right 2right
+	4 b1 2right
+	2 down 2right
+	4 down 2b1 2right
+	4 left b1 2right
+	6 left 2right
+	2 left b1 2right
+	2 left b1 2b1 2right
+	2 left 2b1 2right
+	4 left 2right
+	4 b1 2right
+	4 up 2right
+	2 up
+	3 right b1
+	1 right b1 2down
+	6 right 2down
+	4 right b1 2down
+	6 right 2down
+	4 b1 2down
+	6 down 2down
+	4 left b1 2down
+	6 left 2down
+	2 left b1 2down
+	2 left b1 2b1 2down
+	2 left 2b1 2down
+	4 left 2down
+	2 b1 2down
+	2 b1 2b1 2down
+	2 up 2b1 2down
+	4 up 2down
+	4 right b1 2down
+	2 right 2down
+	4 right 2b1 2down
+	4 right b1
+	1 right
+	5 right 2left
+	4 b1 2left
+	2 down 2left
+	4 down 2b1 2left
+	4 left b1 2left
+	6 left 2left
+	2 left b1 2left
+	2 left b1 2b1 2left
+	2 left 2b1 2left
+	4 left 2left
+	4 b1 2left
+	6 up 2left
+	4 right b1 2left
+	6 right 2left
+	4 right b1 2left
+	6 right 2left
+	4 b1 2left
+	6 down 2left
+	4 left b1 2left
+	6 left 2left
+	2 left b1 2left
+	2 left b1 2b1 2left
+	2 left 2b1 2left
+	4 left 2left
+	2 b1 2left
+	2 b1 2b1 2left
+	2 up 2b1 2left
+	2 up 2left
+	2 up
+	3 right b1
+	1 right b1 2up
+	2 right 2up
+	4 right 2b1 2up
+	4 right b1 2up
+	6 right 2up
+	4 b1 2up
+	2 down 2up
+	4 down 2b1 2up
+	4 left b1 2up
+	6 left 2up
+	2 left b1 2up
+	2 left b1 2b1 2up
+	2 left 2b1 2up
+	4 left 2up
+	4 b1 2up
+	6 up 2up
+	4 right b1 2up
+	6 right 2up
+	4 right b1 2up
+	6 right 2up
+	4 b1 2up
+	1 down 2up
+	5 down
+repeat 8
 =4000

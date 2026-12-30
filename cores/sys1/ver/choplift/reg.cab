@@ -1,18 +1,18 @@
-capture 2800
-# boot and attract mode
-3300
-2 coin
+capture 100
+=3800
+10 coin
+10
+10
+=3950
+10 1p
+=4100
 loop
-	1 1p
-	4
-repeat 10
-# play: walk and fire in every direction
-loop
-	30 right b1
-	20 right b2
-	30 up b1
+	40 up b1
 	30 left b1
-	20 down b2
-	30 right
-repeat 15
-=5800
+	10 up
+	20 left
+	4 b2
+	20 right b1
+	12 down
+repeat 17
+=6500

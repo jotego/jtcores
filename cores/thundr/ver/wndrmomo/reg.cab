@@ -1,9 +1,21 @@
 capture 100
-# coin and 1P start once the title is up, so the game plays sound
-=1000
-5 coin
-=1100
+=1200
+10 coin
+10
+10
+=1350
 10 1p
-=1300
-10 1p
-=2200
+=1700
+loop
+	20 right
+	4 b1
+	12
+	4 b2
+	12
+	4 b1
+	12
+	12 left
+	4 b1
+	12
+repeat 23
+=4000

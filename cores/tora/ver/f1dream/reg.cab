@@ -2,9 +2,12 @@ capture 100
 320
 3 coin
 4
-1 1P
+1 1p
+=560
 loop
-  14
-  1 b1
-repeat 100
+	60 b1
+	20 b1 left
+	60 b1
+	20 b1 right
+repeat 21
 =4000

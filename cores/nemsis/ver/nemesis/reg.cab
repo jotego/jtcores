@@ -1,7 +1,35 @@
-# attract mode, then a coin and a one-player game
 capture 100
 =600
-3 coin
-30
-3 1P
-=4000
+10 coin
+10
+10
+=750
+10 1p
+=1000
+loop
+	4 left b1
+	6 left
+	4 left b1
+	6 left
+	4 b1
+	6 up
+	4 right b1
+	6 right
+	4 right b1
+	6 right
+	4 b1
+	6 down
+	4 left b1
+	6 left
+	4 left b1
+	6 left
+	4 b1
+	6 up
+	4 right b1
+	6 right
+	4 right b1
+	6 right
+	4 b1
+	6 down
+repeat 10
+=2300

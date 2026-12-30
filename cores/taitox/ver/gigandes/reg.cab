@@ -1,8 +1,27 @@
 capture 100
-# Regression script: boot, insert a coin, start a 1P game.
-=560
-4 coin
-40
-4 1p
-200
-=4000
+=900
+10 coin
+10
+10
+=1050
+10 1p
+=1400
+loop
+	4 b1
+	4
+	4 b1
+	4
+	4 b1
+	4
+	16 down b1
+	4
+	4 b1
+	4
+	4 b1
+	4
+	4 b1
+	4
+	16 up b1
+	4
+repeat 14
+=2700

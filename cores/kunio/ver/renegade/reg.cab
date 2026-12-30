@@ -3,4 +3,24 @@ capture 100
 1 coin
 19
 1 1p
+=400
+loop
+	25 right
+	4 b3
+	8
+	4 b3
+	8
+	4 b1
+	8
+	25 left
+	4 b1
+	8
+	4 b1
+	8
+	4 b3
+	8
+	12 up
+	4 b2
+	12 down
+repeat 21
 =4000

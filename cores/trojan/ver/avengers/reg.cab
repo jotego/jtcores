@@ -1,7 +1,114 @@
 capture 100
-480
+=900
 10 coin
-50
-10 1P
-700
-=4000
+10
+10 2coin
+=1050
+10 2p
+=1650
+loop
+	30 up 2up
+	4 b1 2up
+	10 2up
+	1 left 2up
+	4 left 2b2 2up
+	9 left 2up
+	4 b1 2up
+	14 up 2up
+	4 b2 2up
+	5 right 2up
+	4 right 2b1 2up
+	7 right 2up
+	4 b1 2up
+	10 2up
+	7 up 2up
+	5 up
+	5 up 2right
+	4 up 2b2 2right
+	1 up 2right
+	4 b1 2right
+	30 up 2right
+	4 b1 2right
+	10 2right
+	1 left 2right
+	4 left 2b2 2right
+	9 left 2right
+	4 b1 2right
+	5 up
+	9 up 2down
+	4 b2 2down
+	5 right 2down
+	4 right 2b1 2down
+	7 right 2down
+	4 b1 2down
+	10 2down
+	17 up 2down
+	4 up 2b2 2down
+	1 up 2down
+	4 b1 2down
+	28 up 2down
+	2 up
+	3 b1
+	1 b1 2left
+	10 2left
+	1 left 2left
+	4 left 2b2 2left
+	9 left 2left
+	4 b1 2left
+	14 up 2left
+	4 b2 2left
+	5 right 2left
+	4 right 2b1 2left
+	7 right 2left
+	4 b1 2left
+	10 2left
+	17 up 2left
+	4 up 2b2 2left
+	1 up
+	4 b1
+repeat 3
+30 up 2up
+4 b1 2up
+10 2up
+1 left 2up
+4 left 2b2 2up
+9 left 2up
+4 b1 2up
+14 up 2up
+4 b2 2up
+5 right 2up
+4 right 2b1 2up
+7 right 2up
+4 b1 2up
+10 2up
+7 up 2up
+5 up
+5 up 2right
+4 up 2b2 2right
+1 up 2right
+4 b1 2right
+30 up 2right
+4 b1 2right
+10 2right
+1 left 2right
+4 left 2b2 2right
+9 left 2right
+4 b1 2right
+5 up
+9 up 2down
+4 b2 2down
+5 right 2down
+4 right 2b1 2down
+7 right 2down
+4 b1 2down
+10 2down
+17 up 2down
+4 up 2b2 2down
+1 up 2down
+4 b1 2down
+28 up 2down
+2 up
+3 b1
+1 b1 2left
+10 2left
+=3200
