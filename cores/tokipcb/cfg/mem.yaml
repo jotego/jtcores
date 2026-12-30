@@ -1,0 +1,83 @@
+# Use the existing package-level PCB game module inside the tokipcb wrapper.
+game: toki
+
+params:
+  # Bank-local offsets are in 16-bit SDRAM words. The MRA uses byte offsets.
+  - { name: OBJ_2_OFFSET,     value: "22'h40000" }
+  - { name: GFX_3_OFFSET,     value: "22'h80000" }
+  - { name: GFX_4_OFFSET,     value: "22'hc0000" }
+
+  # Bank 3 starts with 512 KiB of BK2 graphics, followed by 8.m3, 7.m7 and 9.m1.
+  - { name: Z80_OFFSET,      value: "22'h40000" }
+  # jtframe_bram_rom receives the two-bit SDRAM bank tag followed by the
+  # bank-local word address. Keep this valid for either SDRAM address width.
+  - { name: Z80_BRAM_OFFSET, value: "{2'd3,{(SDRAMW-1){1'b0}}}|{{(SDRAMW-21){1'b0}},Z80_OFFSET}" }
+  - { name: BANK_OFFSET,      value: "22'h41000" }
+  - { name: BANK_BRAM_OFFSET, value: "{2'd3,{(SDRAMW-1){1'b0}}}|{{(SDRAMW-21){1'b0}},BANK_OFFSET}" }
+  - { name: OKI_OFFSET,       value: "22'h49000" }
+
+clocks:
+  clk:
+    - freq: 1000000
+      outputs:
+        - oki
+
+sdram:
+  banks:
+    - buses:
+        - name: cpu_rom
+          addr_width: 19
+          data_width: 16
+    - buses:
+        # PCB U92/U93 are two byte-wide ROMs. The MRA interleaves them into
+        # one 16-bit word for a common SDRAM acknowledgement; SCRN4 keeps
+        # the two physical byte lanes. JTFrame uses byte-address widths here.
+        - name: char_rom
+          addr_width: 17
+          data_width: 16
+    - buses:
+        # Keep BK1 ahead of sprite fetches so dense sprites cannot starve the
+        # scrolling layer's fixed per-tile display deadline.
+        - name: bk1_rom
+          addr_width: 19
+          data_width: 16
+          offset: GFX_3_OFFSET
+        - name: obj_rom_1
+          addr_width: 19
+          data_width: 16
+        - name: obj_rom_2
+          addr_width: 19
+          data_width: 16
+          offset: OBJ_2_OFFSET
+    - buses:
+        # BK2 has display deadlines; PCM shares this bank at lower priority.
+        - name: bk2_rom
+          addr_width: 19
+          data_width: 16
+        - name: pcm_rom
+          addr_width: 17
+          data_width: 8
+          offset: OKI_OFFSET
+
+bram:
+  # Sheet 12: dedicated 8 KiB program EPROM and 64 KiB bank EPROM.
+  # JTFrame mirrors both into local BRAM before game reset is released.
+  - name: z80_rom
+    addr_width: 13
+    data_width: 8
+    rom:
+      offset: Z80_BRAM_OFFSET
+  - name: bank_rom
+    addr_width: 16
+    data_width: 8
+    rom:
+      offset: BANK_BRAM_OFFSET
+  # PROM26 (26.b6) and PROM27 (27.j3) are loaded directly into local BRAM.
+  - name: prom_26
+    addr_width: 8
+    data_width: 8
+    prom: true
+  - name: prom_27
+    addr_width: 8
+    data_width: 8
+    prom: true

@@ -1,0 +1,25 @@
+[*]
+CORENAME=JTTOKIPCB
+
+# SEI0050BU: 384 clocks per scanline, 262 scanlines per frame, nominal 6 MHz.
+JTFRAME_RATE=59.64
+JTFRAME_COLORW=4
+JTFRAME_HSIZE_DIV=8
+JTFRAME_HEIGHT=224
+JTFRAME_WIDTH=256
+JTFRAME_BUTTONS=2
+JTFRAME_OSD_VOL
+
+# Byte positions in the MRA payload; see mem.yaml for bank-local offsets.
+JTFRAME_BA1_START=0x60000
+JTFRAME_BA2_START=0x80000
+JTFRAME_BA3_START=0x200000
+JTFRAME_PROM_START=0x2b2000
+
+[mist|sidi|sidi128|neptuno]
+# This release is validated on MiSTer and Analogue Pocket.
+JTFRAME_SKIP
+
+[mister]
+JTFRAME_ARX=4
+JTFRAME_ARY=3
