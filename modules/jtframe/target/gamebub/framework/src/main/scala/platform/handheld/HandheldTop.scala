@@ -745,10 +745,13 @@ class HandheldTop[T <: Core](coreFactory: () => T, revision: Revision) extends M
     val hdmiFramePulse = io.hdmiCy === (hdmiFrameHeight - 1.U)
     scaler.io.vblank := Mux(hdmiEnable, hdmiFramePulse, dpiDriverIo.signals.vsync)
     framebufferReadAddress := scaler.io.address
-    val streaming = hdmiEnable && io.hdmiNativeActive && hdmiLines.isDefined.B
+    val lineBufferActive = hdmiEnable && io.hdmiNativeActive && scaler.io.lineBufferCompatible
+    // Keep Native HDMI timing in Integer 1× and use the fully buffered image.
+    // The framebuffer also supplies the picture while the line reader locks.
+    val streaming = lineBufferActive && hdmiLines.map(_.io.frame_ready).getOrElse(false.B)
     framebuffer.io.displayRead := scaler.io.read && !streaming
     hdmiLines.foreach { lines =>
-      lines.io.native_active := streaming
+      lines.io.native_active := lineBufferActive
       lines.io.read_enable := scaler.io.read
       lines.io.read_x := scaler.io.sourceX
       lines.io.read_y := scaler.io.sourceY

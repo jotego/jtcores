@@ -27,15 +27,12 @@ OBJ_START        = 0x098000
 MCU_START        = 0x118000
 JTFRAME_PROM_START=0x11C000
 
+# Full source raster, including blanking.
+JTFRAME_HTOTAL=384
+JTFRAME_VTOTAL=272
+
 [mister]
 JTFRAME_ARX=5
 JTFRAME_ARY=4
 
 [pocket]
-
-[gamebub]
-# Fixed source timing for the hardware-tested Game Bub Native profile.
-GAMEBUB_HDMI_SOURCE_MCLK=48000000
-GAMEBUB_HDMI_SOURCE_HTOTAL=384
-GAMEBUB_HDMI_SOURCE_VTOTAL=272
-GAMEBUB_HDMI_SOURCE_DIV=8

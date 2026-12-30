@@ -5,7 +5,9 @@ module scaler_tb #(
 );
     bit clock, reset, io_hdmi, io_integer, io_vblank;
     bit [9:0] io_x, io_y;
-    wire io_visible, io_read;
+    wire io_visible, io_read, io_lineBufferCompatible;
+    wire [$clog2(WIDTH)-1:0] io_sourceX;
+    wire [$clog2(HEIGHT)-1:0] io_sourceY;
     wire [$clog2(WIDTH*HEIGHT)-1:0] io_address;
 
     // firtool removes the unused read strobe from BRAM-only builds.
@@ -31,6 +33,10 @@ module scaler_tb #(
             scale=WIDTH<=360 && HEIGHT<=240 ? 2 : 1;
             w=integer_mode ? WIDTH*scale : (480*ARX/ARY<720 ? 480*ARX/ARY : 720);
             h=integer_mode ? HEIGHT*scale : (720*ARY/ARX<480 ? 720*ARY/ARX : 480);
+`ifdef TEST_HDMI_LINE_BUFFER
+            if (hdmi && io_lineBufferCompatible !== (h >= 2*HEIGHT))
+                $fatal(1,"Incorrect HDMI line-buffer compatibility for Integer=%b",integer_mode);
+`endif
             left=(hdmi ? 0 : 12)+(720-w)/2;
             top=(480-h)/2;
             n=0;

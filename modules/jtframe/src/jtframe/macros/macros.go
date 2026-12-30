@@ -91,7 +91,8 @@ func MakeMacrosWithout(core, target string, discard []string, extra ...string) e
 	if e != nil {
 		return e
 	}
-	e = derive_macros(core, target)
+	clockOverride := target == "gamebub" && (gamebub_hdmi_clock_override(extra) || gamebub_hdmi_clock_override(discard))
+	e = derive_macros(core, target, clockOverride)
 	if e != nil {
 		return e
 	}
@@ -120,7 +121,7 @@ func read_macros(core, target string, extra ...string) error {
 // derive_macros adds the framework macros. The order matters: the clock
 // macros need the defaults, and the regression removal needs the LF buffer
 // decision of make_mr_lf_bram_macro
-func derive_macros(core, target string) error {
+func derive_macros(core, target string, clockOverride bool) error {
 	make_credits_pages(core)
 	make_mr_lf_bram_macro(target)
 	remove_lf_buffer_rotation_conflict()
@@ -166,6 +167,11 @@ func derive_macros(core, target string) error {
 	e = set_hsize_params(mclk)
 	if e != nil {
 		return e
+	}
+	if target == "gamebub" {
+		if e = make_gamebub_hdmi(mclk, clockOverride); e != nil {
+			return e
+		}
 	}
 	set_sdram_refresh_rate(int64(mclk))
 	add_subcarrier_clk(int64(mclk))

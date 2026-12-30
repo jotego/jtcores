@@ -97,7 +97,9 @@ module gamebub_hdmi_lines #(
     reg pending, pending_in_window;
     reg [1:0] pending_adjust;
     reg [1:0] settled_frames;
-    reg raster_fixed;
+    reg raster_fixed, missed_frame;
+    wire valid_frame = pending && pending_in_window;
+    wire lost_lock = missed_frame && !valid_frame;
     wire [9:0] lines_to_wrap = frame_height - hdmi_y;
     // The scaler prefetches the next line near the end of the last porch line.
     wire prepare_frame = hdmi_x == 0 && lines_to_wrap == 1;
@@ -112,16 +114,20 @@ module gamebub_hdmi_lines #(
             v_adjust <= 0;
             settled_frames <= 0;
             raster_fixed <= 0;
+            missed_frame <= 0;
         end else begin
             if (prepare_frame) begin
                 display_frame <= pending_frame;
-                frame_ready <= pending && pending_in_window;
-                // Acquire phase with the existing controller. Three frames
-                // inside its nominal dead band hold the raster at VTotal
-                // for the rest of this Native session. Row checks remain on.
-                v_adjust <= pending && !raster_fixed ? pending_adjust : 2'd0;
-                if (!raster_fixed) begin
-                    if (pending && pending_in_window && pending_adjust == 0) begin
+                frame_ready <= valid_frame;
+                missed_frame <= !valid_frame;
+                // Hold VTotal once aligned. Allow phase correction again
+                // after two consecutive missed or out-of-window frames.
+                v_adjust <= pending && (!raster_fixed || lost_lock) ? pending_adjust : 2'd0;
+                if (raster_fixed && lost_lock) begin
+                    raster_fixed <= 0;
+                    settled_frames <= 0;
+                end else if (!raster_fixed) begin
+                    if (valid_frame && pending_adjust == 0) begin
                         if (settled_frames == 2) raster_fixed <= 1;
                         else settled_frames <= settled_frames + 1'b1;
                     end else begin

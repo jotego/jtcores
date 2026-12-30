@@ -49,6 +49,3 @@ JTFRAME_SKIP
 
 [gamebub]
 GAMEBUB_WIDE
-
-# The board timer is programmable. Use the validated HDMI Standard mode.
-GAMEBUB_HDMI_STANDARD_ONLY

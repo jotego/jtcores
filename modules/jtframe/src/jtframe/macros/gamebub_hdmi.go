@@ -6,98 +6,101 @@ import (
 	"fmt"
 	"math"
 	"strconv"
+	"strings"
 )
 
-const gamebubStandardPixelHz = 27_031_250
+const (
+	gamebubStandardPixelHz = 27_031_250
+	gamebubHDMIMinHTotal   = 858
+	gamebubHDMIMaxHTotal   = 960
+	gamebubHDMIStandardV   = 525
+)
 
-// Native profiles opt in with measured fixed source totals and a pixel
-// divider. The transmitter reads two HDMI lines per source line.
-func make_gamebub_hdmi(systemHz int) error {
+func gamebub_hdmi_clock_override(defs []string) bool {
+	for _, def := range defs {
+		name, _, _ := strings.Cut(def, "=")
+		switch name {
+		case "JTFRAME_PLL", "JTFRAME_SDRAM96", "JTFRAME_MCLK", "JTFRAME_PXLCLK", "JTFRAME_HSIZE_DIV":
+			return true
+		}
+	}
+	return false
+}
+
+// Derive the Native profile after JTFRAME has resolved the system clock and
+// pixel divider. The transmitter reads two HDMI lines per source line.
+func make_gamebub_hdmi(systemHz int, clockOverride bool) error {
 	Remove("GAMEBUB_HDMI_NATIVE", "GAMEBUB_HDMI_MMCM_MULT", "GAMEBUB_HDMI_MMCM_PERIOD",
 		"GAMEBUB_HDMI_MMCM_DIV", "GAMEBUB_HDMI_MMCM_SER_DIV", "GAMEBUB_HDMI_AUDIO_STEP")
-	Set("GAMEBUB_HDMI_HTOTAL", "858")
-	Set("GAMEBUB_HDMI_VTOTAL", "525")
-	if IsSet("GAMEBUB_HDMI_STANDARD_ONLY") {
+	Set("GAMEBUB_HDMI_HTOTAL", strconv.Itoa(gamebubHDMIMinHTotal))
+	Set("GAMEBUB_HDMI_VTOTAL", strconv.Itoa(gamebubHDMIStandardV))
+	if clockOverride || !IsSet("JTFRAME_HTOTAL") && !IsSet("JTFRAME_VTOTAL") {
 		return nil
 	}
 
-	keys := [...]string{
-		"GAMEBUB_HDMI_SOURCE_HTOTAL", "GAMEBUB_HDMI_SOURCE_VTOTAL", "GAMEBUB_HDMI_SOURCE_DIV",
-		"GAMEBUB_HDMI_NATIVE_HTOTAL", "GAMEBUB_HDMI_NATIVE_SERIAL_DIV",
+	sourceWidth, hErr := strconv.Atoi(Get("JTFRAME_HTOTAL"))
+	sourceHeight, vErr := strconv.Atoi(Get("JTFRAME_VTOTAL"))
+	if hErr != nil || vErr != nil || sourceWidth <= 0 || sourceHeight <= 0 {
+		return fmt.Errorf("Game Bub: Native HDMI requires positive integer JTFRAME_HTOTAL and JTFRAME_VTOTAL values")
 	}
-	var values [len(keys)]int
-	var present [len(keys)]bool
-	for i, key := range keys {
-		value := Get(key)
-		if !IsSet(key) {
-			continue
-		}
-		n, err := strconv.Atoi(value)
-		if err != nil || n <= 0 || n > 1024 {
-			return fmt.Errorf("Game Bub: invalid %s=%q", key, value)
-		}
-		values[i], present[i] = n, true
-	}
-
-	if !IsSet("GAMEBUB_HDMI_SOURCE_MCLK") && present == [len(keys)]bool{} {
+	// The transmitter supports complete output rasters of 510–580 lines.
+	if sourceHeight < 255 || sourceHeight > 290 {
 		return nil
 	}
-	profileHz, err := strconv.Atoi(Get("GAMEBUB_HDMI_SOURCE_MCLK"))
-	if err != nil || profileHz <= 0 || !present[0] || !present[1] || !present[2] || present[3] != present[4] {
-		return fmt.Errorf("Game Bub: Native HDMI requires the source clock and timing macros, and either both or neither MMCM profile macros")
+	divider, err := strconv.Atoi(Get("JTFRAME_HSIZE_DIV"))
+	if err != nil || divider < 2 {
+		return fmt.Errorf("Game Bub: Native HDMI requires a valid JTFRAME_HSIZE_DIV")
 	}
-	// A command-line PLL override may change the source pixel divider.
-	// A profile is qualified only at the tested system clock.
-	if profileHz != systemHz {
+	if sourceWidth > 1024 || divider > 1024 || systemHz <= 0 {
 		return nil
 	}
-
-	sourceWidth, sourceHeight, divider := values[0], values[1], values[2]
-	height := sourceHeight * 2
-	width := values[3]
-	if !present[3] {
-		denominator := int64(systemHz) * 2
-		numerator := int64(gamebubStandardPixelHz) * int64(sourceWidth*divider)
-		if numerator%denominator != 0 {
-			return fmt.Errorf("Game Bub: the stock HDMI clock cannot match this source line rate exactly; specify a Native MMCM profile")
-		}
-		width = int(numerator / denominator)
+	sourceLineCycles := sourceWidth * divider
+	width := gamebub_hdmi_stock_total(systemHz, sourceLineCycles)
+	if width == 0 {
+		width = set_gamebub_hdmi_mmcm(systemHz, sourceLineCycles)
 	}
-	if width < 858 || width > 960 || height < 510 || height > 580 || width == 858 && height == 525 {
-		return fmt.Errorf("Game Bub: unsupported Native HDMI totals %dx%d", width, height)
+	if width != 0 {
+		Set("GAMEBUB_HDMI_HTOTAL", strconv.Itoa(width))
+		Set("GAMEBUB_HDMI_VTOTAL", strconv.Itoa(sourceHeight*2))
+		Set("GAMEBUB_HDMI_NATIVE", "1")
 	}
-
-	if present[3] {
-		if err := set_gamebub_hdmi_mmcm(systemHz, sourceWidth, divider, width, values[4]); err != nil {
-			return err
-		}
-	}
-	Set("GAMEBUB_HDMI_HTOTAL", strconv.Itoa(width))
-	Set("GAMEBUB_HDMI_VTOTAL", strconv.Itoa(height))
-	Set("GAMEBUB_HDMI_NATIVE", "1")
 	return nil
 }
 
-func set_gamebub_hdmi_mmcm(systemHz, sourceWidth, divider, width, serialDivider int) error {
-	// Both clocks come from the same MMCM. The integer output dividers
-	// are serialDivider and 5*serialDivider, with an exact lock to twice
-	// the source line rate. Check that the feedback ratio fits its 1/8-step
-	// resolution before writing any clock settings.
-	denominator := sourceWidth * divider
-	eighths := 8 * 2 * width * 5 * serialDivider
-	vcoHz := float64(systemHz) * float64(eighths) / float64(8*denominator)
-	if serialDivider > 128/5 || eighths%denominator != 0 ||
-		eighths/denominator < 2*8 || eighths/denominator > 64*8 ||
-		vcoHz < 600_000_000 || vcoHz > 1_200_000_000 {
-		return fmt.Errorf("Game Bub: no valid exact MMCM clock for %d pixels and serializer divider %d", width, serialDivider)
+func gamebub_hdmi_stock_total(systemHz, sourceLineCycles int) int {
+	denominator := int64(systemHz) * 2
+	numerator := int64(gamebubStandardPixelHz) * int64(sourceLineCycles)
+	width := numerator / denominator
+	if numerator%denominator != 0 || width < gamebubHDMIMinHTotal || width > gamebubHDMIMaxHTotal {
+		return 0
 	}
+	return int(width)
+}
 
-	pixelHz := vcoHz / float64(5*serialDivider)
-	audioStep := int(math.Round(96_000 * (1 << 24) / pixelHz))
-	Set("GAMEBUB_HDMI_MMCM_MULT", fmt.Sprintf("%.3f", float64(eighths/denominator)/8))
-	Set("GAMEBUB_HDMI_MMCM_PERIOD", fmt.Sprintf("%.6f", 1e9/float64(systemHz)))
-	Set("GAMEBUB_HDMI_MMCM_DIV", "1")
-	Set("GAMEBUB_HDMI_MMCM_SER_DIV", strconv.Itoa(serialDivider))
-	Set("GAMEBUB_HDMI_AUDIO_STEP", strconv.Itoa(audioStep))
-	return nil
+func set_gamebub_hdmi_mmcm(systemHz, sourceLineCycles int) int {
+	// Prefer the shortest supported horizontal raster and the smallest legal
+	// serializer divider. Both clock outputs share the same MMCM, with
+	// integer dividers of serialDivider and 5*serialDivider.
+	for width := gamebubHDMIMinHTotal; width <= gamebubHDMIMaxHTotal; width++ {
+		for serialDivider := 1; serialDivider <= 128/5; serialDivider++ {
+			numerator := 8 * 2 * width * 5 * serialDivider
+			if numerator%sourceLineCycles != 0 {
+				continue
+			}
+			eighths := numerator / sourceLineCycles
+			vcoHz := float64(systemHz) * float64(eighths) / 8
+			if eighths < 2*8 || eighths > 64*8 || vcoHz < 600_000_000 || vcoHz > 1_200_000_000 {
+				continue
+			}
+			pixelHz := vcoHz / float64(5*serialDivider)
+			audioStep := int(math.Round(96_000 * (1 << 24) / pixelHz))
+			Set("GAMEBUB_HDMI_MMCM_MULT", fmt.Sprintf("%.3f", float64(eighths)/8))
+			Set("GAMEBUB_HDMI_MMCM_PERIOD", fmt.Sprintf("%.6f", 1e9/float64(systemHz)))
+			Set("GAMEBUB_HDMI_MMCM_DIV", "1")
+			Set("GAMEBUB_HDMI_MMCM_SER_DIV", strconv.Itoa(serialDivider))
+			Set("GAMEBUB_HDMI_AUDIO_STEP", strconv.Itoa(audioStep))
+			return width
+		}
+	}
+	return 0
 }
