@@ -5,12 +5,15 @@
 module jtframe_lfbuf_ddr_ctrl #(parameter
     CLK96   = 0,   // assume 48-ish MHz operation by default
     VW      = 8,
-    HW      = 9
+    HW      = 9,
+    WR_SLACK= (CLK96!=0 ?  64 : 32)<<(HW-7),
+    RD_SLACK= (CLK96!=0 ? 192 : 96)<<(HW-7)
 )(
     input               rst,    // hold in reset for >150 us
     input               clk,
     input               pxl_cen,
 
+    input               steady,
     input               lhbl,
     input               ln_done,
     input               fb_keep,
@@ -52,9 +55,11 @@ module jtframe_lfbuf_ddr_ctrl #(parameter
 localparam AW=HW+VW+1;
 localparam CLEAR = `ifdef JTFRAME_LF_OPAQUE 1'b0 `else 1'b1 `endif ;
 localparam [1:0] IDLE=0, READ=1, WRITE=2;
+localparam RD_SLOT = (1<<HW) + RD_SLACK;
 localparam [15:0] LFBUF_CLR = `ifndef JTFRAME_LFBUF_CLR 0 `else `JTFRAME_LFBUF_CLR `endif ;
 
-reg           lhbl_l, ln_done_l, do_wr, rd_wait;
+reg           lhbl_l, ln_done_l, do_wr, rd_wait, wr_hold;
+reg  [HW+2:0] rd_cnt, wr_cnt, wr_end;
 reg  [   1:0] st;
 reg  [AW-1:0] act_addr;
 wire [HW-1:0] nx_rd_addr;
@@ -64,6 +69,8 @@ reg  [VW-1:0] wr_v;
 reg  [  15:0] din_l;
 reg           stalled;
 wire [  15:0] wr_din;
+
+wire          rd_slot  = steady && rd_cnt != RD_SLOT[HW+2:0];
 
 assign fb_over    = &fb_addr;
 assign wr_over    = &wr_addr || (wr_addr>=ln_last && &wr_addr[6:0]);
@@ -137,6 +144,10 @@ always @( posedge clk ) begin
         ln_done_l<= 0;
         wr_v     <= 0;
         do_wr    <= 0;
+        wr_hold  <= 0;
+        rd_cnt   <= RD_SLOT[HW+2:0];
+        wr_cnt   <= 0;
+        wr_end   <= 0;
         st       <= IDLE;
     end else begin
         fb_done <= 0;
@@ -153,6 +164,15 @@ always @( posedge clk ) begin
                 fb_clr  <= 0;
             end
         end
+        if( rd_cnt != RD_SLOT[HW+2:0] ) rd_cnt <= rd_cnt + 1'd1;
+        if( !(&wr_cnt) ) wr_cnt <= wr_cnt + 1'd1;
+        if( wr_hold && wr_cnt >= wr_end ) begin
+            wr_hold <= 0;
+            fb_addr <= 0;
+            line    <= ~line;
+            fb_done <= 1;
+            fb_clr  <= CLEAR;
+        end
         case( st )
             IDLE: begin
                 ddram_we <= 0;
@@ -163,14 +183,16 @@ always @( posedge clk ) begin
                     ddram_rd <= 1;
                     rd_addr  <= 0;
                     rd_wait  <= 1;
+                    rd_cnt   <= 0;
                     st       <= READ;
-                end else if( skip_blank_lines ) begin
+                end else if( skip_blank_lines && !rd_slot && !wr_hold ) begin
                     fb_done  <= 1;
                     do_wr    <= 0;
-                end else if( do_wr && !fb_clr &&
+                end else if( do_wr && !fb_clr && !rd_slot && !wr_hold &&
                     hcnt<hlim && lhbl ) begin // do not start too late so it doesn't run over H blanking
                     fb_addr  <= 1;
                     wr_addr  <= 0;
+                    wr_cnt   <= 0;
                     act_addr <= { fb_wr_bank, wr_v, {HW{1'd0}}  };
                     ddram_we <= 1;
                     do_wr    <= 0;
@@ -201,10 +223,8 @@ always @( posedge clk ) begin
                 fb_addr <= fb_addr + 1'd1;
                 if( wr_over ) begin
                     ddram_we <= 0;
-                    fb_addr  <= 0;
-                    line     <= ~line;
-                    fb_done  <= 1;
-                    fb_clr   <= CLEAR;
+                    wr_hold  <= 1;
+                    wr_end   <= {3'd0,wr_addr} + (steady ? WR_SLACK[HW+2:0] : {HW+3{1'b0}});
                     st       <= IDLE;
                 end
             end

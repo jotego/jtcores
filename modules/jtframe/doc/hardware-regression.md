@@ -12,10 +12,8 @@ The capture needs the `JTFRAME_REGRESSION` macro, which normal full-HDMI MiSTer
 builds (`jtcore <core> -mr`) define by default. Builds without HDMI (`-mrq`,
 `-qq`, credits mode, `MISTER_DEBUG_NOHDMI`) remove it; `-u JTFRAME_REGRESSION`
 disables it explicitly. Under the project's macro-presence semantics a value of
-`0` still enables it. Cores that use DDR for video all the time
-(`JTFRAME_LF_BUFFER` in DDR, `JTFRAME_MR_GAME_DDR`) have no regression support,
-because the capture writer needs the core's video DDR port. CRT480I and
-interlaced builds cannot capture. Vertical games are captured unrotated, with
+`0` still enables it. Interlaced builds cannot capture; `JTFRAME_CRT480I`
+builds capture the native picture, not the 480i one. Vertical games are captured unrotated, with
 the Video Rotate option set to No.
 
 A core with `JTFRAME_REGRESSION` must still play normally with a stock Main
@@ -75,6 +73,37 @@ It then checks a fresh CAPS response for the same owned, fault-free READY
 result and freshness before releasing the slot. The v3 image receipt records
 the descriptor, checksum, and READY and post-copy CAPS witnesses. Ordinary
 gameplay with stock Main remains a requirement.
+
+## Cores that use DDR for video
+
+In cores with a `JTFRAME_LF_BUFFER` in DDR or `JTFRAME_MR_GAME_DDR` the game
+needs the DDR port all the time. `jtframe_mister_ddrshare` lets the video and
+audio writers in for one 32-beat burst at a time, only when:
+
+- the game has no request, open burst or read data pending, and has been quiet
+  for 8 cycles
+- the start of the horizontal blank, when the line-frame buffer reads the next
+  line, is over 128 cycles away in either direction
+
+A game request that arrives during a capture burst waits for the rest of it, about
+40 cycles. The line-frame buffer reads are never delayed, and its writes keep
+enough margin with the usual DDR waits. If the writers do not find enough gaps,
+their FIFO overruns and the capture fails. The rules are proven in
+`target/mister/ver/ddrshare_formal`.
+
+The delay of the DDR changes in each run, because the core shares it with Linux.
+Without more care that delay reaches the game: the line-frame buffer starts the
+next line later, the objects move their SDRAM requests, and those delay the CPUs
+and the sound. `ddr_steady` hides it while a CAB is loaded:
+
+- `jtframe_lfbuf_ddr` waits a fixed number of cycles before it starts the next
+  line, enough for the usual DDR delays
+- `jtframe_mister_ddrsteady` gives the data of each `JTFRAME_MR_GAME_DDR` read
+  after 192 cycles
+
+A longer DDR delay is not hidden, and the frames may then differ from the
+reference. The game runs slower with the fixed delays, so they are off in normal
+play and the timing is not the same as in the regression.
 
 ## Audio capture
 

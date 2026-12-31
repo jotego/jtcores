@@ -189,6 +189,7 @@ jtframe_vtimer u_vtimer (
 jtframe_lfbuf_ddr uut(
     .rst        ( lfbuf_rst ),     // hold in reset for >150 us
     .clk        ( clk       ),
+    .steady     ( 1'b0 ),
     .pxl_cen    ( pxl_cen   ),
 
     // video status

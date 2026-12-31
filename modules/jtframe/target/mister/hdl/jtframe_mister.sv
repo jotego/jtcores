@@ -245,9 +245,7 @@ localparam REGRESSION_BUILD=0;
 localparam REGRESSION_BUILD=0;
 `endif
 
-`ifdef JTFRAME_CRT480I
-localparam CAPTURE_BUILD=0;
-`elsif JTFRAME_INTERLACED
+`ifdef JTFRAME_INTERLACED
 localparam CAPTURE_BUILD=0;
 `else
 localparam CAPTURE_BUILD=REGRESSION_BUILD;
@@ -263,6 +261,7 @@ wire [20:0] cab_inputs;
 wire [31:0] cab_dipsw;
 wire [14:0] cab_frame_index;
 wire [ 2:0] cab_state;
+reg         ddr_steady=0;
 wire cab_active, cab_hold_reset, cab_dipsw_valid, cab_frame_start;
 wire ext_response_enable;
 wire [15:0] ext_response_word;
@@ -659,6 +658,8 @@ end else begin: g_no_regression
     assign cab_frame_index=15'd0;
     assign cab_state=3'd0;
 end endgenerate
+
+always @(posedge clk_rom) ddr_steady <= cab_active;
 
 // Regression capture: one clk_sys block (clk_sys = clk_rom = DDRAM_CLK)
 // stores native frames in the core DDR region, where the HPS copies them.
@@ -1326,15 +1327,28 @@ wire rot_clk;
 `else
     `ifdef JTFRAME_MR_GAME_DDR
     assign rot_clk      = clk_rom;
-    assign rot_burstcnt = game_ddr_burstcnt;
-    assign rot_addr     = game_ddr_addr;
-    assign rot_rd       = game_ddr_rd;
-    assign rot_we       = game_ddr_we;
-    assign rot_be       = game_ddr_be;
-    assign rot_din      = game_ddr_din;
-    assign game_ddr_busy       = rot_busy;
-    assign game_ddr_dout       = DDRAM_DOUT;
-    assign game_ddr_dout_ready = DDRAM_DOUT_READY;
+    jtframe_mister_ddrsteady u_ddrsteady(
+        .clk            ( clk_rom             ),
+        .steady         ( ddr_steady          ),
+        .game_burstcnt  ( game_ddr_burstcnt   ),
+        .game_addr      ( game_ddr_addr       ),
+        .game_rd        ( game_ddr_rd         ),
+        .game_we        ( game_ddr_we         ),
+        .game_be        ( game_ddr_be         ),
+        .game_din       ( game_ddr_din        ),
+        .game_busy      ( game_ddr_busy       ),
+        .game_dout      ( game_ddr_dout       ),
+        .game_dout_ready( game_ddr_dout_ready ),
+        .ddr_burstcnt   ( rot_burstcnt        ),
+        .ddr_addr       ( rot_addr            ),
+        .ddr_rd         ( rot_rd              ),
+        .ddr_we         ( rot_we              ),
+        .ddr_be         ( rot_be              ),
+        .ddr_din        ( rot_din             ),
+        .ddr_busy       ( rot_busy            ),
+        .ddr_dout       ( DDRAM_DOUT          ),
+        .ddr_dout_ready ( DDRAM_DOUT_READY    )
+    );
     `elsif JTFRAME_LF_BUFFER
     `else
     assign rot_clk      = clk_rom;
@@ -1351,10 +1365,16 @@ wire rot_clk;
     wire lfbuf_rst = rst | ioctl_rom;
 `ifndef JTFRAME_MR_LF_BRAM
     // DDR-backed line-frame buffer
-    jtframe_lfbuf_ddr #(.HW(`JTFRAME_LF_HW),.VW(`JTFRAME_LF_VW)) u_lf_buf(
+`ifdef JTFRAME_SDRAM96
+    localparam LFBUF_CLK96 = 1;
+`else
+    localparam LFBUF_CLK96 = 0;
+`endif
+    jtframe_lfbuf_ddr #(.HW(`JTFRAME_LF_HW),.VW(`JTFRAME_LF_VW),.CLK96(LFBUF_CLK96)) u_lf_buf(
         .rst        ( lfbuf_rst     ),
         .clk        ( clk_rom       ),
         .pxl_cen    ( pxl1_cen      ),
+        .steady     ( ddr_steady    ),
 
         .hs         ( hs            ),
         .vs         ( vs            ),
@@ -1438,12 +1458,62 @@ wire rot_clk;
 
 // The capture writer takes the video DDR client while it has data to write.
 // Capture requires rotation off, so screen_rotate is idle meanwhile. Cores
-// with other continuous video DDR use have no regression (see macros.go).
+// with other continuous video DDR use share it burst by burst.
 wire        vid_busy, vid_rd, vid_we;
 wire [ 7:0] vid_burstcnt, vid_be;
 wire [28:0] vid_addr;
 wire [63:0] vid_din;
 
+wire        vid_lock;
+
+`ifdef JTFRAME_REGRESSION
+    `ifdef JTFRAME_MR_GAME_DDR
+        `define JTFRAME_MR_DDRSHARE
+    `elsif JTFRAME_LF_BUFFER
+        `ifndef JTFRAME_MR_LF_BRAM
+            `define JTFRAME_MR_DDRSHARE
+        `endif
+    `endif
+`endif
+
+`ifdef JTFRAME_MR_DDRSHARE
+`ifdef JTFRAME_MR_GAME_DDR
+wire        vid_rst = 1'b0;
+`else
+wire        vid_rst = lfbuf_rst;
+`endif
+
+jtframe_mister_ddrshare u_ddrshare(
+    .rst            ( rst              ),
+    .clk            ( clk_rom          ),
+    .lhbl           ( LHBL             ),
+    .game_rst       ( vid_rst          ),
+    .game_burstcnt  ( rot_burstcnt     ),
+    .game_addr      ( rot_addr         ),
+    .game_rd        ( rot_rd           ),
+    .game_we        ( rot_we           ),
+    .game_be        ( rot_be           ),
+    .game_din       ( rot_din          ),
+    .game_busy      ( rot_busy         ),
+    .dout_ready     ( DDRAM_DOUT_READY ),
+    .cap_lock       ( cap_ddr_lock     ),
+    .cap_burstcnt   ( cap_ddr_burstcnt ),
+    .cap_addr       ( cap_ddr_addr     ),
+    .cap_we         ( cap_ddr_we       ),
+    .cap_be         ( cap_ddr_be       ),
+    .cap_din        ( cap_ddr_din      ),
+    .cap_busy       ( cap_ddr_busy     ),
+    .ddr_lock       ( vid_lock         ),
+    .ddr_busy       ( vid_busy         ),
+    .ddr_burstcnt   ( vid_burstcnt     ),
+    .ddr_addr       ( vid_addr         ),
+    .ddr_rd         ( vid_rd           ),
+    .ddr_we         ( vid_we           ),
+    .ddr_be         ( vid_be           ),
+    .ddr_din        ( vid_din          )
+);
+`undef JTFRAME_MR_DDRSHARE
+`else
 assign vid_burstcnt = cap_ddr_sel ? cap_ddr_burstcnt : rot_burstcnt;
 assign vid_addr     = cap_ddr_sel ? cap_ddr_addr     : rot_addr;
 assign vid_rd       = cap_ddr_sel ? 1'b0             : rot_rd;
@@ -1452,6 +1522,8 @@ assign vid_be       = cap_ddr_sel ? cap_ddr_be       : rot_be;
 assign vid_din      = cap_ddr_sel ? cap_ddr_din      : rot_din;
 assign rot_busy     = vid_busy |  cap_ddr_sel;
 assign cap_ddr_busy = vid_busy | ~cap_ddr_sel;
+assign vid_lock     = cap_ddr_lock;
+`endif
 
 jtframe_mr_ddrmux u_ddrmux(
         .rst            ( rst             ),
@@ -1468,7 +1540,7 @@ jtframe_mr_ddrmux u_ddrmux(
         .rot_addr       ( vid_addr        ),
         .rot_rd         ( vid_rd          ),
         .rot_we         ( vid_we          ),
-        .rot_lock       ( cap_ddr_lock    ),
+        .rot_lock       ( vid_lock        ),
         .rot_be         ( vid_be          ),
         .rot_din        ( vid_din         ),
         .rot_busy       ( vid_busy        ),
