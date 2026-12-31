@@ -1,0 +1,9 @@
+- name: scroll
+  size: 16
+  regs:
+    - { name: map_x,  dw: 16, at: "1,0" }
+    - { name: map_y,  dw: 9,  at: "3[0],2" }
+    - { name: scr_x,  dw: 9,  at: "9[0],8" }
+    - { name: scr_y,  dw: 9,  at: "11[0],10" }
+    - { name: scr_en, dw: 1,  at: "12[0]" }
+    - { name: flip,   dw: 1,  at: "15[7]" }

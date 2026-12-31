@@ -1,5 +1,6 @@
 # Remember to update JTFRAME_SKIP when adding
 # or removing betas
+argus:    [ mister, pocket ]
 cps3:     [ mister, pocket ]
 harier:   [ mister, pocket ]
 taitox:   [ mister, pocket ]

@@ -5,7 +5,6 @@
 module jtpinpon_obj(
     input               rst,
     input               clk,        // 48 MHz
-    input               clk24,      // 24 MHz
 
     input               pxl_cen,
 
@@ -54,7 +53,7 @@ assign obj_we  = oram_cs & ~cpu_rnw;
 
 jtframe_dual_ram #(.AW(11),.SIMFILE("oram.bin")) u_hi(
     // Port 0, CPU
-    .clk0   ( clk24         ),
+    .clk0   ( clk           ),
     .data0  ( cpu_dout      ),
     .addr0  ( cpu_addr      ),
     .we0    ( obj_we        ),

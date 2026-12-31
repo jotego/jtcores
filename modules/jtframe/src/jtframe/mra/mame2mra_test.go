@@ -297,6 +297,26 @@ patches=[{setname="goodlast", altversion="Fast", offset=0, data="FF"}]
 	if _, e := os.Stat(filepath.Join(root, "rom")); !os.IsNotExist(e) {
 		t.Fatalf("Pocket checksum-only mode created ROM output: %v", e)
 	}
+	assets := filepath.Join(root, "release/pocket/raw/Assets/jtaudit/jotego.jtaudit")
+	if _, e := os.Stat(filepath.Join(assets, "goodlast.mra")); !os.IsNotExist(e) {
+		t.Fatalf("--skipMRA left an MRA in the Pocket assets: %v", e)
+	}
+	args.SkipMRA = false
+	if e := args.Convert(); e != nil {
+		t.Fatal(e)
+	}
+	want, e := os.ReadFile(filepath.Join(root, "release/mra/goodlast.mra"))
+	if e != nil {
+		t.Fatal(e)
+	}
+	data, e = os.ReadFile(filepath.Join(assets, "goodlast.mra"))
+	if e != nil || string(data) != string(want) {
+		t.Fatalf("Pocket MRA differs from the released MRA (%v): %s", e, data)
+	}
+	data, e = os.ReadFile(filepath.Join(assets, "_alternatives/goodlast (Fast).mra"))
+	if e != nil || !strings.Contains(string(data), "<name>goodlast (Fast)</name>") {
+		t.Fatalf("Pocket alternate MRA missing or misnamed (%v): %s", e, data)
+	}
 }
 
 func Test_guess_world_region(t *testing.T) {

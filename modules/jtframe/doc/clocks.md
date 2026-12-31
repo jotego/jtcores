@@ -75,7 +75,7 @@ Clock enables generated inside the game module by free-running counters are not 
 
 # Internal JTFRAME Clocks
 
-The clocks passed to the target subsystem (jtframe_mist, jtframe_mister or jtframe_neptuno) are three:
+The clocks passed to the target subsystem (jtframe_mist or jtframe_mister) are three:
 
 clock     |  Use                    | Frequency
 ----------|-------------------------|--------------------

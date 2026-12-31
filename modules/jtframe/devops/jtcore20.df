@@ -1,13 +1,22 @@
+FROM ubuntu:24.04 AS quartus
+COPY --from=intelfpga_lite 20.1/devdata   /quartus/devdata
+COPY --from=intelfpga_lite 20.1/ip        /quartus/ip
+COPY --from=intelfpga_lite 20.1/licenses  /quartus/licenses
+COPY --from=intelfpga_lite 20.1/quartus   /quartus/quartus
+RUN cd /quartus && \
+    rm -rf quartus/common/help \
+        quartus/common/devinfo/cycloneivgx \
+        quartus/common/devinfo/programmer/sfl_* \
+        quartus/common/devinfo/programmer/pfl_* \
+        quartus/eda/ibis quartus/eda/hspice quartus/eda/sim_lib \
+        quartus/dspba && \
+    cd ip/altera && \
+    rm -rf altera_pcie mentor_vip_ae ethernet dsp alt_xcvr alt_mem_if \
+        altera_rapidio altera_rapidio2 vip emif seriallite_iii \
+        alt_eth_40g_100g alt_interlaken altera_hmcc_mtaps altera_dp
+
 FROM jotego/jtcore-base
 LABEL maintainer=jotego@gmail.com
-
-RUN mkdir -p /opt/intelFPGA_lite/20.1
-COPY --from=intelfpga_lite 20.1/devdata   /opt/intelFPGA_lite/20.1/devdata
-COPY --from=intelfpga_lite 20.1/ip        /opt/intelFPGA_lite/20.1/ip
-COPY --from=intelfpga_lite 20.1/licenses  /opt/intelFPGA_lite/20.1/licenses
-COPY --from=intelfpga_lite 20.1/logs      /opt/intelFPGA_lite/20.1/logs
-COPY --from=intelfpga_lite 20.1/quartus   /opt/intelFPGA_lite/20.1/quartus
-COPY --from=intelfpga_lite 20.1/uninstall /opt/intelFPGA_lite/20.1/uninstall
+COPY --from=quartus /quartus /opt/intelFPGA_lite/20.1
 ENV PATH=$PATH:/opt/intelFPGA_lite/20.1/quartus/bin
-
 ENTRYPOINT ["bash"]

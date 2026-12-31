@@ -179,7 +179,7 @@ func unaccept_game(game string) (bool, error) {
 
 // game_log appends a history row to <game>/log: time, who (a commit or manual), verdict and ref/ CRC
 func game_log(game, who, verdict, crc string) error {
-	log, e := os.OpenFile(filepath.Join(game, "log"), os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0640)
+	log, e := os.OpenFile(filepath.Join(game, "log"), os.O_CREATE|os.O_WRONLY|os.O_APPEND, shared_file)
 	if e != nil {
 		return e
 	}

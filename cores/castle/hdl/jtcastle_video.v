@@ -182,7 +182,6 @@ jtcontra_gfx #(
 jtcastle_colmix u_colmix(
     .rst        ( rst           ),
     .clk        ( clk           ),
-    .clk24      ( clk           ),
     .cpu_cen    ( cpu_cen       ),
     .pxl2_cen   ( pxl2_cen      ),
     .pxl_cen    ( pxl_cen       ),

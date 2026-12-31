@@ -108,15 +108,8 @@ module jtframe_mist #(parameter
     output             sd_ras,
     output             sd_cas,
     output             sd_cke,
-    // Buttons for MC2(+)
-    input       [ 3:0] BUTTON_n,
-    // PS2 are input pins for Neptuno
-    // and outputs for MiST
     inout              ps2_clk,
     inout              ps2_dout,
-    // Joystick
-    input        [5:0] joy1_bus, joy2_bus,
-    output             JOY_SELECT,
     // ROM load from SPI
     output      [25:0] ioctl_addr,
     output      [ 7:0] ioctl_dout,
@@ -329,13 +322,8 @@ jtframe_mist_base #(
     .SPI_DI         ( SPI_DI        ),
     .SPI_SCK        ( SPI_SCK       ),
     .SPI_SS2        ( SPI_SS2       ),
-`ifndef NEPTUNO
     .SPI_SS3        ( SPI_SS3       ),
     .SPI_SS4        ( SPI_SS4       ),
-`else
-    .SPI_SS3        ( SPI_SS2       ),  // SS2 reused on NeptUNO for OSD
-    .SPI_SS4        (               ),
-`endif
     .CONF_DATA0     ( CONF_DATA0    ),
     .QCSn           ( QCSn          ),
     .QSCK           ( QSCK          ),
@@ -391,18 +379,12 @@ jtframe_mist_base #(
     // Keyboard
     .ps2_kbd_clk    ( ps2_clk       ),
     .ps2_kbd_data   ( ps2_dout      ),
-    // Direct joystick connection (Neptuno / MC)
-    .joy1_bus       ( joy1_bus      ),
-    .joy2_bus       ( joy2_bus      ),
-    .JOY_SELECT     ( JOY_SELECT    ),
     // Mouse
     .mouse_st       ( bd_mouse_st   ),
     .mouse_dx       ( bd_mouse_dx   ),
     .mouse_dy       ( bd_mouse_dy   ),
     .mouse_idx      ( bd_mouse_idx  ),
     .mouse_f        ( bd_mouse_f    ),
-    // MC2(+) buttons
-    .BUTTON_n       ( BUTTON_n      ),
     // audio
     .clk_dac        ( clk_sys       ),
     .snd_left       ( board_left    ),

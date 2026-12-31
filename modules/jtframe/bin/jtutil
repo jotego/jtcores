@@ -4,23 +4,37 @@ if [ -z "$JTFRAME" ]; then
     exit 1
 fi
 
-RECOMPILE=FALSE
 BIN=$JTFRAME/src/jtutil/jtutil
 
-if [ ! -e $BIN ]; then
-    RECOMPILE=TRUE
-else
+function needs_build {
+    if [ ! -e $BIN ]; then
+        return 0
+    fi
     # Recompile if any source file (or embedded template) is newer than the binary
     NEWER=$(find $JTFRAME/src \( -name '*.go' -o -name '*.tmpl' \) -newer $BIN 2>/dev/null)
-    if [ -n "$NEWER" ]; then
-        RECOMPILE=TRUE
-    fi
-fi
+    [ -n "$NEWER" ]
+}
 
-if [ $RECOMPILE = TRUE ]; then
+function build {
     cd $JTFRAME/src/jtutil > /dev/null
-    go build . || exit $?
+    trap 'rm -f $BIN.$$' EXIT
+    go build -o $BIN.$$ . || exit 1
+    mv -f $BIN.$$ $BIN || exit 1
+    trap - EXIT
     cd - > /dev/null
+}
+
+if needs_build; then
+    if command -v flock > /dev/null; then
+        exec 9< $JTFRAME/src/jtutil
+        flock 9 || true
+        if needs_build; then
+            build
+        fi
+        exec 9<&-
+    else
+        build
+    fi
 fi
 
 $BIN "$@"

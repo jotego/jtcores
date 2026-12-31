@@ -372,9 +372,6 @@ fi
 ################# Store output file
 # Determine file extension
 case $TARGET in
-    neptuno) EXT=np1;;
-    mc2) EXT=mc2;;
-    mcp) EXT=mcp;;
     pocket) EXT=rbf_r;;
     gamebub) EXT=bit;;
     *) EXT=rbf;;
@@ -397,7 +394,7 @@ if [ "$TARGET" = gamebub ]; then
         fi
         check_gamebub_timing || exit 1
     fi
-elif is_mister_family || test $TARGET = neptuno; then
+elif is_mister_family; then
     echo $TARGET
     RBF=$BUILDDIR/$OUTPUTDIR/$corename.rbf
 else

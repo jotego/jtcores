@@ -247,7 +247,7 @@ module jtframe_sys6809_dma #( parameter
         if( RAM_AW != 0 ) begin
             jtframe_dual_ram #(.AW(RAM_AW)) u_ram(
                 // CPU access
-                .clk0   ( clk         ),
+                .clk0   ( dma_clk     ),
                 .data0  ( cpu_dout    ),
                 .addr0  ( A[RAM_AW-1:0]),
                 .we0    ( ram_we      ),

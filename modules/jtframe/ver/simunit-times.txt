@@ -178,8 +178,6 @@ modules/jtframe/ver/video/lfbuf_ddr_write_data 2
 modules/jtframe/ver/video/lfbuf_scale 2
 modules/jtframe/ver/video/lfbuf_sdr_keep 0
 modules/jtframe/ver/video/lfbuf_sdr_write_data 1
-modules/jtframe/ver/video/lfbuf_sram_keep 0
-modules/jtframe/ver/video/lfbuf_sram_write_data 1
 modules/jtframe/ver/video/lfbuf_write_line 0
 modules/jtframe/ver/video/objscan 0
 modules/jtframe/ver/video/scroll 6

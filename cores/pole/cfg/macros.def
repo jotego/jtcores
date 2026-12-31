@@ -26,8 +26,8 @@ JTFRAME_NOMULTIWAY
 JTFRAME_OSD_TEST
 
 # MiST and SiDi lack the BRAM for the sprite ROMs, SiDi128 fails timing
-# (data_io and the 52XX PROM path), NeptUNO has no jtframe_pll6144
-[mist|sidi|sidi128|neptuno]
+# (data_io and the 52XX PROM path)
+[mist|sidi|sidi128]
 JTFRAME_SKIP
 [*]
 

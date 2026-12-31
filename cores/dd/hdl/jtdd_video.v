@@ -10,7 +10,6 @@ module jtdd_video #(parameter
 )(
     input              rst,
     input              clk,
-    input              clk_cpu,
     input              pxl_cen,
     // CPU bus
     input      [12:0]  cpu_AB,
@@ -138,7 +137,6 @@ jtframe_tilemap #(
 jtdd_scroll u_scroll(
     .rst         ( rst              ),
     .clk         ( clk              ),
-    .clk_cpu     ( clk_cpu          ),
     .pxl_cen     ( pxl_cen          ),
     .cpu_AB      ( cpu_AB[10:0]     ),
     .vram_cs     ( vram_cs          ),
@@ -184,7 +182,6 @@ jtdd_obj #(
 jtdd_colmix u_colmix(
     .rst         ( rst              ),
     .clk         ( clk              ),
-    .clk_cpu     ( clk_cpu          ),
     .pxl_cen     ( pxl_cen          ),
     .cpu_dout    ( cpu_dout         ),
     .pal_dout    ( pal_dout         ),

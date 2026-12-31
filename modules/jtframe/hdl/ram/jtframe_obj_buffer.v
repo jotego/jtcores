@@ -53,6 +53,8 @@ module jtframe_obj_buffer_rd #(parameter
 localparam EW = SHADOW==1 ? DW-SW : DW;
 
 reg     line, last_LHBL, new_we;
+reg [AW:0] old_addr;
+wire [AW-1:0] wr_af = flip ? ~wr_addr + FLIP_OFFSET[AW-1:0] : wr_addr;
 wire    is_opaque, was_blank, is_just_a_shadow;
 
 reg [BLANK_DLY-1:0] dly;
@@ -77,7 +79,8 @@ assign shade            = wr_data[  DW-1-:SW] != 0;
 
 always @* begin
     new_we = is_opaque;
-    if( KEEP_OLD==1 && !was_blank || SHADOW==1 && is_just_a_shadow && shade)
+    if( KEEP_OLD==1 && (!was_blank || old_addr!={line,wr_af}) ||
+        SHADOW==1 && is_just_a_shadow && shade )
         new_we = 0;
 end
 
@@ -89,6 +92,7 @@ end
 `endif
 
 always @(posedge clk) begin
+    old_addr  <= {line,wr_af};
     last_LHBL <= LHBL;
     if( !LHBL && last_LHBL )
         line <= ~line;
@@ -102,8 +106,6 @@ always @(posedge clk) begin
     end
     if( delete_we ) rd_data <= dump_data;
 end
-
-wire [AW-1:0] wr_af = flip ? ~wr_addr + FLIP_OFFSET[AW-1:0] : wr_addr;
 
 jtframe_dual_ram #(.AW(AW+1),.DW(EW)) u_line(
     .clk0   ( clk           ),
@@ -121,19 +123,19 @@ jtframe_dual_ram #(.AW(AW+1),.DW(EW)) u_line(
 );
 
 generate
-    if( SHADOW==1 ) begin
+    if( SHADOW==1 ) begin : g_shadow
         wire          sh0_wemx, sh1_wemx, sh0_delmx, sh1_delmx,
                       erase_shade, add_shade;
         reg  [AW-1:0] sh_wa;
         wire [AW-1:0] sh0_rdmx, sh1_rdmx;
         wire [SW-1:0] shdout0,shdout1;
         reg  [SW-1:0] shdin;
-        reg           newwe_l, we_l, sh_we;
+        reg           sh_line, sh_we;
 
         assign sh0_rdmx  =  line ? wr_af   : rd_addr;
         assign sh1_rdmx  = ~line ? wr_af   : rd_addr;
-        assign sh0_wemx  =  line & sh_we;
-        assign sh1_wemx  = ~line & sh_we;
+        assign sh0_wemx  =  sh_line & sh_we;
+        assign sh1_wemx  = ~sh_line & sh_we;
         assign sh0_delmx = ~line & delete_we;
         assign sh1_delmx =  line & delete_we;
 
@@ -141,9 +143,10 @@ generate
         assign add_shade   =  shade & we     && is_just_a_shadow;
 
         always @(posedge clk) begin
-            shdin <= wr_data[DW-1-:SW];
-            sh_wa <= wr_af;
-            sh_we <= add_shade || erase_shade;
+            sh_line <= line;
+            shdin   <= wr_data[DW-1-:SW];
+            sh_wa   <= wr_af;
+            sh_we   <= add_shade || erase_shade;
         end
         assign dump_data[DW-1-:SW] = ~line ? shdout0 : shdout1;
 

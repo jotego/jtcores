@@ -4,6 +4,8 @@
 unit-test layout. GitHub Actions discovers tests by looking for `.simunit`
 files, and the same runner can be used locally.
 
+See [formal verification](formal.md) for SymbiYosys suites.
+
 ## Quick Start
 
 From the repository root:

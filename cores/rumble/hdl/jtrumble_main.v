@@ -5,7 +5,7 @@
 module jtrumble_main(
     input              rst,
     input              clk,
-    input              clk_obj,
+    input              clk_ram,
     input              cen8,
     output             cpu_cen,
     input              LVBL,   // vertical blanking when 0
@@ -111,13 +111,13 @@ end
 
 jtframe_dual_ram #(.AW(13)) u_ram(
     // CPU
-    .clk0   ( clk       ),
+    .clk0   ( clk_ram   ),
     .data0  ( cpu_dout  ),
     .addr0  ( A[12:0]   ),
     .we0    ( RAM_we    ),
     .q0     ( ram_data  ),
     // Object controller
-    .clk1   ( clk_obj   ),
+    .clk1   ( clk_ram   ),
     .data1  (           ),
     .addr1  ({4'hf,obj_AB}),
     .we1    ( 1'b0      ),

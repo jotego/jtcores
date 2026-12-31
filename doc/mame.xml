@@ -15324,6 +15324,521 @@
 		</port>
 		<driver status="good" emulation="good" savestate="supported"/>
 	</machine>
+	<machine name="argus" sourcefile="jaleco/argus.cpp">
+		<description>Argus</description>
+		<year>1986</year>
+		<manufacturer>NMK (Jaleco license)</manufacturer>
+		<rom name="ag_02.bin" size="32768" crc="278a3f3d" sha1="c5ac5a004ebf0194c33f71dab4020fa636cefbc2" region="maincpu" offset="0"/>
+		<rom name="ag_03.bin" size="32768" crc="3a7f3bfa" sha1="b11e134c084fc3c982dfe31836c1cf3fc0d481fd" region="maincpu" offset="10000"/>
+		<rom name="ag_04.bin" size="32768" crc="76adc9f6" sha1="e223a8b2371c51f121958ee3687c777f597334c9" region="maincpu" offset="18000"/>
+		<rom name="ag_05.bin" size="32768" crc="f76692d6" sha1="1dc353a042cdda909eb9f1b1ca749a3b3eaa01e4" region="maincpu" offset="20000"/>
+		<rom name="ag_01.bin" size="16384" crc="769e3f57" sha1="209160a96486ab0b90967c015143ec28fba2e2a4" region="audiocpu" offset="0"/>
+		<rom name="ag_09.bin" size="32768" crc="6dbc1c58" sha1="ef7b6901b702dd347b3a3f162162138175efe578" region="gfx1" offset="0"/>
+		<rom name="ag_08.bin" size="32768" crc="ce6e987e" sha1="9de257d8061ec917f4d443ff509fd457f995d73b" region="gfx1" offset="8000"/>
+		<rom name="ag_07.bin" size="32768" crc="bbb9638d" sha1="61dec71d4d976bef3af26d0dc9c0355fd1098ffb" region="gfx1" offset="10000"/>
+		<rom name="ag_06.bin" size="32768" crc="655b48f8" sha1="4fce1dffe091b97e7055955743434e49e97b4b79" region="gfx1" offset="18000"/>
+		<rom name="ag_13.bin" size="32768" crc="20274268" sha1="9b7767d14bd169dabe6add0623d353bf4b59779b" region="gfx2" offset="0"/>
+		<rom name="ag_14.bin" size="32768" crc="ceb8860b" sha1="90e094686d9d18e49e4848d18d1e31ac95f13937" region="gfx2" offset="8000"/>
+		<rom name="ag_11.bin" size="32768" crc="99ce8556" sha1="39caababd6e20ecb0375b85fb6490ee0b04f0949" region="gfx2" offset="10000"/>
+		<rom name="ag_12.bin" size="32768" crc="e0e5377c" sha1="b5981d832127d0b28b6a7bb0437716593e0ed71a" region="gfx2" offset="18000"/>
+		<rom name="ag_17.bin" size="32768" crc="0f12d09b" sha1="718db4ff016526dddacdf6f0088f247ee97c6543" region="gfx3" offset="0"/>
+		<rom name="ag_10.bin" size="16384" crc="2de696c4" sha1="1ad0f1cde127a1618c2ea74a53e522963a79e5ce" region="gfx4" offset="0"/>
+		<rom name="ag_15.bin" size="32768" crc="99834c1b" sha1="330f271771b158493b28bb178c8cda98efd1d90c" region="vrom1" offset="0"/>
+		<rom name="ag_16.bin" size="32768" crc="39a51714" sha1="ad89a630f1352eb4d8beeeebf909d5e2b5d7cc12" region="vrom2" offset="0"/>
+		<device_ref name="z80"/>
+		<device_ref name="timer"/>
+		<device_ref name="z80"/>
+		<device_ref name="screen"/>
+		<device_ref name="gfxdecode"/>
+		<device_ref name="palette"/>
+		<device_ref name="jaleco_blend"/>
+		<device_ref name="speaker"/>
+		<device_ref name="generic_latch_8"/>
+		<device_ref name="ym2203"/>
+		<chip type="cpu" tag="maincpu" name="Zilog Z80" clock="5000000"/>
+		<chip type="cpu" tag="audiocpu" name="Zilog Z80" clock="5000000"/>
+		<chip type="audio" tag="mono" name="Speaker"/>
+		<chip type="audio" tag="ym1" name="YM2203 OPN" clock="1500000"/>
+		<display tag="screen" type="raster" rotate="270" width="256" height="224" refresh="54.000000" />
+		<sound channels="1"/>
+		<input players="2" coins="2">
+			<control type="joy" player="1" buttons="2" ways="8"/>
+			<control type="joy" player="2" buttons="2" ways="8"/>
+		</input>
+		<dipswitch name="Flip Screen" tag="DSW1" mask="1">
+			<diplocation name="SW1" number="8"/>
+			<dipvalue name="Off" value="1" default="yes"/>
+			<dipvalue name="On" value="0"/>
+		</dipswitch>
+		<dipswitch name="Difficulty" tag="DSW1" mask="6">
+			<diplocation name="SW1" number="7"/>
+			<diplocation name="SW1" number="6"/>
+			<dipvalue name="Easy" value="4"/>
+			<dipvalue name="Normal" value="6" default="yes"/>
+			<dipvalue name="Medium Difficult" value="2"/>
+			<dipvalue name="Difficult" value="0"/>
+		</dipswitch>
+		<dipswitch name="Free Play" tag="DSW1" mask="8">
+			<diplocation name="SW1" number="5"/>
+			<dipvalue name="Off" value="8" default="yes"/>
+			<dipvalue name="On" value="0"/>
+		</dipswitch>
+		<dipswitch name="Cabinet" tag="DSW1" mask="16">
+			<diplocation name="SW1" number="4"/>
+			<dipvalue name="Upright" value="0" default="yes"/>
+			<dipvalue name="Cocktail" value="16"/>
+		</dipswitch>
+		<dipswitch name="Demo Sounds" tag="DSW1" mask="32">
+			<diplocation name="SW1" number="3"/>
+			<dipvalue name="Off" value="32"/>
+			<dipvalue name="On" value="0" default="yes"/>
+		</dipswitch>
+		<dipswitch name="Lives" tag="DSW1" mask="192">
+			<diplocation name="SW1" number="2"/>
+			<diplocation name="SW1" number="1"/>
+			<dipvalue name="2" value="128"/>
+			<dipvalue name="3" value="192" default="yes"/>
+			<dipvalue name="4" value="64"/>
+			<dipvalue name="5" value="0"/>
+		</dipswitch>
+		<dipswitch name="Unused" tag="DSW2" mask="1">
+			<diplocation name="SW2" number="8"/>
+			<dipvalue name="Off" value="1" default="yes"/>
+			<dipvalue name="On" value="0"/>
+		</dipswitch>
+		<dipswitch name="Unused" tag="DSW2" mask="2">
+			<diplocation name="SW2" number="7"/>
+			<dipvalue name="Off" value="2" default="yes"/>
+			<dipvalue name="On" value="0"/>
+		</dipswitch>
+		<dipswitch name="Coin B" tag="DSW2" mask="28">
+			<diplocation name="SW2" number="6"/>
+			<diplocation name="SW2" number="5"/>
+			<diplocation name="SW2" number="4"/>
+			<dipvalue name="5 Coins/1 Credit" value="0"/>
+			<dipvalue name="4 Coins/1 Credit" value="4"/>
+			<dipvalue name="3 Coins/1 Credit" value="8"/>
+			<dipvalue name="2 Coins/1 Credit" value="12"/>
+			<dipvalue name="1 Coin/1 Credit" value="28" default="yes"/>
+			<dipvalue name="1 Coin/2 Credits" value="24"/>
+			<dipvalue name="1 Coin/3 Credits" value="20"/>
+			<dipvalue name="1 Coin/4 Credits" value="16"/>
+		</dipswitch>
+		<dipswitch name="Coin A" tag="DSW2" mask="224">
+			<diplocation name="SW2" number="3"/>
+			<diplocation name="SW2" number="2"/>
+			<diplocation name="SW2" number="1"/>
+			<dipvalue name="5 Coins/1 Credit" value="0"/>
+			<dipvalue name="4 Coins/1 Credit" value="32"/>
+			<dipvalue name="3 Coins/1 Credit" value="64"/>
+			<dipvalue name="2 Coins/1 Credit" value="96"/>
+			<dipvalue name="1 Coin/1 Credit" value="224" default="yes"/>
+			<dipvalue name="1 Coin/2 Credits" value="192"/>
+			<dipvalue name="1 Coin/3 Credits" value="160"/>
+			<dipvalue name="1 Coin/4 Credits" value="128"/>
+		</dipswitch>
+		<port tag=":DSW1">
+		</port>
+		<port tag=":DSW2">
+		</port>
+		<port tag=":P1">
+		</port>
+		<port tag=":P2">
+		</port>
+		<port tag=":SYSTEM">
+		</port>
+		<driver status="imperfect" emulation="good" cocktail="preliminary" savestate="supported"/>
+		<feature type="graphics" status="imperfect"/>
+	</machine>
+	<machine name="butasan" sourcefile="jaleco/argus.cpp">
+		<description>Butasan - Pig's &amp; Bomber's (Japan, English)</description>
+		<year>1987</year>
+		<manufacturer>NMK (Jaleco license)</manufacturer>
+		<rom name="4.t2" size="32768" crc="1ba1d8e4" sha1="ab141a1fbaab9f3ef6788b131833effb32c42930" region="maincpu" offset="0"/>
+		<rom name="3.s2" size="65536" crc="a6b3ccc2" sha1="fcc9db1cd68fd9477d86e63e6906d194d5ee477a" region="maincpu" offset="10000"/>
+		<rom name="2.p2" size="65536" crc="96517fa9" sha1="03ee1f118f109c85b046098c457a90b40e163f3c" region="maincpu" offset="20000"/>
+		<rom name="1.b2" size="65536" crc="c9d23e2d" sha1="cee289d5bf7626fc35808a09f9f1f4628fa16974" region="audiocpu" offset="0"/>
+		<rom name="16.k16" size="65536" crc="e0ce51b6" sha1="458c7c422a7b6ce42f397a8868610f6386fd815c" region="gfx1" offset="0"/>
+		<rom name="15.k15" size="65536" crc="2105f6e1" sha1="54c13073f0dc8b5d3fb5578aa5958a5dd01396a6" region="gfx1" offset="10000"/>
+		<rom name="14.k14" size="65536" crc="8ec891c1" sha1="e16f18a0eed300752af8f07fd3cef5cd825a2a05" region="gfx1" offset="20000"/>
+		<rom name="13.k13" size="65536" crc="5023e74d" sha1="edf43e6c89f0e537cebf1c21a671dba4cd7d91ea" region="gfx1" offset="30000"/>
+		<rom name="12.k12" size="65536" crc="44f59905" sha1="bf364f7f907fee551e9228db7c27c106bcfecf6c" region="gfx1" offset="40000"/>
+		<rom name="11.k11" size="65536" crc="b8929f1d" sha1="18a72f30284bed0c6723105f87eb10d64d3f461d" region="gfx1" offset="50000"/>
+		<rom name="10.k10" size="65536" crc="fd4d3baf" sha1="fa8e3970a8aac83efcb669fe5d4683adade9aa4f" region="gfx1" offset="60000"/>
+		<rom name="9.k9" size="65536" crc="7da4c0fd" sha1="fb2b148ccfee530313da886eddf7711ee83b4aeb" region="gfx1" offset="70000"/>
+		<rom name="5.l7" size="65536" crc="b8e026b0" sha1="eb6ff9042b21b7190000c571ccba7d81f11ce9f1" region="gfx2" offset="0"/>
+		<rom name="6.n7" size="65536" crc="8bbacb81" sha1="015be76e44ed2389eff912d8f61a757667d7670b" region="gfx2" offset="10000"/>
+		<rom name="7.a8" size="65536" crc="3a48d531" sha1="0ff6256bb7ea909d95b2bfb994ebc5432ea6d055" region="gfx3" offset="0"/>
+		<rom name="8.a7" size="32768" crc="85153252" sha1="20af223f9dc2e29e506e257c36e96d10dc150467" region="gfx4" offset="0"/>
+		<rom name="buta-01.prm" size="256" crc="45baedd0" sha1="afdafb67d55007e6fb99518657e27ce61d2cb7e6" region="proms" offset="0"/>
+		<rom name="buta-02.prm" size="256" crc="0dcb18fc" sha1="0b097b873c9484981f87a5e3d1af767f901ae05f" region="proms" offset="100"/>
+		<device_ref name="z80"/>
+		<device_ref name="timer"/>
+		<device_ref name="z80"/>
+		<device_ref name="screen"/>
+		<device_ref name="gfxdecode"/>
+		<device_ref name="palette"/>
+		<device_ref name="jaleco_blend"/>
+		<device_ref name="speaker"/>
+		<device_ref name="generic_latch_8"/>
+		<device_ref name="ym2203"/>
+		<device_ref name="ym2203"/>
+		<chip type="cpu" tag="maincpu" name="Zilog Z80" clock="5000000"/>
+		<chip type="cpu" tag="audiocpu" name="Zilog Z80" clock="5000000"/>
+		<chip type="audio" tag="mono" name="Speaker"/>
+		<chip type="audio" tag="ym1" name="YM2203 OPN" clock="1500000"/>
+		<chip type="audio" tag="ym2" name="YM2203 OPN" clock="1500000"/>
+		<display tag="screen" type="raster" rotate="0" width="256" height="240" refresh="54.000000" />
+		<sound channels="1"/>
+		<input players="2" coins="2">
+			<control type="joy" player="1" buttons="2" ways="8"/>
+			<control type="joy" player="2" buttons="2" ways="8"/>
+		</input>
+		<dipswitch name="Free Play" tag="DSW1" mask="1">
+			<diplocation name="SW1" number="8"/>
+			<dipvalue name="Off" value="1" default="yes"/>
+			<dipvalue name="On" value="0"/>
+		</dipswitch>
+		<dipswitch name="Invulnerability (Cheat)" tag="DSW1" mask="2">
+			<diplocation name="SW1" number="7"/>
+			<dipvalue name="Off" value="2" default="yes"/>
+			<dipvalue name="On" value="0"/>
+		</dipswitch>
+		<dipswitch name="Lives" tag="DSW1" mask="12">
+			<diplocation name="SW1" number="6"/>
+			<diplocation name="SW1" number="5"/>
+			<dipvalue name="3" value="12" default="yes"/>
+			<dipvalue name="4" value="8"/>
+			<dipvalue name="5" value="4"/>
+			<dipvalue name="6" value="0"/>
+		</dipswitch>
+		<dipswitch name="Difficulty" tag="DSW1" mask="48">
+			<diplocation name="SW1" number="4"/>
+			<diplocation name="SW1" number="3"/>
+			<dipvalue name="Normal" value="48" default="yes"/>
+			<dipvalue name="Medium Difficult" value="32"/>
+			<dipvalue name="Difficult" value="16"/>
+			<dipvalue name="Very Difficult" value="0"/>
+		</dipswitch>
+		<dipswitch name="Unused" tag="DSW1" mask="64">
+			<diplocation name="SW1" number="2"/>
+			<dipvalue name="Off" value="64" default="yes"/>
+			<dipvalue name="On" value="0"/>
+		</dipswitch>
+		<dipswitch name="Unused" tag="DSW1" mask="128">
+			<diplocation name="SW1" number="1"/>
+			<dipvalue name="Off" value="128" default="yes"/>
+			<dipvalue name="On" value="0"/>
+		</dipswitch>
+		<dipswitch name="Flip Screen" tag="DSW2" mask="1">
+			<diplocation name="SW2" number="8"/>
+			<dipvalue name="Off" value="1" default="yes"/>
+			<dipvalue name="On" value="0"/>
+		</dipswitch>
+		<dipswitch name="Unused" tag="DSW2" mask="2">
+			<diplocation name="SW2" number="7"/>
+			<dipvalue name="Off" value="2" default="yes"/>
+			<dipvalue name="On" value="0"/>
+		</dipswitch>
+		<dipswitch name="Coin B" tag="DSW2" mask="28">
+			<diplocation name="SW2" number="6"/>
+			<diplocation name="SW2" number="5"/>
+			<diplocation name="SW2" number="4"/>
+			<dipvalue name="5 Coins/1 Credit" value="0"/>
+			<dipvalue name="4 Coins/1 Credit" value="4"/>
+			<dipvalue name="3 Coins/1 Credit" value="8"/>
+			<dipvalue name="2 Coins/1 Credit" value="12"/>
+			<dipvalue name="1 Coin/1 Credit" value="28" default="yes"/>
+			<dipvalue name="1 Coin/2 Credits" value="24"/>
+			<dipvalue name="1 Coin/3 Credits" value="20"/>
+			<dipvalue name="1 Coin/4 Credits" value="16"/>
+		</dipswitch>
+		<dipswitch name="Coin A" tag="DSW2" mask="224">
+			<diplocation name="SW2" number="3"/>
+			<diplocation name="SW2" number="2"/>
+			<diplocation name="SW2" number="1"/>
+			<dipvalue name="5 Coins/1 Credit" value="0"/>
+			<dipvalue name="4 Coins/1 Credit" value="32"/>
+			<dipvalue name="3 Coins/1 Credit" value="64"/>
+			<dipvalue name="2 Coins/1 Credit" value="96"/>
+			<dipvalue name="1 Coin/1 Credit" value="224" default="yes"/>
+			<dipvalue name="1 Coin/2 Credits" value="192"/>
+			<dipvalue name="1 Coin/3 Credits" value="160"/>
+			<dipvalue name="1 Coin/4 Credits" value="128"/>
+		</dipswitch>
+		<dipswitch name="Service Mode" tag="SYSTEM" mask="32">
+			<dipvalue name="Off" value="32" default="yes"/>
+			<dipvalue name="On" value="0"/>
+		</dipswitch>
+		<port tag=":DSW1">
+		</port>
+		<port tag=":DSW2">
+		</port>
+		<port tag=":P1">
+		</port>
+		<port tag=":P2">
+		</port>
+		<port tag=":SYSTEM">
+		</port>
+		<driver status="imperfect" emulation="good" savestate="supported"/>
+		<feature type="graphics" status="imperfect"/>
+	</machine>
+	<machine name="butasanj" sourcefile="jaleco/argus.cpp" cloneof="butasan" romof="butasan">
+		<description>Butasan (Japan, Japanese)</description>
+		<year>1987</year>
+		<manufacturer>NMK (Jaleco license)</manufacturer>
+		<rom name="buta-04.bin" size="32768" crc="47ff4ca9" sha1="d89a41f6987c91d20b010f0cbda332cf54b21f8c" region="maincpu" offset="0"/>
+		<rom name="buta-03.bin" size="65536" crc="69fd88c7" sha1="fd827d7926a2de5ffe2982b3a59ea43de00ee46b" region="maincpu" offset="10000"/>
+		<rom name="buta-02.bin" size="65536" crc="519dc412" sha1="48bbb01b217bd19c48ef7ab12c60805aaa02527c" region="maincpu" offset="20000"/>
+		<rom name="1.b2" merge="1.b2" size="65536" crc="c9d23e2d" sha1="cee289d5bf7626fc35808a09f9f1f4628fa16974" region="audiocpu" offset="0"/>
+		<rom name="16.k16" merge="16.k16" size="65536" crc="e0ce51b6" sha1="458c7c422a7b6ce42f397a8868610f6386fd815c" region="gfx1" offset="0"/>
+		<rom name="buta-15.bin" size="65536" crc="3ed19daa" sha1="b8090c3baa2b31681bed15c682a97c024e229df7" region="gfx1" offset="10000"/>
+		<rom name="14.k14" merge="14.k14" size="65536" crc="8ec891c1" sha1="e16f18a0eed300752af8f07fd3cef5cd825a2a05" region="gfx1" offset="20000"/>
+		<rom name="13.k13" merge="13.k13" size="65536" crc="5023e74d" sha1="edf43e6c89f0e537cebf1c21a671dba4cd7d91ea" region="gfx1" offset="30000"/>
+		<rom name="12.k12" merge="12.k12" size="65536" crc="44f59905" sha1="bf364f7f907fee551e9228db7c27c106bcfecf6c" region="gfx1" offset="40000"/>
+		<rom name="11.k11" merge="11.k11" size="65536" crc="b8929f1d" sha1="18a72f30284bed0c6723105f87eb10d64d3f461d" region="gfx1" offset="50000"/>
+		<rom name="10.k10" merge="10.k10" size="65536" crc="fd4d3baf" sha1="fa8e3970a8aac83efcb669fe5d4683adade9aa4f" region="gfx1" offset="60000"/>
+		<rom name="9.k9" merge="9.k9" size="65536" crc="7da4c0fd" sha1="fb2b148ccfee530313da886eddf7711ee83b4aeb" region="gfx1" offset="70000"/>
+		<rom name="5.l7" merge="5.l7" size="65536" crc="b8e026b0" sha1="eb6ff9042b21b7190000c571ccba7d81f11ce9f1" region="gfx2" offset="0"/>
+		<rom name="6.n7" merge="6.n7" size="65536" crc="8bbacb81" sha1="015be76e44ed2389eff912d8f61a757667d7670b" region="gfx2" offset="10000"/>
+		<rom name="7.a8" merge="7.a8" size="65536" crc="3a48d531" sha1="0ff6256bb7ea909d95b2bfb994ebc5432ea6d055" region="gfx3" offset="0"/>
+		<rom name="buta-08.bin" size="32768" crc="5d45ce9c" sha1="113c3e7ce20634ee4bb740705485572583298694" region="gfx4" offset="0"/>
+		<rom name="buta-01.prm" merge="buta-01.prm" size="256" crc="45baedd0" sha1="afdafb67d55007e6fb99518657e27ce61d2cb7e6" region="proms" offset="0"/>
+		<rom name="buta-02.prm" merge="buta-02.prm" size="256" crc="0dcb18fc" sha1="0b097b873c9484981f87a5e3d1af767f901ae05f" region="proms" offset="100"/>
+		<device_ref name="z80"/>
+		<device_ref name="timer"/>
+		<device_ref name="z80"/>
+		<device_ref name="screen"/>
+		<device_ref name="gfxdecode"/>
+		<device_ref name="palette"/>
+		<device_ref name="jaleco_blend"/>
+		<device_ref name="speaker"/>
+		<device_ref name="generic_latch_8"/>
+		<device_ref name="ym2203"/>
+		<device_ref name="ym2203"/>
+		<chip type="cpu" tag="maincpu" name="Zilog Z80" clock="5000000"/>
+		<chip type="cpu" tag="audiocpu" name="Zilog Z80" clock="5000000"/>
+		<chip type="audio" tag="mono" name="Speaker"/>
+		<chip type="audio" tag="ym1" name="YM2203 OPN" clock="1500000"/>
+		<chip type="audio" tag="ym2" name="YM2203 OPN" clock="1500000"/>
+		<display tag="screen" type="raster" rotate="0" width="256" height="240" refresh="54.000000" />
+		<sound channels="1"/>
+		<input players="2" coins="2">
+			<control type="joy" player="1" buttons="2" ways="8"/>
+			<control type="joy" player="2" buttons="2" ways="8"/>
+		</input>
+		<dipswitch name="Free Play" tag="DSW1" mask="1">
+			<diplocation name="SW1" number="8"/>
+			<dipvalue name="Off" value="1" default="yes"/>
+			<dipvalue name="On" value="0"/>
+		</dipswitch>
+		<dipswitch name="Invulnerability (Cheat)" tag="DSW1" mask="2">
+			<diplocation name="SW1" number="7"/>
+			<dipvalue name="Off" value="2" default="yes"/>
+			<dipvalue name="On" value="0"/>
+		</dipswitch>
+		<dipswitch name="Lives" tag="DSW1" mask="12">
+			<diplocation name="SW1" number="6"/>
+			<diplocation name="SW1" number="5"/>
+			<dipvalue name="3" value="12" default="yes"/>
+			<dipvalue name="4" value="8"/>
+			<dipvalue name="5" value="4"/>
+			<dipvalue name="6" value="0"/>
+		</dipswitch>
+		<dipswitch name="Difficulty" tag="DSW1" mask="48">
+			<diplocation name="SW1" number="4"/>
+			<diplocation name="SW1" number="3"/>
+			<dipvalue name="Normal" value="48" default="yes"/>
+			<dipvalue name="Medium Difficult" value="32"/>
+			<dipvalue name="Difficult" value="16"/>
+			<dipvalue name="Very Difficult" value="0"/>
+		</dipswitch>
+		<dipswitch name="Unused" tag="DSW1" mask="64">
+			<diplocation name="SW1" number="2"/>
+			<dipvalue name="Off" value="64" default="yes"/>
+			<dipvalue name="On" value="0"/>
+		</dipswitch>
+		<dipswitch name="Unused" tag="DSW1" mask="128">
+			<diplocation name="SW1" number="1"/>
+			<dipvalue name="Off" value="128" default="yes"/>
+			<dipvalue name="On" value="0"/>
+		</dipswitch>
+		<dipswitch name="Flip Screen" tag="DSW2" mask="1">
+			<diplocation name="SW2" number="8"/>
+			<dipvalue name="Off" value="1" default="yes"/>
+			<dipvalue name="On" value="0"/>
+		</dipswitch>
+		<dipswitch name="Unused" tag="DSW2" mask="2">
+			<diplocation name="SW2" number="7"/>
+			<dipvalue name="Off" value="2" default="yes"/>
+			<dipvalue name="On" value="0"/>
+		</dipswitch>
+		<dipswitch name="Coin B" tag="DSW2" mask="28">
+			<diplocation name="SW2" number="6"/>
+			<diplocation name="SW2" number="5"/>
+			<diplocation name="SW2" number="4"/>
+			<dipvalue name="5 Coins/1 Credit" value="0"/>
+			<dipvalue name="4 Coins/1 Credit" value="4"/>
+			<dipvalue name="3 Coins/1 Credit" value="8"/>
+			<dipvalue name="2 Coins/1 Credit" value="12"/>
+			<dipvalue name="1 Coin/1 Credit" value="28" default="yes"/>
+			<dipvalue name="1 Coin/2 Credits" value="24"/>
+			<dipvalue name="1 Coin/3 Credits" value="20"/>
+			<dipvalue name="1 Coin/4 Credits" value="16"/>
+		</dipswitch>
+		<dipswitch name="Coin A" tag="DSW2" mask="224">
+			<diplocation name="SW2" number="3"/>
+			<diplocation name="SW2" number="2"/>
+			<diplocation name="SW2" number="1"/>
+			<dipvalue name="5 Coins/1 Credit" value="0"/>
+			<dipvalue name="4 Coins/1 Credit" value="32"/>
+			<dipvalue name="3 Coins/1 Credit" value="64"/>
+			<dipvalue name="2 Coins/1 Credit" value="96"/>
+			<dipvalue name="1 Coin/1 Credit" value="224" default="yes"/>
+			<dipvalue name="1 Coin/2 Credits" value="192"/>
+			<dipvalue name="1 Coin/3 Credits" value="160"/>
+			<dipvalue name="1 Coin/4 Credits" value="128"/>
+		</dipswitch>
+		<dipswitch name="Service Mode" tag="SYSTEM" mask="32">
+			<dipvalue name="Off" value="32" default="yes"/>
+			<dipvalue name="On" value="0"/>
+		</dipswitch>
+		<port tag=":DSW1">
+		</port>
+		<port tag=":DSW2">
+		</port>
+		<port tag=":P1">
+		</port>
+		<port tag=":P2">
+		</port>
+		<port tag=":SYSTEM">
+		</port>
+		<driver status="imperfect" emulation="good" savestate="supported"/>
+		<feature type="graphics" status="imperfect"/>
+	</machine>
+	<machine name="valtric" sourcefile="jaleco/argus.cpp">
+		<description>Valtric</description>
+		<year>1986</year>
+		<manufacturer>NMK (Jaleco license)</manufacturer>
+		<rom name="vt_04.bin" size="32768" crc="709c705f" sha1="b82e2209a0371dcbc2708c485b02985cea04353f" region="maincpu" offset="0"/>
+		<rom name="vt_06.bin" size="65536" crc="c9cbb4e4" sha1="3c84cda778263a9bb2031e29f6f29f29878d2070" region="maincpu" offset="10000"/>
+		<rom name="vt_05.bin" size="65536" crc="7ab2684b" sha1="9bca7e2fd3b5f4043de37cd439d5235957e5012f" region="maincpu" offset="20000"/>
+		<rom name="vt_01.bin" size="32768" crc="4616484f" sha1="24d060218cc1542ebfc2100ecd6489a0e17b36ee" region="audiocpu" offset="0"/>
+		<rom name="vt_02.bin" size="65536" crc="66401977" sha1="91c527d0bcea54d723068715a12cb3c976d04294" region="gfx1" offset="0"/>
+		<rom name="vt_03.bin" size="65536" crc="9203bbce" sha1="f40cee48f62a87a0b5d18e271faa5b8dd36ae5f1" region="gfx1" offset="10000"/>
+		<rom name="vt_08.bin" size="65536" crc="661dd338" sha1="cc643a14607c10e4a1710766f77422cd89a6bf94" region="gfx2" offset="0"/>
+		<rom name="vt_09.bin" size="65536" crc="085a35b1" sha1="ff589e67b6b5a6e661f29294a32a3840f45a9304" region="gfx2" offset="10000"/>
+		<rom name="vt_10.bin" size="65536" crc="09c47323" sha1="fcfbd5054e63fae00b6a3959228964ac8f3cbf37" region="gfx2" offset="20000"/>
+		<rom name="vt_11.bin" size="65536" crc="4cf800b5" sha1="7241e284b15475d8a6d533e4caadd0acbf058231" region="gfx2" offset="30000"/>
+		<rom name="vt_07.bin" size="16384" crc="4b9771ae" sha1="6079f2d3abf836f04b83983485fdaba2fb357811" region="gfx3" offset="0"/>
+		<rom name="82s129.1s" size="256" crc="bc42f9b5" sha1="962c812d5d1f0e539238a4ec49866ef3558db629" region="proms" offset="0"/>
+		<device_ref name="z80"/>
+		<device_ref name="timer"/>
+		<device_ref name="z80"/>
+		<device_ref name="screen"/>
+		<device_ref name="gfxdecode"/>
+		<device_ref name="palette"/>
+		<device_ref name="jaleco_blend"/>
+		<device_ref name="speaker"/>
+		<device_ref name="generic_latch_8"/>
+		<device_ref name="ym2203"/>
+		<device_ref name="ym2203"/>
+		<chip type="cpu" tag="maincpu" name="Zilog Z80" clock="5000000"/>
+		<chip type="cpu" tag="audiocpu" name="Zilog Z80" clock="5000000"/>
+		<chip type="audio" tag="mono" name="Speaker"/>
+		<chip type="audio" tag="ym1" name="YM2203 OPN" clock="1500000"/>
+		<chip type="audio" tag="ym2" name="YM2203 OPN" clock="1500000"/>
+		<display tag="screen" type="raster" rotate="270" width="256" height="224" refresh="54.000000" />
+		<sound channels="1"/>
+		<input players="2" coins="2">
+			<control type="joy" player="1" buttons="2" ways="8"/>
+			<control type="joy" player="2" buttons="2" ways="8"/>
+		</input>
+		<dipswitch name="Flip Screen" tag="DSW1" mask="1">
+			<diplocation name="SW1" number="8"/>
+			<dipvalue name="Off" value="1" default="yes"/>
+			<dipvalue name="On" value="0"/>
+		</dipswitch>
+		<dipswitch name="Difficulty" tag="DSW1" mask="6">
+			<diplocation name="SW1" number="7"/>
+			<diplocation name="SW1" number="6"/>
+			<dipvalue name="Normal" value="6" default="yes"/>
+			<dipvalue name="Medium Difficult" value="4"/>
+			<dipvalue name="Difficult" value="2"/>
+			<dipvalue name="Very Difficult" value="0"/>
+		</dipswitch>
+		<dipswitch name="Free Play" tag="DSW1" mask="8">
+			<diplocation name="SW1" number="5"/>
+			<dipvalue name="Off" value="8" default="yes"/>
+			<dipvalue name="On" value="0"/>
+		</dipswitch>
+		<dipswitch name="Cabinet" tag="DSW1" mask="16">
+			<diplocation name="SW1" number="4"/>
+			<dipvalue name="Upright" value="0" default="yes"/>
+			<dipvalue name="Cocktail" value="16"/>
+		</dipswitch>
+		<dipswitch name="Demo Sounds" tag="DSW1" mask="32">
+			<diplocation name="SW1" number="3"/>
+			<dipvalue name="Off" value="32"/>
+			<dipvalue name="On" value="0" default="yes"/>
+		</dipswitch>
+		<dipswitch name="Lives" tag="DSW1" mask="192">
+			<diplocation name="SW1" number="2"/>
+			<diplocation name="SW1" number="1"/>
+			<dipvalue name="2" value="0"/>
+			<dipvalue name="3" value="192" default="yes"/>
+			<dipvalue name="4" value="128"/>
+			<dipvalue name="5" value="64"/>
+		</dipswitch>
+		<dipswitch name="Invulnerability (Cheat)" tag="DSW2" mask="1">
+			<diplocation name="SW2" number="8"/>
+			<dipvalue name="Off" value="1" default="yes"/>
+			<dipvalue name="On" value="0"/>
+		</dipswitch>
+		<dipswitch name="Unused" tag="DSW2" mask="2">
+			<diplocation name="SW2" number="7"/>
+			<dipvalue name="Off" value="2" default="yes"/>
+			<dipvalue name="On" value="0"/>
+		</dipswitch>
+		<dipswitch name="Coin B" tag="DSW2" mask="28">
+			<diplocation name="SW2" number="6"/>
+			<diplocation name="SW2" number="5"/>
+			<diplocation name="SW2" number="4"/>
+			<dipvalue name="5 Coins/1 Credit" value="0"/>
+			<dipvalue name="4 Coins/1 Credit" value="4"/>
+			<dipvalue name="3 Coins/1 Credit" value="8"/>
+			<dipvalue name="2 Coins/1 Credit" value="12"/>
+			<dipvalue name="1 Coin/1 Credit" value="28" default="yes"/>
+			<dipvalue name="1 Coin/2 Credits" value="24"/>
+			<dipvalue name="1 Coin/3 Credits" value="20"/>
+			<dipvalue name="1 Coin/4 Credits" value="16"/>
+		</dipswitch>
+		<dipswitch name="Coin A" tag="DSW2" mask="224">
+			<diplocation name="SW2" number="3"/>
+			<diplocation name="SW2" number="2"/>
+			<diplocation name="SW2" number="1"/>
+			<dipvalue name="5 Coins/1 Credit" value="0"/>
+			<dipvalue name="4 Coins/1 Credit" value="32"/>
+			<dipvalue name="3 Coins/1 Credit" value="64"/>
+			<dipvalue name="2 Coins/1 Credit" value="96"/>
+			<dipvalue name="1 Coin/1 Credit" value="224" default="yes"/>
+			<dipvalue name="1 Coin/2 Credits" value="192"/>
+			<dipvalue name="1 Coin/3 Credits" value="160"/>
+			<dipvalue name="1 Coin/4 Credits" value="128"/>
+		</dipswitch>
+		<port tag=":DSW1">
+		</port>
+		<port tag=":DSW2">
+		</port>
+		<port tag=":P1">
+		</port>
+		<port tag=":P2">
+		</port>
+		<port tag=":SYSTEM">
+		</port>
+		<driver status="imperfect" emulation="good" savestate="supported"/>
+		<feature type="graphics" status="imperfect"/>
+	</machine>
 	<machine name="arknoid2" sourcefile="taito/tnzs.cpp">
 		<description>Arkanoid - Revenge of DOH (World)</description>
 		<year>1987</year>

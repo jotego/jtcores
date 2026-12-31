@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"jotego/jtframe/common"
 	"path/filepath"
+	"syscall"
 
 	"jtutil/regression"
 
@@ -46,6 +47,7 @@ func run_mame_frames_cmd(cmd *cobra.Command, args []string) error {
 		}
 	}
 	cmd.SilenceUsage = true
+	syscall.Umask(regression.Umask)
 	opts := mame_frames_opts
 	if opts.Source, e = project_root(); e != nil {
 		return e

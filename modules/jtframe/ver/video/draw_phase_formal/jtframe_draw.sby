@@ -1,0 +1,29 @@
+[tasks]
+wide_prove wide prove
+wide_cover wide cover
+enlarge_prove enlarge prove
+enlarge_cover enlarge cover
+reduce_prove reduce prove
+reduce_cover reduce cover
+
+[options]
+prove: mode prove
+prove: depth 5
+cover: mode cover
+cover: depth 24
+
+[engines]
+prove: abc pdr
+cover: smtbmc bitwuzla
+
+[script]
+plugin -i slang
+wide: read_slang --formal --top jtframe_draw -G ZENLARGE=1 -G ZW=12 -G ZI=6 jtframe_draw.v properties.sv
+reduce: read_slang --formal --top jtframe_draw jtframe_draw.v properties.sv
+enlarge: read_slang --formal --top jtframe_draw -G ZENLARGE=1 -G ZI=4 jtframe_draw.v properties.sv
+prep -top jtframe_draw
+check -assert
+
+[files]
+../../../hdl/video/jtframe_draw.v
+properties.sv

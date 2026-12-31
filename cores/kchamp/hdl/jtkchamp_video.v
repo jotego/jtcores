@@ -5,7 +5,6 @@
 module jtkchamp_video(
     input               rst,
     input               clk,        // 48 MHz
-    input               clk24,      // 24 MHz
 
     input               pxl_cen,
     input               pxl2_cen,
@@ -98,7 +97,6 @@ jtframe_vtimer #(
 jtkchamp_char u_char(
     .rst        ( rst       ),
     .clk        ( clk       ),
-    .clk24      ( clk24     ),
 
     .pxl_cen    ( pxl_cen   ),
     .vdump      ( vf        ),
@@ -124,7 +122,6 @@ jtkchamp_char u_char(
 
 jtkchamp_obj u_obj(
     .clk        ( clk       ),      // 48 MHz
-    .clk24      ( clk24     ),      // 24 MHz
 
     .pxl_cen    ( pxl_cen   ),
     .enc        ( enc       ),
