@@ -15,8 +15,8 @@ Names = [
 
 [Audio]
 volume = [
-    { machine="outrun", value=0xEC },
-    { machine="toutrun", value=0xA9 },
+    { machine="outrun", value=0x48 },
+    { machine="toutrun", value=0x43 },
 ]
 
 [dipsw]

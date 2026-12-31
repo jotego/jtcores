@@ -18,7 +18,6 @@ clocks:
 audio:
   mute: true
   rsum: 1k
-  gain: 1.999 # compensate for automatic /2 divider added
   rc: { r: 8.54k, c: 1n } # PCM max sample rate = 37.29 kHz
   channels:
     - { name: snd, stereo: true, rsum: 1k, data_width: 16 }

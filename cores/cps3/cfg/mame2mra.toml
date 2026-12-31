@@ -36,6 +36,16 @@ extra=[
 	{ name="BIOS region", options="Japan,Asia,Europe,USA,Hispanic,Brazil,Oceania,Original", bits="0,2" },
 ]
 
+[audio]
+volume=[
+    { machine="jojo",     value=0x6E },
+    { machine="jojoba",   value=0x6E },
+    { machine="redearth", value=0x98 },
+    { machine="sfiii",    value=0x7E },
+    { machine="sfiii2",   value=0x7A },
+    { machine="sfiii3",   value=0x56 },
+]
+
 [header]
 fill=0
 offset={start=0,bits=16,regions=["simm1.0","simm3.0","simm4.0","simm5.0","simm2.0","simm6.0"]}

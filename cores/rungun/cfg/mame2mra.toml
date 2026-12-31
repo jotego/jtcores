@@ -21,6 +21,11 @@ names = [
     { machine="rungun", names="Shoot/Jump,Pass/Steal,Select" },
 ]
 
+[audio]
+volume=[
+    { machine="rungun", value=0x99 },
+]
+
 [dipsw]
 # not real DIP switches, wrongly identified in MAME
 delete=[ {names=["Freeze","Field Bit (DEBUG)","Bit2 (Unknown)","Bit7 (Unknown)"] }]
