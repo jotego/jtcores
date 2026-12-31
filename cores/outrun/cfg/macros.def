@@ -57,6 +57,10 @@ JTFRAME_OSD_NOLOGO
 # Make it the same as KEY_START
 JTFRAME_PROM_START=0x298000
 
+# Full source raster, including blanking.
+JTFRAME_HTOTAL=400
+JTFRAME_VTOTAL=262
+
 [pocket|mister|sockit|de1soc|de10std|sidi128]
 -JTFRAME_SKIP
 # Take clock down to 50MHz and use the

@@ -52,3 +52,19 @@ set_clock_groups -name exclusive_dpi_hdmi -physically_exclusive \
 # after changing, which we don't care about.
 set_false_path -setup -hold -to [get_pins -hierarchical *bufgmux_av/S0]
 set_false_path -setup -hold -to [get_pins -hierarchical *bufgmux_av/S1]
+
+# The first stage of the frame-boundary mode request samples an asynchronous input.
+# The synchronizer may be absent from a Standard-only build.
+set_false_path -quiet -to [get_pins -quiet -hierarchical -filter {NAME == "hdmi/native_sync_reg[0]/D"}]
+
+# These clock groups exist together only on cores with a synthesized Native clock.
+set_clock_groups -quiet -name exclusive_hdmi_rasters -logically_exclusive \
+    -group [get_clocks -quiet -of_objects [get_pins -quiet {standard_clock/mmcm/CLKOUT0 standard_clock/mmcm/CLKOUT1}]] \
+    -group [get_clocks -quiet -of_objects [get_pins -quiet {native_clock/mmcm/CLKOUT0 native_clock/mmcm/CLKOUT1}]]
+
+# Both HDMI clock switches run with the serializer held in reset.
+set_false_path -quiet -setup -hold -to [get_pins -quiet {hdmi_pixel_mux/S0 hdmi_pixel_mux/S1 hdmi_serial_mux/S0 hdmi_serial_mux/S1}]
+
+# Reset asserts asynchronously. Its release shifts through two pixel-clock stages.
+set_property -quiet ASYNC_REG TRUE [get_cells -quiet {hdmi_reset_gen/reset_reg_reg*}]
+set_false_path -quiet -to [get_pins -quiet -of_objects [get_cells -quiet {hdmi_reset_gen/reset_reg_reg*}] -filter {REF_PIN_NAME == PRE}]

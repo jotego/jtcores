@@ -273,7 +273,8 @@ func writeGamebubMetadata(core string) error {
 		Core, Title string
 		RAMBase     int
 		UseDIPFile  bool
-	}{meta, macros.Get("CORENAME"), title, ramBase, useDIPFile}
+		NativeHDMI  bool
+	}{meta, macros.Get("CORENAME"), title, ramBase, useDIPFile, macros.IsSet("GAMEBUB_HDMI_NATIVE")}
 	for _, name := range []string{"core.json", "files.json", "settings.json"} {
 		path := common.FrameworkPath("target", "gamebub", "metadata", name+".in")
 		t, err := template.New(name + ".in").Funcs(sprig.FuncMap()).ParseFiles(path)

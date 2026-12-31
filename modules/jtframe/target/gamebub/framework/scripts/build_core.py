@@ -57,6 +57,8 @@ for r in [1, 2, 3, 4]:
                 "verilog/handheld/top.sv",
                 "verilog/handheld/pll_reset_generator.sv",
                 "verilog/handheld/clk_wiz_hdmi.v",
+                "verilog/handheld/gamebub_hdmi_clocks.sv",
+                "verilog/handheld/gamebub_hdmi_lines.sv",
                 "verilog/picorv32.v",
                 # HDMI
                 "verilog/hdmi/src/audio_clock_regeneration_packet.sv",
@@ -197,6 +199,9 @@ def build(
         name: {"datatype": "bool", "paramtype": "vlogdefine", "default": True}
         for name in target.verilog_defines
     }
+
+    if any(path.name == "jtframe_defs.svh" for path in all_files):
+        parameters["GAMEBUB_JTFRAME_DEFS"] = {"datatype": "bool", "paramtype": "vlogdefine", "default": True}
 
     # Run Vivado (via Edalize)
     edam = {

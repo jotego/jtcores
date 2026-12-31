@@ -24,6 +24,10 @@ JTFRAME_PROM_START=0x280000
 # and the object-palette register
 JTFRAME_IOCTL_RD=77857
 
+# Full source raster, including blanking.
+JTFRAME_HTOTAL=424
+JTFRAME_VTOTAL=263
+
 [mist]
 JTFRAME_NOSTA
 
