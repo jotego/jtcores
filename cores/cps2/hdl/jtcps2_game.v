@@ -281,7 +281,7 @@ wire vol_up   = ~(coin[0] | joystick1[3]);
 wire vol_down = ~(coin[0] | joystick1[2]);
 
 jtcps15_sound u_sound(
-    .amp        ( ~status[14]        ),
+    .qsound     ( status[15:14]      ),
     .rst        ( qsnd_rst          ),
     .clk48      ( clk48             ),
     .clk96      ( clk               ),

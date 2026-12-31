@@ -7,7 +7,7 @@ module jtcps15_sound(
     input             clk96,
     input             clk48,
     input             cen8,
-    input             amp,
+    input      [ 1:0] qsound,
     input             vol_up,
     input             vol_down,
     output reg [12:0] volume, // volume moves in 2dB steps
@@ -69,6 +69,8 @@ reg         [ 1:0] dsp_datasel;
 reg  signed [15:0] reg_left, reg_right, pre_l, pre_r;
 wire signed [15:0] left, right;
 reg  signed [15:0] raw_l, raw_r;
+wire signed [15:0] dac_l, dac_r;
+wire               amp;
 
 // DSP16 wires
 wire [15:0] dsp_ab, dsp_pbus_out;
@@ -109,16 +111,31 @@ always @(posedge clk48) begin
     raw_r <= right;
 end
 
+`ifdef JTFRAME_OSD_QSOUND
+wire phones = qsound==2'd1;
+assign amp  = qsound==2'd2;
+
+jtcps15_phones u_phones(
+    .clk    ( clk48  ),
+    .rst    ( rst    ),
+    .enable ( phones ),
+    .lin    ( raw_l  ),
+    .rin    ( raw_r  ),
+    .lout   ( dac_l  ),
+    .rout   ( dac_r  )
+);
+`else
+assign amp   = ~qsound[0];
+assign dac_l = raw_l;
+assign dac_r = raw_r;
+`endif
+
 jtcps15_filter u_filter(
     .rst    ( rst    ),
     .clk    ( clk48  ),
-`ifdef POCKET
-    .amp    ( 1'b0   ),
-`else
     .amp    ( amp    ),
-`endif
-    .lin    ( raw_l  ),
-    .rin    ( raw_r  ),
+    .lin    ( dac_l  ),
+    .rin    ( dac_r  ),
     .lout   ( qsnd_l ),
     .rout   ( qsnd_r )
 );

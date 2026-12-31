@@ -33,7 +33,7 @@
 
 module jtframe_pocket_cmd(
     input             clk,
-    output reg        rst_req_n,
+    output reg        rst_req_n=0,
 
     input      [31:2] sys_addr,
     input             sys_rd,
@@ -44,10 +44,11 @@ module jtframe_pocket_cmd(
     input      [31:0] dipsw,    // the Pocket writes to the core
     input      [63:0] status,   // the Pocket writes to the core
 
-    output reg [ 7:0] down_index,
+    output reg [ 7:0] down_index=0,
 
-    output reg        ds_done,
-    output reg        inmenu
+    output reg        ds_done=0,
+    output reg        docked=0,
+    output reg        inmenu=0
 );
 
 parameter IDX_NVRAM = 2;
@@ -64,13 +65,6 @@ reg  [31:0] host_20; // parameter data
 
 reg         hcmd_go;
 reg  [15:0] hcmd, hcmd_return;
-
-initial begin
-    rst_req_n  <= 0;
-    down_index <= 0;
-    ds_done    <= 0;
-    inmenu     <= 0;
-end
 
 assign sys_addr32 = { sys_addr, 2'd0 };
 
@@ -137,6 +131,7 @@ always @(posedge clk) begin
                 down_index <= 8'hff; // Disables the download index
             end
             16'h00B0: inmenu  <= host_20[0];
+            16'h00B2: docked  <= host_20[0];
             default: hcmd_return <= 16'hffff; // unknown command
         endcase
     end

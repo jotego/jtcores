@@ -16,9 +16,19 @@ Capcom System 1/1.5/2 compatible verilog core for FPGA by Jose Tejada (jotego).
 
 All CPS1 and CPS1.5 operate correctly on a 32MB SDRAM system. Some CPS2 games may require a 64MB module. Those games are listed as having a GFX ROM of 16MB or more below. Please check the CPS2 ROM size section.
 
-# Control
+# QSound output
 
-**QSound Amp** is always off on Analogue Pocket. On other platforms it defaults to on. It adds the equalization of the Capcom CPB-001A to the stereo line output. Turn it off when using an original QSound amplifier to avoid applying the equalization twice. Both settings include the motherboard filters.
+MiSTer offers three **QSound** settings. All three include the motherboard filters.
+
+- **TV/Line** (default) feeds a TV, stereo speakers or an external QSound amplifier. Use this with an original Capcom amplifier to avoid applying its equalization twice.
+- **Headphones** simulates two speakers at ±30° using MIT KEMAR measurements by Bill Gardner and Keith Martin (MIT Media Laboratory, 1994). Turn off other virtual surround processing.
+- **Cabinet** adds the equalization of the Capcom CPB-001A amplifier for cabinet speakers.
+
+Analogue Pocket uses **Headphones** in handheld mode, including on the built-in speakers. **Dock QSound** in Core Settings saves the same three choices for use on the Dock. Undocking restores Headphones without changing the saved choice. Dock detection requires openFPGA 1.2 or later.
+
+On MiST, SiDi and SiDi128, **QSound Amp** defaults to On for Cabinet. Select Off for TV/Line.
+
+# Control
 
 MiSTer allows for gamepad redifinition. However, the keyboard can be used with more or less the same layout as MAME for MiST(er) platforms. Some important keys:
 

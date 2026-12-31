@@ -38,6 +38,9 @@ func pocket_dip_interact(machine *MachineXML, cfg Mame2MRA, def_dipsw, def_bits 
 	if macros.IsSet("JTFRAME_LEVER") {
 		maxdip--
 	} // the Gear button option takes one more entry
+	if macros.IsSet("JTFRAME_OSD_QSOUND") {
+		maxdip--
+	}
 	pocket_mame_dips(machine, cfg, def_dipsw, def_bits, dipcnt, maxdip, i)
 	pocket_extra_dips(machine, cfg, def_dipsw, dipcnt, maxdip, i)
 }
@@ -187,6 +190,7 @@ func pocket_extra_dips(machine *MachineXML, cfg Mame2MRA, def_dipsw int, dipcnt 
 // Interact id of the JTFRAME_LEVER option. Like the Default entry (1015), it
 // does not take a positional id, so adding the lever does not shift DIP ids
 const POCKET_LEVER_ID = 1014
+const POCKET_QSOUND_ID = 1013
 
 func pocket_parse_dips(machine *MachineXML, cfg Mame2MRA, def_dipsw string, clone bool, coremod int) (i Interact) {
 	i = Interact{
@@ -309,6 +313,22 @@ func pocket_parse_dips(machine *MachineXML, cfg Mame2MRA, def_dipsw string, clon
 		}
 		i.Variables = append(i.Variables, o)
 		dipcnt++
+	}
+	if macros.IsSet("JTFRAME_OSD_QSOUND") {
+		i.Variables = append(i.Variables, OSDVariable{
+			Name:    "Dock QSound",
+			Id:      POCKET_QSOUND_ID,
+			Type:    "list",
+			Enabled: true,
+			Persist: true,
+			Address: "0xfb000000",
+			Mask:    fmt.Sprintf("0x%X", ^(uint32(3) << 14)),
+			Options: []NameValue{
+				{Name: "TV/Line", Value: "0x0"},
+				{Name: "Headphones", Value: "0x4000"},
+				{Name: "Cabinet", Value: "0x8000"},
+			},
+		})
 	}
 	if len(machine.Dipswitch) == 0 && len(cfg.Dipsw.Extra) == 0 {
 		return i

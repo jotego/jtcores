@@ -186,12 +186,19 @@ wire [23:0] button_map_rom, button_map;
 wire [ 3:0] analog_en, plyr_en;
 
 // bridge host commands
-wire        ds_done;
+wire        ds_done, docked;
+wire [63:0] cfg_status;
 wire [15:0] dataslot_requestread_id, dataslot_requestwrite_id;
 wire        dataslot_requestread, dataslot_requestwrite, dataslot_done;
 // CRT-VGA Analog Video Output
 reg [11:0] crt_cfg;
 reg        ioctl_crt;
+
+`ifdef JTFRAME_OSD_QSOUND
+assign status = docked ? cfg_status : {cfg_status[63:16],2'd1,cfg_status[13:0]};
+`else
+assign status = cfg_status;
+`endif
 
 assign osd_setrot  = status[2];
 assign video_sel   = (osd_shown || !rotate[0] || !osd_setrot) ? 2'd0 : 2'b1 << ~rotate[1];
@@ -227,7 +234,7 @@ jtframe_pocket_cfg u_cfg(
     .core_mod   ( core_mod  ),
     .button_map ( button_map_rom ),
     .game_vol   ( game_vol  ),
-    .status     ( status    )
+    .status     ( cfg_status     )
 );
 
 reg  [2:0] prog_cnt=0;
@@ -361,7 +368,8 @@ jtframe_pocket_cmd #(.IDX_NVRAM(IDX_NVRAM)) u_cmd(
     .sys_wr        ( sys_wr         ),
     .sys_dout      ( sys_dout       ),
     .dipsw         ( dipsw          ),
-    .status        ( status         ),
+    .status        ( cfg_status     ),
+    .docked        ( docked         ),
     // Download control
     .down_index    ( ioctl_index    ),
     .ds_done       ( ds_done        ),

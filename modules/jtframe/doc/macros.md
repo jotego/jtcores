@@ -116,6 +116,7 @@ JTFRAME_OSD_LOAD         | MiST(er)| load option shown on OSD (off by default on
 JTFRAME_OSD_NOCREDITS    |         | No credits option on OSD
 JTFRAME_OSD_NOLOGO       |         | Disables the JT logo as OSD background
 JTFRAME_OSD_TEST         |         | Test option on OSD
+JTFRAME_OSD_QSOUND       |         | QSound output on bits 15:14. Pocket saves the Dock setting and selects headphones in handheld mode.
 JTFRAME_OSD_VOL          |         | Show FX volume control on OSD
 JTFRAME_OSDCOLOR         |         | Sets the OSD colour. Use 0x30 for red.
 JTFRAME_PADDLE           |         | Enables paddle inputs to the game module

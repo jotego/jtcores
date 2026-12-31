@@ -285,6 +285,9 @@ func (pck *pocket_run) make_meta_data(carts []string, firmware string, args *Arg
 
 	meta.Core.Framework.Target_product = "Analogue Pocket"
 	meta.Core.Framework.Version_required = "1.1"
+	if macros.IsSet("JTFRAME_OSD_QSOUND") {
+		meta.Core.Framework.Version_required = "1.2"
+	}
 	meta.Core.Framework.Dock.Supported = true
 	meta.Core.Framework.Hardware.Cartridge_adapter = 0
 	meta.Audio.Magic = APF_Version

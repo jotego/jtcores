@@ -1,0 +1,10 @@
+[mister|pocket]
+JTFRAME_OSD_QSOUND
+
+[mister]
+CORE_OSD+=OEF,QSound,TV/Line,Headphones,Cabinet;
+
+[mist|sidi|sidi128]
+CORE_OSD+=OE,QSound Amp,On,Off;
+
+[*]
