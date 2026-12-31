@@ -21,6 +21,9 @@ class GameBubScaler(
     val visible = Output(Bool())
     val read = Output(Bool())
     val address = Output(UInt(log2Ceil(width * height).W))
+    val sourceX = Output(UInt(log2Ceil(width).W))
+    val sourceY = Output(UInt(log2Ceil(height).W))
+    val lineBufferCompatible = Output(Bool())
   })
 
   val integer = RegInit(false.B)
@@ -40,7 +43,7 @@ class GameBubScaler(
     (pos * step.U) >> bits
   }
 
-  def scan(w: Int, h: Int, left: UInt): (Bool, Bool, UInt) = {
+  def scan(w: Int, h: Int, left: UInt): (Bool, Bool, UInt, UInt, UInt, Bool) = {
     require(w <= 720 && h <= 480)
     val scale = (w / width).min(h / height).min(2)
     require(scale >= 1, s"Integer mode cannot fit ${width}x$height in ${w}x$h")
@@ -61,19 +64,25 @@ class GameBubScaler(
     val sx = Mux(integer, dx >> log2Ceil(scale), source(dx, width, arW))
     val sy = Mux(integer, dy >> log2Ceil(scale), source(dy, height, arH))
     val read = inside(x, y)
-    (inside(io.x, io.y), read, Mux(read, sy * width.U + sx, 0.U))
+    (inside(io.x, io.y), read, Mux(read, sy * width.U + sx, 0.U), sx, sy, winH >= (2 * height).U)
   }
 
   // Rev 4 and HDMI use the same visible area, so share the arithmetic.
-  val (visible, read, address) = if (lcdWidth == 720 && lcdHeight == 480) {
+  val (visible, read, address, sourceX, sourceY, lineBufferCompatible) = if (lcdWidth == 720 && lcdHeight == 480) {
     scan(720, 480, Mux(io.hdmi, 0.U, lcdLeft.U))
   } else {
     val lcd = scan(lcdWidth, lcdHeight, lcdLeft.U)
     val hdmi = scan(720, 480, 0.U)
     (Mux(io.hdmi, hdmi._1, lcd._1), Mux(io.hdmi, hdmi._2, lcd._2),
-      Mux(io.hdmi, hdmi._3, lcd._3))
+      Mux(io.hdmi, hdmi._3, lcd._3),
+      Mux(io.hdmi, hdmi._4, lcd._4),
+      Mux(io.hdmi, hdmi._5, lcd._5),
+      Mux(io.hdmi, hdmi._6, lcd._6))
   }
   io.visible := visible
   io.read := read
   io.address := address
+  io.sourceX := sourceX
+  io.sourceY := sourceY
+  io.lineBufferCompatible := lineBufferCompatible
 }

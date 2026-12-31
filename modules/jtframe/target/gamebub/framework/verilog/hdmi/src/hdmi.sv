@@ -73,6 +73,10 @@ module hdmi
     input logic clk_audio,
     // synchronous reset back to 0,0
     input logic reset,
+    input logic native_requested,
+    input logic [1:0] native_v_adjust,
+    output logic native_active = 1'b0,
+    input logic [9:0] native_htotal, native_vtotal,
     input logic [23:0] rgb,
     input logic [AUDIO_BIT_WIDTH-1:0] audio_sample_word [1:0],
 
@@ -102,6 +106,23 @@ logic vsync;
 logic [BIT_WIDTH-1:0] hsync_pulse_start, hsync_pulse_size;
 logic [BIT_HEIGHT-1:0] vsync_pulse_start, vsync_pulse_size;
 logic invert;
+// User setting crosses from the system clock. Latch only at the end of
+// a complete HDMI frame; the transmitter's actual totals also feed Chisel.
+(* ASYNC_REG = "TRUE" *) logic [1:0] native_sync = 2'b00;
+logic [1:0] active_v_adjust = 0;
+wire native_valid = native_htotal >= 858 && native_htotal <= 960 &&
+                    native_vtotal >= 510 && native_vtotal <= 580 &&
+                    (native_htotal != 858 || native_vtotal != 525);
+always_ff @(posedge clk_pixel) begin
+    native_sync <= {native_sync[0], native_requested};
+    if (reset) begin
+        native_active <= 1'b0;
+        active_v_adjust <= 0;
+    end else if (cx == frame_width-1'b1 && cy == frame_height-1'b1) begin
+        native_active <= (VIDEO_ID_CODE == 2 || VIDEO_ID_CODE == 3) && native_sync[1] && native_valid;
+        active_v_adjust <= native_active && native_sync[1] && native_valid ? native_v_adjust : 2'd0;
+    end
+end
 
 // See CEA-861-D for more specifics formats described below.
 generate
@@ -120,8 +141,11 @@ generate
             end
         2, 3:
         begin
-            assign frame_width = 858;
-            assign frame_height = 525;
+            assign frame_width = native_active ? native_htotal : 858;
+            // Add or remove a single back-porch line per frame for phase lock.
+            assign frame_height = !native_active ? 525 :
+                active_v_adjust == 2'd1 ? native_vtotal + 1'b1 :
+                active_v_adjust == 2'd2 ? native_vtotal - 1'b1 : native_vtotal;
             assign screen_width = 720;
             assign screen_height = 480;
             assign hsync_pulse_start = 16;
@@ -318,7 +342,7 @@ generate
             .VENDOR_NAME(VENDOR_NAME),
             .PRODUCT_DESCRIPTION(PRODUCT_DESCRIPTION),
             .SOURCE_DEVICE_INFORMATION(SOURCE_DEVICE_INFORMATION)
-        ) packet_picker (.clk_pixel(clk_pixel), .clk_audio(clk_audio), .reset(reset), .video_field_end(video_field_end), .packet_enable(packet_enable), .packet_pixel_counter(packet_pixel_counter), .audio_sample_word(audio_sample_word), .header(header), .sub(sub));
+        ) packet_picker (.clk_pixel(clk_pixel), .clk_audio(clk_audio), .reset(reset), .native_mode(native_active), .video_field_end(video_field_end), .packet_enable(packet_enable), .packet_pixel_counter(packet_pixel_counter), .audio_sample_word(audio_sample_word), .header(header), .sub(sub));
         logic [8:0] packet_data;
         packet_assembler packet_assembler (.clk_pixel(clk_pixel), .reset(reset), .data_island_period(data_island_period), .header(header), .sub(sub), .packet_data(packet_data), .counter(packet_pixel_counter));
 

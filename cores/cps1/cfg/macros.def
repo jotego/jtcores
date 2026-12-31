@@ -8,5 +8,9 @@ JTFRAME_DIAL_EMUSENS=128
 
 JTFRAME_OSD_VOL
 
+# Full source raster, including blanking.
+JTFRAME_HTOTAL=512
+JTFRAME_VTOTAL=262
+
 [mist|sidi]
 -JTFRAME_NOSTA

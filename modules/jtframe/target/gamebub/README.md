@@ -96,6 +96,27 @@ jtframe mra s16b --setname goldnaxe --skipPocket
 jtframe mra rungun --setname rungun --skipPocket
 ```
 
+## HDMI timing
+
+Standard is the default and uses the board's existing 720×480 HDMI timing.
+Cores with a qualified source raster also offer **HDMI Timing → Native**.
+Native matches the core's frame cadence using its full raster, including
+blanking. The line buffers read two HDMI lines per source line.
+
+Define `JTFRAME_HTOTAL` and `JTFRAME_VTOTAL` in the core configuration for a
+fixed source raster. JTFRAME reuses its resolved master clock and pixel
+divider. It uses the stock HDMI clock when it matches the source line rate
+exactly. Otherwise, it derives a valid pixel/serializer clock pair for the
+Native MMCM. Double Dragon uses the stock clock with an 865×544 raster, while
+CPS2 uses the Native MMCM with an 864×524 raster.
+
+Native uses the framebuffer when the scaling window cannot sustain two
+output lines per source line, such as CPS Integer at 1×, or while the line
+buffer acquires phase. Cores with no fixed raster, unsupported timing or a
+command-line clock override offer Standard only. Run and Gun has a
+programmable raster and uses Standard. Check display compatibility on hardware
+for each new profile.
+
 ## Trace Vivado file use
 
 Inside the same container, set `GAMEBUB_TRACE=1` to monitor the Vivado

@@ -1,3 +1,9 @@
+
+
+# Full source raster, including blanking.
+JTFRAME_HTOTAL=384
+JTFRAME_VTOTAL=264
+
 [*]
 CORENAME=JTBUBL
 JTFRAME_RATE=59.19
