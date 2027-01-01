@@ -9,19 +9,34 @@ capture 100
 10 2p
 =1400
 loop
-	10 up
-	4 up 2b1
-	16 up 2right
-	4 b1 2b1
-	8 2up
-	14 left 2up
-	2 b1 2up
-	2 b1
-	4
-	4 2b1
-	14 right 2left
 	4 right 2b1
-	4 b1
-	8
-repeat 18
+	3 right
+	23 right 2up 2right
+	3 right b1 2up 2right
+	1 right b1 2b1
+	3 up 2b1
+	9 up 2right
+	4 up b1 2right
+	9 up right 2right
+	4 up right 2right 2b1
+	4 up right
+	7 up right 2up
+	4 b1 2up
+	17 up 2up
+	3 up 2b1
+	1 b1 2b1
+	3 b1
+	2 up right
+	16 up right 2up 2right
+	3 2up 2right
+	1 b1 2up 2right
+	3 b1 2up 2b1
+	1 2up 2b1
+	4 2up
+	14 up 2up
+	4 up 2b1
+	8 up 2up 2left
+	4 up b1 2up 2left
+	9 up left
+repeat 10
 =3200

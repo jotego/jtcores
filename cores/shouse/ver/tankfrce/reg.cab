@@ -22,5 +22,5 @@ loop
 	8 down b1
 	6 down b1 2right
 	6 2right
-repeat 31
-=3600
+repeat 28
+=3400

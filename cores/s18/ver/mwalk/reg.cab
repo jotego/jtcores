@@ -9,57 +9,81 @@ capture 100
 10 2p
 =1100
 loop
-	20 left 2right
-	4 b1 2right
-	12 2right
-	4 left b1 2right
-	12 2right
-	4 b1 2right
-	12 2right
-	1 right 2right
-	3 right
-	4 right 2b1
-	4 right
-	2 b1
-	2 b1 2b1
-	2 2b1
-	6
-	4 2down
-	20 left 2down
-	4 b1 2down
-	6 2down
-	3
-	3 2b1
-	1 left b1 2b1
-	3 left b1
-	3
-	4 2b1
-	5
-	1 b1
 	3 b1 2left
-	12 2left
-	12 right 2left
-	4 b1 2left
-	12 2left
-	14 left 2left
-	3 left
-	3 left 2b1
+	4 2left
+	3 b1 2left
+	2 2left
+	2 2b1
 	1 b1 2b1
-	3 b1
+	2 b1
+	2
+	2 2b1
+	1 b1 2b1
+	2 b1
+	2
+	2 2b1
+	1 left 2b1
+	4 left
+	3 left 2b1
+	4 left
+	2 left 2up
+	3 b1 2up
+	4 2up
+	1 b1 2up
+	2 b1 2b1
+	1 2b1
 	3
-	4 2b1
-	5
-	1 left b1
-	3 left b1 2up
-	12 2up
-	4 b1 2up
-	12 2up
-	3 right 2up
-	3 right
-	4 right 2b1
-	2 right
-	4 b1
-	4 2b1
-	8
-repeat 10
+	1 b1
+	2 b1 2b1
+	1 2b1
+	3
+	1 left up
+	3 left up 2b1
+	4 left up
+	4 left up 2left
+	3 b1 2left
+	4 2left
+	3 b1 2left
+	3 2b1
+	1
+	3 b1
+	3 2b1
+	1
+	3 b2
+	3 b2 2b1
+	4 b2
+	3 b2 2right
+	1 b2 2b1
+	2 2b1
+	4
+	3 right 2b1
+	3 b1
+	1
+	3 2b1
+	3 b1
+	1
+	3 2b2
+	3 b1 2b2
+	4 2b2
+	3 b1 2b2
+	1 2b2
+	3
+	2 left
+	14 left 2left 2up
+	3 b1 2b1
+	4
+	3 b1 2b1
+	4
+	3 b1 2b1
+	4
+	3 left down 2b1
+	4 left down
+	1 left down 2down
+	3 b1 2down
+	4 2down
+	3 b1 2b1
+	4
+	3 2b1
+	4
+repeat 13
 =4000

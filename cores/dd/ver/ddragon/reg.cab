@@ -7,51 +7,52 @@ capture 100
 10 2p
 =1150
 loop
-	25 right 2right
-	4 b3 2right
-	12 2right
-	4 b3 2right
-	12 2right
+	4 right 2b1
+	5 right
+	19 right 2right
+	2 2right
 	4 b1 2right
-	14 2right
-	15 left 2right
-	4 b1 2right
-	14 2right
-	4 b3 2right
-	12 2right
-	25 right 2right
-	4 b3 2right
-	3 2right
-	3
-	4 2b1
+	1 2right
 	2
-	4 b3
+	1 2b1
+	3 b1 2b1
+	1 b1
+	3
+	1 2b1
+	3 b2 2b1
+	1 b2
+	4
+	1 2right 2down
+	8 right 2right 2down
+	14 right 2right
+	10 right up 2right
+	2 2b1
+	2 b1 2b1
+	2 b1
+	2
+	2 2b2
+	2 b1 2b2
+	2 b1
+	2
 	4 2b1
-	8
-	4 b1
-	12
-	2 2left
-	15 left 2left
-	4 b1 2left
-	14 2left
-	4 b3 2left
-	12 2left
-	25 right 2left
-	4 b3 2left
-	12 2left
-	4 b3 2left
-	12 2left
-	4 b1 2left
-	14 2left
-	7 left 2left
-	3 left
-	4 left 2b1
+	6 right
+	18 right 2right
+	10 right down 2right
+	2 right b3 2right
+	2 right b3 2right 2up
+	7 right 2right 2up
+	4 right 2b1
+	1 right
+	3 b1
+	1 b1 2left
+	3 2left
+	2 2b1
+	2 left 2b1
 	1 left
 	4 b1
-	1
-	4 2b1
-	9
-	4 b3
-	12
-repeat 7
+	4 2right
+	16 right 2right
+	4 right 2right 2b3
+	10 right 2right
+repeat 13
 =4000
