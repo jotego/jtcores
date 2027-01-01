@@ -61,7 +61,7 @@ reg [LINE_INDEX_AW-1:0] fill_line;
 reg [SDRAMW-CACHE_AW:0] fill_tag;
 reg [CACHE_LINES-1:0] valid;
 reg [63:0]        fill_data, nx_fill_data;
-wire [BURSTLEN-1:0] cache_data;
+wire [BURSTLEN-1:0] cache_data, read_data;
 wire [63:0]         pre_dout;
 wire [AW-1:0]       read_addr;
 
@@ -89,7 +89,7 @@ assign data_ok    = TAG_RAM ? addr_ok_l && !filling &&
                               (fill_ok || (hit_l && cache_data_match));
 assign fill_write = we && (dst || receiving);
 assign fill_done  = fill_write && din_ok;
-assign pre_dout   = fill_ok ? fill_data : {{(64-BURSTLEN){1'b0}},cache_data};
+assign pre_dout   = fill_ok ? fill_data : {{(64-BURSTLEN){1'b0}},read_data};
 assign read_addr  = TAG_RAM ? read_addr_l : addr;
 
 jtframe_rpwp_ram #(.DW(BURSTLEN),.AW(LINE_INDEX_AW)) u_ram(
@@ -102,6 +102,18 @@ jtframe_rpwp_ram #(.DW(BURSTLEN),.AW(LINE_INDEX_AW)) u_ram(
 );
 
 generate
+    if( PIPE ) begin : gen_latched_data
+        reg [BURSTLEN-1:0] data_l;
+
+        always @(posedge clk) begin
+            data_l <= fill_ok && fill_data_match ? fill_data[BURSTLEN-1:0] : cache_data;
+        end
+
+        assign read_data = data_l;
+    end else begin : gen_direct_data
+        assign read_data = cache_data;
+    end
+
     if( TAG_RAM ) begin : gen_tag_ram
         wire [SDRAMW-CACHE_AW:0] tag_q1_unused;
         wire [SDRAMW-CACHE_AW:0] tag_q;

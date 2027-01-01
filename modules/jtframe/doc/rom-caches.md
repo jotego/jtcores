@@ -146,7 +146,7 @@ This allows block RAM to hold the tags. The setting defaults to false.
 `JTFRAME_SDRAM96` always enables registered tag reads, even with `tag_ram: false`.
 
 For a large cache with synchronous tags, `latch: 1` on a read-only bus
-registers the hit and the SDRAM request. Hold the address and chip select
+registers the line data, the hit and the SDRAM request. Hold the address and chip select
 until the response. A hit takes two clocks even when switching directly
 between resident lines. A miss reaches the arbiter one clock later than
 with the default `latch: 0`. The last beat can still supply the response

@@ -286,6 +286,9 @@ initial begin
     byte_miss(19'h0000a, 22'h380004);
     byte_fill(64'hffeeddccbbaa9988, 19'h0000a);
     byte_response(8'haa);
+    @(negedge clk); byte_addr=19'h0000d;
+    @(posedge clk); #1;
+    assert_msg(byte_ok && !byte_req && byte_dout==8'hdd, "latched byte selection used the previous offset");
     byte_hit(19'h00000, 8'h00);
     byte_hit(19'h0000f, 8'hff);
     byte_hit(19'h00005, 8'h55);
@@ -298,7 +301,6 @@ initial begin
     @(negedge clk); byte_cs=0; byte_clr=1;
     @(negedge clk); byte_clr=0;
     byte_miss(19'h00405, 22'h380200);
-
     byte_fill(64'h1716151413121110, 19'h00405);
     byte_response(8'h15);
     byte_miss(19'h00005, 22'h380000);
