@@ -11,7 +11,8 @@ module jtframe_board #(parameter
     VIDEO_WIDTH             = 384,
     VIDEO_HEIGHT            = 224,
     MISTER                  = 1,
-    XOR_ROT                 = 0
+    XOR_ROT                 = 0,
+    SDRAM_CHIPS             = 1
 )(
     output              rst,
     output              rst_n,
@@ -80,7 +81,7 @@ module jtframe_board #(parameter
     output              SDRAM_nWE,      // SDRAM Write Enable
     output              SDRAM_nCAS,     // SDRAM Column Address Strobe
     output              SDRAM_nRAS,     // SDRAM Row Address Strobe
-    output              SDRAM_nCS,      // SDRAM Chip Select
+    output [SDRAM_CHIPS-1:0] SDRAM_nCS,
     output   [1:0]      SDRAM_BA,       // SDRAM Bank Address
     output              SDRAM_CKE,      // SDRAM Clock Enable
     // keyboard
@@ -797,6 +798,7 @@ jtframe_crosshair #(.COLORW(COLORW)) u_crosshair(
 `endif
 
 jtframe_board_sdram #(
+    .SDRAM_CHIPS( SDRAM_CHIPS   ),
     .SDRAMW     ( SDRAMW        ),
     .MISTER     ( MISTER        )
 ) u_sdram(

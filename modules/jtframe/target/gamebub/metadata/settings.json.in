@@ -1,0 +1,26 @@
+{
+  "settings": [
+    {
+      "id": 0,
+      "label": "Scaling",
+      "type": "list",
+      "address": "0x00001004",
+      "default": 0,
+      "items": [
+        { "label": "AR Corrected", "value": 0 },
+        { "label": "Integer", "value": 1 }
+      ]
+    }{{if .NativeHDMI}},
+    {
+      "id": 1,
+      "label": "HDMI Timing",
+      "type": "list",
+      "address": "0x00001008",
+      "default": 0,
+      "items": [
+        { "label": "Standard", "value": 0 },
+        { "label": "Native (Exact Raster)", "value": 1 }
+      ]
+    }{{end}}
+  ]
+}

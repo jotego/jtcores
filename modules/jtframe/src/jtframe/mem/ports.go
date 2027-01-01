@@ -13,6 +13,7 @@ import (
 	"text/template"
 
 	"jotego/jtframe/common"
+	"jotego/jtframe/macros"
 
 	"github.com/Masterminds/sprig/v3" // more template functions
 )
@@ -32,6 +33,9 @@ func make_sdram(finder path_finder, cfg *MemConfig) (e error) {
 	var buffer bytes.Buffer
 	if e = t.Execute(&buffer, cfg); e != nil {
 		return e
+	}
+	if macros.IsSet("GAMEBUB_SDRAM_MIRROR") {
+		cfg.writeGamebubRAMMap(&buffer)
 	}
 	// Dump the file
 	outpath := finder.get_path("_game_sdram.v", true)

@@ -1,0 +1,4 @@
+jtframe/target/gamebub:
+  - from: ../ver
+    when: [ JTFRAME_LF_BUFFER ]
+    get: [ gamebub_lf_sim.sv ]

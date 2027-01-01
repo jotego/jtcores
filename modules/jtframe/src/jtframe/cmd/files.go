@@ -26,6 +26,8 @@ func init() {
 
 	flag.StringVarP(&files_args.Target, "target", "t", "", "Target platform, one of the folders in $JTFRAME/target. Blank for none")
 	flag.StringVarP(&files_args.AddMacro, "macro", "m", "", "Add more verilog macros separated by commas")
+	flag.StringVar(&files_args.AddMacro, "def", "", "Defines macros, separated by commas")
+	flag.StringSliceVar(&files_args.Discard, "undef", nil, "Undefines macros, separated by commas")
 	flag.BoolVar(&files_args.Rel, "rel", false, "Output relative paths")
 	flag.BoolVar(&files_args.Local, "local", false, "Refer to mem.yaml derived files in the local, instead of the target, folder")
 }

@@ -1,0 +1,37 @@
+{
+  "files": [
+    {
+      "id": 0,
+      "label": "Arcade ROM",
+      "extensions": ["rom"],
+      "user_selected": true,
+      "read_only": true,
+      "optional": false,
+      "address": "0x10000000",
+      "max_size": "{{printf "0x%x" .ROMSize}}",
+      "max_transfer_speed": 2000
+    }{{if .NVRAMSize}},
+    {
+      "id": 1,
+      "label": "Default EEPROM",
+      "extensions": ["RAM"],
+      "dependent_on_0": true,
+      "read_only": true,
+      "optional": true,
+      "address": "{{printf "0x%x" .RAMBase}}",
+      "max_size": "{{printf "0x%x" .NVRAMSize}}",
+      "max_transfer_speed": 2000
+    }{{end}}{{if .UseDIPFile}},
+    {
+      "id": 2,
+      "label": "DIP switches",
+      "extensions": ["dip"],
+      "dependent_on_0": true,
+      "read_only": true,
+      "optional": true,
+      "address": "0x14000000",
+      "max_size": "0x8",
+      "max_transfer_speed": 2000
+    }{{end}}
+  ]
+}

@@ -28,6 +28,8 @@ func init() {
 
 	flag.StringVarP(&mem_args.Target, "target", "t", "mist", "Target platform, one of the folders in $JTFRAME/target")
 	flag.BoolVarP(&mem_args.Local, "local", "l", false, "dumps to local folder. Otherwise uses target folder")
+	flag.StringSliceVarP(&mem_args.Add, "def", "d", nil, "Defines macros, separated by commas")
+	flag.StringSliceVarP(&mem_args.Discard, "undef", "u", nil, "Undefines macros, separated by commas")
 	flag.BoolVar(&mem_args.Nodbg, "nodbg", false, "Release mode: defines JTFRAME_RELEASE, without debug features")
 }
 

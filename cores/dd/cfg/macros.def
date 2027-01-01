@@ -27,6 +27,10 @@ OBJ_START        = 0x098000
 MCU_START        = 0x118000
 JTFRAME_PROM_START=0x11C000
 
+# Full source raster, including blanking.
+JTFRAME_HTOTAL=384
+JTFRAME_VTOTAL=272
+
 [mister]
 JTFRAME_ARX=5
 JTFRAME_ARY=4

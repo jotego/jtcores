@@ -47,6 +47,7 @@ module jtframe_dual_ram #(parameter DW=8, AW=10,
     jtframe_dual_ram_cen #(
         .DW         ( DW        ),
         .AW         ( AW        ),
+        .HOLD_ADDR  ( 0         ),
         .SIMFILE    ( SIMFILE   ),
         .SIMHEXFILE ( SIMHEXFILE),
         .SIMFILE_BYTE( SIMFILE_BYTE ),
@@ -90,7 +91,8 @@ module jtframe_dual_ram_cen #(parameter DW=8, AW=10,
     LATCH0_IN=0,  // latch: inputs on port 0; adds one clock cycle
     LATCH0_OUT=0, // latch: outputs on port 0; adds one clock cycle
     LATCH1_IN=0,  // latch: inputs on port 1; adds one clock cycle
-    LATCH1_OUT=0  // latch: outputs on port 1; adds one clock cycle
+    LATCH1_OUT=0, // latch: outputs on port 1; adds one clock cycle
+    HOLD_ADDR=1   // hold the last address while the port is disabled
 )(
     input   clk0,
     input   cen0,
@@ -200,11 +202,13 @@ localparam POCKET=0;
                 end
             endgenerate
 
+            // Bypass the address feedback for always-enabled ports so Vivado
+            // can infer a true dual-port RAM when both ports write.
             reg  [AW-1:0] ahold0;
-            wire [AW-1:0] ard0 = cen0_m ? addr0_m : ahold0;
+            wire [AW-1:0] ard0 = (!HOLD_ADDR || cen0_m) ? addr0_m : ahold0;
 
             always @(posedge clk0) begin
-                if(cen0_m) ahold0 <= addr0_m;
+                if(HOLD_ADDR && cen0_m) ahold0 <= addr0_m;
                 if(cen0_m && we0_m) begin
                     mem[ard0] <= data0_m;
                     qq0 <= data0_m;
@@ -212,10 +216,10 @@ localparam POCKET=0;
             end
 
             reg  [AW-1:0] ahold1;
-            wire [AW-1:0] ard1 = cen1_m ? addr1_m : ahold1;
+            wire [AW-1:0] ard1 = (!HOLD_ADDR || cen1_m) ? addr1_m : ahold1;
 
             always @(posedge clk1) begin
-                if(cen1_m) ahold1 <= addr1_m;
+                if(HOLD_ADDR && cen1_m) ahold1 <= addr1_m;
                 if(cen1_m && we1_m) begin
                     mem[ard1] <= data1_m;
                     qq1 <= data1_m;

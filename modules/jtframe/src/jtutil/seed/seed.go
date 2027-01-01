@@ -5,6 +5,7 @@
 package seed
 
 import (
+	"encoding/json"
 	"fmt"
 	"math/rand"
 	"os"
@@ -35,6 +36,7 @@ type seed_config struct {
 	best_valid   bool
 	best_pass    bool
 	release      seed_release
+	tools        toolchain
 	nosta        bool
 	sta_slack    float64
 	sta_valid    bool
@@ -48,6 +50,47 @@ type seed_release struct {
 	core   string
 	target string
 	rbf    string
+}
+
+// The CI job reads the image from the same configuration. The report
+// format and the ability to select a placement seed are independent.
+type toolchain struct {
+	publish   func(string) error
+	fixedSeed *int
+	timing    func(string) seed_timing
+	stats     func(string) (seed_stats, error)
+}
+
+func targetToolchain(target string) (toolchain, error) {
+	data, err := os.ReadFile(common.FrameworkPath("cfg", "toolchains.json"))
+	if err != nil {
+		return toolchain{}, err
+	}
+	var targets map[string]struct {
+		ReleaseManifest bool   `json:"release_manifest"`
+		Reports         string `json:"reports"`
+		FixedSeed       *int   `json:"fixed_seed"`
+	}
+	if err := json.Unmarshal(data, &targets); err != nil {
+		return toolchain{}, err
+	}
+	entry, ok := targets[target]
+	if !ok {
+		entry = targets["default"]
+	}
+	tools := toolchain{fixedSeed: entry.FixedSeed}
+	if entry.ReleaseManifest {
+		tools.publish = publish_release
+	}
+	switch entry.Reports {
+	case "sta":
+		tools.timing, tools.stats = worst_timing_slacks, read_seed_stats
+	case "timing_summary_routed":
+		tools.timing, tools.stats = vivadoTiming, vivadoStats
+	default:
+		return toolchain{}, fmt.Errorf("unknown report format %q for %s", entry.Reports, target)
+	}
+	return tools, nil
 }
 
 type seed_job struct {
@@ -164,6 +207,13 @@ func (cfg *seed_config) prepare() error {
 		return e
 	}
 	cfg.release = info
+	cfg.tools, e = targetToolchain(info.target)
+	if e != nil {
+		return e
+	}
+	if cfg.tools.fixedSeed != nil {
+		cfg.max_trials = 1
+	}
 	if e = cfg.load_core_macros(); e != nil {
 		return e
 	}
@@ -284,7 +334,7 @@ func (cfg *seed_config) wait_batch(jobs []seed_job) (bool, error) {
 			}
 			continue
 		}
-		timing := worst_timing_slacks(job.builddir)
+		timing := cfg.tools.timing(job.builddir)
 		slack := timing.setup
 		cfg.record_sta_slack(slack)
 		copy_msg, e := cfg.copy_if_best(job, slack)
@@ -364,6 +414,9 @@ func (cfg *seed_config) append_nosta_undef() {
 }
 
 func (cfg *seed_config) next_seed() int {
+	if fixed := cfg.tools.fixedSeed; fixed != nil {
+		return *fixed
+	}
 	seed := 0
 	if cfg.seed_count != 0 || !cfg.zero {
 		seed = cfg.random.Intn(32768)

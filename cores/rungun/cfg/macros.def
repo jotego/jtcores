@@ -47,3 +47,5 @@ JTFRAME_NOSTA
 # Not enough BRAM
 JTFRAME_SKIP
 
+[gamebub]
+GAMEBUB_WIDE

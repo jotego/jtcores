@@ -47,23 +47,20 @@ always @(posedge clk) begin
     end
 end
 
-jtframe_dual_ram16 #(
-    .AW            ( 8                  ),
-    .SYNFILE_LO    ( "jt060dca_lo.hex"  ),
-    .SYNFILE_HI    ( "jt060dca_hi.hex"  )
-) u_gain(
-    // Port 0: volume 1 gain
-    .clk0  ( clk     ),
-    .data0 ( 16'd0   ),
-    .addr0 ( volume1 ),
-    .we0   ( 2'b00   ),
-    .q0    ( gain1   ),
-    // Port 1: volume 2 gain
-    .clk1  ( clk     ),
-    .data1 ( 16'd0   ),
-    .addr1 ( volume2 ),
-    .we1   ( 2'b00   ),
-    .q1    ( gain2   )
+jtframe_dual_rom #(.AW(8), .SYNFILE("jt060dca_lo.hex")) u_gain_lo(
+    .clk   ( clk         ),
+    .addr0 ( volume1     ),
+    .addr1 ( volume2     ),
+    .q0    ( gain1[7:0]  ),
+    .q1    ( gain2[7:0]  )
+);
+
+jtframe_dual_rom #(.AW(8), .SYNFILE("jt060dca_hi.hex")) u_gain_hi(
+    .clk   ( clk         ),
+    .addr0 ( volume1     ),
+    .addr1 ( volume2     ),
+    .q0    ( gain1[15:8] ),
+    .q1    ( gain2[15:8] )
 );
 
 endmodule

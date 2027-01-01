@@ -481,6 +481,11 @@ public:
 #endif
             switch( ticks & STEP ) {
                 case 0:
+#ifdef _GAMEBUB
+                    // A refresh can outlast the normal byte interval. Keep
+                    // the address stable until the programmer has caught up.
+                    if( dut.ioctl_rom && dut.prog_we ) return;
+#endif
                     addr++;
                     if( !full_download && quick_tail_start >= 0 && addr == quick_first_len ) {
                         addr = quick_tail_start;

@@ -8,6 +8,7 @@ import (
 	//"text/template"
 	"bytes"
 	"fmt"
+	"io"
 	"log"
 	"os"
 	"strconv"
@@ -77,7 +78,7 @@ func (cfg Config) make_cfgstr(def map[string]string) (cfgstr string, e error) {
 		if cfg.Target == "sidi" || cfg.Target == "sidi128" { // SiDi shares the config string with MiST
 			tfolder = "mist"
 		}
-		if cfg.Target == "pocket" { // Pocket doesn't have a config string
+		if cfg.Target == "pocket" || cfg.Target == "gamebub" { // These targets have no config string
 			return "", nil
 		}
 		tpath = common.FrameworkPath("target", tfolder, "cfgstr")
@@ -165,6 +166,19 @@ func dump_cpp(def map[string]string) {
 }
 
 func dump_verilog(def map[string]string, fmtstr string, esc_quotes bool) {
+	writeVerilog(os.Stdout, def, fmtstr, esc_quotes)
+}
+
+// VerilogHeader uses the same width and number conversions as the tool flags.
+func VerilogHeader() []byte {
+	var header bytes.Buffer
+	header.WriteString("`ifndef JTFRAME_DEFS_SVH\n`define JTFRAME_DEFS_SVH\n")
+	writeVerilog(&header, macros.CopyToMap(), "`define %s %s", false)
+	header.WriteString("`endif\n")
+	return header.Bytes()
+}
+
+func writeVerilog(w io.Writer, def map[string]string, fmtstr string, esc_quotes bool) {
 	pllsim := "10.416"
 	for k, v := range def {
 		// Optionally escape quote characters
@@ -198,7 +212,7 @@ func dump_verilog(def map[string]string, fmtstr string, esc_quotes bool) {
 					v = "10" + apost + "d" + v
 				}
 			}
-			fmt.Printf(fmtstr+"\n", k, v)
+			fmt.Fprintf(w, fmtstr+"\n", k, v)
 		}
 		if k == "JTFRAME_PLL" {
 			// Converts to ns for simulation
@@ -211,5 +225,5 @@ func dump_verilog(def map[string]string, fmtstr string, esc_quotes bool) {
 		}
 	}
 	// Output an extra macro used by fast_pll.v
-	fmt.Printf(fmtstr+"\n", "JTFRAME_PLLSIM", pllsim)
+	fmt.Fprintf(w, fmtstr+"\n", "JTFRAME_PLLSIM", pllsim)
 }

@@ -43,6 +43,19 @@ func make_ROM(root *XMLNode, machine *MachineXML, cfg Mame2MRA, args *Args) erro
 }
 
 func make_rom_parts(p *XMLNode, machine *MachineXML, cfg Mame2MRA, args *Args) error {
+	_, err := layout_rom(p, machine, cfg, args)
+	return err
+}
+
+// layout_rom returns the complete download length. Region offsets and pos
+// start after the header, which already includes any embedded regions.
+func layout_rom(p *XMLNode, machine *MachineXML, cfg Mame2MRA, args *Args) (int, error) {
+	// A nil output node requests the size only. Reuse the same region
+	// layout, without assembling firmware or applying patches.
+	measure := p == nil
+	if measure {
+		p = new(XMLNode)
+	}
 	if args.Verbose {
 		fmt.Println("Parsing ", machine.Name)
 	}
@@ -64,7 +77,7 @@ func make_rom_parts(p *XMLNode, machine *MachineXML, cfg Mame2MRA, args *Args) e
 		if slices.Contains(cfg.Header.Offset.Optional, reg) {
 			for _, rom := range machine.Rom {
 				if rom.Region == reg {
-					return fmt.Errorf("generated region %s conflicts with a MAME region", reg)
+					return 0, fmt.Errorf("generated region %s conflicts with a MAME region", reg)
 				}
 			}
 			continue // supplied separately by the selected variant
@@ -80,7 +93,7 @@ func make_rom_parts(p *XMLNode, machine *MachineXML, cfg Mame2MRA, args *Args) e
 		}
 		reg_roms, e := reg_cfg.extract_region(machine.Rom, cfg.ROM.Remove)
 		if e != nil {
-			return e
+			return 0, e
 		}
 		// Do not skip empty regions, in case they have a minimum length to fill
 		// Proceed with the ROM listing
@@ -101,7 +114,12 @@ func make_rom_parts(p *XMLNode, machine *MachineXML, cfg Mame2MRA, args *Args) e
 
 		// Skip regions with "nodump" ROMs
 		if is_rom_dump_missing(reg_roms) {
-			if parse_custom(reg_cfg, p, machine, &pos, args) {
+			if measure && reg_cfg.Custom.Dev != "" {
+				if reg_cfg.Len <= 0 {
+					return 0, fmt.Errorf("missing length for custom region %s", reg)
+				}
+				fill_upto(&pos, start_pos+reg_cfg.Len, p)
+			} else if parse_custom(reg_cfg, p, machine, &pos, args) {
 				fill_upto(&pos, start_pos+reg_cfg.Len, p)
 			} else {
 				p.AddComment(fmt.Sprintf("Skipping region %s because there is no dump known",
@@ -115,7 +133,7 @@ func make_rom_parts(p *XMLNode, machine *MachineXML, cfg Mame2MRA, args *Args) e
 		}
 		for _, index := range reg_cfg.Sequence {
 			if index < 0 {
-				return fmt.Errorf("region %s: negative ROM sequence index %d", reg, index)
+				return 0, fmt.Errorf("region %s: negative ROM sequence index %d", reg, index)
 			}
 		}
 		if args.Verbose {
@@ -127,7 +145,7 @@ func make_rom_parts(p *XMLNode, machine *MachineXML, cfg Mame2MRA, args *Args) e
 		}
 		parts, e := make_region_parts(reg, reg_cfg, reg_roms, machine, cfg)
 		if e != nil {
-			return e
+			return 0, e
 		}
 		if reg_cfg.Mirror {
 			reg_len := derive_region_length(reg_cfg, start_pos, reg_k, regions, machine, cfg)
@@ -144,14 +162,17 @@ func make_rom_parts(p *XMLNode, machine *MachineXML, cfg Mame2MRA, args *Args) e
 	previous.add_length(pos)
 	make_devROM(p, machine, cfg, &pos)
 	if e := append_optional_regions(p, machine, cfg, args, &pos, reg_offsets); e != nil {
-		return e
+		return 0, e
+	}
+	if measure {
+		return pos + cfg.Header.len, nil
 	}
 	p.AddComment(fmt.Sprintf("Total 0x%X bytes - %d kBytes", pos, pos>>10))
 	make_patches(p, machine, cfg, args)
 	if e := cfg.Header.FillData(header, reg_offsets, pos, machine); e != nil {
-		return e
+		return 0, e
 	}
-	return nil
+	return pos + cfg.Header.len, nil
 }
 
 func append_optional_regions(p *XMLNode, machine *MachineXML, cfg Mame2MRA, args *Args, pos *int, offsets map[string]int) error {

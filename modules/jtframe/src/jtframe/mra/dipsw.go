@@ -371,10 +371,14 @@ func get_dipsw_from_mra(root *XMLNode) string {
 }
 
 func save_dip_file(filename, ds string) {
+	os.WriteFile(filename, []byte(dip_file_text(ds)), 0644)
+}
+
+func dip_file_text(ds string) string {
 	parts := strings.Split(ds, ",")
 	reordered := ""
 	for _, part := range slices.Backward(parts) {
 		reordered += part
 	}
-	os.WriteFile(filename, []byte(reordered), 0644)
+	return reordered
 }

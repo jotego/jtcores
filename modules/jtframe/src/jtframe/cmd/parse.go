@@ -18,7 +18,7 @@ import (
 )
 
 var target, output_filename string
-var parse_defs []string
+var parse_defs, parse_undefs []string
 
 // parseCmd represents the parse command
 var parseCmd = &cobra.Command{
@@ -39,6 +39,7 @@ func init() {
 	flag := parseCmd.Flags()
 
 	flag.StringVarP(&target, "target", "t", "mist", "Target platform, one of the folders in $JTFRAME/target")
+	flag.StringSliceVarP(&parse_undefs, "undef", "u", nil, "Undefines macros, separated by commas")
 	flag.StringSliceVarP(&parse_defs, "def", "d", nil, "Defines macros, separated by comma")
 	flag.StringVarP(&output_filename, "output", "o", "/dev/stdout", "Output file")
 }
@@ -58,7 +59,7 @@ var funcMap = template.FuncMap{
 }
 
 func parse_txt(corename, tpath string, newdef []string) ([]byte, error) {
-	if e := macros.MakeMacros(corename, target, newdef...); e != nil {
+	if e := macros.MakeMacrosWithout(corename, target, parse_undefs, newdef...); e != nil {
 		return nil, e
 	}
 

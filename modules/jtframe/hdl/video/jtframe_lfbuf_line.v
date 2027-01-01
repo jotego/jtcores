@@ -16,7 +16,8 @@ module jtframe_lfbuf_line #(parameter
     DW      =  16,
     VW      =   8,
     HW      =   9,
-    FW      =   8
+    FW      =   8,
+    OVERLAP =   0  // drain the opposite line while rendering
 )(
     input               rst,
     input               clk,
@@ -242,7 +243,7 @@ jtframe_dual_ram #(.DW(16),.AW(HW+1)) u_linein(
     // Write to big RAM and delete
     .clk0   ( clk_ctrl      ),
     .data0  ( LFBUF_CLR     ),
-    .addr0  ( { line^fb_clr, fb_addr } ),
+    .addr0  ( { line^(fb_clr | (OVERLAP!=0)), fb_addr } ),
     .we0    ( fb_clr        ),
     .q0     ( fb_din        ),
     // Get new pixels from core

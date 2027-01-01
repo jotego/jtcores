@@ -460,3 +460,71 @@ compile_quartus() {
     fi
     return 1
 }
+
+gamebub_templates() {
+    local src="$JTFRAME/target/$TARGET"
+    if [[ -n "$SHOWMACROS" ]]; then
+        parse_macros bash
+        exit $?
+    fi
+    mkdir -p chisel/src framework || return 1
+    cp "$src/build.mill" "$src/framework/mill" . || return 1
+    cp -R "$src"/framework/* framework/ || return 1
+    jtframe parse "$PRJ" "$src/JTCore.scala.in" --target="$TARGET" $(macros2def) $(umacros2undef) --output chisel/src/JTCore.scala
+}
+
+compile_gamebub() {
+    local -a runner=()
+    if [[ "${GAMEBUB_TRACE:-0}" == 1 ]]; then
+        local trace_dir="${LOG%.log}-vivado"
+        mkdir -p "$trace_dir" || return 1
+        echo "Tracing Vivado file opens in $trace_dir"
+        runner=(python3 "$JTFRAME/target/$TARGET/vivado_trace.py" /opt/Xilinx/2025.2 "$trace_dir")
+    fi
+    if ! "${runner[@]}" ./mill --no-server root.buildCore --target gamebub_rev4 >"$LOG" 2>&1; then
+        grep -m 5 'ERROR:' "$LOG"
+        tail -20 "$LOG"
+        return 1
+    fi
+    if [[ ! -s "$GAMEBUB_PROJECT/JTCore-gamebub_rev4.bit" ]]; then
+        echo "Missing bitstream in $GAMEBUB_PROJECT (see $LOG)" >&2
+        return 1
+    fi
+    printf '%s\n' "$CORENAME" > .jtcore-complete || return 1
+    check_gamebub_timing || FAIL=1
+}
+
+check_gamebub_timing() {
+    local rpt="$GAMEBUB_PROJECT/JTCore-gamebub_rev4.runs/impl_1/top_handheld_timing_summary_postroute_physopted.rpt"
+    if [[ -s "$rpt" ]]; then
+        grep -m 1 -A2 'WNS(ns)' "$rpt"
+        # Positive slack only covers constrained paths.
+        grep -E 'There are [1-9][0-9]* .*\(HIGH\)' "$rpt" >&2 || true
+        if grep -q 'All user specified timing constraints are met' "$rpt"; then return 0; fi
+    fi
+    echo "Missing or failing Vivado timing report $rpt" >&2
+    [[ -n "$SKIPTIMING" || -v JTFRAME_NOSTA ]]
+}
+
+# Allow jtutil seed to publish all files in the Game Bub package together.
+release_gamebub() {
+    local folder="$TARGET/cores/JTFRAME.${CORENAME#JT}" name
+    local files=(core.json files.json settings.json)
+    if [[ "$NOCOPY" = 1 ]]; then
+        [[ -n "$OUTPUT_FOLDER" ]] || return 0
+        {
+            for name in "${files[@]}"; do
+                printf 'metadata/%s\t%s/%s\n' "$name" "$folder" "$name"
+            done
+            printf '%s\t%s/%s.%s\n' "${RBF#"$BUILDDIR"/}" "$folder" "$corename" "$EXT"
+        } > "$BUILDDIR/.jtcore-release"
+    elif [[ "$FAIL" = 0 ]]; then
+        announce "Copy to $JTBIN"
+        mkdir -p "$JTBIN/$folder" || return 1
+        for name in "${files[@]}"; do
+            cp -v "$BUILDDIR/metadata/$name" "$JTBIN/$folder/" || return 1
+        done
+        cp -v "$RBF" "$JTBIN/$folder/$corename.$EXT" || return 1
+        if [ ! -z "$JTBIN2SD" ]; then jtbin2sd "$JTBIN2SD"; fi
+    fi
+}

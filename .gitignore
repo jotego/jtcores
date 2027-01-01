@@ -13,6 +13,7 @@
 *.jdi
 *.jpg
 *.json
+!modules/jtframe/cfg/toolchains.json
 *.kicad_sch-bak
 *.log
 *.lck
@@ -57,6 +58,7 @@ _autosave-*
 build_id.v
 core.def
 core.mod
+cores/*/gamebub/*
 cores/*/mc2/*
 cores/*/mcp/*
 cores/*/mist/*

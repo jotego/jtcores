@@ -4,6 +4,7 @@
 package files
 
 import (
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"slices"
@@ -411,5 +412,212 @@ func Test_get_header_file(t *testing.T) {
 		if got := fl.get_header_file(); got != want {
 			t.Errorf("%s: got %q, want %q", core, got, want)
 		}
+	}
+}
+
+func TestBoardSources(t *testing.T) {
+	t.Setenv("JTFRAME_SOURCE_COMMIT", "0123abcd")
+	for _, tc := range []struct {
+		core, target string
+	}{
+		{"gng", "gamebub"},
+		{"gng", "pocket"},
+		{"mx5k", "mist"},
+		{"mx5k", "mister"},
+	} {
+		t.Run(tc.core+"/"+tc.target, func(t *testing.T) {
+			fl := file_list{args: Args{Corename: tc.core, Target: tc.target, Format: "syn"}}
+			if err := fl.prepare_macros(); err != nil {
+				t.Fatal(err)
+			}
+			files, err := fl.parse_yaml_file(filepath.Join(os.Getenv("JTFRAME"), "cfg", "files.yaml"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			for i, path := range files {
+				files[i] = filepath.Base(path)
+			}
+			for _, name := range []string{"jtframe_board.v", "jtframe_cheat.v", "jtframe_cheat_rom.v", "pauloBlaze.vhd"} {
+				if !slices.Contains(files, name) {
+					t.Errorf("missing %s", name)
+				}
+			}
+		})
+	}
+}
+
+func TestGamebubSynthesis(t *testing.T) {
+	t.Setenv("JTFRAME_SOURCE_COMMIT", "0123abcd")
+	t.Chdir(t.TempDir())
+	fl := file_list{args: Args{
+		Corename: "gng", Target: "gamebub", Format: "syn",
+		AddMacro: "GAMEBUB_DIP=0x1234,PROBE=1", Discard: []string{"PROBE"},
+	}}
+	if err := fl.prepare_macros(); err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"mem_ports.inc", "first.v", "second.sv", "first.sv"} {
+		if err := os.WriteFile(name, []byte("// test\n"), 0644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := fl.dump_files([]string{"first.v"}); err != nil {
+		t.Fatal(err)
+	}
+	for name, expected := range map[string]string{
+		"rtl/first.sv":           "`include \"jtframe_defs.svh\"",
+		"rtl/jtframe_defs.svh":   "`define GAMEBUB_DIP 'h1234",
+		"metadata/settings.json": `"address": "0x00001004"`,
+		"rtl/mem_ports.inc":      "// test",
+		"rtl/modules/jtframe/hdl/inc/jtframe_game_instance.vh": "`GAMETOP",
+	} {
+		data, err := os.ReadFile(name)
+		if err != nil || !strings.Contains(string(data), expected) || strings.Contains(string(data), "`define PROBE ") {
+			t.Errorf("wrong %s, expected %q (%v)", name, expected, err)
+		}
+	}
+	if data, err := os.ReadFile("metadata/files.json"); err != nil || strings.Contains(string(data), `"dip"`) {
+		t.Errorf("explicit DIP override must disable the DIP file, got %s, %v", data, err)
+	}
+	if err := fl.dump_files([]string{"first.v", "first.sv"}); err == nil || !strings.Contains(err.Error(), "duplicate") {
+		t.Fatalf("duplicate RTL: %v", err)
+	}
+	if _, err := os.Stat("rtl/first.sv"); err != nil {
+		t.Fatal("failed generation lost previous output")
+	}
+	if err := fl.dump_files([]string{"second.sv"}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat("rtl/first.sv"); !os.IsNotExist(err) {
+		t.Error("stale source retained")
+	}
+	if err := os.Remove("rtl/jtframe_defs.svh"); err != nil {
+		t.Fatal(err)
+	}
+	if err := fl.dump_files([]string{"first.v"}); err == nil || !strings.Contains(err.Error(), "unmanaged") {
+		t.Errorf("unmanaged rtl should be preserved: %v", err)
+	}
+}
+
+func TestGamebubRidersSources(t *testing.T) {
+	t.Setenv("JTFRAME_SOURCE_COMMIT", "0123abcd")
+	t.Chdir(t.TempDir())
+	fl := file_list{args: Args{Corename: "riders", Target: "gamebub", Format: "syn"}}
+	if err := fl.prepare_macros(); err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"mem_ports.inc", "fx68k.sv", "microrom.mem", "nanorom.mem"} {
+		if err := os.WriteFile(name, []byte("0\n"), 0644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := fl.dump_files([]string{"fx68k.sv"}); err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"rtl/microrom.mem", "rtl/nanorom.mem"} {
+		if _, err := os.Stat(name); err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
+func TestGamebubTargetDefaults(t *testing.T) {
+	t.Setenv("JTFRAME_SOURCE_COMMIT", "0123abcd")
+	for _, tc := range []struct {
+		core, clock, title, limit, dip string
+		eeprom                         bool
+	}{
+		{"gng", "48000000", "Ghosts'n Goblins", "0x60000", "0xfffffbdf", false},
+		{"riders", "48000000", "JTRIDERS", "0x710010", "0xffffffff", true},
+		{"s18", "48000000", "JTS18", "0x1002020", "0xffffffff", false},
+		{"nemsis", "49147727", "JTNEMSIS", "0x44204", "0xffffffff", false},
+		{"outrun", "50347222", "Out Run", "0x29a110", "0xfffff9ff", false},
+		{"s16b", "50347222", "JTS16B", "0x44a120", "0xffffffff", false},
+		{"rungun", "96022727", "Run and Gun", "0x1140000", "0xffffff8f", true},
+		{"cps2", "96022727", "JTCPS2", "0x2c42040", "0xffffffff", true},
+	} {
+		t.Run(tc.core, func(t *testing.T) {
+			t.Chdir(t.TempDir())
+			fl := file_list{args: Args{Corename: tc.core, Target: "gamebub", Format: "syn"}}
+			if err := fl.prepare_macros(); err != nil {
+				t.Fatal(err)
+			}
+			if got := macros.Get("JTFRAME_MCLK"); got != tc.clock {
+				t.Fatalf("JTFRAME_MCLK = %q, want %q", got, tc.clock)
+			}
+			for name, content := range map[string]string{
+				"mem_ports.inc": "", "jt8051.uc": "0101", "jt8051.vh": `$readmemb("jt8051.uc",rom);`,
+				"z8002.uc": "0110", "jtz8000_ucode.v": `initial $readmemb("z8002.uc", rom);`,
+				"jt539_regram.sv": "", "regseq.hex": "ab",
+			} {
+				if err := os.WriteFile(name, []byte(content), 0644); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if err := fl.dump_files([]string{"jtz8000_ucode.v", "jt539_regram.sv"}); err != nil {
+				t.Fatal(err)
+			}
+			for name, expected := range map[string]string{
+				"rtl/jt8051.mem": "0101", "rtl/jt8051.vh": `$readmemb("jt8051.mem",rom);`, "rtl/regseq.hex": "ab",
+				"rtl/z8002.mem": "0110", "rtl/jtz8000_ucode.sv": "`include \"jtframe_defs.svh\"\n" + `initial $readmemb("z8002.mem", rom);`,
+			} {
+				if got, err := os.ReadFile(name); err != nil || string(got) != expected {
+					t.Fatalf("unexpected %s: %q, %v", name, got, err)
+				}
+			}
+			if got := macros.Get("GAMEBUB_DIP"); got != tc.dip {
+				t.Errorf("GAMEBUB_DIP = %q, want %q", got, tc.dip)
+			}
+			var core struct{ Metadata struct{ Name string } }
+			var manifest struct {
+				Files []struct {
+					ID                int
+					Filename, Address string
+					Extensions        []string
+					MaxSize           string `json:"max_size"`
+					Dependent         bool   `json:"dependent_on_0"`
+					ReadOnly          bool   `json:"read_only"`
+					Optional          bool
+				}
+			}
+			for name, out := range map[string]any{"core.json": &core, "files.json": &manifest} {
+				raw, err := os.ReadFile(filepath.Join("metadata", name))
+				if err != nil {
+					t.Fatal(err)
+				}
+				if err := json.Unmarshal(raw, out); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if core.Metadata.Name != tc.title {
+				t.Errorf("title = %q, want %q", core.Metadata.Name, tc.title)
+			}
+			if len(manifest.Files) == 0 || manifest.Files[0].Address != "0x10000000" || manifest.Files[0].MaxSize != tc.limit {
+				t.Errorf("files = %+v, want ROM limit %s", manifest.Files, tc.limit)
+			}
+			if _, err := os.Stat("metadata/default.ram"); !os.IsNotExist(err) {
+				t.Error("packaged a fixed EEPROM in a shared core")
+			}
+			if macros.IsSet("GAMEBUB_NVRAM") != tc.eeprom {
+				t.Errorf("wrong NVRAM support for %s", tc.core)
+			}
+			want := map[int][3]string{2: {"dip", "0x14000000", "0x8"}}
+			if tc.core == "cps2" {
+				want[1] = [3]string{"RAM", "0x16000000", "0x80"}
+			} else if tc.eeprom {
+				want[1] = [3]string{"RAM", "0x12000000", "0x80"}
+			}
+			if len(manifest.Files) != len(want)+1 {
+				t.Fatalf("unexpected files: %+v", manifest.Files)
+			}
+			for _, file := range manifest.Files[1:] {
+				expected, ok := want[file.ID]
+				if !ok || !file.Dependent || !file.ReadOnly || !file.Optional || file.Filename != "" ||
+					!slices.Equal(file.Extensions, []string{expected[0]}) || file.Address != expected[1] || file.MaxSize != expected[2] {
+					t.Errorf("unexpected dependent file: %+v", file)
+				}
+				delete(want, file.ID)
+			}
+		})
 	}
 }

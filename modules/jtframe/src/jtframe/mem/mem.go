@@ -22,7 +22,7 @@ func Run(args Args) (e error) {
 		}
 		extra_macros = []string{macros.JTFRAME_RELEASE}
 	}
-	if e = macros.MakeMacros(args.Core, args.Target, extra_macros...); e != nil {
+	if e = macros.MakeMacrosWithout(args.Core, args.Target, args.Discard, append(extra_macros, args.Add...)...); e != nil {
 		return e
 	}
 	if e = ParseFile(args.Core, "mem.yaml", &cfg); e != nil {

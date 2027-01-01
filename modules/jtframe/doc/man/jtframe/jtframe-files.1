@@ -26,8 +26,10 @@ for Verilog and
 for VHDL.
 .TP
 .B syn, qip
-Generate Quartus-oriented synthesis assignments. Both names do the same.
-This produces
+Generate synthesis assignments. For Game Bub,
+\fBsyn\fR stages the selected sources, headers and memory files in
+\fBrtl/\fR for the framework. For Quartus targets and explicit
+\fBqip\fR requests, write the assignments to
 \fBfiles.qip\fR.
 .TP
 .B plain
@@ -93,6 +95,12 @@ files, as in
 .TP
 .B \-\-rel
 Output relative paths.
+.TP
+.BI "\-\-def " list
+Define extra macros, separated by commas.
+.TP
+.BI "\-\-undef " list
+Remove macros, separated by commas.
 .TP
 .BI "\-t, \-\-target " name
 Select the target platform, such as

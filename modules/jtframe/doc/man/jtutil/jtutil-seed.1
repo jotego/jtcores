@@ -22,23 +22,30 @@ Each jtcore run gets a distinct
 \fB\-\-seed\fR
 and
 \fB\-\-output\fR
-folder. The Quartus build runs under
+folder. The build runs under
 \fI<output>/build\fR
 and its console output is written to
 \fI<output>/jtcore.log\fR.
 Runs invoke jtcore with
 \fB\-\-nocopy\fR
 and
-\fB\-u JTFRAME_NOSTA\fR;
-as jobs finish,
+\fB\-u JTFRAME_NOSTA\fR.
+As jobs finish,
 \fBjtutil seed\fR
-copies the best RBF seen so far into the normal
+copies the best RBF or Game Bub package seen so far into the normal
 \fIrelease/<target>/\fR
 folder. The default output base is
 \fB$JTROOT/cores/<core>/seed/<target>\fR.
 .PP
+The report format and optional fixed seed are configured in
+\fI$JTFRAME/cfg/toolchains.json\fR.
+Quartus supports multiple placement seeds. The Vivado flow uses the default
+seed 1 once and reports setup and hold slack from the routed design.
+Its LE percentage measures slice LUT use and Free-BRAM counts available
+block RAM tiles, including half tiles.
+.PP
 JTFRAME_NOSTA builds never pass STA, so they would always use every trial.
-The best RBF of
+The best build of
 \fB\-\-nosta\-trials\fR
 seeds is kept instead, as later seeds rarely improve the slack.
 .PP

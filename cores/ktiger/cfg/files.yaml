@@ -1,6 +1,7 @@
 ktiger:
   - get:
     - jtktiger_game.v
+    - jtktiger_header.v
     - jtktiger_main.v
     - jtwardnr_scroll_mmr.v
 wardnr:

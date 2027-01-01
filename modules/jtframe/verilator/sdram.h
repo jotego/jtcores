@@ -11,7 +11,7 @@ class UUT;
 
 struct SDRAMPins {
     bool cke = true;
-    bool ncs = true;
+    uint8_t ncs = 1;
     bool nras = true;
     bool ncas = true;
     bool nwe = true;
@@ -28,7 +28,7 @@ struct SDRAMOutputs {
 
 class SDRAMModel {
 public:
-    explicit SDRAMModel(int colw, bool verbose = false);
+    explicit SDRAMModel(int colw, bool verbose = false, bool external_pipeline = false);
 
     void reset();
     void set_verbose(bool enable);
@@ -83,6 +83,7 @@ private:
     int word_mask_;
     int colmask_;
     bool verbose_;
+    bool external_pipeline_;
 
     int burst_len_;
     int cas_latency_;
@@ -117,9 +118,16 @@ private:
     SDRAMOutputs advance_read(uint8_t read_dqm);
 };
 
+#if defined(_GAMEBUB) && !defined(_JTFRAME_SDRAM_CACHE)
+#include "gamebub_sdram.h"
+using SimSDRAM = GamebubSDRAM;
+#else
+using SimSDRAM = SDRAMModel;
+#endif
+
 class SDRAM {
     UUT& dut;
-    SDRAMModel model;
+    SimSDRAM model;
     bool last_clk;
     std::string prefix;
     bool invert_ncs;

@@ -21,6 +21,7 @@ main(){
     # build "jtcore17"    "linux/amd64"               "/opt/intelFPGA_lite"
     # build "jtcore20"    "linux/amd64"               "/opt/intelFPGA_lite"
     # build "jtcore24"    "linux/amd64"               "/opt/intelFPGA_lite"
+    # DOCKER_DEFAULT_PLATFORM=linux/amd64 build "andreabogazzi/gamebub-open" "linux/amd64" "$JTFRAME" "/opt/Xilinx"
     build "linter"      "linux/amd64,linux/arm64"
     build "simulator"   "linux/amd64,linux/arm64"
 
@@ -49,22 +50,25 @@ prepare_builder() {
 build() {
     local image=$1; shift
     local platforms=$1; shift
+    local tag=$image
+    [[ $tag == */* ]] || tag="jotego/$image"
+    local recipe="${image##*/}.df"
 
     local -a build_contexts=()
     for path in "$@"; do
         build_contexts+=( --build-context "$(basename $path | tr [:upper:] [:lower:])=$path" )
     done
 
-    echo "Building jotego/$image..."
+    echo "Building $tag..."
     if $PUSH_IMAGES; then
-        if docker buildx build "${build_contexts[@]}" --platform "$platforms" --file "$image.df" --tag "jotego/$image:latest" --push .; then
+        if docker buildx build "${build_contexts[@]}" --platform "$platforms" --file "$recipe" --tag "$tag:latest" --push .; then
             SUCCESS+=("$image")
         else
             echo "Build failed for $image"
             FAIL+=("$image")
         fi
     else
-        if docker buildx build "${build_contexts[@]}" --file "$image.df" --tag "jotego/$image:latest" --load .; then
+        if docker buildx build "${build_contexts[@]}" --file "$recipe" --tag "$tag:latest" --load .; then
             SUCCESS+=("$image")
         else
             echo "Build failed for $image"

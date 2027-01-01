@@ -13,7 +13,7 @@ JTFRAME_STEREO
 JTFRAME_DIPBASE=24
 
 # This game is skipped for
-# all platforms except Pocket, MiSTer & family and SiDi128
+# all platforms except Pocket, MiSTer & family, SiDi128 and Game Bub
 JTFRAME_SKIP
 
 # The decrypter module is
@@ -57,6 +57,10 @@ JTFRAME_OSD_NOLOGO
 # Make it the same as KEY_START
 JTFRAME_PROM_START=0x298000
 
+# Full source raster, including blanking.
+JTFRAME_HTOTAL=400
+JTFRAME_VTOTAL=262
+
 [pocket|mister|sockit|de1soc|de10std|sidi128]
 -JTFRAME_SKIP
 # Take clock down to 50MHz and use the
@@ -72,3 +76,7 @@ CORE_OSD=OKM,Control Type,A.Stick,A.Triggers,A.Wheel;
 
 [sidi128]
 JTFRAME_LF_SDRAM_BUFFER
+
+[gamebub]
+-JTFRAME_SKIP
+JTFRAME_LF_BUFFER

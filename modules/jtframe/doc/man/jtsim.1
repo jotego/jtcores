@@ -93,6 +93,12 @@ This can speed up long runs, but may reduce stability in some cases.
 .B \-fx68k
 Keep FX68K support files for Icarus Verilog runs.
 .TP
+.B \-gamebub
+Run the arcade core in Verilator with the Game Bub SDRAM controller
+and two W9825G6KH-6 devices. Capture native arcade video without the
+handheld display pipeline. Use \-load to rebuild the standard bank files.
+See the Game Bub target README for memory timing tests.
+.TP
 .B \-gates
 Run a gate-level simulation.
 This mode is not available with Verilator.

@@ -14,6 +14,8 @@ import (
 )
 
 type Args struct {
+	Add     []string
+	Discard []string
 	Core    string
 	Target  string
 	Verbose bool

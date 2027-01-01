@@ -9,6 +9,36 @@ import (
 	"testing"
 )
 
+func TestQuartusSeedTargets(t *testing.T) {
+	t.Setenv("JTFRAME", filepath.Join("..", "..", ".."))
+	for _, target := range []string{"mist", "mister", "sidi128", "pocket"} {
+		tools, err := targetToolchain(target)
+		if err != nil || tools.fixedSeed != nil || tools.publish != nil {
+			t.Fatalf("%s: expected RBF export and selectable seeds, got %+v, %v", target, tools, err)
+		}
+	}
+}
+
+func TestSeedReportFormatIndependentOfSeed(t *testing.T) {
+	dir := t.TempDir()
+	t.Setenv("JTFRAME", dir)
+	if err := os.Mkdir(filepath.Join(dir, "cfg"), 0755); err != nil {
+		t.Fatal(err)
+	}
+	data := `{"default":{"reports":"sta","fixed_seed":0},"other":{"reports":"timing_summary_routed"}}`
+	if err := os.WriteFile(filepath.Join(dir, "cfg", "toolchains.json"), []byte(data), 0600); err != nil {
+		t.Fatal(err)
+	}
+	tools, err := targetToolchain("probe")
+	if err != nil || tools.fixedSeed == nil || *tools.fixedSeed != 0 {
+		t.Fatalf("expected a fixed seed of zero, got %+v, %v", tools, err)
+	}
+	tools, err = targetToolchain("other")
+	if err != nil || tools.fixedSeed != nil {
+		t.Fatalf("expected selectable seeds, got %+v, %v", tools, err)
+	}
+}
+
 func TestSeedSTAAllCorners(t *testing.T) {
 	cases := []struct {
 		name   string

@@ -1,0 +1,13 @@
+{
+  "default": { "image": "jotego/jtcore20", "reports": "sta" },
+  "mist":    { "image": "jotego/jtcore13", "reports": "sta" },
+  "gamebub": {
+    "image": "andreabogazzi/gamebub-open",
+    "private": true,
+    "optional_submodules": true,
+    "shm_size": "1g",
+    "reports": "timing_summary_routed",
+    "fixed_seed": 1,
+    "release_manifest": true
+  }
+}
