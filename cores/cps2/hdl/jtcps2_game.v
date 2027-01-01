@@ -169,7 +169,7 @@ jtcps2_main u_main(
 
 reg rst_video;
 
-always @(negedge clk) begin
+always @(posedge clk) begin
     rst_video <= rst96;
 end
 

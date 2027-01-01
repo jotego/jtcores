@@ -14,6 +14,13 @@ wire [15:0] dout;
 wire [63:0] dout64;
 wire [21:0] sdram_addr, sdram_addr64;
 
+reg [18:0] byte_addr;
+reg byte_cs, byte_we, byte_dst, byte_rdy, byte_clr;
+reg [15:0] byte_din;
+wire byte_req, byte_ok;
+wire [7:0] byte_dout;
+wire [21:0] byte_sdram_addr;
+
 always #5 clk = ~clk;
 
 jtframe_romrq_lcache #(
@@ -64,6 +71,77 @@ jtframe_romrq_lcache #(
     .dout       ( dout64        )
 );
 
+jtframe_romrq #(
+    .SDRAMW    ( 22   ),
+    .AW        ( 19   ),
+    .DW        ( 8    ),
+    .CACHE_SIZE( 1024 ),
+    .CACHE_LARGE( 1   ),
+    .BURSTLEN  ( 64   ),
+    .TAG_RAM   ( 1    ),
+    .LATCH     ( 1    )
+) uut_byte (
+    .rst        ( rst             ),
+    .clk        ( clk             ),
+    .clr        ( byte_clr        ),
+    .offset     ( 22'h380000      ),
+    .din        ( byte_din        ),
+    .din_ok     ( byte_rdy        ),
+    .dst        ( byte_dst        ),
+    .we         ( byte_we         ),
+    .req        ( byte_req        ),
+    .sdram_addr ( byte_sdram_addr ),
+    .addr       ( byte_addr       ),
+    .addr_ok    ( byte_cs         ),
+    .data_ok    ( byte_ok         ),
+    .dout       ( byte_dout       )
+);
+
+task byte_miss(input [18:0] a, input [21:0] expected);
+    begin
+        @(negedge clk); byte_addr=a; byte_cs=1;
+        @(posedge clk); #1;
+        assert_msg(!byte_ok && !byte_req, "latched lookup bypassed the register");
+        @(posedge clk); #1;
+        assert_msg(!byte_ok && byte_req && byte_sdram_addr==expected, "latched miss address mismatch");
+    end
+endtask
+
+task byte_fill(input [63:0] data, input [18:0] last_addr);
+    integer i;
+    begin
+        for(i=0; i<4; i=i+1) begin
+            @(negedge clk);
+            byte_we=1; byte_dst=i==0; byte_rdy=i==3;
+            byte_din=data[16*i+:16];
+            if(i==3) byte_addr=last_addr;
+            @(posedge clk); #1;
+            assert_msg(!byte_req, "duplicate request during fill");
+            if(i!=3) assert_msg(!byte_ok, "response before last beat");
+        end
+        @(negedge clk); byte_we=0; byte_rdy=0;
+    end
+endtask
+
+task byte_response(input [7:0] expected);
+    begin
+        repeat(3) begin
+            #1 assert_msg(byte_ok && !byte_req && byte_dout==expected, "latched fill response mismatch");
+            @(posedge clk);
+        end
+    end
+endtask
+
+task byte_hit(input [18:0] a, input [7:0] expected);
+    begin
+        @(negedge clk); byte_addr=a; byte_cs=1;
+        @(posedge clk); #1;
+        assert_msg(!byte_ok && !byte_req, "latched hit reused the previous line");
+        @(posedge clk); #1;
+        assert_msg(byte_ok && !byte_req && byte_dout==expected, "latched hit mismatch");
+    end
+endtask
+
 task finish_fill(input [15:0] first, input [15:0] second);
     begin
         // TAG_RAM adds a registered tag lookup, so let the request be
@@ -110,6 +188,7 @@ initial begin
     clk=0; rst=1; clr=0;
     addr=0; cs=0; we=0; dst=0; rdy=0; din=0;
     addr64=0; cs64=0; we64=0; dst64=0; rdy64=0; din64=0;
+    byte_addr=0; byte_cs=0; byte_we=0; byte_dst=0; byte_rdy=0; byte_clr=0; byte_din=0;
     repeat(3) @(posedge clk);
     rst=0;
 
@@ -120,6 +199,21 @@ initial begin
     @(posedge clk); #1;
     @(posedge clk); #1;
     assert_msg(ok && dout==16'h3412, "filled tag RAM line did not return first word");
+
+    @(negedge clk); cs=0;
+    @(posedge clk);
+    request_line(16'h0042, 22'h042);
+    finish_fill(16'habcd, 16'hef01);
+    repeat(2) @(posedge clk);
+    #1 assert_msg(ok && dout==16'habcd, "second hit line was not filled");
+    repeat(3) begin
+        @(negedge clk); addr=16'h0040;
+        @(posedge clk); #1;
+        assert_msg(ok && !req && dout==16'h3412, "continuous hit lost first line");
+        @(negedge clk); addr=16'h0043;
+        @(posedge clk); #1;
+        assert_msg(ok && !req && dout==16'hef01, "continuous hit lost second line");
+    end
 
     // Remove the previous response first, so the next assertion observes
     // only the new address rather than the registered result it replaces.
@@ -179,6 +273,40 @@ initial begin
     @(posedge clk);
     request_quad_line(16'h0080, 22'h080);
     @(negedge clk); cs64=0;
+
+    byte_miss(19'h00007, 22'h380000);
+    @(negedge clk); byte_addr=19'h00410;
+    repeat(3) begin
+        @(posedge clk); #1;
+        assert_msg(byte_req && !byte_ok && byte_sdram_addr==22'h380000, "pending miss moved");
+    end
+    @(negedge clk); byte_addr=19'h00007;
+    byte_fill(64'h7766554433221100, 19'h00007);
+    byte_response(8'h77);
+    byte_miss(19'h0000a, 22'h380004);
+    byte_fill(64'hffeeddccbbaa9988, 19'h0000a);
+    byte_response(8'haa);
+    byte_hit(19'h00000, 8'h00);
+    byte_hit(19'h0000f, 8'hff);
+    byte_hit(19'h00005, 8'h55);
+    byte_miss(19'h00405, 22'h380200);
+    byte_fill(64'h1716151413121110, 19'h00405);
+    byte_response(8'h15);
+    @(negedge clk); byte_cs=0;
+    @(posedge clk);
+    byte_hit(19'h00405, 8'h15);
+    @(negedge clk); byte_cs=0; byte_clr=1;
+    @(negedge clk); byte_clr=0;
+    byte_miss(19'h00405, 22'h380200);
+
+    byte_fill(64'h1716151413121110, 19'h00405);
+    byte_response(8'h15);
+    byte_miss(19'h00005, 22'h380000);
+    byte_fill(64'h7766554433221100, 19'h00405);
+    #1 assert_msg(!byte_ok, "fill acknowledged the displaced tag");
+    @(posedge clk); #1;
+    assert_msg(!byte_ok, "old tag qualified data from its replacement");
+    assert_msg(byte_req && byte_sdram_addr==22'h380200, "displaced line was not requested again");
 
     pass();
 end

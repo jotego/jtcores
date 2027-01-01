@@ -15,7 +15,7 @@ sdram:
         - { name: oram, when: [CPS2], addr_width: 14, data_width: 16, offset: ORAM_OFFSET, latch: CPS_OBJ_LATCH }
         - { name: main, when:   [ROMCACHE], addr_width: 22, data_width: 16, latch: 1, cache_size: 2kB }
         - { name: main, unless: [ROMCACHE], addr_width: 22, data_width: 16, latch: 1 }
-        - { name: snd,  when:   [ROMCACHE], addr_width: 19, offset: SND_OFFSET, region: audiocpu, cache_size: 1kB }
+        - { name: snd,  when:   [ROMCACHE], addr_width: 19, offset: SND_OFFSET, region: audiocpu, latch: 1, cache_size: 1kB }
         - { name: snd,  unless: [ROMCACHE], addr_width: 19, offset: SND_OFFSET, region: audiocpu }
     - buses:   # bank 1
         - { name: pcm,  when:   [CPS1], addr_width: 18, region: oki }

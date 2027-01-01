@@ -12,6 +12,3 @@ JTFRAME_HEADER=64
 JTFRAME_OSD_TEST
 include ../../cps15/cfg/qsound.def
 JTFRAME_DIPBASE=16
-
-[mist|sidi]
--JTFRAME_NOSTA

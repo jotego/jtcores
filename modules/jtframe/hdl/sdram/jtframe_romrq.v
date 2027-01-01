@@ -61,7 +61,8 @@ generate
             .DW      ( DW       ),
             .CACHE_SIZE( CACHE_SIZE ),
             .BURSTLEN( BURSTLEN ),
-            .TAG_RAM ( TAG_RAM  )
+            .TAG_RAM ( TAG_RAM  ),
+            .LATCH   ( LATCH    )
         ) u_large_cache(
             .rst        ( rst        ),
             .clk        ( clk        ),
