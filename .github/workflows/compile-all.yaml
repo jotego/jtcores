@@ -112,10 +112,19 @@ jobs:
           # Compilation on Quartus 13
           docker run -e BETAKEY=${{ secrets.BETAKEY }} --network host -v `pwd`:/jtcores jotego/jtcore13 /jtcores/modules/jtframe/devops/xjtcore.sh ${{matrix.core}} mist
       - id: upload
+        if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v6
         with:
           name: release-q13-${{ matrix.core }}
           path: release
+          retention-days: 1
+      - name: Upload Quartus reports
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: reports-q13-${{ matrix.core }}
+          path: log/reports
+          if-no-files-found: ignore
           retention-days: 1
 
   mister-pocket:
@@ -142,16 +151,17 @@ jobs:
           # Compilation on Quartus 20.1
           docker run -e BETAKEY=${{ secrets.BETAKEY }} --network host -v `pwd`:/jtcores jotego/jtcore20 /jtcores/modules/jtframe/devops/xjtcore.sh ${{matrix.core}} ${{ inputs.targets == 'mister' && 'mister' || 'mister pocket' }}
       - id: upload
+        if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v6
         with:
           name: release-mrpocket-${{ matrix.core }}
           path: release
           retention-days: 1
-      - name: Upload MiSTer reports
+      - name: Upload Quartus reports
         if: always()
         uses: actions/upload-artifact@v6
         with:
-          name: reports-mister-${{ matrix.core }}
+          name: reports-mrpocket-${{ matrix.core }}
           path: log/reports
           if-no-files-found: ignore
           retention-days: 1
@@ -180,10 +190,19 @@ jobs:
           # Compilation on Quartus 20.1
           docker run -e BETAKEY=${{ secrets.BETAKEY }} --network host -v `pwd`:/jtcores jotego/jtcore20 /jtcores/modules/jtframe/devops/xjtcore.sh ${{matrix.core}} sidi sidi128
       - id: upload
+        if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v6
         with:
           name: release-sidis-${{ matrix.core }}
           path: release
+          retention-days: 1
+      - name: Upload Quartus reports
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: reports-sidis-${{ matrix.core }}
+          path: log/reports
+          if-no-files-found: ignore
           retention-days: 1
 
   bundle:
@@ -198,11 +217,11 @@ jobs:
           path: release
           pattern: release-*
           merge-multiple: true
-      - name: Download MiSTer reports
+      - name: Download Quartus reports
         uses: actions/download-artifact@v7
         with:
           path: reports
-          pattern: reports-mister-*
+          pattern: reports-*
           merge-multiple: true
       - name: Set zip file name
         run: |
@@ -227,9 +246,33 @@ jobs:
         with:
           name: ${{ env.ARTIFACT_NAME }}
           path: ${{ env.ARTIFACT_NAME }}
+      - name: Upload MiST reports
+        uses: actions/upload-artifact@v6
+        with:
+          name: ${{ env.REPORTS_NAME }}-mist
+          path: reports/mist
+          if-no-files-found: ignore
+      - name: Upload SiDi reports
+        uses: actions/upload-artifact@v6
+        with:
+          name: ${{ env.REPORTS_NAME }}-sidi
+          path: reports/sidi
+          if-no-files-found: ignore
+      - name: Upload SiDi128 reports
+        uses: actions/upload-artifact@v6
+        with:
+          name: ${{ env.REPORTS_NAME }}-sidi128
+          path: reports/sidi128
+          if-no-files-found: ignore
       - name: Upload MiSTer reports
         uses: actions/upload-artifact@v6
         with:
-          name: ${{ env.REPORTS_NAME }}
-          path: reports
+          name: ${{ env.REPORTS_NAME }}-mister
+          path: reports/mister
+          if-no-files-found: ignore
+      - name: Upload Pocket reports
+        uses: actions/upload-artifact@v6
+        with:
+          name: ${{ env.REPORTS_NAME }}-pocket
+          path: reports/pocket
           if-no-files-found: ignore

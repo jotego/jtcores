@@ -34,21 +34,28 @@ ls -l $JTUTIL/beta.bin
 
 if [ -e $CORES/$CORENAME/cfg/macros.def ]; then
     # Beta key is enabled for cores listed in beta.yaml
+    FAILED=
     for TARGET in $*; do
         if jtframe cfgstr $CORENAME --target=$TARGET --output bash | grep -q '^export JTFRAME_SKIP='; then
             echo "Skipping $CORENAME for $TARGET because of JTFRAME_SKIP"
             continue
         fi
         if [ $TARGET != pocket ]; then SKIPPOCKET=--skipPocket; else unset SKIPPOCKET; fi
-        jtframe mra $NODBG --skipROM $SKIPPOCKET $CORENAME
-        echo "Compiling for $TARGET"
         STATUS=0
-        jtutil seed --max-trials 8 $CORENAME -$TARGET $NODBG --nolinter || STATUS=$?
-        if [ $TARGET = mister ]; then
-            $JTFRAME/devops/save-reports.sh $CORENAME $TARGET || echo "WARNING: Quartus reports not saved"
+        echo "Compiling for $TARGET"
+        jtframe mra $NODBG --skipROM $SKIPPOCKET $CORENAME &&
+            jtutil seed --max-trials 8 $CORENAME -$TARGET $NODBG --nolinter || STATUS=$?
+        if [ $STATUS != 0 ]; then
+            echo "ERROR: $CORENAME failed for $TARGET"
+            FAILED="$FAILED $TARGET"
+            rm -rf $JTROOT/release/$TARGET
         fi
-        if [ $STATUS != 0 ]; then exit $STATUS; fi
+        $JTFRAME/devops/save-reports.sh $CORENAME $TARGET || echo "WARNING: Quartus reports not saved"
         # recover hard disk space
-        rm -rf $CORES/$CORENAME/$TARGET
+        rm -rf $CORES/$CORENAME/$TARGET $CORES/$CORENAME/seed/$TARGET
     done
+    if [ -n "$FAILED" ]; then
+        echo "ERROR: $CORENAME failed for$FAILED"
+        exit 1
+    fi
 fi
