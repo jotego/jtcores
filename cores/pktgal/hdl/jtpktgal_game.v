@@ -29,7 +29,7 @@ jtpktgal_header u_header(
     .char_orig    ( char_orig     ),
     .char_bootleg ( char_bootleg  ),
     .deco222      ( deco222       ),
-    .prog_addr    ( prog_addr[2:0] ),
+    .prog_addr    ( prog_addr[7:0] ),
     .prog_data    ( prog_data     )
 );
 

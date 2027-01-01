@@ -11,6 +11,8 @@ main() {
     test_verilator_optimization_fast
     test_verilator_optimization_override
     test_verilator_make_parallelism
+    test_verilator_extra_arguments
+    test_verilator_compile_exit_code
     test_verilator_mister_sdram_shift
     test_compare_scene_snapshot_match
     test_compare_scene_snapshot_mismatch
@@ -41,6 +43,36 @@ test_verilator_make_parallelism() {
     fi
     unset JTFRAME_SIM_REGRESSION
     unset JTFRAME_REGRESSION
+    pass "$bad"
+}
+
+test_verilator_extra_arguments() {
+    local bad
+    if ! (SIMULATOR_EXTRA=" --stats"; make_verilator_command) | grep -q -- ' --stats '; then
+        fail "-args not passed to Verilator"
+        bad=1
+    fi
+    pass "$bad"
+}
+
+test_verilator_compile_exit_code() {
+    local bad tmp rc
+    tmp=$(mktemp -d)
+    (cd "$tmp"; SHOWCMD=; make() { echo "make error"; return 2; }; compile_verilator_sim) > "$tmp/out"
+    rc=$?
+    if [[ $rc = 0 ]] || ! grep -q "make error" "$tmp/out"; then
+        fail "compilation failure returned $rc"
+        bad=1
+    fi
+    if ! (cd "$tmp"; SHOWCMD=; make() { return 0; }; compile_verilator_sim); then
+        fail "successful compilation returned an error"
+        bad=1
+    fi
+    if ! (cd "$tmp"; SHOWCMD=echo; make() { return 2; }; compile_verilator_sim); then
+        fail "-showcmd tried to compile"
+        bad=1
+    fi
+    rm -rf "$tmp"
     pass "$bad"
 }
 

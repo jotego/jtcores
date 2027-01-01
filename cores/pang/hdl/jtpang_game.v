@@ -23,7 +23,8 @@ wire        dma_go, busak_n, busrq_n;
 wire [ 8:0] h;
 
 // SDRAM / board configuration
-reg  [ 1:0] ctrl_type;
+wire [ 1:0] ctrl_type;
+wire [ 7:0] kabuki_key;
 reg         kabuki_en;
 wire        pcm_bank, flip;
 
@@ -34,10 +35,18 @@ assign pcm_cs     = 1;
 assign kabuki_we  = ioctl_wr && header && ioctl_addr[3:0]<11;
 
 always @(posedge clk) begin
-    if( kabuki_we && ioctl_addr[3:0]==0 )
-        kabuki_en <= ioctl_dout!=0;
-    if( ioctl_addr==15 && ioctl_wr && !ioctl_ram && header ) ctrl_type <= ioctl_dout[1:0];
+    kabuki_en <= kabuki_key!=0;
 end
+
+jtpang_header u_header(
+    .clk        ( clk            ),
+    .header     ( header         ),
+    .prog_we    ( prog_we        ),
+    .prog_addr  ( prog_addr[7:0] ),
+    .prog_data  ( prog_data      ),
+    .kabuki_key ( kabuki_key     ),
+    .ctrl_type  ( ctrl_type      )
+);
 
 jtpang_main u_main(
     .rst         ( rst          ),

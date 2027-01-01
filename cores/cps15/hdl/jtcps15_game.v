@@ -229,6 +229,7 @@ always @(posedge clk48, posedge rst96) begin
 end
 
 jtcps15_sound u_sound(
+    .qsound     ( status[15:14]      ),
     .rst        ( qsnd_rst          ),
     .clk48      ( clk48             ),
     .clk96      ( clk               ),

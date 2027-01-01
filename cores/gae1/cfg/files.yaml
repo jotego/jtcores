@@ -10,7 +10,6 @@ gae1:
     - jtgae1_tilemap.v
     - jtgae1_obj.v
     - jtgae1_colmix.v
-    - jtgae1_header.v
 
 jtframe:
   - get:

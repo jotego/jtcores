@@ -15,11 +15,8 @@ names=[
 ]
 
 [header]
-info = """ Header to identify the game
-"""
-data = [
-    { setname="srumbler",  offset=0, data="01" },
-    { setnames=["srumbler2","srumbler3","rushcrsh"], offset=0, data="00" },
+registers=[
+    { name="loud", pos="0[0]", desc="louder sound", values=[{ setname="srumbler", value=1 }] },
 ]
 
 [dipsw]

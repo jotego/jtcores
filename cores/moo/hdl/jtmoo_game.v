@@ -8,9 +8,6 @@ module jtmoo_game(
     `include "jtframe_game_ports.inc" // see $JTFRAME/hdl/inc/jtframe_game_ports.inc
 );
 
-localparam MOOMESA = 0,
-           BUCKY   = 1;
-
 /* verilator tracing_off */
 wire        snd_irq, rmrd, rst8, rst_snd, dma_bsy,
             pal_cs, cpu_we, tilesys_cs, objsys_cs, pcu_cs, col_cs, objcha_n,
@@ -29,7 +26,7 @@ wire [ 7:0] obj_dout, snd_latch, pair_dout,
             st_main, st_video, st_snd;
 // wire [ 1:0] oram_we;
 wire [ 3:0] vtimer_addr;
-reg         moomesa, bucky;
+wire        moomesa, bucky;
 
 assign debug_view = debug_mux;
 // assign ram_we     = cpu_we & ram_cs;
@@ -49,12 +46,15 @@ always @(posedge clk) begin
     // endcase
 end
 
-always @(posedge clk) begin
-    if( prog_addr[3:0]==15 && prog_we && header ) begin
-        moomesa <= prog_data[MOOMESA];
-        bucky   <= prog_data[BUCKY];
-    end
-end
+jtmoo_header u_header(
+    .clk       ( clk            ),
+    .header    ( header         ),
+    .prog_we   ( prog_we        ),
+    .prog_addr ( prog_addr[7:0] ),
+    .prog_data ( prog_data      ),
+    .moomesa   ( moomesa        ),
+    .bucky     ( bucky          )
+);
 
 /* verilator tracing_on */
 jtmoo_main u_main(

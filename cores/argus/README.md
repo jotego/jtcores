@@ -1,6 +1,6 @@
 # Argus for FPGA
 
-Argus is a vertical shooter developed by NMK and released under licence by Jaleco in 1986. Jose Tejada designed this core from an original two-board Argus set. The [complete KiCad schematics](sch/argus/argus.kicad_sch) cover the [CPU and sound board](sch/argus/cpu.kicad_sch), the [video board](sch/argus/video.kicad_sch) and the two ribbon cables between them.
+Argus is a vertical shooter developed by NMK and released under licence by Jaleco in 1986. Jose Tejada designed this core from an original two-board Argus set. The project started with an earlier [Argus core by Fulvio Venturelli](https://github.com/jotego/jtcores/pull/1388), written without schematics. It motivated the purchase of the board and all the work that followed. The [complete KiCad schematics](sch/argus/argus.kicad_sch) cover the [CPU and sound board](sch/argus/cpu.kicad_sch), the [video board](sch/argus/video.kicad_sch) and the two ribbon cables between them.
 
 The game uses an eight-way joystick and two buttons, **Shoot** and **Bomb**. The display combines a ROM landscape, a second scrolling tile layer, text and up to 96 sprites. The YM2203 supplies FM sound and three PSG channels.
 

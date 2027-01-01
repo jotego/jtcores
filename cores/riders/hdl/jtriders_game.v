@@ -6,12 +6,6 @@ module jtriders_game(
     `include "jtframe_game_ports.inc" // see $JTFRAME/hdl/inc/jtframe_game_ports.inc
 );
 
-localparam SSRIDERS = 0,
-           TMNT2    = 1,
-           LGTNFGHT = 2,
-           GLFGREAT = 3,
-           BLSWHSTL = 4;
-
 /* verilator tracing_on */
 wire        snd_irq, rmrd, rst8, dimmod, dimpol, dma_bsy, psac_cs, psac_bank,
             pal_cs, cpu_we, tilesys_cs, objsys_cs, pcu_cs, cpu_n, enc_done,
@@ -22,7 +16,7 @@ wire [15:0] pal_dout, oram_dout, prot_dout, oram_din;
 wire [15:0] video_dumpa;
 wire [13:1] oram_addr;
 reg  [ 7:0] debug_mux;
-reg         ssriders=0, tmnt2=0, lgtnfght=0, glfgreat=0, blswhstl=0;
+wire        ssriders, tmnt2, lgtnfght, glfgreat, blswhstl;
 wire [ 7:0] tilesys_dout, snd2main,
             obj_dout, snd_latch,
             st_main, st_video;
@@ -78,15 +72,18 @@ always @(posedge clk) begin
     endcase
 end
 
-always @(posedge clk) begin
-    if( prog_addr[3:0]==15 && prog_we && header ) begin
-        ssriders <= prog_data[SSRIDERS];
-        tmnt2    <= prog_data[TMNT2];
-        lgtnfght <= prog_data[LGTNFGHT];
-        glfgreat <= prog_data[GLFGREAT];
-        blswhstl <= prog_data[BLSWHSTL];
-    end
-end
+jtriders_header u_header(
+    .clk       ( clk            ),
+    .header    ( header         ),
+    .prog_we   ( prog_we        ),
+    .prog_addr ( prog_addr[7:0] ),
+    .prog_data ( prog_data      ),
+    .ssriders  ( ssriders       ),
+    .tmnt2     ( tmnt2          ),
+    .lgtnfght  ( lgtnfght       ),
+    .glfgreat  ( glfgreat       ),
+    .blswhstl  ( blswhstl       )
+);
 
 /* verilator tracing_on */
 jtriders_main u_main(

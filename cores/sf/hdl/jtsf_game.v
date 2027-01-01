@@ -34,7 +34,7 @@ wire        mcu_brn, mcu_DMAONn, mcu_ds;
 
 
 reg snd_rst, video_rst, main_rst; // separate reset signals to aid recovery time
-reg cabcfg=0; // 1 for SFJ style inputs
+wire cabcfg; // 1 for SFJ style inputs
 
 assign debug_view = {7'd0,cabcfg};
 assign dip_flip   = flip;
@@ -65,11 +65,14 @@ wire [15:0] oram_dout;
 reg         prog_obj;
 
 // This distinguishes the games using SFJ-style input from the rest
-localparam [2:0] CABCFG=1;
-
-always @(posedge clk) begin
-    if( header && prog_addr[2:0]==CABCFG && prog_we ) cabcfg  <= prog_data[0];
-end
+jtsf_header u_header(
+    .clk       ( clk            ),
+    .header    ( header         ),
+    .prog_we   ( prog_we        ),
+    .prog_addr ( prog_addr[7:0] ),
+    .prog_data ( prog_data      ),
+    .cabcfg    ( cabcfg         )
+);
 
 wire [15:0] scrposh, scrposv, dmaout;
 wire        UDSWn, LDSWn;

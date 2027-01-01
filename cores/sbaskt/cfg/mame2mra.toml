@@ -15,11 +15,8 @@ names=[
 ]
 
 [header]
-info = """ Header to identify the PCB type
-        Byte 0 = 0 for M6809 CPU, 1 for KONAMI-1 CPU
-"""
-data = [
-    { setnames=["sbasketb","sbasketg","sbaskete"], offset=0, data="01" },
+registers=[
+    { name="decode", pos="0[0]", desc="0=M6809 CPU, 1=KONAMI-1 CPU", values=[{ setnames=["sbasketb","sbasketg","sbaskete"], value=1 }] },
 ]
 
 [dipsw]

@@ -47,7 +47,7 @@ end
 jttaitox_header u_header(
     .clk        ( clk           ),
     .header     ( header        ),
-    .prog_addr  ( prog_addr[3:0]),
+    .prog_addr  ( prog_addr[7:0]),
     .prog_data  ( prog_data     ),
     .prog_we    ( prog_we       ),
 

@@ -1,9 +1,30 @@
 capture 100
-410
-3 coin
-17
-4 1P
-# choose 1 player in the mode menu
-266
-4 b1
+=600
+10 coin
+10
+10 2coin
+=750
+10 1p
+=900
+6 down
+14
+6 b1
+=1000
+loop
+	4 left
+	6
+	4 left
+	4 b1 2b1
+	6 2right
+	14
+	4 right
+	2 right 2right
+	4 2right
+	10
+	4 2b1
+	2 2left
+	8 right 2left
+	10 2left
+	20
+repeat 29
 =4000

@@ -21202,7 +21202,7 @@
 		(dnp no)
 		(fields_autoplaced yes)
 		(uuid "87cd2b53-eec2-4a2a-9e58-680568403f05")
-		(property "Reference" "G6B"
+		(property "Reference" "G6B74"
 			(at 279.0541 59.69 0)
 			(effects
 				(font
@@ -21292,7 +21292,7 @@
 		(instances
 			(project ""
 				(path "/45e9fe2d-9112-4e6d-bd21-a45253e31d3f/2dc3a36a-066d-47fa-99fb-4fda93d324d7"
-					(reference "G6B")
+					(reference "G6B74")
 					(unit 2)
 				)
 			)

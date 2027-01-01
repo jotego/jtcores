@@ -1,2 +1,21 @@
 capture 100
+=850
+10 coin
+10
+10
+=1000
+10 1p
+=1200
+loop
+	25 right
+	4 b1
+	10
+	4 b2
+	16 right b2
+	4 b1
+	10
+	12 left
+	4 b1
+	10
+repeat 28
 =4000

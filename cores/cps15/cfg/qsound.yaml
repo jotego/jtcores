@@ -1,6 +1,10 @@
 cps15:
   - get:
     - jtcps15_sound.v
+    - jtcps15_filter.v
+  - when: [JTFRAME_OSD_QSOUND]
+    get:
+    - jtcps15_phones.v
 jtframe:
   - from: cpu
     get:

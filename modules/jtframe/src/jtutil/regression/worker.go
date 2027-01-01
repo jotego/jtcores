@@ -244,7 +244,7 @@ func (r *runner) record(j *job, board string, seconds float64, outcome Outcome, 
 	msg = strings.ReplaceAll(msg, "\n", " ") // one line per game
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	r.progress.Games[j.core+"/"+j.set] = &progress_game{Result: outcome, Board: board, Seconds: seconds, Message: msg, Audio: j.audio, StartPop: j.start_pop, SndPeak: j.snd_peak}
+	r.progress.Games[j.core+"/"+j.set] = &progress_game{Result: outcome, Board: board, Seconds: seconds, Message: msg, Audio: j.audio, StartPop: j.start_pop, SndPeak: j.snd_peak, Exception: j.exception}
 	if j.snd_peak != nil {
 		msg = strings.TrimSpace(fmt.Sprintf("%s snd_peak=%d", msg, *j.snd_peak))
 	}

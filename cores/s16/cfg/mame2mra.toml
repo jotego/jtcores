@@ -92,26 +92,29 @@ rename = [
 ]
 
 [header]
-info="""
-        byte 0x10[0]: FD1089A
-        byte 0x10[1]: FD1089B
-        byte 0x11[0]: FD1094
-        byte 0x13[0]: i8751
-        byte 0x18:    board type
-"""
 fill=0
+PCBs = [
+    {},
+    { machines=["aceattac","mjleague"] },
+]
 data = [
-    { offset=0x10, dev="fd1089a",      data="01" },
-    { offset=0x10, dev="fd1089b",      data="02" },
-    { offset=0x11, dev="fd1094",       data="01" },
-    { offset=0x13, dev="i8751",        data="01" },
-    { offset=0x18, machine="sdi",      data="19" },  # enable trackball
-    { offset=0x18, setname="afighterb",data="1d" },  # enable analogue input
-    { offset=0x18, setname="afighterd",data="1d" },  # enable analogue input
-    { offset=0x18, machine="passsht",  data="02" },  # enable four players
-    { offset=0x18, setname="quartet",  data="04" },  # enable four players
-    { offset=0x18, setname="quarteta", data="04" },  # enable four players
-    { offset=0x18, setname="timescan1",data="1c" },  # extra DIP switches
+    { pcb_id=true, offset=0 },
+]
+registers=[
+    { name="fd1089",    pos="16[1:0]", desc="1=FD1089A, 2=FD1089B", values=[
+        { dev="fd1089a", value=1 },
+        { dev="fd1089b", value=2 },
+    ] },
+    { name="fd1094_en", pos="17[0]",   desc="FD1094 encryption", values=[{ dev="fd1094", value=1 }] },
+    { name="mc8123_en", pos="18[0]",   desc="MC8123 encryption" },
+    { name="mcu_en",    pos="19[0]",   desc="i8751 MCU", values=[{ dev="i8751", value=1 }] },
+    { name="game_id",   pos="24[7:0]", desc="board type", values=[
+        { machine="sdi",       value=0x19 },  # enable trackball
+        { setnames=["afighterb","afighterd"], value=0x1d },  # enable analogue input
+        { machine="passsht",   value=0x02 },  # enable four players
+        { setnames=["quartet","quarteta"], value=0x04 },  # enable four players
+        { setname="timescan1", value=0x1c },  # extra DIP switches
+    ] },
 ]
 
 [ROM]
@@ -139,9 +142,12 @@ remove = [
 
 [Audio]
 volume = [
-    { setname="aceattaca", value=0xA3 },
+    { machine="aceattac", value=0xC4 },
     { machine="afighter", value=0x54 },
     { machine="alexkidd", value=0xFF },
-    { machine="quartet", value=0x63 },
+    { machine="bodyslam", value=0x9C },
+    { machine="mjleague", value=0x97 },
+    { machine="quartet", value=0x9C },
     { machine="sdi", value=0xD4 },
+    { machine="shinobi", value=0xEC },
 ]

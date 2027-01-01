@@ -8,7 +8,7 @@ module jts16_mem(
 
     input            LVBL,
     input      [8:0] vrender,
-    output reg [7:0] game_id,
+    output     [7:0] game_id,
     input      [5:0] tile_bank, // always 0 for S16A
     output           gfx_cs,
 
@@ -36,14 +36,14 @@ module jts16_mem(
     // PROM
     output           n7751_prom,
     output           mcu_we,
-    output  reg      mcu_en,
+    output           mcu_en,
 
     // ADPCM ROM
     output  reg      dec_en,
-    output  reg      fd1089_en,
-    output  reg      fd1094_en,
-    output  reg      mc8123_en,
-    output  reg      dec_type,
+    output           fd1089_en,
+    output           fd1094_en,
+    output           mc8123_en,
+    output           dec_type,
 
     input    [13:2]  char_addr, // 9 addr + 3 vertical + 2 horizontal = 14 bits
     input    [17:2]  scr1_addr, // 1 bank + 12 addr + 3 vertical = 15 bits
@@ -77,12 +77,15 @@ localparam [7:0] DUNKSHOT='h14;
 
 wire [ 7:0] key_din;
 wire [12:0] key_mux;
+wire [ 1:0] fd1089;
 
 // S16A = 32 kB VRAM + 16kB RAM
 // S16B = 64 kB VRAM + 16-256kB RAM
 wire        fd_we;
 
 
+assign fd1089_en  = |fd1089;
+assign dec_type   = fd1089[1];
 assign gfx_cs     = LVBL || vrender==0 || vrender[8];
 assign n7751_prom = prom_we && prog_addr[21:10]==N7751_PROM [21:10];
 assign fd_we      = prom_we && prog_addr[21:13]==KEY_PROM   [21:13];
@@ -120,17 +123,20 @@ always @(*) begin
 `endif
 end
 
+jts16_header u_header(
+    .clk       ( clk            ),
+    .header    ( header         ),
+    .prog_we   ( prog_we        ),
+    .prog_addr ( prog_addr[7:0] ),
+    .prog_data ( prog_data      ),
+    .fd1089    ( fd1089         ),
+    .fd1094_en ( fd1094_en      ),
+    .mc8123_en ( mc8123_en      ),
+    .mcu_en    ( mcu_en         ),
+    .game_id   ( game_id        )
+);
+
 always @(posedge clk) begin
-    if( header && prog_we ) begin
-        if( prog_addr[4:0]==5'h10 ) begin
-            fd1089_en <= |prog_data[1:0];
-            dec_type  <= prog_data[1];
-        end
-        if( prog_addr[4:0]==5'h11 ) fd1094_en <= prog_data[0];
-        if( prog_addr[4:0]==5'h12 ) mc8123_en <= prog_data[0];
-        if( prog_addr[4:0]==5'h13 ) mcu_en    <= prog_data[0];
-        if( prog_addr[4:0]==5'h18 ) game_id   <= prog_data;
-    end
     dec_en <= fd1089_en | fd1094_en;
 end
 

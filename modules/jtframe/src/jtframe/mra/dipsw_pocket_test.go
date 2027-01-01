@@ -9,6 +9,7 @@ import (
 	"strings"
 	"testing"
 
+	"jotego/jtframe/macros"
 	. "jotego/jtframe/xmlnode"
 )
 
@@ -189,5 +190,34 @@ func Test_pocket_mame_dip_names(t *testing.T) {
 	want := []string{"Coin A: 2/1,Free Play,1/2,1/1", "Bonus: None,100k 200k,50k,20k & *70k"}
 	if !slices.Equal(mra, want) || !slices.Equal(pocket, want) {
 		t.Errorf("MRA %q\nPocket %q\nwant %q", mra, pocket, want)
+	}
+}
+
+func TestPocketDockQSound(t *testing.T) {
+	t.Cleanup(macros.Backup())
+	macros.MakeFromMap(nil)
+	machine := &MachineXML{Name: "test"}
+	var cfg Mame2MRA
+	cfg.Dipsw.Extra = []DipswExtra{{Name: "Spinner", Options: "On,Off", Bits: "0"}}
+	original := pocket_parse_dips(machine, cfg, "ff", false, 0)
+	var pck pocket_run
+	pck.make_meta_data(nil, "", &Args{}, false)
+	if pck.meta.Core.Framework.Version_required != "1.1" || len(original.Variables) != 2 {
+		t.Fatal("Unexpected change for a core without QSound")
+	}
+	macros.Set("JTFRAME_OSD_QSOUND", "1")
+	pck.make_meta_data(nil, "", &Args{}, false)
+	if pck.meta.Core.Framework.Version_required != "1.2" {
+		t.Fatal("Dock notifications need openFPGA 1.2")
+	}
+	items := pocket_parse_dips(machine, cfg, "ff", false, 0).Variables
+	if len(items) != 3 || items[1].Id != original.Variables[0].Id || items[1].Name != "Spinner" {
+		t.Fatalf("Unexpected DIP change %+v", items)
+	}
+	opt := items[0]
+	want := []NameValue{{Name: "TV/Line", Value: "0x0"}, {Name: "Headphones", Value: "0x4000"}, {Name: "Cabinet", Value: "0x8000"}}
+	if opt.Id != 1013 || opt.Name != "Dock QSound" || !opt.Enabled || !opt.Persist || opt.Type != "list" ||
+		opt.Address != "0xfb000000" || opt.Mask != "0xFFFF3FFF" || opt.Defaultval != 0 || !slices.Equal(opt.Options, want) {
+		t.Fatalf("Unexpected QSound list %+v", opt)
 	}
 }

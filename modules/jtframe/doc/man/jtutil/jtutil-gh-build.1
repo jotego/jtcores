@@ -57,6 +57,9 @@ and
 creates
 .B $JTROOT/release
 if needed, and extracts it there.
+Files with the same name are replaced and the rest stay. If an artifact cannot
+be downloaded, for example because the core is not released for that target, the
+others are still copied and the command ends with an error that names it.
 .SS "Usage:"
 .IP
 jtutil gh-build <core> [core...] [flags]

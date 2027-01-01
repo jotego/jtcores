@@ -1,7 +1,6 @@
 cps1:
   - get:
     - jtcps1_game.v
-    - jtcps1_header.v
     - jtcps1_main.v
     - jtcps1_sound.v
     - jtcps1_obj.v

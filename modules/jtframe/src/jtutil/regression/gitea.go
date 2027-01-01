@@ -27,6 +27,15 @@ type gitea_issue struct {
 	URL    string `json:"html_url"`
 }
 
+type gitea_label struct {
+	ID          int    `json:"id,omitempty"`
+	Name        string `json:"name"`
+	Color       string `json:"color"`
+	Description string `json:"description"`
+}
+
+var regression_label = gitea_label{Name: "regression", Color: "#1d76db", Description: "MiSTer regression report published by jtutil"}
+
 func (p GiteaPublisher) Preflight(BuildIdentity) error {
 	if p.Token == "" {
 		return fmt.Errorf("GITEA_TOKEN is required for Gitea reports")
@@ -86,11 +95,21 @@ func (p GiteaPublisher) Publish(summary Summary, previous string) (string, error
 		}
 	}
 	body := format_github_summary(summary, marker)
-	payload := map[string]string{"title": "MiSTer regression: " + summary.RunID[:12], "body": body}
+	payload := map[string]any{"title": "MiSTer regression: " + summary.RunID[:12], "body": body}
 	path, method := "/issues", "POST"
 	if number > 0 {
 		path += fmt.Sprintf("/%d", number)
 		method = "PATCH"
+		if summary.is_clean() {
+			payload["state"] = "closed"
+		}
+	} else {
+		label, err := p.report_label()
+		if err != nil {
+			return "", err
+		}
+		payload["labels"] = []int{label}
+		payload["closed"] = summary.is_clean()
 	}
 	var issue gitea_issue
 	if err := p.request(method, path, payload, &issue); err != nil {
@@ -102,6 +121,31 @@ func (p GiteaPublisher) Publish(summary Summary, previous string) (string, error
 	// Use the configured host rather than the server's potentially internal
 	// ROOT_URL, so saved receipts and links agree on the report destination.
 	return strings.TrimRight(p.Server, "/") + "/" + p.Repository + fmt.Sprintf("/issues/%d", issue.Number), nil
+}
+
+func (p GiteaPublisher) report_label() (int, error) {
+	for page := 1; ; page++ {
+		var labels []gitea_label
+		if err := p.request("GET", fmt.Sprintf("/labels?limit=50&page=%d", page), nil, &labels); err != nil {
+			return 0, err
+		}
+		for _, label := range labels {
+			if label.Name == regression_label.Name {
+				return label.ID, nil
+			}
+		}
+		if len(labels) == 0 {
+			break
+		}
+	}
+	var created gitea_label
+	if err := p.request("POST", "/labels", regression_label, &created); err != nil {
+		return 0, err
+	}
+	if created.ID < 1 {
+		return 0, fmt.Errorf("Gitea returned an invalid label")
+	}
+	return created.ID, nil
 }
 
 func (p GiteaPublisher) request(method, path string, payload, result any) error {

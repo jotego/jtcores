@@ -1,24 +1,38 @@
 capture 100
-550
-3 coin
-57
-20 1P
-20
-20 1P
-20
-20 1P
-20
-20 1P
-20
-20 1P
-20
-20 1P
-20
-20 1P
-20
-20 1P
-20
-20 1P
-20
-20 1P
-=4000
+=600
+10 coin
+10
+10 2coin
+=750
+10 2p
+=1040
+320 up 2up
+=1370
+loop
+	6 up b1 2up
+	4 up b1 2up 2b1
+	2 up 2up 2b1
+	6 up 2up
+	2 up 2up 2b1
+	4 up b1 2up 2b1
+	6 up b1 2up
+	6 up 2up 2b1
+	4 up 2up
+	2 up b1 2up
+	6 up b1 2up 2b1
+	2 up b1 2up
+	10 up 2up
+	8 left b1 2right
+	2 left b1 2b1 2right
+	4 left 2b1 2right
+	6 left 2left 2b1
+	2 down b1 2left 2b1
+	8 down b1 2left
+	2 down 2left
+	8 down 2up 2b1
+	2 right b1 2up 2b1
+	6 right b1 2down
+	2 right b1
+	10 right
+repeat 14
+=3200

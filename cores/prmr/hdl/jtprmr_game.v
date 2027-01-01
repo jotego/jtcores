@@ -6,8 +6,6 @@ module jtprmr_game(
     `include "jtframe_game_ports.inc" // see $JTFRAME/hdl/inc/jtframe_game_ports.inc
 );
 
-localparam PRMRSOCR = 0;
-
 /* verilator tracing_on */
 wire        snd_irq, rmrd, rst8, dma_bsy, psac_cs,
             pal_cs, cpu_we, tilesys_cs, objsys_cs, pcu_cs, cpu_n,
@@ -15,7 +13,8 @@ wire        snd_irq, rmrd, rst8, dma_bsy, psac_cs,
 wire [15:0] pal_dout, oram_dout, oram_din;
 wire [15:0] video_dumpa;
 reg  [ 7:0] debug_mux;
-reg         prmrsocr=0, rst_main, rst_snd;
+wire        prmrsocr;
+reg         rst_main, rst_snd;
 wire [ 7:0] tilesys_dout, pair_dout, obj_dout,
             st_main, st_video, st_snd;
 wire [ 1:0] oram_we, objset_cs, ram_dsn;
@@ -34,11 +33,14 @@ always @(posedge clk) begin
     endcase
 end
 
-always @(posedge clk) begin
-    if( prog_addr[3:0]==15 && prog_we && header ) begin
-        prmrsocr <= prog_data[PRMRSOCR];
-    end
-end
+jtprmr_header u_header(
+    .clk       ( clk            ),
+    .header    ( header         ),
+    .prog_we   ( prog_we        ),
+    .prog_addr ( prog_addr[7:0] ),
+    .prog_data ( prog_data      ),
+    .prmrsocr  ( prmrsocr       )
+);
 
 always @(posedge clk) begin
     rst_main  <= rst;

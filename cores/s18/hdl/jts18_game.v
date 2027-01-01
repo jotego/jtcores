@@ -35,11 +35,11 @@ wire        char_cs, scr1_cs, pal_cs, objram_cs, bank_cs, asn;
 
 // Protection
 wire        key_we, mcu_we;
-reg         fd1094_en, mcu_en;
+wire        fd1094_en, mcu_en;
 wire [ 7:0] key_data;
 wire [12:0] key_addr;
 // Cabinet type
-reg         cab3; // support for three players
+wire        cab3; // support for three players
 
 wire [ 7:0] sndmap_din, sndmap_dout;
 wire        snd_irqn, snd_ack, sndmap_rd, sndmap_wr, sndmap_pbf;
@@ -47,7 +47,8 @@ wire        req_57Hz;
 
 // Status report
 wire [7:0] st_video, st_main;
-reg  [7:0] st_mux, game_id;
+reg  [7:0] st_mux;
+wire [7:0] game_id;
 
 `ifdef DUAL_RATE
 assign req_57Hz = status[14];
@@ -91,14 +92,17 @@ always @(posedge clk) begin
     st_mux <= st_video;
 end
 
-always @(posedge clk) begin
-    if( header && ioctl_wr ) begin
-        if( ioctl_addr[4:0]==5'h11 ) fd1094_en <= ioctl_dout[0];
-        if( ioctl_addr[4:0]==5'h13 ) mcu_en    <= ioctl_dout[0];
-        if( ioctl_addr[4:0]==5'h14 ) cab3      <= ioctl_dout[0]; // support for three players
-        if( ioctl_addr[4:0]==5'h18 ) game_id   <= ioctl_dout;
-    end
-end
+jts18_header u_header(
+    .clk       ( clk            ),
+    .header    ( header         ),
+    .prog_we   ( prog_we        ),
+    .prog_addr ( prog_addr[7:0] ),
+    .prog_data ( prog_data      ),
+    .fd1094_en ( fd1094_en      ),
+    .mcu_en    ( mcu_en         ),
+    .cab3      ( cab3           ),
+    .game_id   ( game_id        )
+);
 
 /* verilator tracing_off */
 jts18_main u_main(
@@ -167,7 +171,7 @@ jts18_main u_main(
     .fd1094_en   ( fd1094_en  ),
     .key_we      ( key_we     ),
     // MCU
-    .rst24       ( rst        ),
+    .rst24       ( rst24      ),
     .clk24       ( clk24      ),  // To ease MCU compilation
     .mcu_cen     ( mcu_cen    ),
     .mcu_en      ( mcu_en     ),

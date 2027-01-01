@@ -18893,7 +18893,7 @@
 		(on_board yes)
 		(dnp no)
 		(uuid "6b62764e-4e83-468e-9d45-151d731d073c")
-		(property "Reference" "L6B"
+		(property "Reference" "L6B32"
 			(at 43.18 213.36 0)
 			(effects
 				(font
@@ -18981,7 +18981,7 @@
 		(instances
 			(project "moomesa"
 				(path "/45e9fe2d-9112-4e6d-bd21-a45253e31d3f/aa6d1b84-7765-4237-a6fb-f8a8326f204f/6e0ae0e5-778c-4129-bb53-5e4cfa6361f0"
-					(reference "L6B")
+					(reference "L6B32")
 					(unit 2)
 				)
 			)
@@ -19326,7 +19326,7 @@
 		(dnp no)
 		(fields_autoplaced yes)
 		(uuid "9bf9a85b-d02a-4e9f-8e41-41a744f08968")
-		(property "Reference" "L6"
+		(property "Reference" "L6B32"
 			(at 294.64 233.68 0)
 			(effects
 				(font
@@ -19414,7 +19414,7 @@
 		(instances
 			(project ""
 				(path "/45e9fe2d-9112-4e6d-bd21-a45253e31d3f/aa6d1b84-7765-4237-a6fb-f8a8326f204f/6e0ae0e5-778c-4129-bb53-5e4cfa6361f0"
-					(reference "L6")
+					(reference "L6B32")
 					(unit 3)
 				)
 			)
@@ -20184,7 +20184,7 @@
 		(on_board yes)
 		(dnp no)
 		(uuid "e3650275-82d4-47e1-9d2d-3a4a6cbe6d54")
-		(property "Reference" "L6B"
+		(property "Reference" "L6B32"
 			(at 43.18 226.06 0)
 			(effects
 				(font
@@ -20272,7 +20272,7 @@
 		(instances
 			(project "moomesa"
 				(path "/45e9fe2d-9112-4e6d-bd21-a45253e31d3f/aa6d1b84-7765-4237-a6fb-f8a8326f204f/6e0ae0e5-778c-4129-bb53-5e4cfa6361f0"
-					(reference "L6B")
+					(reference "L6B32")
 					(unit 1)
 				)
 			)

@@ -8,7 +8,7 @@ module jt{{ .Core }}_header(
     {{ range .Names }}
     output reg {{ if ne .Msb 0 }}[{{.Msb}}:0]{{else}}     {{ end }} {{.Name}}=0,
     {{- end }}
-    input      [{{.AddrMSB}}:0] prog_addr,
+    input      [7:0] prog_addr,
     input      [7:0] prog_data
 );
 

@@ -1,6 +1,10 @@
 params:
   - { name: VRAM_OFFSET, value: 22'h10_0000 }
 audio:
+  pcb:
+    - { rfb: 1, rsums: [ 1, 1, 1 ], pres: [ 0.602, 0.602, 1.0 ] }
+    - { rfb: 1, rsums: [ 1, 1, 1 ], pres: [ 0.602, 0.602, 1.0 ], gain: 1.68 }
+  pcb_offset: 31
   channels:
     - { name: fm0, rsum: 22k, module: jt12, pre: 0.33 }
     - { name: fm1, rsum: 22k, module: jt12, pre: 0.33 }

@@ -27,9 +27,9 @@ names = [
 ]
 
 [header]
-info="Offsets for each ROM region. Byte 15 = game selection."
-data = [
-	{ machine="prmrsocr", offset=15, data="01" },
+info="Offsets for each ROM region."
+registers=[
+    { name="prmrsocr", pos="15[0]", desc="Premier Soccer", values=[{ machine="prmrsocr", value=1 }] },
 ]
 offset = { bits=12, reverse=true, regions=["maincpu","audiocpu","k052109", "obj"] }
 

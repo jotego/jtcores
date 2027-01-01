@@ -11,10 +11,10 @@ skip = { bootlegs=true }
 # ]
 
 [header]
-info="Offsets for each ROM region. Byte 15 = game selection."
-data = [
-	{ machine="moomesa", offset=15, data="01" },
-    { machine="bucky",   offset=15, data="02" },
+info="Offsets for each ROM region."
+registers=[
+    { name="moomesa", pos="15[0]", desc="Wild West C.O.W.-Boys of Moo Mesa", values=[{ machine="moomesa", value=1 }] },
+    { name="bucky",   pos="15[1]", desc="Bucky O'Hare", values=[{ machine="bucky", value=1 }] },
 ]
 # offset = { bits=12, reverse=true, regions=["maincpu","audiocpu","k052109", "obj"] }
 # frames = [ { width=8 }, ]

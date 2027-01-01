@@ -16,6 +16,11 @@ For I/O (SDRAM download, etc.) the following indexes are used
 
 The cheat ROM and the beta key files must be stored in the folder `/Assets/jtpatreon/common`
 
+`beta.bin` holds 32 random bytes, made by `jtbeta`. The core compares only the
+first four with **JTFRAME_UNLOCKKEY**. The rest keep the checksums listed in the
+MRA and Pocket JSON files from giving the key away. `jtframe` still takes the old
+4-byte files, with a warning.
+
 In order to use cartridges:
 
 - Define **JTFRAME_CART_OFFSET** in *macros.def*
@@ -217,7 +222,7 @@ above the parameters in the generated *jt\<core\>_game_sdram.v*.
 
 # DDR3 Access from the Game (MiSTer)
 
-Define **JTFRAME_MR_GAME_DDR** to give the game module MiSTer's DDR3 port, for memories that do not fit in the SDRAM or need its bandwidth (NARC keeps its VRAM there). The game gets the Avalon-MM signals `ddr_busy` (wait request), `ddr_burstcnt`, `ddr_addr`, `ddr_dout`, `ddr_dout_ready`, `ddr_rd`, `ddr_din`, `ddr_be` and `ddr_we`, clocked by `clk_rom` (the same as `clk` with JTFRAME_SDRAM96). The game drives the same DDR client that JTFRAME_VERTICAL and the line-frame buffer use, so it cannot be combined with JTFRAME_VERTICAL, JTFRAME_LF_BUFFER or JTFRAME_MR_DDRLOAD, and it is only available on MiSTer. Use addresses in the `{4'd3,...}` window (0x30000000), as JTFRAME's own DDR users do.
+Define **JTFRAME_MR_GAME_DDR** to give the game module MiSTer's DDR3 port, for memories that do not fit in the SDRAM or need its bandwidth (NARC keeps its VRAM there). The game gets the Avalon-MM signals `ddr_busy` (wait request), `ddr_burstcnt`, `ddr_addr`, `ddr_dout`, `ddr_dout_ready`, `ddr_rd`, `ddr_din`, `ddr_be` and `ddr_we`, clocked by `clk_rom` (the same as `clk` with JTFRAME_SDRAM96). The game drives the same DDR client that JTFRAME_VERTICAL and the line-frame buffer use, so it cannot be combined with JTFRAME_VERTICAL, JTFRAME_LF_BUFFER or JTFRAME_MR_DDRLOAD, and it is only available on MiSTer. Use addresses in the `{4'd3,...}` window (0x30000000), as JTFRAME's own DDR users do. The regression capture shares the port between bursts, so the game must complete every burst it starts, also during a reset. Otherwise the capture may not get the port again.
 
 # SDRAM Timing
 

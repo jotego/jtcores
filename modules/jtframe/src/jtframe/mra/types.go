@@ -213,6 +213,7 @@ type HeaderReg struct {
 type HeaderRegValue struct {
 	Selectable
 	Value int
+	Dev   string
 }
 
 type headerRegPart struct {

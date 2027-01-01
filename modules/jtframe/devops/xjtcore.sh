@@ -22,13 +22,13 @@ if [ $1 = --debug ]; then
 fi
 
 if [ -z "$BETAKEY" ]; then
-    BETAKEY=`printf "%04X%04X" $RANDOM $RANDOM`
+    BETAKEY=$(head -c 32 /dev/urandom | xxd -p -c 64)
     echo "WARNING: remote compilation with no beta key. Assigning random one"
 fi
 
 export JTUTIL=/jtutil
 mkdir $JTUTIL
-printf "%08x" 0x$BETAKEY | xxd -r -p > $JTUTIL/beta.bin
+echo -n "$BETAKEY" | xxd -r -p > $JTUTIL/beta.bin
 ls -l $JTUTIL/beta.bin
 
 
@@ -42,7 +42,12 @@ if [ -e $CORES/$CORENAME/cfg/macros.def ]; then
         if [ $TARGET != pocket ]; then SKIPPOCKET=--skipPocket; else unset SKIPPOCKET; fi
         jtframe mra $NODBG --skipROM $SKIPPOCKET $CORENAME
         echo "Compiling for $TARGET"
-        jtutil seed --max-trials 8 $CORENAME -$TARGET $NODBG --nolinter
+        STATUS=0
+        jtutil seed --max-trials 8 $CORENAME -$TARGET $NODBG --nolinter || STATUS=$?
+        if [ $TARGET = mister ]; then
+            $JTFRAME/devops/save-reports.sh $CORENAME $TARGET || echo "WARNING: Quartus reports not saved"
+        fi
+        if [ $STATUS != 0 ]; then exit $STATUS; fi
         # recover hard disk space
         rm -rf $CORES/$CORENAME/$TARGET
     done

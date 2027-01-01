@@ -38,6 +38,7 @@ main() {
 
     run_linter "$SIM_ARGS" || status=$?
     check_msg || status=$?
+    check_resets || status=$?
     clean_up
     return "$status"
 }
@@ -139,6 +140,10 @@ run_linter() {
 
 check_msg() {
     jtframe msg $CORE
+}
+
+check_resets() {
+    jtframe resets $CORE
 }
 
 clean_up() {

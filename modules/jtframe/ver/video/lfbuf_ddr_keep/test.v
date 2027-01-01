@@ -104,6 +104,7 @@ jtframe_lfbuf_ddr_ctrl #(
 ) uut (
     .rst                ( rst                ),
     .clk                ( clk                ),
+    .steady             ( 1'b0 ),
     .pxl_cen            ( pxl_cen            ),
     .lhbl               ( lhbl               ),
     .ln_done            ( ln_done            ),

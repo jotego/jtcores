@@ -34,16 +34,12 @@ volume = [
 ]
 
 [header]
-info = """ Header to identify the PCB type
-        Byte 0 = 0 for Bubble Bobble (MC6801 MCU)
-                 1 for Tokio (MC68705 MCU)
-                 3 for Tokio bootleg (no MCU but a fixed value fed into CPU)
-"""
-data = [
-    { machine="bublbobl", offset=0, data="00" },
-    { machine="tokio",    offset=0, data="01" },
-    { setname="tokiob",   offset=0, data="03" },
-    { setname="bublboblp",offset=0, data="01" },
+registers=[
+    { name="tokio",   pos="0[0]", desc="MC68705 MCU, MC6801 otherwise", values=[
+        { machine="tokio", value=1 },
+        { setname="bublboblp", value=1 },
+    ] },
+    { name="bootleg", pos="0[1]", desc="no MCU but a fixed value fed into the CPU", values=[{ setname="tokiob", value=1 }] },
 ]
 
 [buttons]

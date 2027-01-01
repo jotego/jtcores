@@ -319,7 +319,7 @@ make_verilator_command() {
 "       -o sim --quiet-stats"\
 "       $EXTRA $TRACE --prefix UUT --assert "\
 "       --cc --exe test.cpp sdram.cpp wavewritter.cpp cabinet.cpp cheats.cpp sim_utils.cpp $COV "\
-"       -Wwarn-UNDRIVEN --waiver-output waiver $GAME_VLT $VERILATOR_SAFE "
+"       -Wwarn-UNDRIVEN --waiver-output waiver $GAME_VLT $VERILATOR_SAFE $SIMULATOR_EXTRA "
 }
 
 set_simulation_make_jobs() {
@@ -351,11 +351,12 @@ set_verilator_optimization() {
 }
 
 compile_verilator_sim() {
+    if [ -n "$SHOWCMD" ]; then return; fi
     if ! make $MAKEJOBS -C obj_dir -f UUT.mk sim \
         OPT_FAST="$OPT_FAST" OPT_SLOW="$OPT_SLOW" \
         OPT_GLOBAL="$OPT_GLOBAL" > make.log; then
         cat make.log
-        exit $?
+        exit 1
     fi
 }
 

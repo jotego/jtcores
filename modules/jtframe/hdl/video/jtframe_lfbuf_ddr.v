@@ -9,11 +9,14 @@ module jtframe_lfbuf_ddr #(parameter
     DW      =  16,
     VW      =   8,
     HW      =   9,
-    FW      =   8
+    FW      =   8,
+    CLK96   =   0
 )(
     input               rst,     // hold in reset for >150 us
     input               clk,
     input               pxl_cen,
+
+    input               steady,
 
     // video status
     input      [VW-1:0] vrender,
@@ -67,11 +70,12 @@ wire [VW-1:0] vread;
 `endif
 
 
-jtframe_lfbuf_ddr_ctrl #(.HW(HW),.VW(VW)) u_ctrl (
+jtframe_lfbuf_ddr_ctrl #(.HW(HW),.VW(VW),.CLK96(CLK96)) u_ctrl (
     .rst        ( rst       ),
     .clk        ( clk       ),
     .pxl_cen    ( pxl_cen   ),
 
+    .steady     ( steady    ),
     .lhbl       ( lhbl      ),
     .vs         ( vs        ),
     .ln_done    ( ln_done   ),

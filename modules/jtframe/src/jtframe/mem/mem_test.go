@@ -1972,6 +1972,42 @@ func Test_game_sdram_template_emits_sdram_bus_latch_parameters(t *testing.T) {
 	}
 }
 
+func Test_sdram_tag_ram(t *testing.T) {
+	defer macros.MakeFromMap(macros.CopyToMap())
+	for _, tc := range []struct {
+		name, setting string
+		sdram96, want bool
+	}{
+		{"default", "", false, false},
+		{"disabled", "tag_ram: false", false, false},
+		{"enabled", "tag_ram: true", false, true},
+		{"forced", "tag_ram: false", true, true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			defs := map[string]string{}
+			if tc.sdram96 {
+				defs["JTFRAME_SDRAM96"] = ""
+			}
+			macros.MakeFromMap(defs)
+			sample := "sdram:\n  " + tc.setting + `
+  banks:
+    - buses:
+        - { name: main, addr_width: 20, data_width: 16, cache_size: 1kB }
+`
+			var cfg MemConfig
+			if err := unmarshal([]byte(sample), &cfg); err != nil {
+				t.Fatal(err)
+			}
+			if err := cfg.check_sdram(); err != nil {
+				t.Fatal(err)
+			}
+			if cfg.SDRAM.Tag_ram != tc.want {
+				t.Fatalf("Tag_ram = %t, want %t", cfg.SDRAM.Tag_ram, tc.want)
+			}
+		})
+	}
+}
+
 func Test_check_banks_large_cache(t *testing.T) {
 	sample := `sdram:
   banks:

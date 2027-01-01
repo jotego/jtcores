@@ -35,9 +35,8 @@ delete=[
 ]
 
 [header]
-info="byte 1, bit 0: high for Japanese cabinet and equivalents"
-data=[
-    { setnames=["sfj","sfua","sfw"], offset=1, data="01" }
+registers=[
+    { name="cabcfg", pos="1[0]", desc="Japanese cabinet and equivalents", values=[{ setnames=["sfj","sfua","sfw"], value=1 }] },
 ]
 
 [ROM]

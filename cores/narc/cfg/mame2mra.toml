@@ -16,7 +16,7 @@ names = [
 
 [Audio]
 volume = [
-    { machine="narc", value=0xB5 },
+    { machine="narc", value=0x72 },
 ]
 
 [ROM]

@@ -125,7 +125,7 @@ jtdd2_sub u_sub(
 /* verilator tracing_off */
 jtdd2_sound u_sound(
     .clk         ( clk24         ),
-    .rst         ( rst           ),
+    .rst         ( rst24         ),
     .H8          ( H8            ),
     .cen_fm      ( cen_fm        ),
     .cen_fm2     ( cen_fm2       ),

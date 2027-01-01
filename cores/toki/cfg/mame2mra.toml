@@ -22,12 +22,8 @@ names = [
 ]
 
 [header]
-info="""
-    byte 0: 00 = Toki/Juju
-            01 = Cabal joystick hardware
-"""
-data = [
-    { machine="cabal", offset=0, data="01" },
+registers=[
+    { name="game_id", pos="0[1:0]", desc="0=Toki/Juju, 1=Cabal joystick hardware", values=[{ machine="cabal", value=1 }] },
 ]
 
 [dipsw]

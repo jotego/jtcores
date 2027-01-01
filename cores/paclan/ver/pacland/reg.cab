@@ -2,5 +2,12 @@ capture 100
 170
 3 coin
 17
-3 1P
-=4000
+3 1p
+=300
+5 b1
+=600
+loop
+	22 right
+	14 right b1
+repeat 58
+=2700

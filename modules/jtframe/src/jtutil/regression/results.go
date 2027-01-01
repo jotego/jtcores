@@ -31,13 +31,14 @@ type progress struct {
 }
 
 type progress_game struct {
-	Result   Outcome     `json:"result"`
-	Board    string      `json:"board,omitempty"`
-	Seconds  float64     `json:"seconds,omitempty"`
-	Message  string      `json:"message,omitempty"`
-	Audio    *game_audio `json:"audio,omitempty"`
-	SndPeak  *uint32     `json:"snd_peak,omitempty"`
-	StartPop *float64    `json:"start_pop_dbfs,omitempty"`
+	Result    Outcome         `json:"result"`
+	Board     string          `json:"board,omitempty"`
+	Seconds   float64         `json:"seconds,omitempty"`
+	Message   string          `json:"message,omitempty"`
+	Audio     *game_audio     `json:"audio,omitempty"`
+	SndPeak   *uint32         `json:"snd_peak,omitempty"`
+	StartPop  *float64        `json:"start_pop_dbfs,omitempty"`
+	Exception *game_exception `json:"exception,omitempty"`
 }
 
 func (r *runner) progress_path(key string) string {

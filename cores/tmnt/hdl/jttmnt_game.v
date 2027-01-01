@@ -19,7 +19,7 @@ wire [ 7:0] tilesys_dout, objsys_dout, snd2main,
 wire [15:0] pal_dout;
 wire [ 1:0] prio;
 reg  [ 7:0] debug_mux;
-reg  [ 2:0] game_id;
+wire [ 2:0] game_id;
 reg         dip_test_mx, fm_mono_en;
 
 assign debug_view = debug_mux;
@@ -38,10 +38,14 @@ always @(posedge clk) begin
     endcase
 end
 
-always @(posedge clk) begin
-    if( prog_addr==0 && prog_we && header )
-        game_id <= prog_data[2:0];
-end
+jttmnt_header u_header(
+    .clk       ( clk            ),
+    .header    ( header         ),
+    .prog_we   ( prog_we        ),
+    .prog_addr ( prog_addr[7:0] ),
+    .prog_data ( prog_data      ),
+    .game_id   ( game_id        )
+);
 
 always @(posedge clk) begin
     dip_test_mx <= game_id==THNDRX2 ? (dip_test & dipsw[0]) : dip_test;

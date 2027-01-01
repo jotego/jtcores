@@ -12,7 +12,6 @@ clocks:
       outputs:
         - cen_pcm
 audio:
-  gain: 1.99
   channels:
     - { name: k539,   module: jt054539, rsum: 2k, rc: [ { r: 4.7k, c: 2.2n } ] }
 ports:

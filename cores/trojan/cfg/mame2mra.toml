@@ -19,16 +19,10 @@ names=[
 ]
 
 [header]
-info="""Header byte 8:
-             bit 0 - Trojan
-             bit 1 - Avengers
-             bit 2 - MCU enable"""
-data=[ {machine="trojan",    offset=8, data="01" },
-       {setname="avengers",  offset=8, data="06" },
-       {setname="avengersb", offset=8, data="06" },
-       {setname="avengersc", offset=8, data="06" },
-       {setname="buraiken",  offset=8, data="06" },
-       {setname="buraikenb", offset=8, data="02" },
+registers=[
+    { name="trojan",   pos="8[0]", desc="Trojan", values=[{ machine="trojan", value=1 }] },
+    { name="avengers", pos="8[1]", desc="Avengers", values=[{ setnames=["avengers","avengersb","avengersc","buraiken","buraikenb"], value=1 }] },
+    { name="mcu_en",   pos="8[2]", desc="MCU enable", values=[{ setnames=["avengers","avengersb","avengersc","buraiken"], value=1 }] },
 ]
 
 [ROM]

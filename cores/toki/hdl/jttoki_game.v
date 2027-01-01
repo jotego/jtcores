@@ -24,7 +24,7 @@ wire [10:1] main_obj_addr;
 wire        obj_copy_active, obj_copy_write;
 reg         obj_copy_busy, obj_copy_phase, LVBL_l;
 reg         obj_copy_half, obj_render_half, objbuf_valid;
-reg  [ 1:0] game_id = 2'd0;
+wire [ 1:0] game_id;
 reg  [10:1] obj_copy_addr;
 
 assign obj_cpu_addr       = main_obj_addr;
@@ -104,10 +104,14 @@ wire [15:0] cpu_sound_latch_2;
 assign debug_view = 0;
 assign dip_flip   = 0;
 
-always @(posedge clk) begin
-    if (header && prog_we && prog_addr[1:0] == 2'd0)
-        game_id <= prog_data[1:0];
-end
+jttoki_header u_header(
+    .clk       ( clk            ),
+    .header    ( header         ),
+    .prog_we   ( prog_we        ),
+    .prog_addr ( prog_addr[7:0] ),
+    .prog_data ( prog_data      ),
+    .game_id   ( game_id        )
+);
 
 jttoki_main  u_main(
     .rst                ( rst                ),

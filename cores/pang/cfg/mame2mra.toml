@@ -56,14 +56,14 @@ data = [
     { machine="block",    offset=0, data="02 46 13 57 64 20 75 31 00 02 01" },
     # GFX encoding
     { machine="marukin", offset=14, data="01" },
-    # Input type
-    { setname="blockbl", offset=15, data="01" },
-    { setname="blockj",  offset=15, data="01" },
-    { setname="blockr1", offset=15, data="01" },
-    { setname="blockr2", offset=15, data="01" },
-    { setname="block",   offset=15, data="03" },
-    { machine="qtono1",  offset=15, data="02" },
-    { machine="cworld",  offset=15, data="02" }
+]
+registers=[
+    { name="kabuki_key", pos="0[7:0]",  desc="first byte of the Kabuki codes" },
+    { name="ctrl_type",  pos="15[1:0]", desc="input type", values=[
+        { setnames=["blockbl","blockj","blockr1","blockr2"], value=1 },
+        { machines=["qtono1","cworld"], value=2 },
+        { setname="block", value=3 },
+    ] },
 ]
 
 [dipsw]

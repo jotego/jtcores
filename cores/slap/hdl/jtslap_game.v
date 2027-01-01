@@ -23,7 +23,7 @@ jtslap_header u_header(
     .clk      ( clk            ),
     .header   ( header         ),
     .prog_we  ( prog_we        ),
-    .prog_addr( ioctl_addr[3:0]),
+    .prog_addr( ioctl_addr[7:0]),
     .prog_data( prog_data      ),
     .a76      ( a76            ),
     .tigerh   ( tigerh         )

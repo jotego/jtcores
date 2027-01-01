@@ -26,6 +26,7 @@ type review_level struct {
 	Name                             string
 	Loudness, Peak, Audible, SndPeak string
 	Clipped                          bool
+	peaks                            *uint32
 	Changed                          bool // the loudness moved by more than level_changed
 }
 
@@ -63,8 +64,8 @@ func (l audio_level) row(name string) review_level {
 	r := review_level{Name: name, Loudness: "silent", Peak: "-", Audible: fmt.Sprintf("%.0f%%", 100*l.Audible)}
 	r.SndPeak = "–"
 	if l.SndPeak != nil {
-		r.SndPeak = fmt.Sprint(*l.SndPeak)
-		r.Clipped = *l.SndPeak > 0
+		r.SndPeak = saturation_time(*l.SndPeak)
+		r.Clipped, r.peaks = *l.SndPeak > 0, l.SndPeak
 	}
 	if !math.IsNaN(l.LUFS) {
 		r.Loudness = fmt.Sprintf("%.1f LUFS", l.LUFS)
@@ -73,6 +74,19 @@ func (l audio_level) row(name string) review_level {
 		r.Peak = fmt.Sprintf("%.1f dBFS", l.Peak)
 	}
 	return r
+}
+
+func saturation_time(samples uint32) string {
+	ms := 1000 * float64(samples) / audio_rate
+	switch {
+	case samples == 0:
+		return "none"
+	case ms < 0.1:
+		return "under 0.1 ms"
+	case ms < 1000:
+		return fmt.Sprintf("%.1f ms", ms)
+	}
+	return fmt.Sprintf("%.1f s", ms/1000)
 }
 
 // review_levels gives the rows of the level table: the reference when it has
@@ -101,4 +115,13 @@ func review_levels(game, slot string) []review_level {
 		change.Peak = fmt.Sprintf("%+.1f dB", d)
 	}
 	return []review_level{ref.row("ref"), got.row("capture"), change}
+}
+
+func (row review_row) last_run_level() (review_level, bool) {
+	if row.Audio == nil {
+		return review_level{}, false
+	}
+	r := audio_level{LUFS: row.Audio.LUFS, Peak: row.Audio.Peak, SndPeak: row.SndPeak}.row("last run, " + row.AudioRun)
+	r.Audible, r.Clipped = "-", !row.Exception.allows(row.SndPeak)
+	return r, true
 }

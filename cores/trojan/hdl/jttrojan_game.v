@@ -18,7 +18,8 @@ wire        blue_cs, redgreen_cs, flip, HINIT, scr0,
             rd, base_cen, char_busy, scr_busy, char_cs, scr_cs,
             sres_b, snd_int, RnW, OKOUT, blcnten, bus_req, bus_ack,
             mcu_mrd, mcu_mwr, mcu_srd, mcu_swr, cpu_cen;
-reg         trojan, avengers, mcu_en, rst_mcu;
+wire        trojan, avengers, mcu_en;
+reg         rst_mcu;
 
 assign dip_flip = flip^avengers;
 assign scr_part = scr0 ? { scr_data[27:24], scr_data[19:16], scr_data[11: 8], scr_data[ 3: 0] } :
@@ -27,11 +28,21 @@ assign base_cen  = trojan ? cpu_cen3 : cpu_cen6;
 assign debug_view = debug_bus[0] ? scr2_hpos[15:8] : scr2_hpos[7:0];
 
 always @(posedge clk) begin
-    if( header && prog_we && ioctl_addr[3:0]==8 ) {mcu_en,avengers,trojan} <= prog_data[2:0];
     dipsw_a <= avengers ? dipsw[15:8] : dipsw[ 7:0];
     dipsw_b <= avengers ? dipsw[ 7:0] : dipsw[15:8];
     rst_mcu <= rst24 | ~mcu_en;
 end
+
+jttrojan_header u_header(
+    .clk       ( clk            ),
+    .header    ( header         ),
+    .prog_we   ( prog_we        ),
+    .prog_addr ( prog_addr[7:0] ),
+    .prog_data ( prog_data      ),
+    .trojan    ( trojan         ),
+    .avengers  ( avengers       ),
+    .mcu_en    ( mcu_en         )
+);
 
 jttrojan_main u_main(
     .rst        ( rst           ),

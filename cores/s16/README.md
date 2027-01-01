@@ -112,6 +112,17 @@ PC2    |  To PAL 315-5107 pin 9 (SCONT1)
 PC1    |  To PAL 315-5108 pin 19 (SCONT0)
 PC0    |  To MUTE input on MB3733 amplifier (0=sound disabled)
 
+# System 16A Audio Mix
+
+Both System 16A sound circuits, 171-5306 and 171-5335, mix the channels in the same way:
+
+Channel         | Source                    | Level at the source | Summing resistor | Gain (47k feedback)
+----------------|---------------------------|---------------------|------------------|--------------------
+FM left, right  | YM3012                    | 0.5 of 5 V          | 47k each         | 1
+Speech          | uPD7751, HC244 and ladder | 0.106 of 5 V        | 10k              | 4.7
+
+The 100k/51k ladder of the speech DAC has an output resistance of about 50k. The 12k resistors to supply and ground at its output load it with 6k, so the speech keeps only 6/(50+6) of the supply. After the mixer, a full-scale FM side and a full-scale speech sample have the same level.
+
 # Memory Size
 
 Item      |  Size (kB)

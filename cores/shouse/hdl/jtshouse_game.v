@@ -23,7 +23,8 @@ wire        prc_snd, snd_sel, flip,
             cen_main, cen_sub,  cen_snd,  cen_mcu, cen_sndq;
 wire        obus_cs, ram_cs, dma_we, mcu_halt, sndfix_n;
 wire [ 1:0] io_mode;
-reg         blastoff;
+wire        blastoff;
+wire [63:0] key_cfg;
 wire        dipflip;
 
 // bit 16 of ROM T10 in sch. is inverted. T10 is also shorter (128kB only)
@@ -47,14 +48,19 @@ assign bdout16 = {2{bdout}};
 assign dip_flip = flip;
 assign sndfix_n = dipsw[8];
 assign dipflip  = blastoff & ~dipsw[9];
+assign blastoff = key_cfg[15:8]==8'hB7; // Blast Off key ID
 
 // The extra flip DIP only exists on Blast Off. Its defaults are two bytes
 // (bit 9 high); older MRAs for the other sets may provide only one byte, which
 // zero-extends dipsw[9] and must not flip their video.
-always @(posedge clk) begin
-    if( header && prog_we && prog_addr[2:0] == 3'd1 )
-        blastoff <= prog_data == 8'hB7; // Blast Off key ID
-end
+jtshouse_header u_header(
+    .clk       ( clk            ),
+    .header    ( header         ),
+    .prog_we   ( prog_we        ),
+    .prog_addr ( prog_addr[7:0] ),
+    .prog_data ( prog_data      ),
+    .key_cfg   ( key_cfg        )
+);
 
 always @* begin
     case( debug_bus[7:6] )
@@ -93,11 +99,7 @@ jtshouse_key u_key(
     .din        ( bdout     ),
     .dout       ( key_dout  ),
 
-    .prog_en    ( header    ),
-    .prog_wr    ( prog_we   ),
-    .prog_addr  ( prog_addr[2:0] ),
-    .prog_data  ( prog_data ),
-
+    .key_cfg    ( key_cfg   ),
     .io_mode    ( io_mode   )
 );
 /* verilator tracing_off */

@@ -1,0 +1,27 @@
+[tasks]
+bus
+line
+cover
+
+[options]
+bus: mode prove
+line: mode prove
+cover: mode cover
+cover: depth 112
+
+[engines]
+bus: abc pdr
+line: abc pdr
+cover: smtbmc bitwuzla
+
+[script]
+plugin -i slang
+bus: read_slang --formal --top jtframe_mister_ddrshare -D CHECK_BUS -G QUIET=3 -G GUARD=12 -G TW=6 jtframe_mister_ddrshare.v properties.sv
+line: read_slang --formal --top jtframe_mister_ddrshare -D CHECK_LINE -G QUIET=3 -G GUARD=12 -G TW=6 jtframe_mister_ddrshare.v properties.sv
+cover: read_slang --formal --top jtframe_mister_ddrshare -D CHECK_COVER -G QUIET=3 -G GUARD=12 -G TW=6 jtframe_mister_ddrshare.v properties.sv
+prep -top jtframe_mister_ddrshare
+check -assert
+
+[files]
+../../hdl/jtframe_mister_ddrshare.v
+properties.sv

@@ -112,7 +112,7 @@ function signed [15:0] sat16;
     input signed [27:0] din;
     reg   signed [27:0] scaled;
 begin
-    scaled = din >>> 8;
+    scaled = din >>> 9;
     if( scaled > 28'sd32767 ) begin
         sat16 = 16'sh7fff;
     end else if( scaled < -28'sd32768 ) begin

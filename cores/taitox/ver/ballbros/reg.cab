@@ -1,14 +1,36 @@
 capture 100
-# Regression script: boot, insert a coin, start a 1P game.
-# Ballbros then shows a mode-select screen - "SELECT AND PRESS BUTTON
-# ACCORDINGLY" - where the left arrow is ONE PLAYER. Hold left, then press
-# the action button with it to confirm.
-=560
-4 coin
-40
-4 1p
-60
-8 left
-8 left b1
-200
+=600
+10 coin
+10
+10 2coin
+=750
+10 1p
+=850
+10 2p
+=1000
+loop
+	4 left
+	6
+	2 2left
+	4 right 2left
+	2 right 2b1
+	2 b1 2b1
+	2 b1
+	10
+	4 2right
+	6 2down
+	2 down 2down
+	16 down
+	2 down 2left
+	4 left 2left
+	4 2b1
+	4
+	6 right
+	2 b1
+	2 b1 2right
+	2 2right
+	8 2down
+	10
+	20 down
+repeat 24
 =4000

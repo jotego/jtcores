@@ -15,19 +15,16 @@ import (
 	"text/template"
 
 	"jotego/jtframe/common"
-	"jotego/jtframe/macros"
 	. "jotego/jtframe/xmlnode"
 
 	"github.com/Masterminds/sprig/v3" // more template functions
 )
 
+const header_addr_width = 8
+
 func (hdr *HeaderCfg) MakeVerilog(corename string) ([]byte, error) {
 	if len(hdr.Registers) == 0 {
 		return nil, nil
-	}
-	addrMSB := 2
-	if hlen := macros.GetInt("JTFRAME_HEADER"); hlen > 8 {
-		addrMSB = bits.Len(uint(hlen-1)) - 1
 	}
 	info := struct {
 		Core      string
@@ -36,7 +33,7 @@ func (hdr *HeaderCfg) MakeVerilog(corename string) ([]byte, error) {
 		Registers []reg_info
 	}{
 		Core:      corename,
-		AddrMSB:   addrMSB,
+		AddrMSB:   bits.Len(uint(hdr.len-1)) - 1,
 		Names:     hdr.make_reg_names(),
 		Registers: hdr.make_reg_info(),
 	}
@@ -280,17 +277,20 @@ func (hdr *HeaderCfg) parse_regs(headbytes []byte, machine *MachineXML) ([]byte,
 }
 
 func (reg *HeaderReg) apply(headbytes []byte, machine *MachineXML) error {
+	if len(reg.Values) == 0 {
+		return nil
+	}
 	last_match := 0
 	fill := 0
 	for _, value := range reg.Values {
 		match := value.Match(machine)
+		if value.Dev != "" && !has_dev(value.Dev, machine.Devices) {
+			continue
+		}
 		if match != 0 && match >= last_match {
 			last_match = match
 			fill = value.Value
 		}
-	}
-	if last_match == 0 {
-		return nil
 	}
 	var e error
 	e = reg.calc_pos()
@@ -419,4 +419,59 @@ func (hdr HeaderCfg) check_data_offset_overlap(machine *MachineXML) error {
 		}
 	}
 	return nil
+}
+
+func (hdr *HeaderCfg) validate_registers() error {
+	if len(hdr.Registers) == 0 {
+		return nil
+	}
+	if hdr.len > 1<<header_addr_width {
+		return fmt.Errorf("header.registers supports up to %d bytes but JTFRAME_HEADER=%d", 1<<header_addr_width, hdr.len)
+	}
+	taken := hdr.data_bytes()
+	owner := make(map[int]string)
+	for k := range hdr.Registers {
+		reg := &hdr.Registers[k]
+		if e := reg.calc_pos(); e != nil {
+			return e
+		}
+		for _, part := range reg.parts {
+			if part.offset >= hdr.len {
+				return fmt.Errorf("header register %s at byte %d does not fit in JTFRAME_HEADER=%d", reg.Name, part.offset, hdr.len)
+			}
+			if user := taken[part.offset]; user != "" && len(reg.Values) > 0 {
+				return fmt.Errorf("header register %s sets byte %d, already used by header.%s", reg.Name, part.offset, user)
+			}
+			for bit := part.lsb; bit <= part.msb; bit++ {
+				pos := part.offset<<3 + bit
+				if owner[pos] != "" {
+					return fmt.Errorf("header registers %s and %s overlap at %d[%d]", owner[pos], reg.Name, part.offset, bit)
+				}
+				owner[pos] = reg.Name
+			}
+		}
+	}
+	return nil
+}
+
+func (hdr *HeaderCfg) data_bytes() map[int]string {
+	taken := make(map[int]string)
+	if regions := len(hdr.Offset.Regions); regions > 0 {
+		for k := range regions * 2 {
+			taken[hdr.Offset.Start+k] = "offset"
+		}
+		for k := regions * 2; k < 10; k++ {
+			taken[k] = "offset"
+		}
+	}
+	for _, each := range hdr.Data {
+		length := 1
+		if !each.Pcb_id {
+			length = len(rawdata2bytes(each.Data))
+		}
+		for k := range length {
+			taken[each.Offset+k] = "data"
+		}
+	}
+	return taken
 }

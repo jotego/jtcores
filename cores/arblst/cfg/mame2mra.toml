@@ -12,11 +12,8 @@ skip.Machines=[
 ]
 
 [header]
-info="""Seta downtown.cpp (metafox-class) family header, decoded in jtarbalest_game.v.
-        byte 0 = game_id (0=metafox, 1=arbalest). Bytes 1..15 reserved."""
-data=[
-    { setnames=["metafox"],  data="00" },
-    { setnames=["arbalest"], data="01" },
+registers=[
+    { name="game_id", pos="0[0]", desc="0=Meta Fox, 1=Arbalester", values=[{ setname="arbalest", value=1 }] },
 ]
 
 [buttons]

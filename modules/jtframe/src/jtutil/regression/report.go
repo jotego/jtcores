@@ -19,14 +19,15 @@ const (
 )
 
 type GameResult struct {
-	Core     string      `json:"core,omitempty"`
-	Setname  string      `json:"setname"`
-	Outcome  Outcome     `json:"outcome"`
-	Stage    string      `json:"stage,omitempty"`
-	Message  string      `json:"message,omitempty"`
-	Audio    *game_audio `json:"audio,omitempty"`
-	SndPeak  *uint32     `json:"snd_peak,omitempty"`
-	StartPop *float64    `json:"start_pop_dbfs,omitempty"`
+	Core      string          `json:"core,omitempty"`
+	Setname   string          `json:"setname"`
+	Outcome   Outcome         `json:"outcome"`
+	Stage     string          `json:"stage,omitempty"`
+	Message   string          `json:"message,omitempty"`
+	Audio     *game_audio     `json:"audio,omitempty"`
+	SndPeak   *uint32         `json:"snd_peak,omitempty"`
+	StartPop  *float64        `json:"start_pop_dbfs,omitempty"`
+	Exception *game_exception `json:"exception,omitempty"`
 }
 
 type BuildIdentity struct {
@@ -43,4 +44,16 @@ type Summary struct {
 	Status   string         `json:"status"`
 	Games    []GameResult   `json:"games"`
 	Coverage map[string]int `json:"coverage"`
+}
+
+func (s Summary) is_clean() bool {
+	if s.Status != "complete" || len(s.Games) == 0 || s.Coverage[string(Pass)] != len(s.Games) {
+		return false
+	}
+	for _, g := range s.Games {
+		if !g.Exception.allows(g.SndPeak) {
+			return false
+		}
+	}
+	return len(advise_volume(s.Games)) == 0
 }

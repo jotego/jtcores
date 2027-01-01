@@ -16,6 +16,18 @@ Capcom System 1/1.5/2 compatible verilog core for FPGA by Jose Tejada (jotego).
 
 All CPS1 and CPS1.5 operate correctly on a 32MB SDRAM system. Some CPS2 games may require a 64MB module. Those games are listed as having a GFX ROM of 16MB or more below. Please check the CPS2 ROM size section.
 
+# QSound output
+
+MiSTer offers three **QSound** settings. All three include the motherboard filters.
+
+- **TV/Line** (default) feeds a TV, stereo speakers or an external QSound amplifier. Use this with an original Capcom amplifier to avoid applying its equalization twice.
+- **Headphones** simulates two speakers at ±30° using MIT KEMAR measurements by Bill Gardner and Keith Martin (MIT Media Laboratory, 1994). Turn off other virtual surround processing.
+- **Cabinet** adds the equalization of the Capcom CPB-001A amplifier for cabinet speakers.
+
+Analogue Pocket uses **Headphones** in handheld mode, including on the built-in speakers. **Dock QSound** in Core Settings saves the same three choices for use on the Dock. Undocking restores Headphones without changing the saved choice. Dock detection requires openFPGA 1.2 or later.
+
+On MiST, SiDi and SiDi128, **QSound Amp** defaults to On for Cabinet. Select Off for TV/Line.
+
 # Control
 
 MiSTer allows for gamepad redifinition. However, the keyboard can be used with more or less the same layout as MAME for MiST(er) platforms. Some important keys:
@@ -27,7 +39,7 @@ MiSTer allows for gamepad redifinition. However, the keyboard can be used with m
 
 For MiST, the first 6 gamepad buttons are used for game buttons, the next 2 buttons are used for credit and start buttons. If there is still one button left in the gamepad, it will be used for pause.
 
-There is an option to slow down the game (available only for CPS2). If you enable the 1P_hold_for_slow setting on the OSD, then while the 1P button is held the game will run at half the speed. Release the 1P button to go back to normal speed or disable the option in the OSD. Note that if the option is enabled the 2P, 3P and 4P buttons will also activate the slow down effect.
+On MiSTer, enable `1P_hold_for_slow` in the OSD to run CPS2 games at half speed while holding any player’s Start button. Release it to resume normal speed.
 
 # Setup
 

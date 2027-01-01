@@ -17,8 +17,8 @@ wire [ 7:0] tilesys_dout, objsys_dout,
 wire        tilesys_rom_dtack;
 wire [ 1:0] prio;
 reg  [ 7:0] debug_mux;
-reg  [ 1:0] game_id;
-reg         gx878;
+wire [ 1:0] game_id;
+wire        gx878;
 
 assign debug_view = debug_mux;
 assign ram_din    = cpu_dout;
@@ -32,10 +32,15 @@ always @(posedge clk) begin
     endcase
 end
 
-always @(posedge clk) begin
-    if( prog_addr==1 && prog_we && header )
-        { game_id, gx878 } <= prog_data[2:0];
-end
+jtaliens_header u_header(
+    .clk       ( clk            ),
+    .header    ( header         ),
+    .prog_we   ( prog_we        ),
+    .prog_addr ( prog_addr[7:0] ),
+    .prog_data ( prog_data      ),
+    .gx878     ( gx878          ),
+    .game_id   ( game_id        )
+);
 
 /* verilator tracing_on */
 jtaliens_main u_main(

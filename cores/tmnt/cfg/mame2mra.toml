@@ -38,15 +38,12 @@ names = [
 ]
 
 [header]
-info="""
-    byte 0: 00 = TMNT
-            01 = MIA
-            02 = Punk Shot
-            03 = Thunder Cross II"""
-data = [
-    { machine="mia",      offset=0, data="01" },
-    { machine="punkshot", offset=0, data="02" },
-    { machine="thndrx2",  offset=0, data="03" },
+registers=[
+    { name="game_id", pos="0[2:0]", desc="0=TMNT, 1=MIA, 2=Punk Shot, 3=Thunder Cross II", values=[
+        { machine="mia", value=1 },
+        { machine="punkshot", value=2 },
+        { machine="thndrx2", value=3 },
+    ] },
 ]
 
 [dipsw]

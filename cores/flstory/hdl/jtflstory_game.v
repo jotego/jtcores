@@ -16,6 +16,7 @@ wire [ 7:0] bus_din, s2m_data, st_snd, sub_din, sub_dout,
             c2b_dout, cpu_dout, mcu2bus;
 reg  [ 7:0] st_mux;
 reg  [ 1:0] coin_eff;
+wire [ 2:0] pcbid;
 wire [ 1:0] pal_bank, scr_bank, bankcfg, sha_hi;
 wire        mute, mirror, mcu_enb, coinxor, gfxcfg, priocfg, sub_en, dec_en,
             palwcfg, cabcfg, objcfg, iocfg, osdflip_en, psg2_en, large_sha,
@@ -30,6 +31,7 @@ assign dip_flip   = osdflip_en ? ~dipsw[OSDFLIP_BIT] : (gvflip | ghflip);
 assign ioctl_din  = {mute,scr_flen, gvflip, ghflip, pal_bank, scr_bank};
 assign debug_view = st_mux;
 assign user1_addr = sub_addr;
+assign loud       = pcbid==3'd4;
 assign snd_gain   = loud ? 8'h7F : 8'h40;
 
 localparam OSDFLIP_BIT=24;
@@ -43,8 +45,9 @@ jtflstory_header u_header (
     .clk      ( clk             ),
     .header   ( header          ),
     .prog_we  ( prog_we         ),
-    .prog_addr( prog_addr[2:0]  ),
+    .prog_addr( prog_addr[7:0]  ),
     .prog_data( prog_data       ),
+    .pcbid    ( pcbid           ),
     .mirror   ( mirror          ),
     .osdflip  ( osdflip_en      ),
     .mcu_enb  ( mcu_enb         ),
@@ -59,8 +62,7 @@ jtflstory_header u_header (
     .banks    ( bankcfg         ),
     .psg2_en  ( psg2_en         ),
     .ramcfg   ( large_sha       ),
-    .iocfg    ( iocfg           ),
-    .loud     ( loud            )
+    .iocfg    ( iocfg           )
 );
 
 always @(posedge clk) mcu_rst <= rst | mcu_enb;

@@ -2245,16 +2245,6 @@
 	)
 	(wire
 		(pts
-			(xy 135.89 227.33) (xy 152.4 227.33)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "25495469-eedc-4ca7-8a61-48aa5d999b5d")
-	)
-	(wire
-		(pts
 			(xy 317.5 135.89) (xy 334.01 135.89)
 		)
 		(stroke
@@ -2402,16 +2392,6 @@
 			(type default)
 		)
 		(uuid "353fd610-1b7d-4878-bd28-f675b5fc48c5")
-	)
-	(wire
-		(pts
-			(xy 191.77 63.5) (xy 208.28 63.5)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "3674e5d4-b9bf-4a87-873f-b3e5e2f52352")
 	)
 	(wire
 		(pts
@@ -3055,7 +3035,7 @@
 	)
 	(wire
 		(pts
-			(xy 90.17 36.83) (xy 99.06 36.83)
+			(xy 90.17 36.83) (xy 96.52 36.83)
 		)
 		(stroke
 			(width 0)
@@ -4535,7 +4515,7 @@
 	)
 	(wire
 		(pts
-			(xy 99.06 30.48) (xy 99.06 36.83)
+			(xy 96.52 34.29) (xy 96.52 36.83)
 		)
 		(stroke
 			(width 0)
@@ -5124,16 +5104,6 @@
 		)
 		(uuid "0cf638e7-02a9-44e8-8cd2-d7560e6570a5")
 	)
-	(label "M~{RD}"
-		(at 135.89 227.33 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left bottom)
-		)
-		(uuid "0d1d42ba-1580-4ea4-9301-3b216cb75657")
-	)
 	(label "~{SDON}"
 		(at 388.62 43.18 180)
 		(effects
@@ -5614,7 +5584,7 @@
 		)
 		(uuid "40c3e6e4-97c3-4c05-8dcc-6961aa337005")
 	)
-	(label "R{slash}~{W}"
+	(label "REG_WRITE"
 		(at 317.5 49.53 0)
 		(effects
 			(font
@@ -6214,7 +6184,7 @@
 		)
 		(uuid "81f865ca-afaf-4eb3-a73b-05eafa2e3021")
 	)
-	(label "~{UDS}"
+	(label "~{LDS}"
 		(at 135.89 212.09 0)
 		(effects
 			(font
@@ -6504,16 +6474,6 @@
 		)
 		(uuid "a19427a0-c80c-4d1b-83ad-206ed3103722")
 	)
-	(label "R{slash}~{W}"
-		(at 208.28 63.5 180)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify right bottom)
-		)
-		(uuid "a4f569b5-ff24-4a57-a0be-de254dd7b476")
-	)
 	(label "G5P11"
 		(at 208.28 33.02 180)
 		(effects
@@ -6654,7 +6614,7 @@
 		)
 		(uuid "bd0c6806-64a3-4106-9818-57875e831464")
 	)
-	(label "~{LDS}"
+	(label "~{UDS}"
 		(at 135.89 209.55 0)
 		(effects
 			(font
@@ -7344,7 +7304,7 @@
 		)
 		(uuid "f6dab427-60e2-46cd-99c0-5310ff9c2095")
 	)
-	(label "~{SRES}"
+	(label "S~{RST}"
 		(at 135.89 201.93 0)
 		(effects
 			(font
@@ -7504,71 +7464,6 @@
 			(project "moomesa"
 				(path "/45e9fe2d-9112-4e6d-bd21-a45253e31d3f"
 					(reference "#FLG2")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
-		(lib_id "power:PWR_FLAG")
-		(at 99.06 30.48 0)
-		(unit 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(dnp no)
-		(uuid "3c0163d9-0786-45e1-85c4-6615a1b243ea")
-		(property "Reference" "#FLG3"
-			(at 99.06 28.575 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-		(property "Value" "PWR_FLAG"
-			(at 99.06 26.67 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Footprint" ""
-			(at 99.06 30.48 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-		(property "Datasheet" "~"
-			(at 99.06 30.48 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-		(property "Description" ""
-			(at 99.06 30.48 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-		(pin "1"
-			(uuid "18d6e2e1-42ee-476d-a6bd-695b33357046")
-		)
-		(instances
-			(project "moomesa"
-				(path "/45e9fe2d-9112-4e6d-bd21-a45253e31d3f"
-					(reference "#FLG3")
 					(unit 1)
 				)
 			)
@@ -9495,7 +9390,7 @@
 			)
 			(uuid "9e02db2f-f06f-43c0-b4ce-1d99c87a5d36")
 		)
-		(pin "~{SRES}" input
+		(pin "S~{RST}" input
 			(at 152.4 201.93 180)
 			(effects
 				(font
@@ -9554,16 +9449,6 @@
 				(justify left)
 			)
 			(uuid "7d1dd82b-8684-45f1-8d02-030143d84407")
-		)
-		(pin "M~{RD}" input
-			(at 152.4 227.33 180)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-			(uuid "79abafe0-013e-4e48-adfb-55a66cb1e3f6")
 		)
 		(instances
 			(project "moomesa"
@@ -9958,16 +9843,6 @@
 				(justify right)
 			)
 			(uuid "3b8e672f-9c32-41c4-b86b-1e2b7a81123d")
-		)
-		(pin "R{slash}~{W}" output
-			(at 191.77 63.5 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
-			)
-			(uuid "3f7ffd0e-86cd-454b-946a-61ae52bb431c")
 		)
 		(pin "~{LDS}" output
 			(at 191.77 58.42 0)

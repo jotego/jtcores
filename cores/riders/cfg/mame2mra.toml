@@ -35,13 +35,13 @@ offset=[
 ]
 
 [header]
-info="Offsets for each ROM region. Byte 15 = game selection."
-data = [
-	{ machine="ssriders", offset=15, data="01" },
-	{ machine="tmnt2",    offset=15, data="02" },
-	{ machine="lgtnfght", offset=15, data="04" },
-	{ machine="glfgreat", offset=15, data="08" },
-	{ machine="blswhstl", offset=15, data="10" },
+info="Offsets for each ROM region."
+registers=[
+    { name="ssriders", pos="15[0]", desc="Sunset Riders", values=[{ machine="ssriders", value=1 }] },
+    { name="tmnt2",    pos="15[1]", desc="TMNT Turtles in Time", values=[{ machine="tmnt2", value=1 }] },
+    { name="lgtnfght", pos="15[2]", desc="Lightning Fighters", values=[{ machine="lgtnfght", value=1 }] },
+    { name="glfgreat", pos="15[3]", desc="Golfing Greats", values=[{ machine="glfgreat", value=1 }] },
+    { name="blswhstl", pos="15[4]", desc="Bells & Whistles", values=[{ machine="blswhstl", value=1 }] },
 ]
 offset = { bits=12, reverse=true, regions=["maincpu","audiocpu","k052109", "obj"] }
 # lgtnfght: hides sprites over the left border and a bad background column at the end of stage 2

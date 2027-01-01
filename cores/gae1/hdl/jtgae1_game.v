@@ -74,7 +74,7 @@ jtgae1_header u_header (
     .vram_p1          ( vram_p1            ),
     .gfx_4m           ( gfx_4m             ),
     .spr_force_high   ( spr_force_high     ),
-    .prog_addr        ( prog_addr[2:0]     ),
+    .prog_addr        ( prog_addr[7:0]     ),
     .prog_data        ( prog_data          )
 );
 

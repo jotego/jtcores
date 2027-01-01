@@ -13,7 +13,7 @@ wire        m2s_set, hflip, vflip, mwait, swait, m_wrn, sub_wrn,
 wire [ 8:0] scrx;
 wire [ 7:0] mdout, m2s, s2m, scry, sub_dout, sha_dout, form0, st_main;
 reg  [21:0] dipadj;
-reg         bootleg, nodipsw1;
+wire        bootleg, nodipsw1;
 
 assign dip_flip   = vflip | hflip;
 assign debug_view = st_main; // form0;
@@ -21,12 +21,18 @@ assign ioctl_din  = 0;
 assign cen_pause  = cen_cpu & dip_pause;
 
 always @(posedge clk) begin
-    if( prog_addr==0 && prog_we && header ) begin
-        bootleg  <= prog_data[0];
-        nodipsw1 <= prog_data[1];
-    end
     dipadj <= nodipsw1 ? dipsw[21:0] << 4 : dipsw[21:0];
 end
+
+jtwc_header u_header(
+    .clk       ( clk            ),
+    .header    ( header         ),
+    .prog_we   ( prog_we        ),
+    .prog_addr ( prog_addr[7:0] ),
+    .prog_data ( prog_data      ),
+    .bootleg   ( bootleg        ),
+    .nodipsw1  ( nodipsw1       )
+);
 
 /* verilator tracing_on */
 jtwc_main u_main(

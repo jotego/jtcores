@@ -21,7 +21,7 @@ wire [ 7:0] vscr_dout, vcpu_din, obj_dout,
 wire        vsync60;
 
 wire        m2s_irq, m2s_data;
-reg         decode;
+wire        decode;
 
 assign { dipsw_b, dipsw_a } = dipsw[15:0];
 assign dip_flip = flip;
@@ -37,9 +37,14 @@ always @(*) begin
     end
 end
 
-always @(posedge clk) begin
-    if( header && prog_we && prog_addr[1:0]==0 ) decode <= prog_data[0];
-end
+jtsbaskt_header u_header(
+    .clk       ( clk            ),
+    .header    ( header         ),
+    .prog_we   ( prog_we        ),
+    .prog_addr ( prog_addr[7:0] ),
+    .prog_data ( prog_data      ),
+    .decode    ( decode         )
+);
 
 jtsbaskt_main u_main(
     .rst            ( rst24         ),

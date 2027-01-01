@@ -1,2 +1,32 @@
 capture 100
+=900
+10 coin
+10
+10 2coin
+=1050
+10 1p
+=1700
+10 2p
+=1750
+loop
+	12 right
+	4 right 2b1
+	8 right 2right
+	4 b1 2right
+	6 2right
+	4 b1 2b2
+	10
+	4 b2
+	4 right b1 2b1
+	10 right b1 2left
+	6 right b1
+	2
+	4 2b1
+	4 b1 2right
+	12 left 2right
+	4 b1 2right
+	2 2right
+	4 2b1
+	2
+repeat 21
 =4000

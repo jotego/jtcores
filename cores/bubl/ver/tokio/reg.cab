@@ -2,5 +2,16 @@ capture 100
 40
 3 coin
 17
-1 1P
-=4000
+1 1p
+=600
+loop
+	6 left b2
+	6 left
+	6 left b2
+	6 left
+	6 right b2
+	6 right
+	6 right b2
+	6 right
+repeat 45
+=2800

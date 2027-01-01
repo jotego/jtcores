@@ -29195,7 +29195,7 @@
 		)
 		(uuid "1baf1710-4c8c-4013-be64-5679f2062649")
 	)
-	(label "MAIN_D11"
+	(label "MAIN_D3"
 		(at 248.92 128.27 180)
 		(effects
 			(font
@@ -29225,7 +29225,7 @@
 		)
 		(uuid "1d7e4f66-c192-4aeb-8cc0-388b5b8251fc")
 	)
-	(label "MAIN_D4"
+	(label "MAIN_D12"
 		(at 248.92 52.07 180)
 		(effects
 			(font
@@ -29285,7 +29285,7 @@
 		)
 		(uuid "201c1790-9c9f-453f-877f-7cc18b0f4474")
 	)
-	(label "MAIN_D8"
+	(label "MAIN_D0"
 		(at 248.92 120.65 180)
 		(effects
 			(font
@@ -29725,7 +29725,7 @@
 		)
 		(uuid "3bb1bf17-b354-4a9b-b1f1-fbd3934cd0ad")
 	)
-	(label "MAIN_D3"
+	(label "MAIN_D11"
 		(at 248.92 49.53 180)
 		(effects
 			(font
@@ -29745,7 +29745,7 @@
 		)
 		(uuid "3df7eae8-6a9f-49a4-b56b-11d2eeac52f0")
 	)
-	(label "MAIN_D0"
+	(label "MAIN_D8"
 		(at 248.92 41.91 180)
 		(effects
 			(font
@@ -29915,7 +29915,7 @@
 		)
 		(uuid "447e0886-61f7-44e2-b7a6-97338fe21426")
 	)
-	(label "MAIN_D6"
+	(label "MAIN_D14"
 		(at 248.92 57.15 180)
 		(effects
 			(font
@@ -29945,7 +29945,7 @@
 		)
 		(uuid "46229f8a-9130-46d0-aee4-04d3c1d887fc")
 	)
-	(label "MAIN_D15"
+	(label "MAIN_D7"
 		(at 248.92 138.43 180)
 		(effects
 			(font
@@ -30295,7 +30295,7 @@
 		)
 		(uuid "5bfe9f7d-a917-4155-9a39-485348c7ce57")
 	)
-	(label "MAIN_D2"
+	(label "MAIN_D10"
 		(at 248.92 46.99 180)
 		(effects
 			(font
@@ -30905,7 +30905,7 @@
 		)
 		(uuid "8e71d348-5ab4-4814-a9b2-df2d687e7e07")
 	)
-	(label "MAIN_D14"
+	(label "MAIN_D6"
 		(at 248.92 135.89 180)
 		(effects
 			(font
@@ -31595,7 +31595,7 @@
 		)
 		(uuid "ba7f5400-a368-47ae-bc9e-74956a58465b")
 	)
-	(label "MAIN_D12"
+	(label "MAIN_D4"
 		(at 248.92 130.81 180)
 		(effects
 			(font
@@ -31755,7 +31755,7 @@
 		)
 		(uuid "c8f181e8-3f1f-4ad7-9a3c-ac53cd254fba")
 	)
-	(label "MAIN_D5"
+	(label "MAIN_D13"
 		(at 248.92 54.61 180)
 		(effects
 			(font
@@ -32175,7 +32175,7 @@
 		)
 		(uuid "e762ae12-504c-443f-b9b9-72d687f07062")
 	)
-	(label "MAIN_D13"
+	(label "MAIN_D5"
 		(at 248.92 133.35 180)
 		(effects
 			(font
@@ -32215,7 +32215,7 @@
 		)
 		(uuid "e9ea815b-f0f4-4d52-aa66-812c6edc1480")
 	)
-	(label "MAIN_D9"
+	(label "MAIN_D1"
 		(at 248.92 123.19 180)
 		(effects
 			(font
@@ -32255,7 +32255,7 @@
 		)
 		(uuid "eb8c4bfd-c26e-43c8-b5e7-473d0c8614cd")
 	)
-	(label "MAIN_D10"
+	(label "MAIN_D2"
 		(at 248.92 125.73 180)
 		(effects
 			(font
@@ -32375,7 +32375,7 @@
 		)
 		(uuid "efe03d83-672f-486f-b261-97873ff9860b")
 	)
-	(label "MAIN_D7"
+	(label "MAIN_D15"
 		(at 248.92 59.69 180)
 		(effects
 			(font
@@ -32585,7 +32585,7 @@
 		)
 		(uuid "fc530359-df9c-4d6f-9292-0a368c8f067c")
 	)
-	(label "MAIN_D1"
+	(label "MAIN_D9"
 		(at 248.92 44.45 180)
 		(effects
 			(font
@@ -32777,14 +32777,13 @@
 		)
 		(uuid "44bff584-3c83-44c9-bc84-5f57e2d26f4d")
 	)
-	(hierarchical_label "R{slash}~{W}"
-		(shape output)
+	(label "R{slash}~{W}"
 		(at 121.92 153.67 0)
 		(effects
 			(font
 				(size 1.27 1.27)
 			)
-			(justify left)
+			(justify left bottom)
 		)
 		(uuid "4944c9e8-ed6f-41d8-8dc5-8ef7719b1680")
 	)
@@ -35751,7 +35750,7 @@
 		(on_board yes)
 		(dnp no)
 		(uuid "7da94fa1-9884-47b7-a56d-1fd23d91b95a")
-		(property "Reference" "G6B"
+		(property "Reference" "G6B74"
 			(at 384.048 91.186 0)
 			(effects
 				(font
@@ -35841,7 +35840,7 @@
 		(instances
 			(project "moomesa"
 				(path "/45e9fe2d-9112-4e6d-bd21-a45253e31d3f/ca074bfa-b681-46d6-bd0f-c893aacc5720"
-					(reference "G6B")
+					(reference "G6B74")
 					(unit 1)
 				)
 			)
@@ -37097,7 +37096,7 @@
 				)
 			)
 		)
-		(property "Value" "R_Network06_US"
+		(property "Value" "4.7k × 6"
 			(at 40.64 50.8 0)
 			(effects
 				(font
@@ -37410,7 +37409,7 @@
 		(dnp no)
 		(fields_autoplaced yes)
 		(uuid "afe52dcd-f50d-4e4c-927e-35a50c6aa80d")
-		(property "Reference" "R6"
+		(property "Reference" "R6RAM"
 			(at 284.1341 34.29 0)
 			(effects
 				(font
@@ -37542,7 +37541,7 @@
 		(instances
 			(project "moomesa"
 				(path "/45e9fe2d-9112-4e6d-bd21-a45253e31d3f/ca074bfa-b681-46d6-bd0f-c893aacc5720"
-					(reference "R6")
+					(reference "R6RAM")
 					(unit 1)
 				)
 			)
@@ -37565,7 +37564,7 @@
 				)
 			)
 		)
-		(property "Value" "R_Network06_US"
+		(property "Value" "4.7k × 6"
 			(at 40.64 104.14 0)
 			(effects
 				(font

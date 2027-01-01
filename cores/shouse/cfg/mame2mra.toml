@@ -90,6 +90,9 @@ data= [
     { machine="ws90",     data="03 36 04 FF 07 FF 03 FF" },
     { machine="boxyboy",  data="03 37 02 03 00 FF 04 FF" },
 ]
+registers=[
+    { name="key_cfg", pos="7[7:0],6[7:0],5[7:0],4[7:0],3[7:0],2[7:0],1[7:0],0[7:0]", desc="protection, control type and key chip" },
+]
 
 [dipsw]
 delete=[{names=["Unused","Unknown"]}]

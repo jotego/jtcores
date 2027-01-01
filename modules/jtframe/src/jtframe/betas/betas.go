@@ -19,6 +19,11 @@ import (
 	"gopkg.in/yaml.v2"
 )
 
+const (
+	KEY_FILE_LEN = 32
+	old_file_len = 4
+)
+
 type BetaCores map[string][]string
 
 var all BetaCores
@@ -82,8 +87,12 @@ func calc_beta_sums() (*beta_key, error) {
 		fmt.Fprintf(warn_out, "Warning: cannot read the beta key (%v). Using a random key\n", e)
 		buf = make_random_key()
 	}
-	if len(buf) < 4 {
-		return nil, fmt.Errorf("the beta key %s is %d bytes long, it needs at least 4", betapath, len(buf))
+	switch len(buf) {
+	case KEY_FILE_LEN:
+	case old_file_len:
+		fmt.Fprintf(warn_out, "Warning: %s has only %d bytes, so the MRA checksums give the key away. Run jtbeta to renew it\n", betapath, len(buf))
+	default:
+		return nil, fmt.Errorf("the beta key %s is %d bytes long, it needs %d", betapath, len(buf), KEY_FILE_LEN)
 	}
 	return &beta_key{
 		crcsum: make_crc32_string(buf),
@@ -97,7 +106,7 @@ func get_betakey_path() string {
 }
 
 func make_random_key() (buf []byte) {
-	buf = make([]byte, 4)
+	buf = make([]byte, KEY_FILE_LEN)
 	rand.Read(buf)
 	return buf
 }

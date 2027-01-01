@@ -1,15 +1,14 @@
-capture 300
-400
+capture 100
+=600
 10 coin
-50
+=750
 10 1p
-# TURN (b1) dives at the start of the race. b2-b5 are the right stick
-1060
+=1760
 30 b1
 loop
 	6 up
 	6 right b2
 	6 down
 	6 left b3
-repeat 30
-=2300
+repeat 75
+=3600

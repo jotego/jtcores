@@ -1,2 +1,19 @@
 capture 300
-=4000
+=450
+5 coin
+=550
+10 1p
+=700
+loop
+	10 left b1
+	10 left b2
+	10 up b1
+	10 up b2
+	20 right b1
+	20 right b2
+	10 down b1
+	10 down b2
+	10 left b1
+	10 left b2
+repeat 24
+=3600

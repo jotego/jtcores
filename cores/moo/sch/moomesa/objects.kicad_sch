@@ -9966,6 +9966,10 @@
 		(uuid "fed61354-d4c0-4564-9e1b-ac9a519aebce")
 	)
 	(no_connect
+		(at 293.37 124.46)
+		(uuid "8d91c29c-3284-466d-b54b-6f6a1b846bd9")
+	)
+	(no_connect
 		(at 281.94 203.2)
 		(uuid "028c19a4-bfbd-4f9d-a0c5-139e9ec47b35")
 	)
@@ -16057,16 +16061,6 @@
 			(type default)
 		)
 		(uuid "1081993a-ac78-4f28-900d-816eb3b8a3db")
-	)
-	(wire
-		(pts
-			(xy 293.37 124.46) (xy 293.37 129.54)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "108b5bb5-6534-4acb-ab93-ac1e8c204aca")
 	)
 	(bus
 		(pts
@@ -28552,16 +28546,6 @@
 			(justify left bottom)
 		)
 		(uuid "4a93459c-9ead-4d2b-9f39-fa10005e7929")
-	)
-	(label "VCC"
-		(at 293.37 129.54 90)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left bottom)
-		)
-		(uuid "4b691f25-5894-4409-a733-42e8d1490dbc")
 	)
 	(label "G2D7"
 		(at 133.35 130.81 90)
