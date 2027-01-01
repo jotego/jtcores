@@ -3,9 +3,9 @@ author=["jotego"]
 
 [Audio]
 volume = [
-	{ machine="nycaptor", value=0xEB },
+	{ machine="nycaptor", value=0x42 },
 	{ machine="cyclshtg", value=0xEC },
-    { machine="flstory", value=0xBF },
+    { machine="flstory", value=0x87 },
     { machine="onna34ro", value=0x4E },
     { machine="rumba", value=0x72 },
     { machine="victnine", value=0xBB },

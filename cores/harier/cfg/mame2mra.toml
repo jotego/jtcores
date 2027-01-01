@@ -8,9 +8,9 @@ skip={ bootlegs=true, machines=["shangon"] }
 
 [audio]
 volume = [
-    { machine="sharrier", value=0x63 },
-    { machine="enduror", value=0x52 },
-    { machine="hangon", value=0xE4 },
+    { machine="sharrier", value=0x4A },
+    { machine="enduror", value=0x3C },
+    { machine="hangon", value=0x58 },
 ]
 
 [buttons]

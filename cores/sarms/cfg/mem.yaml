@@ -8,6 +8,7 @@ clocks:
       outputs:
         - cen4
 audio:
+  gain: 0.5
   rsum: 200k
   channels:
     - { name: psg0, module: jt03_psg, rsum: 56k }

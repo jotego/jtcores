@@ -122,7 +122,7 @@ order=[
 [Audio]
 volume = [
     { machine="bigkarnk", value=0x72 },
-    { machine="biomtoy", value=0xFF },
-    { machine="squash", value=0xFF },
-    { machine="thoop", value=0x96 },
+    { machine="biomtoy", value=0xBD },
+    { machine="squash", value=0x87 },
+    { machine="thoop", value=0x70 },
 ]

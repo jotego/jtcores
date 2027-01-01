@@ -81,7 +81,7 @@ order = [
 
 [Audio]
 volume = [
-    { machine="rastan", value=0x28 },
-    { machine="rbisland", value=0x3F },
-    { machine="rbislande", value=0x34 },
+    { machine="rastan", value=0x1F },
+    { machine="rbisland", value=0x29 },
+    { machine="rbislande", value=0x28 },
 ]

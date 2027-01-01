@@ -7,7 +7,7 @@ skip.bootlegs=true
 
 [Audio]
 volume = [
-    { machine="hyperspt", value=0x9A },
+    { machine="hyperspt", value=0x70 },
     { machine="roadf", value=0x45 },
 ]
 

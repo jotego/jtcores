@@ -29,7 +29,7 @@ skip.setnames=[
 
 [Audio]
 volume = [
-    { machine="bublbobl", value=0x9F },
+    { machine="bublbobl", value=0x7A },
     { machine="tokio", value=0xAD },
 ]
 

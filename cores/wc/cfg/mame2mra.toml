@@ -52,5 +52,6 @@ order=["maincpu","sub","audiocpu","adpcm",
 
 [Audio]
 volume = [
-    { machine="gridiron", value=0xA5 },
+    { machine="gridiron", value=0x49 },
+    { machine="tehkanwc", value=0xC6 },
 ]

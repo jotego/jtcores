@@ -6,7 +6,7 @@ sourcefile=[ "sbasketb.cpp" ]
 
 [Audio]
 volume = [
-    { machine="sbasketb", value=0xE9 },
+    { machine="sbasketb", value=0x8E },
 ]
 
 [buttons]

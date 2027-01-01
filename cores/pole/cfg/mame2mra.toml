@@ -127,5 +127,5 @@ order=[
 [Audio]
 volume = [
     { machine="polepos", value=0x22 },
-    { machine="polepos2", value=0x24 },
+    { machine="polepos2", value=0x19 },
 ]

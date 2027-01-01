@@ -12,7 +12,7 @@ volume = [
     { machine="aliens", value=0x24 },
     { machine="crimfght", value=0x6A },
     { machine="gbusters", value=0x36 },
-    { machine="scontra", value=0xA6 },
+    { machine="scontra", value=0x82 },
     { machine="thunderx", value=0x1F },
 ]
 

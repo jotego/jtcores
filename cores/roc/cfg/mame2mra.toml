@@ -10,7 +10,7 @@ skip.setnames=[
 
 [Audio]
 volume = [
-    { machine="rocnrope", value=0x27 },
+    { machine="rocnrope", value=0x1E },
 ]
 
 [buttons]

@@ -16,6 +16,7 @@ clocks:
         - cen_oki
 
 audio:
+  gain: 1.5
   channels:
     # as dd2 no schematics, assuming same for dd2 - unverified
     - { name: fm,  module: jt51,   rsum: 30k }

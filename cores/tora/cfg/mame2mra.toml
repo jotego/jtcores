@@ -8,8 +8,8 @@ skip.Setnames=["bballs","bballsa","pushman","pushmana", "pushmans", "pushmant"]
 
 [Audio]
 volume = [
-    { machine="f1dream", value=0x22 },
-    { machine="tigeroad", value=0x31 },
+    { machine="f1dream", value=0x17 },
+    { machine="tigeroad", value=0x18 },
 ]
 
 [buttons]

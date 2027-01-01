@@ -95,7 +95,7 @@ rename = [
 fill=0
 PCBs = [
     {},
-    { machines=["aceattac","mjleague"] },
+    { machines=["aceattac","mjleague","sdi","tetris"] },
 ]
 data = [
     { pcb_id=true, offset=0 },
@@ -142,12 +142,14 @@ remove = [
 
 [Audio]
 volume = [
-    { machine="aceattac", value=0xC4 },
-    { machine="afighter", value=0x54 },
-    { machine="alexkidd", value=0xFF },
+    { machine="aceattac", value=0x8B },
+    { machine="afighter", value=0x78 },
+    { machine="alexkidd", value=0x71 },
     { machine="bodyslam", value=0x9C },
+    { machine="fantzone", value=0x57 },
     { machine="mjleague", value=0x97 },
     { machine="quartet", value=0x9C },
-    { machine="sdi", value=0xD4 },
+    { machine="sdi", value=0xAC },
     { machine="shinobi", value=0xEC },
+    { machine="tetris", value=0x93 },
 ]

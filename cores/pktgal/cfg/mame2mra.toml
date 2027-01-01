@@ -47,5 +47,5 @@ order=[ "maincpu", "audiocpu", "chars", "sprites", "proms" ]
 
 [Audio]
 volume = [
-    { machine="pcktgal", value=0xA3 },
+    { machine="pcktgal", value=0xE6 },
 ]

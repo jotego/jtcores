@@ -9,6 +9,7 @@ clocks:
         - cen3
         - cen1p5
 audio:
+  gain: 0.5
   channels:
     - { name: psg0, module: jt03_psg, rsum: 56k }
     - { name: psg1, module: jt03_psg, rsum: 56k }

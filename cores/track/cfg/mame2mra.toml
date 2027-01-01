@@ -18,7 +18,7 @@ parents = [
 
 [Audio]
 volume = [
-    { machine="trackfld", value=0xD7 },
+    { machine="trackfld", value=0x8E },
 ]
 
 [buttons]

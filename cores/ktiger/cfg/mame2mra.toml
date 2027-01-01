@@ -35,5 +35,6 @@ order = [
 
 [Audio]
 volume = [
+    { machine="fshark", value=0x62 },
     { machine="twincobr", value=0x63 },
 ]

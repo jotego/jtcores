@@ -59,8 +59,9 @@ order = [
 
 [Audio]
 volume = [
+    { machine="ballbros", value=0x53 },
     { machine="gigandes", value=0x63 },
-    { machine="kyustrkr", value=0xBD },
+    { machine="kyustrkr", value=0x8C },
     { machine="superman", value=0xEC },
     { machine="twinhawk", value=0x27 },
 ]
