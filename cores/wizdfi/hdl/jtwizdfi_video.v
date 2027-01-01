@@ -10,7 +10,7 @@ module jtwizdfi_video(
     input      [ 3:0] pf_cs,
     output     [15:0] pf1_cpu, pf2_cpu, pf3_cpu, pf4_cpu, rs_cpu,
     output     [ 9:0] obj1_ram_addr, obj2_ram_addr,
-    input      [15:0] obj1_ram_data, obj2_ram_data,
+    input      [47:0] obj1_ram_data, obj2_ram_data,
     output            gfx1_cs, gfx2_cs, gfx3_cs, gfx4_cs, obj1_cs, obj2_cs,
     output     [21:2] gfx1_addr, gfx2_addr, gfx3_addr, gfx4_addr, obj1_addr,
     output     [19:2] obj2_addr,
@@ -306,6 +306,7 @@ jtdeco56_rom #(
 );
 
 jtcninja_decospr #(
+    .PACKED_ORAM ( 1           ),
     .FIXED_FLASH ( FIXED_FLASH ),
     .CODEW       ( 15          ),
     .XBASE       ( 9'd304      ),
@@ -333,6 +334,7 @@ jtcninja_decospr #(
 );
 
 jtcninja_decospr #(
+    .PACKED_ORAM ( 1           ),
     .FIXED_FLASH ( FIXED_FLASH ),
     .CODEW       ( 13          ),
     .XBASE       ( 9'd304      ),

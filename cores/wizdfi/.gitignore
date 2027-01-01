@@ -6,3 +6,6 @@
 !/ver/wizdfire/mamedump.lua
 !/ver/game/replay.sh
 !/ver/game/rest2bin.sh
+!/ver/hdl/objsnap/.simunit
+!/ver/hdl/objsnap/gather.f
+!/ver/hdl/objsnap/test.v

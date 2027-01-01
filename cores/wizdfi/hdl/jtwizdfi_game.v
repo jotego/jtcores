@@ -14,7 +14,7 @@ wire [ 3:0] pf_cs;
 wire        cpu_rnw, work_cs, prot_cs, pal_cs, pal_copy, pal_busy, priority_we;
 wire [15:0] pf1_cpu, pf2_cpu, pf3_cpu, pf4_cpu, rs_cpu;
 wire [ 9:0] buf_addr1, buf_addr2;
-wire [15:0] buf_data1, buf_data2;
+wire [47:0] buf_data1, buf_data2;
 wire [ 7:0] latch_data;
 wire        latch_we;
 wire [12:0] prot_addr;
@@ -117,30 +117,30 @@ jtcninja_deco104 #(
     .snd_irq   ( latch_we    )
 );
 
-jtdeco_sprram u_sprite_buffer1(
-    .rst        ( rst            ),
-    .clk        ( clk            ),
-    .cen        ( 1'b1           ),
-    .buffered   ( 1'b1           ),
-    .start      ( sprite_copy[0] ),
-    .busy       ( sprite_busy[0] ),
-    .ram_addr   ( objram1_addr   ),
-    .ram_data   ( objram1_dout   ),
-    .video_addr ( buf_addr1      ),
-    .video_data ( buf_data1      )
+wire sprite_publish = preVS && !(|sprite_busy) && !(|sprite_copy);
+
+jtwizdfi_objsnap u_sprite_buffer1(
+    .rst        ( rst              ),
+    .clk        ( clk              ),
+    .start      ( sprite_copy[0]   ),
+    .publish    ( sprite_publish   ),
+    .busy       ( sprite_busy[0]   ),
+    .ram_addr   ( objram1_addr     ),
+    .ram_data   ( objram1_dout     ),
+    .video_slot ( buf_addr1[9:2]   ),
+    .video_data ( buf_data1        )
 );
 
-jtdeco_sprram u_sprite_buffer2(
-    .rst        ( rst            ),
-    .clk        ( clk            ),
-    .cen        ( 1'b1           ),
-    .buffered   ( 1'b1           ),
-    .start      ( sprite_copy[1] ),
-    .busy       ( sprite_busy[1] ),
-    .ram_addr   ( objram2_addr   ),
-    .ram_data   ( objram2_dout   ),
-    .video_addr ( buf_addr2      ),
-    .video_data ( buf_data2      )
+jtwizdfi_objsnap u_sprite_buffer2(
+    .rst        ( rst              ),
+    .clk        ( clk              ),
+    .start      ( sprite_copy[1]   ),
+    .publish    ( sprite_publish   ),
+    .busy       ( sprite_busy[1]   ),
+    .ram_addr   ( objram2_addr     ),
+    .ram_data   ( objram2_dout     ),
+    .video_slot ( buf_addr2[9:2]   ),
+    .video_data ( buf_data2        )
 );
 
 jtwizdfi_palette u_palette(
