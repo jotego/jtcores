@@ -11,7 +11,7 @@ import (
 
 func vivadoTiming(dir string) seed_timing {
 	timing := seed_timing{setup: "n/a", hold: "n/a", recovery: "n/a"}
-	report, err := find_seed_report(dir, "_timing_summary_routed.rpt")
+	report, err := find_seed_report(dir, "_timing_summary_postroute_physopted.rpt")
 	if err != nil {
 		return timing
 	}

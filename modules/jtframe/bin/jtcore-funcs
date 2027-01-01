@@ -495,7 +495,7 @@ compile_gamebub() {
 }
 
 check_gamebub_timing() {
-    local rpt="$GAMEBUB_PROJECT/JTCore-gamebub_rev4.runs/impl_1/top_handheld_timing_summary_routed.rpt"
+    local rpt="$GAMEBUB_PROJECT/JTCore-gamebub_rev4.runs/impl_1/top_handheld_timing_summary_postroute_physopted.rpt"
     if [[ -s "$rpt" ]]; then
         grep -m 1 -A2 'WNS(ns)' "$rpt"
         # Positive slack only covers constrained paths.

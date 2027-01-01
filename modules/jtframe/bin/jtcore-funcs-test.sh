@@ -189,7 +189,7 @@ EOF
     local project=$entry_root/cores/probe/gamebub
     local build=$project/build/JTCore-gamebub_rev4
     local impl=$build/JTCore-gamebub_rev4.runs/impl_1
-    local timing=$impl/top_handheld_timing_summary_routed.rpt
+    local timing=$impl/top_handheld_timing_summary_postroute_physopted.rpt
     local package=$entry_root/release/gamebub/cores/JTFRAME.PROBE
     mkdir -p "$impl" "$project/metadata"
     echo bitstream > "$build/JTCore-gamebub_rev4.bit"
@@ -204,6 +204,8 @@ EOF
         if "$jtcore_path" probe -t gamebub --skip > "$LOG" 2>&1; then exit 1; fi
         grep -q 'No completed Game Bub build' "$LOG"
         echo JTPROBE > "$project/.jtcore-complete"
+        # A passing intermediate report must never qualify the final bitstream.
+        echo 'All user specified timing constraints are met.' > "$impl/top_handheld_timing_summary_routed.rpt"
         if "$jtcore_path" probe -t gamebub --skip > "$LOG" 2>&1; then exit 1; fi
         grep -q 'Vivado timing report' "$LOG"
         echo 'Timing constraints are not met.' > "$timing"

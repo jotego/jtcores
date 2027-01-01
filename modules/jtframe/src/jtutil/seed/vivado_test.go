@@ -44,11 +44,12 @@ Clock WNS(ns) TNS(ns) TNS Failing Endpoints TNS Total Endpoints WHS(ns) THS(ns)
 `
 	const dest = "gamebub/cores/JTFRAME.PROBE/"
 	files := map[string]string{
-		"probe_timing_summary_routed.rpt": timing,
-		"probe_utilization_placed.rpt":    usage,
-		"top.bit":                         "bitstream",
-		"core.json":                       "metadata",
-		".jtcore-release":                 "top.bit\t" + dest + "jtprobe.bit\ncore.json\t" + dest + "core.json\n",
+		"probe_timing_summary_routed.rpt":              "Timing constraints are not met.",
+		"probe_timing_summary_postroute_physopted.rpt": timing,
+		"probe_utilization_placed.rpt":                 usage,
+		"top.bit":                                      "bitstream",
+		"core.json":                                    "metadata",
+		".jtcore-release":                              "top.bit\t" + dest + "jtprobe.bit\ncore.json\t" + dest + "core.json\n",
 	}
 	for name, data := range files {
 		if err := os.WriteFile(filepath.Join(job.builddir, name), []byte(data), 0600); err != nil {
@@ -76,7 +77,7 @@ Clock WNS(ns) TNS(ns) TNS Failing Endpoints TNS Total Endpoints WHS(ns) THS(ns)
 
 func TestVivadoIncompleteReports(t *testing.T) {
 	dir := t.TempDir()
-	if err := os.WriteFile(filepath.Join(dir, "top_timing_summary_routed.rpt"), []byte(" WNS(ns) WHS(ns)\n----\n"), 0600); err != nil {
+	if err := os.WriteFile(filepath.Join(dir, "top_timing_summary_postroute_physopted.rpt"), []byte(" WNS(ns) WHS(ns)\n----\n"), 0600); err != nil {
 		t.Fatal(err)
 	}
 	if got := vivadoTiming(dir); got.setup != "n/a" {

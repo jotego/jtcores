@@ -43,8 +43,8 @@ wire [15:0] ln_pxl,ln_dout,sram_dataOut;
 wire [1:0] sram_writeMaskN;
 wire [17:0] sram_address;
 wire [15:0] sram_dataIn;
-// Exercise the pad budgets in syn/sram_lf.xdc, including late DQ release.
-gamebub_sram_pins #(.OUT_NS(7.25), .OE_NS(5.75), .IN_NS(5.4)) sram(.*);
+// Exercise the separate write data and DQ release limits in sram_lf.xdc.
+gamebub_sram_pins #(.OUT_NS(7.25), .DATA_NS(16.0), .OE_NS(5.75), .IN_NS(5.4)) sram(.*);
 jtframe_gamebub_lf dut(.*);
 integer writes=0, reads=0;
 reg sparse=0;

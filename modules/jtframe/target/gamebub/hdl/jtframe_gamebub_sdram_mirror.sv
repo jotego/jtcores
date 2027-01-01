@@ -175,7 +175,9 @@ always @(posedge clk) begin
 end
 
 reg [3:0] lru;
+wire can_issue = !starting && maintenance==NOP;
 wire [21:0] word_addr [0:3];
+wire [12:0] pin_addr [0:3];
 wire [2:0] op [0:3];
 wire [1:0] select_chip [0:3];
 wire [3:0] row_request, data_request, bus_ready;
@@ -185,18 +187,20 @@ for (genvar n=0; n<4; n++) begin : lane
     jtframe_gamebub_ram_map #(.BANK(n)) u_map(.addr(word_addr[n]), .ram(ram));
     wire writing = prog_en ? prog_wr : write_req[n];
     wire broadcast = prog_en && prog_wr && !ram;
-    // Keep an open row on a hit. Fill the empty copy first on a miss,
-    // then evict the less recently read row. RAM always belongs to chip 0.
-    wire hit0 = active[n]   && row[n]   == word_addr[n][21:9];
-    wire hit1 = active[n+4] && row[n+4] == word_addr[n][21:9];
+    // Compare both address sources in parallel. Keep prog_en out of
+    // the 13-bit comparisons on the request-to-command path.
+    wire hit0 = active[n]   && (prog_en ? row[n]   == prog_addr[21:9] : row[n]   == address[n][21:9]);
+    wire hit1 = active[n+4] && (prog_en ? row[n+4] == prog_addr[21:9] : row[n+4] == address[n][21:9]);
+    // On a miss fill the empty copy first, then evict the less recently
+    // read row. RAM always belongs to chip 0.
     wire prefer1 = active[n]!=active[n+4] ? active[n] : lru[n];
-    wire chip = !ram && !writing && !parked[1] &&
-                (parked[0] || (!hit0 && (hit1 || prefer1)));
+    wire can_use1 = !ram && !writing && !parked[1];
+    wire chip = can_use1 && (parked[0] || (!hit0 && (hit1 || prefer1)));
     assign select_chip[n] = broadcast ? 2'b11 : (chip ? 2'b10 : 2'b01);
 
-    // A broadcast download has to prepare both copies before one WRITE
-    // and one ACK. PRE both if a previous request left mismatched rows.
-    wire hit = broadcast ? hit0 && hit1 : chip ? hit1 : hit0;
+    // Check hits in parallel with chip selection. A broadcast needs both
+    // copies ready for one WRITE and one ACK. PRE both on a mismatch.
+    wire hit = broadcast ? hit0 && hit1 : (!parked[0] && hit0) || (can_use1 && hit1);
     wire opened = broadcast ? active[n] || active[n+4] : chip ? active[n+4] : active[n];
     wire [1:0] wait_bank = {delay_bank[n+4]!=0,delay_bank[n]!=0} | parked;
     wire [1:0] wait_pre = {min_open[n+4]!=0,min_open[n]!=0};
@@ -209,6 +213,12 @@ for (genvar n=0; n<4; n++) begin : lane
                              (!auto_close[n] || !(|(select_chip[n] & wait_ap)));
     assign bus_ready[n] = writing ? write_wait==0 :
                           read_wait==0 || (read_wait==1 && last_chip==chip);
+
+    // Format each lane's address while arbitrating. PRE selects just
+    // this bank (A10 low), ACT needs the row, RD/WR use the column.
+    assign pin_addr[n] = can_issue && row_request[n] ?
+                         (opened ? 13'd0 : word_addr[n][21:9]) :
+                         {2'd0,auto_close[n],1'b0,word_addr[n][8:0]};
 end
 
 // Match JTFRAME's fixed BA0 > BA1 > BA2 > BA3 priority. Reserve the
@@ -218,9 +228,7 @@ wire [3:0] data_grant = data_request & {~|data_request[2:0], ~|data_request[1:0]
                                         ~data_request[0], 1'b1};
 wire [3:0] ready = row_request | (data_grant & bus_ready);
 wire [1:0] lane_id = ready[0] ? 2'd0 : ready[1] ? 2'd1 : ready[2] ? 2'd2 : 2'd3;
-wire [21:0] addr = word_addr[lane_id];
-wire ap = auto_close[lane_id];
-wire issuing = !starting && maintenance==NOP && |ready;
+wire issuing = can_issue && |ready;
 wire [2:0] command = issuing ? op[lane_id] : maintenance;
 wire [1:0] selected = issuing ? select_chip[lane_id] :
                       command==MRS ? (state==MODE1 ? 2'b10 : 2'b01) :
@@ -297,10 +305,8 @@ always @(posedge clk) begin
     {sdram_nras,sdram_ncas,sdram_nwe} <= rst ? NOP : command;
     sdram_ncs <= rst ? 2'b00 : ~selected;
     sdram_ba <= issuing ? lane_id : 2'b00;
-    sdram_a <= command==ACT ? addr[21:9] :
-               command==MRS ? mode :
-               command==PRE ? {2'd0,!issuing,10'd0} :
-                              {2'd0,ap,1'b0,addr[8:0]};
+    sdram_a <= maintenance==MRS ? mode :
+               maintenance==PRE ? 13'h400 : pin_addr[lane_id];
     {sdram_dqmh,sdram_dqml} <= rst || starting ? 2'b11 :
                                command==WR ? (prog_en ? prog_dsn : mask[lane_id]) : 2'b00;
     dq_oe <= !rst && command==WR;

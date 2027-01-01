@@ -248,7 +248,15 @@ module sdram_tb #(
                 do @(negedge clk); while (!prog_ack);
                 prog_wr = 0;
             end
+        if (MIRROR) begin
+            // Leave different rows open. The programming read below must
+            // hit row 0 even though BA3 still presents gameplay row 1.
+            prog_en = 0;
+            read_page(3,0);
+            read_page(3,1);
+        end
         @(negedge clk);
+        prog_en = 1;
         prog_rd = 1;
         prog_addr = 0;
         do @(negedge clk); while (!prog_ack);

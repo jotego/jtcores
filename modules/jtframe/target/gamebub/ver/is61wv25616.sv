@@ -67,7 +67,7 @@ endmodule
 // one run. DQ starts driving early and releases late, OE can enable the
 // chip immediately and the chip can keep driving for 4 ns after OE rises.
 module gamebub_sram_pins #(
-    parameter real OUT_NS, OE_NS, IN_NS
+    parameter real OUT_NS, OE_NS, IN_NS, DATA_NS=OUT_NS
 ) (
     input wire [17:0] sram_address,
     input wire sram_ceN, sram_oeN, sram_weN, sram_dataDir,
@@ -77,7 +77,7 @@ module gamebub_sram_pins #(
 );
     localparam real BOARD = 0.5;
     wire [17:0] #(OUT_NS + BOARD) addr = sram_address;
-    wire [15:0] #(OUT_NS + BOARD) data = sram_dataOut;
+    wire [15:0] #(DATA_NS + BOARD) data = sram_dataOut;
     wire #(2.0, OUT_NS + BOARD) drive = sram_dataDir;
     wire #(2.0, OUT_NS + BOARD) we_n = sram_weN;
     wire #(OE_NS + BOARD) oe_n = sram_oeN;
