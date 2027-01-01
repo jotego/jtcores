@@ -49,7 +49,7 @@ embed=["key"]
 # audio gain in cps15/cfg/audio.yaml
 PCBs=[
     {},
-    { machines=["choko","csclub","megaman2","msh","qndream","vsav"] },
+    { machines=["choko","csclub","msh","qndream","vsav"] },
 ]
 data=[
     { pcb_id=true, offset=41 },
@@ -174,26 +174,30 @@ nvram = { defaults=[
 
 [Audio]
 volume = [
-    { machine="avsp", value=0xAF },
-    { machine="choko", value=0xFF },
-    { machine="csclub", value=0xFF },
+    { machine="19xx", value=0x65 },
+    { machine="armwar", value=0x5C },
+    { machine="avsp", value=0x3D },
+    { machine="choko", value=0xC4 },
+    { machine="csclub", value=0xBD },
     { machine="ddsom", value=0xFF },
-    { machine="dimahoo", value=0x5F },
+    { machine="dimahoo", value=0x41 },
+    { machine="gigawing", value=0x39 },
     { machine="jyangoku", value=0xE9 },
-    { machine="megaman2", value=0xB6 },
+    { machine="megaman2", value=0xA3 },
     { machine="mpang", value=0x4E },
-    { machine="msh", value=0xA6 },
+    { machine="msh", value=0x74 },
     { machine="nwarr", value=0xB1 },
-    { machine="progear", value=0xFF },
-    { machine="qndream", value=0xC2 },
+    { machine="progear", value=0x53 },
+    { machine="qndream", value=0x6B },
     { machine="ringdest", value=0x5C },
     { machine="sfa3", value=0xA5 },
-    { machine="sgemf", value=0xD7 },
+    { machine="sgemf", value=0x98 },
     { machine="spf2t", value=0x35 },
-    { machine="vhunt2", value=0xFF },
-    { machine="vsav", value=0xAB },
+    { machine="vhunt2", value=0xC4 },
+    { machine="vsav", value=0x69 },
     { machine="vsav2", value=0xFF },
-    { machine="xmvsf", value=0x58 },
+    { machine="xmcota", value=0xCD },
+    { machine="xmvsf", value=0x8F },
 ]
 
 [[ROM.patch_sources]]

@@ -155,9 +155,10 @@ nvram = { defaults=[
 
 [Audio]
 volume = [
+    { machine="dino", value=0x62 },
     { machine="mbombrd", value=0xA9 },
-    { machine="punisher", value=0xFF },
+    { machine="punisher", value=0x7B },
     { machine="slammast", value=0xAB },
-    { machine="wof", value=0xC0 },
-    { machine="wofch", value=0xB1 },
+    { machine="wof", value=0x74 },
+    { machine="wofch", value=0x79 },
 ]
