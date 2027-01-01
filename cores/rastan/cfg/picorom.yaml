@@ -11,7 +11,6 @@ bustest:
       odd: "IC30"
       chip: "27C512 (64 KiB, 28-pin DIP)"
       pins: 28
-      rom_offset: 8
       word_swap: true
     ram: {base: 0x100000, size: 0x4000}
     watchdog: {addr: 0x3c0000, access: "write.w", why: "0x3C0000 write (MAME opwolf.cpp nopw 'watchdog ??', same address as Rastan's watchdog). Not traced on the Op Wolf sheets. The FPGA core does not decode it. Kicked once per case."}
@@ -35,7 +34,7 @@ bustest:
       - "C-CHIP: never touch 0x0F0000-0x0FFFFF (C-chip RAM/ASIC, mirrored)."
       - "The C-chip runs from its own 12 MHz clock and is left alone; the 68000 keeps SR=0x2700."
       - "Do not touch: 0x380000-0x380003 writes (sprite control, coin), 0x3A0000 (gun inputs, harmless but unneeded), 0x3E0000-0x3E0003 (PC060HA sound), 0xC10000-0xC1FFFF, 0xC20000-0xC50003 (PC080SN scroll/control)."
-      - "Tile 0xC00100 = PC080SN BG tile RAM (one garbage tile); object 0xD00100 = PC090OJ sprite RAM (one stray sprite possible). .rom: 8-byte header (bytes 1/2 = gun offsets), maincpu byte-swapped at offset 8: SSP=0x00104000 PC=0x00000484."
+      - "Tile 0xC00100 = PC080SN BG tile RAM (one garbage tile); object 0xD00100 = PC090OJ sprite RAM (one stray sprite possible). .rom: header bytes 1/2 = gun offsets, maincpu byte-swapped after the header: SSP=0x00104000 PC=0x00000484."
   rastsaga:
     board: "Rastan Saga (Taito, main PCB W51C0179A schematic 'RASTAN')"
     cpu: m68k
@@ -46,7 +45,6 @@ bustest:
       odd: "IC7"
       chip: "27C512 (64 KiB, 28-pin DIP)"
       pins: 28
-      rom_offset: 8
       word_swap: true
     ram: {base: 0x10c000, size: 0x4000}
     watchdog: {addr: 0x3c0000, access: "write.w", why: "0x3C0000 write with /LDS (MAME rastan.cpp watchdog reset16_w; PAL decode 0011110). On the sibling Rainbow Islands board (KiCad risle) this write clears a 74LS393 counter clocked by /VBL whose bit 7 resets the board (~128 frames, ~2 s); the Rastan sheet was not traced. The FPGA core does not decode it (wdog_cs commented out). gen_test kicks once per case: plenty."}
@@ -68,7 +66,7 @@ bustest:
       - "DTACK = MDTACK (PAL, all of 0x000000-0x3FFFFF) AND /SDTA (PC080SN) AND /ODTA (PC090OJ)."
       - "Tile address 0xC00100 is PC080SN BG tile RAM (writes leave one garbage tile); object 0xD00100 is PC090OJ sprite RAM (may show one stray sprite)."
       - "Do not touch: 0x380000 (sprite palette bank, PC050 coin counters/lockout), 0x3A0000 (M INT / SUB RESET to the external connector), 0x3E0000-0x3E0003 (PC060HA sound), 0x350008, 0xC20000-0xC50003 (PC080SN scroll/control)."
-      - "Keep SR=0x2700 (IRQ5 from VBL). .rom: 8-byte JTFRAME header, maincpu byte-swapped at offset 8: bytes 10 00 00 de 03 00 00 a0 match b04-31.7 (10 00 03 00) as odd bytes."
+      - "Keep SR=0x2700 (IRQ5 from VBL). .rom: maincpu byte-swapped after the header: bytes 10 00 00 de 03 00 00 a0 match b04-31.7 (10 00 03 00) as odd bytes."
   rbisland:
     board: "Rainbow Islands (Taito, C-Chip B22-15)"
     cpu: m68k
@@ -79,7 +77,6 @@ bustest:
       odd: "IC20"
       chip: "27C512 (64 KiB, 28-pin DIP)"
       pins: 28
-      rom_offset: 8
       word_swap: true
     ram: {base: 0x10c000, size: 0x4000}
     watchdog: {addr: 0x3c0000, access: "write.w", why: "0x3C0000 write with /LDS: IC57 74LS138 O2 (/WATCHDOG, A19=1, A18=1, A17=0, write, /IO, /LDS) AND /RESET (IC40) clears the IC8 74LS393 counter (through solder jumper JP1, bridged) clocked by /VBL; its bit 7 drives /RST (IC40.11) after ~128 frames (~2 s). MAME nopw 'watchdog?'. The FPGA core does not decode it. Kicked once per case."}
@@ -102,4 +99,4 @@ bustest:
       - "C-CHIP: never touch 0x800000-0x8FFFFF (TC0030CMD RAM/ASIC)."
       - "Do not touch: 0x3A0000 (sprite control), 0x390000/0x3B0000 (DIP reads, harmless but unneeded), 0x3E0000-0x3E0003 (PC060HA sound), 0x3C0004+ , 0xC20000-0xC50003 (PC080SN scroll/control)."
       - "Tile 0xC00100 = PC080SN BG RAM (one garbage tile), object 0xD00100 = PC0900J sprite RAM (one stray sprite possible)."
-      - "Keep SR=0x2700 (IRQ4 from VBL). .rom: 8-byte header, maincpu byte-swapped at offset 8: SSP=0x0010FFFC PC=0x00000F80."
+      - "Keep SR=0x2700 (IRQ4 from VBL). .rom: maincpu byte-swapped after the header: SSP=0x0010FFFC PC=0x00000F80."

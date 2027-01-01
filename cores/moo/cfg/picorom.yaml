@@ -11,7 +11,6 @@ bustest:
       odd: "Q6 (original board, KiCad Q6)"
       chip: "27C020 (MAME 151b01.q5 / 151eab02.q6; KiCad symbol says 27C010)"
       pins: 32
-      rom_offset: 16
       word_swap: true
     ram: {base: 0x180000, size: 0x4000}
     watchdog: {addr: 0xde000, access: "write.w", value: 0x402, why: "control2 0x0DE000 (MAME moo control2_w): bit 10 = watchdog, bit 1 = EEPROM /CS (kept high = deselected), IRQ enables (bits 5, 11) and sprite ROM readout (bit 8) kept 0. Unknown whether the watchdog needs bit 10 to toggle; gen_test always writes the same value once per case and every ~5 ms."}

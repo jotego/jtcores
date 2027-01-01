@@ -237,13 +237,13 @@ def write_mra(path: Path, target: dict[str, str], crc: int) -> None:
             {header_banks}
             FF FF 00 00 00 00 00 00
             B5 FE 05 3E FC 03 92 5A
-            00 00 00 00 00 00 00 00
+            00 00 00 00 80 00 00 00
         </part>
         <!-- {target["rom_comment"]} - starts at 0x0 - length 0x80000 (19 bits) -->
         <part name="{target["part"]}" crc="{crc:08x}"/>
 {extra_rom_parts}    </rom>
     <rom index="1">
-        <part>00 80</part>
+        <part>00 00</part>
     </rom>
 </misterromdescription>
 """,

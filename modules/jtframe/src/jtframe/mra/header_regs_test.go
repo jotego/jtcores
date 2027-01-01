@@ -64,16 +64,17 @@ func Test_header_register_overlap(t *testing.T) {
 		length     int
 		regs       []HeaderReg
 	}{
-		{"separate bits", "", 16, []HeaderReg{{Name: "a", Pos: "15[0]", Values: value}, {Name: "b", Pos: "15[2:1]", Values: value}}},
-		{"same bit", "a and b overlap at 15[1]", 16, []HeaderReg{{Name: "a", Pos: "15[1:0]"}, {Name: "b", Pos: "15[3:1]"}}},
-		{"parts of one register", "overlap", 16, []HeaderReg{{Name: "a", Pos: "15[1:0],15[1]"}}},
-		{"value on data", "header.data", 16, []HeaderReg{{Name: "a", Pos: "13[0]", Values: value}}},
-		{"value on the PCB index", "header.data", 16, []HeaderReg{{Name: "a", Pos: "14[7]", Values: value}}},
-		{"value on the offset table", "header.offset", 16, []HeaderReg{{Name: "a", Pos: "3[0]", Values: value}}},
-		{"value on the offset table padding", "header.offset", 16, []HeaderReg{{Name: "a", Pos: "9[0]", Values: value}}},
-		{"data read by a register", "", 16, []HeaderReg{{Name: "a", Pos: "13[0]"}, {Name: "pcb", Pos: "14[2:0]"}}},
-		{"out of the header", "does not fit", 16, []HeaderReg{{Name: "a", Pos: "16[0]"}}},
-		{"last byte", "", 256, []HeaderReg{{Name: "a", Pos: "255[0]", Values: value}}},
+		{"separate bits", "", 20, []HeaderReg{{Name: "a", Pos: "15[0]", Values: value}, {Name: "b", Pos: "15[2:1]", Values: value}}},
+		{"same bit", "a and b overlap at 15[1]", 20, []HeaderReg{{Name: "a", Pos: "15[1:0]"}, {Name: "b", Pos: "15[3:1]"}}},
+		{"parts of one register", "overlap", 20, []HeaderReg{{Name: "a", Pos: "15[1:0],15[1]"}}},
+		{"value on data", "header.data", 20, []HeaderReg{{Name: "a", Pos: "13[0]", Values: value}}},
+		{"value on the PCB index", "header.data", 20, []HeaderReg{{Name: "a", Pos: "14[7]", Values: value}}},
+		{"value on the offset table", "header.offset", 20, []HeaderReg{{Name: "a", Pos: "3[0]", Values: value}}},
+		{"value on the offset table padding", "header.offset", 20, []HeaderReg{{Name: "a", Pos: "9[0]", Values: value}}},
+		{"data read by a register", "", 20, []HeaderReg{{Name: "a", Pos: "13[0]"}, {Name: "pcb", Pos: "14[2:0]"}}},
+		{"out of the header", "does not fit", 20, []HeaderReg{{Name: "a", Pos: "16[0]"}}},
+		{"last byte", "", 256, []HeaderReg{{Name: "a", Pos: "251[0]", Values: value}}},
+		{"first byte of the JTFRAME block", "does not fit", 20, []HeaderReg{{Name: "a", Pos: "16[7:0]"}}},
 		{"header too long", "256 bytes", 260, []HeaderReg{{Name: "a", Pos: "15[0]"}}},
 	} {
 		hdr := HeaderCfg{len: tc.length, Registers: tc.regs, Data: data, Offset: table}

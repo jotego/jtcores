@@ -11,7 +11,6 @@ bustest:
       odd: "D16 (MAME program.d16 on REF.922804/2)"
       chip: "even th18dea1.040 = 27C040, odd th161eb4.020 = 27C020"
       pins: 32
-      rom_offset: 8
       word_swap: true
     ram: {base: 0xff8000, size: 0x4000}
     watchdog: {addr: 0x10800c, access: "write.w", why: "MAME thoop_map 0x10800C: INT 6 ACK / watchdog timer (write). Timeout unknown; the test kicks it once per case and every ~5 ms while waiting."}
@@ -31,7 +30,7 @@ bustest:
       - "Plain MC68000P10 at 12 MHz, no protection MCU on Thunder Hoop (only the video RAM write encryption, which only scrambles data)."
       - "A Thunder Hoop 5-title multigame board may be a different PCB with another ROM layout, so check the program ROM labels (th18dea1.040 / th161eb4.020, 'program.d18' / 'program.d16') before removing chips. vram_wr writes 0x5A5A to tile 0 of the video RAM (harmless, the screen is not set up)."
       - "Do not touch: 0x108000-0x108007 (scroll registers, harmless but unneeded), 0x70000B (coin lockout/counters via 74LS259), 0x70000D (OKI bank), 0x70000F (OKI6295 commands)."
-      - "Core decoder: ROM 0x000000-0x0FFFFF, VRAM 0x100000-0x103FFF, palette 0x200000-0x2007FF, sprites 0x440000-0x440FFF, I/O 0x7000xx, RAM 0xFF0000-0xFFFFFF; no core wait states besides SDRAM. .rom: 8-byte JTFRAME header, reset vector SSP=0 PC=0x400 stored byte-swapped at 0x08."
+      - "Core decoder: ROM 0x000000-0x0FFFFF, VRAM 0x100000-0x103FFF, palette 0x200000-0x2007FF, sprites 0x440000-0x440FFF, I/O 0x7000xx, RAM 0xFF0000-0xFFFFFF; no core wait states besides SDRAM. .rom: reset vector SSP=0 PC=0x400 stored byte-swapped after the header."
       - "PCB 2026-11-21: every work RAM access hung because the odd-lane PicoROM had pin 2 (ROM A16) shorted to ground, holding CPU A17 low (0xFFxxxx became 0xFDxxxx). Video RAM, palette, sprite and I/O cases (A17 = 0) were valid. Re-measure the RAM cases with healthy units."
   wrally:
     board: "World Rally (Gaelco REF.930217 / REF.930705, DS5002FP protection)"
@@ -43,7 +42,6 @@ bustest:
       odd: "C22"
       chip: "M27C4001 (MAME invers_taula_c23_coche_8-11-93_e.bin / ..._c22_..._o.bin)"
       pins: 32
-      rom_offset: 8
       word_swap: true
     ram: {base: 0xfec000, size: 0x4000}
     watchdog: {addr: 0x10800c, access: "write.w", why: "MAME wrally maps 0x10800C as 'CLR INT Video' (nopw); no watchdog is documented. Kicking it is harmless."}

@@ -11,7 +11,6 @@ bustest:
       odd: "4H"
       chip: "27C010"
       pins: 32
-      rom_offset: 16
       word_swap: true
     ram: {base: 0x100000, size: 0x4000}
     watchdog: {addr: 0x124000, access: "write.w", why: "0x124000: 7E 74LS138 Y4 'AFE' (AFR, watchdog) in the PDF schematic; MAME reset16_w. KiCad leaves 7E O4 unconnected (incomplete drawing). Timeout not measured; kick between every test loop. Not decoded by the core."}
@@ -41,7 +40,6 @@ bustest:
       chip: "27C020"
       pins: 32
       comms_lane: odd
-      rom_offset: 16
       word_swap: true
     ram: {base: 0x104000, size: 0x4000}
     watchdog: {addr: 0x1c0400, access: "write.w", why: "0x1C0400: 13G (KiCad G13) 74LS138 O4 = /AFR, gated by /IO and PDS, so any read or write strobes it. MAME uses reset16_r/w. Timeout not measured; kick between every test loop (keep each loop well under one frame, ~16 ms). Not decoded by the core (no chip select, zero-wait DTACK)."}

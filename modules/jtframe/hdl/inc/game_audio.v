@@ -93,7 +93,7 @@ jtframe_rcmix #(
     .g3     ( {{ $ch3.Gain }} ), // {{ gain2dec $ch3.Gain }} {{with $ch3.Name}} {{.}}{{end}}
     .g4     ( {{ $ch4.Gain }} ), // {{ gain2dec $ch4.Gain }} {{with $ch4.Name}} {{.}}{{end}}
     .g5     ( {{ $ch5.Gain }} ), // {{ gain2dec $ch5.Gain }} {{with $ch5.Name}} {{.}}{{end}}{{end}}
-    .gain   ( snd_vol   ),
+    .gain   ( snd_gain  ),
     .mixed  ({{ if .Stereo }}{ snd_left, snd_right}{{else}} snd       {{end}}),
     .peak   ( snd_peak  ),
     .vu     ( snd_vu    )

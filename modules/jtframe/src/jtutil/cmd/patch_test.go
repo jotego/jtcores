@@ -35,11 +35,14 @@ func Test_core_header_len(t *testing.T) {
 	t.Setenv("JTFRAME", filepath.Join(root, "modules", "jtframe"))
 	t.Setenv("CORES", filepath.Join(root, "cores"))
 	macros.MakeFromMap(map[string]string{})
-	if n, _ := core_header_len("1942"); n != 4 {
-		t.Fatalf("1942 header: got %d, want 4", n)
+	if n, _ := core_header_len("1942"); n != 12 {
+		t.Fatalf("1942 header: got %d, want 12", n)
 	}
-	if n, _ := core_header_len("gng"); n != 0 {
-		t.Fatalf("gng header: got %d, want 0", n)
+	if n, _ := core_header_len("gng"); n != 8 {
+		t.Fatalf("gng header: got %d, want 8", n)
+	}
+	if n, _ := core_header_len("ngp"); n != 0 {
+		t.Fatalf("ngp header: got %d, want 0", n)
 	}
 }
 

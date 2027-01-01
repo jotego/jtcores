@@ -79,7 +79,6 @@ jtframe_mister_dwnld u_dwnld(
     .ioctl_addr     ( ioctl_addr     ),
     .ioctl_dout     ( ioctl_dout     ),
     .core_mod       (                ),
-    .game_vol       (                ),
     .status         ( 32'd0          ),
     .dipsw          (                ),
     .cheat          (                ),

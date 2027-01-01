@@ -5,7 +5,7 @@ module jtcps2_scoreprom(
     input         clk,
     input         header,
     input         ioctl_wr,
-    input  [ 5:0] ioctl_addr,
+    input  [ 7:0] ioctl_addr,
     input  [ 7:0] ioctl_dout,
 
     input         prom_we,
@@ -37,9 +37,9 @@ assign score_we       = score_prog ? (score_offset[0] ? 2'b01 : 2'b10) : 2'b00;
 always @(posedge clk) begin
     if(header && ioctl_wr) begin
         case(ioctl_addr)
-            6'd0: score_present    <= 0;
-            6'd8: score_start[7:0]  <= ioctl_dout;
-            6'd9: score_start[15:8] <= ioctl_dout;
+            8'd0: score_present    <= 0;
+            8'd8: score_start[7:0]  <= ioctl_dout;
+            8'd9: score_start[15:8] <= ioctl_dout;
             default: ;
         endcase
     end else if(score_prog && (&score_offset[11:0])) begin

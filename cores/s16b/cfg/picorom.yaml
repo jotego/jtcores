@@ -11,7 +11,6 @@ bustest:
       odd: "A1 (ROM board 171-5358)"
       chip: "27C512 (MAME epr-11299.a4 / epr-11298.a1)"
       pins: 28
-      rom_offset: 32
       word_swap: true
     ram: {base: 0xff0000, size: 0x4000}
     init:

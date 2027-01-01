@@ -38,15 +38,15 @@ func header_text(root *XMLNode) string {
 }
 
 func Test_header_embed(t *testing.T) {
-	// reference: key inside the stream, header of 44 bytes
+	// reference: key inside the stream, header of 44 bytes and the block
 	ref := MakeNode("misterromdescription")
-	cfg := embed_cfg(t, nil, []string{"key", "maincpu", "gfx"}, "44")
+	cfg := embed_cfg(t, nil, []string{"key", "maincpu", "gfx"}, "48")
 	if e := make_ROM(&ref, embed_machine(), cfg, &Args{}); e != nil {
 		t.Fatal(e)
 	}
-	// embedded: header of 64 bytes, 44 inline
+	// embedded: header of 68 bytes, 44 inline
 	emb := MakeNode("misterromdescription")
-	cfg = embed_cfg(t, []string{"key"}, []string{"maincpu", "gfx"}, "64")
+	cfg = embed_cfg(t, []string{"key"}, []string{"maincpu", "gfx"}, "68")
 	if e := make_ROM(&emb, embed_machine(), cfg, &Args{}); e != nil {
 		t.Fatal(e)
 	}
@@ -86,7 +86,7 @@ func Test_header_embed_missing_region_keeps_length(t *testing.T) {
 	m := embed_machine()
 	m.Rom = m.Rom[1:]
 	root := MakeNode("misterromdescription")
-	cfg := embed_cfg(t, []string{"key"}, []string{"maincpu", "gfx"}, "64")
+	cfg := embed_cfg(t, []string{"key"}, []string{"maincpu", "gfx"}, "68")
 	if e := make_ROM(&root, m, cfg, &Args{}); e != nil {
 		t.Fatal(e)
 	}
@@ -122,7 +122,7 @@ func Test_validate_header_embed(t *testing.T) {
 // the embedded region, so the 20 bytes of the key do not count
 func Test_header_embed_table(t *testing.T) {
 	root := MakeNode("misterromdescription")
-	cfg := embed_cfg(t, []string{"key"}, []string{"maincpu", "gfx"}, "64")
+	cfg := embed_cfg(t, []string{"key"}, []string{"maincpu", "gfx"}, "68")
 	cfg.Header.Offset.Bits = 0
 	if e := make_ROM(&root, embed_machine(), cfg, &Args{}); e != nil {
 		t.Fatal(e)
@@ -136,7 +136,7 @@ func Test_header_embed_table(t *testing.T) {
 // a listed start that does not fit in 16 bits after the shift is an error
 func Test_header_offset_overflow(t *testing.T) {
 	root := MakeNode("misterromdescription")
-	cfg := embed_cfg(t, nil, []string{"key", "maincpu", "gfx"}, "44")
+	cfg := embed_cfg(t, nil, []string{"key", "maincpu", "gfx"}, "48")
 	cfg.Header.Offset.Bits = 0
 	m := embed_machine()
 	m.Rom[1].Size = 0x10000 // gfx starts at 0x10014

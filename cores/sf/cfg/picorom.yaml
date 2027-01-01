@@ -11,7 +11,6 @@ bustest:
       odd: "1B"
       chip: "27C512 (MAME sfs19e / sfs22e, 64 KiB), 28-pin DIP"
       pins: 28
-      rom_offset: 8
       word_swap: true
     ram: {base: 0xff8000, size: 0x4000}
     cases:

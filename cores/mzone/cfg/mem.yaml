@@ -82,7 +82,7 @@ sdram:
           offset: OBJ_OFFSET
           gfx_sort: hvvvx
           # Limit sorting to the object ROM; character ROM follows it.
-          gfx_sort_en: "(ioctl_addr < `SCR_START)"
+          gfx_sort_en: "(ioctl_addr_noheader < `SCR_START)"
         -
           name: snd
           addr_width: 13

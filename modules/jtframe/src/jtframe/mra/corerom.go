@@ -60,6 +60,7 @@ func make_rom_parts(p *XMLNode, machine *MachineXML, cfg Mame2MRA, args *Args) e
 		if reg_k == embed_count { // embedded regions end here: the stream restarts at zero
 			header.embedded = pos
 			pos = 0
+			cfg.Header.add_block(p, cfg.game_volume(machine))
 		}
 		if slices.Contains(cfg.Header.Offset.Optional, reg) {
 			for _, rom := range machine.Rom {
@@ -137,9 +138,10 @@ func make_rom_parts(p *XMLNode, machine *MachineXML, cfg Mame2MRA, args *Args) e
 		}
 		fill_upto(&pos, start_pos+reg_cfg.Len, p)
 	}
-	if embed_count == len(regions) && embed_count > 0 {
+	if embed_count == len(regions) {
 		header.embedded = pos
 		pos = 0
+		cfg.Header.add_block(p, cfg.game_volume(machine))
 	}
 	previous.add_length(pos)
 	make_devROM(p, machine, cfg, &pos)

@@ -207,7 +207,6 @@ reg  [63:0]   board_status;
 wire          ps2_kbd_clk, ps2_kbd_data;
 wire          osd_shown;
 
-wire [ 7:0]   game_vol;
 wire [17:0]   core_mod;
 wire [ 3:0]   but_start, but_coin;
 
@@ -294,7 +293,6 @@ jtframe_pocket_base #(
     .spi_dio        ( spi_dio       ),
     .spi_clk        ( spi_clk       ),
     // audio
-    .game_vol       ( game_vol      ),
     .snd_sample     ( snd_sample    ),
     .snd_left       ( board_left    ),
     .snd_right      ( board_right   ),
@@ -436,7 +434,6 @@ jtframe_board #(
     .clk_dq         ( clk_rom         ),
     .clk_pico       ( clk_pico        ),
     .core_mod       ( core_mod        ),
-    .game_vol       ( game_vol        ),
     .black_frame    ( black_frame     ),
     // Sound
     .snd_lin        ( snd_left        ),

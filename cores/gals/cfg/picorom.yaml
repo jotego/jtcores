@@ -11,7 +11,6 @@ bustest:
       odd: "SUBIC6 (PAMERA-SUB)"
       chip: "27C010-size EPROM (MAME ver.2.0_pm_112-subic5 / ver.2.0_pm_111-subic6, 128 KiB), 32-pin assumed"
       pins: 32
-      rom_offset: 4
       word_swap: true
     ram: {base: 0x53c000, size: 0x4000}
     cases:
@@ -30,4 +29,4 @@ bustest:
       - "Protected boards (CALC1 ULA present) have a ULA watchdog: then add watchdog read.w 0xE00000 (the core models it, 180 frames, only for galpanicb/c) and run the matching core set."
       - "On the unprotected galpanic the CALC1 socket is empty, so the spec does not touch 0xE00000 (unknown DTACK there)."
       - "Do not write 0x400001 (OKI), 0x900000 (OKI bank/flip/framebuffer), 0xA00000 (coin counters/lockout)."
-      - "No schematic available: socket pin count and pinout are not verified. .rom: 4-byte header, maincpu byte-swapped at offset 4 (SSP=0x0053FFFE, PC=0x000004A2)."
+      - "No schematic available: socket pin count and pinout are not verified. .rom: maincpu byte-swapped after the header (SSP=0x0053FFFE, PC=0x000004A2)."

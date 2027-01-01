@@ -8,7 +8,7 @@ module jtcps1_romcfg(
     input            clk,
     input            header,
     input            prog_we,
-    input      [5:0] prog_addr,
+    input      [7:0] prog_addr,
     input      [7:0] prog_data,
     output reg [7:0] cfg_data,
     output reg       cfg_we,     // CPS-B configuration, bytes  8-39
@@ -24,9 +24,9 @@ always @(posedge clk) if( prog_we ) cfg_data <= prog_data;
 
 always @(posedge clk) begin
     if( prog_we ) begin
-        cfg_we <= header && prog_addr>=6'd8 && prog_addr<6'd40;
-        key_we <= header && prog_addr>=6'd44;
-        if( header && prog_addr>=6'd48 && prog_addr<6'd59 ) kabuki_sr <= 2'b11;
+        cfg_we <= header && prog_addr>=8'd8 && prog_addr<8'd40;
+        key_we <= header && prog_addr>=8'd44 && prog_addr<8'd64;
+        if( header && prog_addr>=8'd48 && prog_addr<8'd59 ) kabuki_sr <= 2'b11;
     end else begin
         cfg_we    <= 0;
         key_we    <= 0;

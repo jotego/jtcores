@@ -9,20 +9,13 @@ module jtframe_volume(
     input            peak,
     input            up,
     input            down,
-    input      [7:0] game_vol,
-    output reg [7:0] vol
+    output     [7:0] vol
 );
-
-localparam [7:0] UNSET=8'h0;
 
 reg lock, vs_l, peaked;
 reg [ 7:0] knob;
-reg [15:0] vol16;
 
-always @(posedge clk) begin
-    vol16 <= game_vol==UNSET ? {knob,8'd0} : knob*game_vol;
-    vol   <= vol16[15] ? 8'hff : vol16[14-:8];
-end
+assign vol = knob;
 
 always @(posedge clk) begin
     if( rst ) begin

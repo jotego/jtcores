@@ -57,7 +57,6 @@ wire dwnld_wait, ddram_rd;
 wire [26:0] dwnld_addr;
 wire [7:0] dwnld_dout;
 wire [17:0] core_mod;
-wire [7:0] game_vol;
 wire [31:0] dipsw, cheat;
 wire [7:0] ddram_burstcnt;
 wire [28:0] ddram_addr;
@@ -84,7 +83,6 @@ jtframe_mister_dwnld dwnld(
     .ioctl_addr       ( dwnld_addr   ),
     .ioctl_dout       ( dwnld_dout   ),
     .core_mod         ( core_mod     ),
-    .game_vol         ( game_vol     ),
     .status           ( 32'd0        ),
     .dipsw            ( dipsw        ),
     .cheat            ( cheat        ),

@@ -32,7 +32,6 @@ module jtframe_pocket_base #(parameter
     input           sdram_init,
     output          osd_shown,
     output     [17:0] core_mod,
-    output     [ 7:0] game_vol,
     input      [ 1:0] black_frame, rotate,
 
     output     [31:0] dipsw,
@@ -233,7 +232,6 @@ jtframe_pocket_cfg u_cfg(
     .dipsw_rst  ( dipsw_rst ),
     .core_mod   ( core_mod  ),
     .button_map ( button_map_rom ),
-    .game_vol   ( game_vol  ),
     .status     ( cfg_status     )
 );
 

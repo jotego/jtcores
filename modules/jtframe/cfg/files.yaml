@@ -124,6 +124,7 @@ jtframe:
       - jtframe_pole.v
       - jtframe_dcrm.v
       - jtframe_volume.v
+      - jtframe_gamevol.v
       - jtframe_vumeter.sv
       - jtframe_st2mono.v
       - jtframe_gainmux.v

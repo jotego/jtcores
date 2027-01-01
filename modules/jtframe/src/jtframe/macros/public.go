@@ -16,6 +16,8 @@ const JTFRAME_RELEASE = "JTFRAME_RELEASE"
 const JTFRAME_CREDITS = "JTFRAME_CREDITS"
 const JTFRAME_REGRESSION = "JTFRAME_REGRESSION"
 
+const HEADER_BLOCK = 4
+
 var macros map[string]string
 
 // macros defined without a value (FOO instead of FOO=1). Their value is "1"
@@ -193,6 +195,9 @@ func CheckMacros() error {
 	}
 	if IsSet("JTFRAME_HEADER") && GetInt("JTFRAME_HEADER")%4 != 0 {
 		return fmt.Errorf("jtframe: JTFRAME_HEADER must be a multiple of four for Analogue Pocket compatibility")
+	}
+	if header := GetInt("JTFRAME_HEADER"); IsSet("JTFRAME_HEADER") && (header < 8 || header > 256) {
+		return fmt.Errorf("jtframe: JTFRAME_HEADER must be between 8 and 256. The last %d bytes are reserved for JTFRAME", HEADER_BLOCK)
 	}
 	if e := check_integer("JTFRAME_WIDTH", "JTFRAME_HEIGHT", "JTFRAME_LF_HW", "JTFRAME_LF_VW"); e != nil {
 		return e

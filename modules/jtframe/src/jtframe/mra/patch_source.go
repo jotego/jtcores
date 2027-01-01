@@ -15,6 +15,7 @@ import (
 	"sync"
 
 	"jotego/jtframe/common"
+	"jotego/jtframe/macros"
 	"jotego/jtframe/xmlnode"
 )
 
@@ -63,8 +64,8 @@ func (args *Args) build_patch_sources(machines []ParsedMachine) (asset_errors, f
 			if source.Altversion == "" || source.Binaries == "" || source.Region == "" {
 				return nil, fmt.Errorf("CPS2 patch sources need an alternate name, binaries and a region")
 			}
-			if cfg.Header.len != 64 {
-				return nil, fmt.Errorf("CPS2 patch sources require a 64-byte ROM header, got %d", cfg.Header.len)
+			if cfg.Header.len < 64+macros.HEADER_BLOCK {
+				return nil, fmt.Errorf("CPS2 patch sources require a ROM header of %d bytes or more, got %d", 64+macros.HEADER_BLOCK, cfg.Header.len)
 			}
 		case "m68k":
 			if source.Altversion == "" && (source.Mister_only || source.NvramSize != 0) {

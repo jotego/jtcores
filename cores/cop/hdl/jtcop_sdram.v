@@ -45,6 +45,7 @@ module jtcop_sdram(
     output reg[21:0] post_addr,
     input     [ 7:0] prog_data,
     output    [ 7:0] post_data,
+    input            header,
     input            prom_we,
     input            prog_we
 );
@@ -127,7 +128,9 @@ reg prog_wel;
 
 always @(posedge clk) begin
     prog_wel <= prog_we;
-    if( prog_we && !prog_wel ) begin
+    if( header )
+        rom_test <= 0;
+    else if( prog_we && !prog_wel ) begin
         if( ioctl_addr < 8 )
             rom_test <= rom_test + prog_data;
         `ifndef DEC1

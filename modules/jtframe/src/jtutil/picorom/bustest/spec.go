@@ -36,7 +36,7 @@ type Rom struct {
 	Chip      string `yaml:"chip"`
 	Pins      int    `yaml:"pins"`       // DIP pins of the program sockets
 	CommsLane string `yaml:"comms_lane"` // socket that serves the markers: even (default) or odd
-	RomOffset int    `yaml:"rom_offset"` // program offset inside rom/<set>.rom
+	RomOffset int    `yaml:"rom_offset"` // program offset inside rom/<set>.rom, without the header
 	WordSwap  bool   `yaml:"word_swap"`  // .rom stores each CPU word byte-swapped
 }
 

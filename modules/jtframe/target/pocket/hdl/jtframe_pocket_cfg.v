@@ -29,7 +29,6 @@ module jtframe_pocket_cfg(
     output reg        dipsw_rst,
     output reg [17:0] core_mod,
     output reg [23:0] button_map,
-    output reg [ 7:0] game_vol=0,
     output reg [63:0] status
 );
 
@@ -67,7 +66,6 @@ always @(posedge clk_rom) begin
             case (addr[31:24])
                 MMR_MOD: begin
                     core_mod <= {dout[17:16],8'd0,dout[7:0]};
-                    game_vol <= dout[15:8];
                 end
     `ifndef JTFRAME_FORCED_DIPSW
                 MMR_DIPSW: begin

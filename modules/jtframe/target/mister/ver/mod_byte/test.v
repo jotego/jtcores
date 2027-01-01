@@ -14,7 +14,6 @@ reg           clk=0, rst=1, hps_download=0, hps_wr=0;
 reg    [26:0] hps_addr=0;
 reg    [ 7:0] hps_dout=0;
 wire [MW-1:0] core_mod;
-wire   [ 7:0] game_vol;
 
 always #5 clk=~clk;
 
@@ -39,8 +38,7 @@ initial begin
     hps_download=0;
     repeat (4) @(negedge clk);
     assert_msg(core_mod[7:0]==8'h82,"mod byte 0 keeps bit 7");
-    assert_msg(core_mod[MW-1:8]==0,"upper core_mod bits stay clear");
-    assert_msg(game_vol==8'h80,"byte 1 is the game volume");
+    assert_msg(core_mod[MW-1:8]==0,"byte 1 is ignored");
     hps_download=1;
     mod_write(0, 8'h03);
     mod_write(1, 8'h40);
@@ -81,7 +79,6 @@ jtframe_mister_dwnld uut(
 `ifdef JTFRAME_CRT480I
     .core_mod_ok    (               ),
 `endif
-    .game_vol       ( game_vol      ),
     .status         ( 32'd0         ),
     .dipsw          (               ),
     .cheat          (               ),

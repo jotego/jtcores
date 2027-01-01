@@ -11,7 +11,6 @@ bustest:
       odd: "4H"
       chip: "27C020"
       pins: 32
-      rom_offset: 16
       word_swap: true
     ram: {base: 0x100000, size: 0x4000}
     watchdog: {addr: 0x280000, access: "write.w", why: "0x280000: 3G 74LS139 O1 (/3GA_P5) clocks U56 051550 CLK, whose /RESET drives /WDRST -> 7H 74F74 -> board reset. MAME reset16_w. Any access in 0x280000-0x2FFFFF kicks it; it takes 2 wait states (9G LS175 chain). Timeout set by the 051550 CT capacitor, not measured; kick between every test loop."}

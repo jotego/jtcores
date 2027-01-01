@@ -1,7 +1,7 @@
 # Generated with jtframe mra --patch. Edit the assembly or profile instead.
 
 [ROM]
-fingerprint = "85389174d940c51d91c5998e61316c8db0fff9a7cb28e8866feb396111da102e"
+fingerprint = "fef3c6934aead1969fbc3c0adbf6683e48d186828d707c403d0a467595fcf66a"
 
 [[ROM.patches]]
 setname = "hbarrel"

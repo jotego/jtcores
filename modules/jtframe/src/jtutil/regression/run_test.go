@@ -155,7 +155,7 @@ func fake_run(t *testing.T, lab *fake_lab, boards ...string) (Options, *bytes.Bu
 	for set, core := range map[string]string{"a1": "aaa", "a2": "aaa", "b1": "bbb"} {
 		mod := ""
 		if set == "a1" {
-			mod = `<rom index="1"><part>01 20</part></rom>`
+			mod = `<rom index="0"><part>00 01 02 03</part><part>20 00 00 00</part><part name="a1.bin"/></rom>`
 		}
 		files["release/mra/Game "+set+" (World).mra"] = "<misterromdescription><setname>" + set + "</setname><rbf>jt" + core + "</rbf>" + mod + "</misterromdescription>"
 		files["release/cab/"+set+".cab"] = "capture 100\n=250\n"

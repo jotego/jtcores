@@ -11,7 +11,6 @@ bustest:
       odd: "11B"
       chip: "23C4100 mask ROM (MAME uh-002-001.3b / uh-002-004.11b), 40-pin, wired in byte mode"
       pins: 40
-      rom_offset: 16
       word_swap: true
     ram: {base: 0xff0000, size: 0x10000}
     watchdog: {addr: 0x400000, access: "read.w", why: "Any AS cycle in 0x4xxxxx (E9 74LS138 O4 = /WDRST) clears the A18 74LS161 watchdog counter (MR). A18 is clocked by an R6 2M2 / C3 47nF 74LS14 RC oscillator and resets the board when Q3 rises (8 counts, roughly 0.5-1 s, estimate). Kick at least every ~50 ms; once per test loop is plenty. MAME: watchdog reset16_r at 0x400000. The FPGA core does not decode it (wdog_cs commented out). Closing JP10 (A18 /PE to GND) would disable the watchdog, not verified."}

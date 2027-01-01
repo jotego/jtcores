@@ -71,7 +71,7 @@ func TestInvalidPatchAssetsDoNotBlockStockMRAs(t *testing.T) {
 		}
 	}
 	write("cores/audit/cfg/macros.def", []byte(`CORENAME=JTAUDIT
-JTFRAME_HEADER=64
+JTFRAME_HEADER=68
 JTFRAME_WIDTH=320
 JTFRAME_HEIGHT=240
 JTFRAME_LF_HW=9

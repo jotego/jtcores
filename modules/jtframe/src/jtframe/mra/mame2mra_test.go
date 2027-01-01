@@ -273,7 +273,7 @@ patches=[{setname="goodlast", altversion="Fast", offset=0, data="FF"}]
 	if e != nil {
 		t.Fatal(e)
 	}
-	want_md5 := fmt.Sprintf(`asm_md5="%x"`, md5.Sum(rom_data))
+	want_md5 := fmt.Sprintf(`asm_md5="%x"`, md5.Sum(append([]byte{0, 0, 0, 0, UNITY_VOLUME, 0, 0, 0}, rom_data...)))
 	if !strings.Contains(string(data), want_md5) {
 		t.Fatalf("MRA missing ZIP payload checksum %s: %s", want_md5, data)
 	}
@@ -290,7 +290,7 @@ patches=[{setname="goodlast", altversion="Fast", offset=0, data="FF"}]
 		t.Fatal(e)
 	}
 	rom_data[0] = 0xff
-	want_md5 = fmt.Sprintf(`"md5": "%x"`, md5.Sum(rom_data))
+	want_md5 = fmt.Sprintf(`"md5": "%x"`, md5.Sum(append([]byte{0, 0, 0, 0, UNITY_VOLUME, 0, 0, 0}, rom_data...)))
 	if !strings.Contains(string(data), want_md5) || !strings.Contains(string(data), `"filename": "goodlast-fast.rom"`) {
 		t.Fatalf("Pocket alternate missing patched ROM filename or checksum: %s", data)
 	}

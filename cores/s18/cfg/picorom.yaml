@@ -11,7 +11,6 @@ bustest:
       odd: "A5"
       chip: "27C020 (MAME epr-13182.a6 / epr-13181.a5)"
       pins: 32
-      rom_offset: 32
       word_swap: true
     ram: {base: 0xff0000, size: 0x4000}
     init:

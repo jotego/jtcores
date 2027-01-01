@@ -11,7 +11,6 @@ bustest:
       odd: "3A (DE-0299 sub/ROM board)"
       chip: "27C512 (MAME ei04-1.3c / ei01-1.3a, 64 KiB), 28-pin DIP"
       pins: 28
-      rom_offset: 0
       word_swap: true
     ram: {base: 0xff8000, size: 0x4000}
     cases:
@@ -30,7 +29,7 @@ bustest:
       - "They are 28-pin 27C512: a 32-pin PicoROM needs a 32-to-28 adapter (drop PicoROM pins 1, 2, 31, 32) or the 28-pin PicoROMs (never used in this setup)."
       - "The i8751 MCU (ei31.9a) only talks to the 68000 through 0x30C008 reads and 0x30C016 writes, both avoided; its IRQ stays masked."
       - "No watchdog in MAME (dec0_map) or in the core."
-      - "Do not write 0x30C010-0x30C01F (priority, sprite DMA, sound command, MCU, IRQ ack) or the BAC06 control registers (0x240000, 0x246000, 0x24C000). rom/baddudes.rom has no header and stores maincpu byte-swapped (SSP 0xFFC000, PC 0x13DC)."
+      - "Do not write 0x30C010-0x30C01F (priority, sprite DMA, sound command, MCU, IRQ ack) or the BAC06 control registers (0x240000, 0x246000, 0x24C000). rom/baddudes.rom stores maincpu byte-swapped after the header (SSP 0xFFC000, PC 0x13DC)."
     sim:
       ms: 120
       download: 0x1000000

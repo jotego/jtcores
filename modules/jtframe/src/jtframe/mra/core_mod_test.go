@@ -90,47 +90,6 @@ func Test_dial_bits_are_above_volume(t *testing.T) {
 	}
 }
 
-func Test_volume_easy(t *testing.T) {
-	var mod coreMOD
-	mod.coremod = 0x34
-	mod.set_volume(0xca)
-	if mod.coremod != 0xca34 {
-		t.Error("Could not set volume")
-	}
-	if mod.get_volume() != 0xca {
-		t.Error("Could not read volume")
-	}
-}
-
-func Test_volume_cfg(t *testing.T) {
-	var mod coreMOD
-	machine := &MachineXML{
-		Name: "mygame",
-	}
-	var cfg Mame2MRA
-	cfg.Audio.Volume = []VolumeCfg{
-		VolumeCfg{Value: 0x23},
-	}
-
-	mod.encode_volume_cfg(machine, cfg)
-	if mod.get_volume() != 0x23 {
-		t.Error("Could not set volume via config")
-	}
-
-	// low volume
-	mod.coremod = 0x34
-	cfg.Audio.Volume = []VolumeCfg{
-		VolumeCfg{Value: 0},
-	}
-	mod.encode_volume_cfg(machine, cfg)
-	if mod.get_volume() != 0x80 {
-		t.Error("Did not limit the volume")
-	}
-	if mod.coremod != 0x8034 {
-		t.Errorf("Bad encoding: %X", mod.coremod)
-	}
-}
-
 func Test_coremod_XML(t *testing.T) {
 	var mod coreMOD
 	mod.coremod = COREMOD_VERTICAL
@@ -225,8 +184,8 @@ func Test_one_player_lightgun_description(t *testing.T) {
 }
 
 func Test_one_player_lightgun_mra_bytes(t *testing.T) {
-	mod := coreMOD{coremod: COREMOD_LIGHTGUN | COREMOD_GUN1P | COREMOD_UNITY_VOLUME<<COREMOD_VOLUME_BIT}
-	if got := mod.hex_string(); got != "82 80" {
+	mod := coreMOD{coremod: COREMOD_LIGHTGUN | COREMOD_GUN1P}
+	if got := mod.hex_string(); got != "82 00" {
 		t.Errorf("wrong MRA bytes: %q", got)
 	}
 }

@@ -3,6 +3,7 @@ jtmzone_game_sdram.vh
 +incdir+$JTFRAME/hdl/inc
 +define+SIMULATION
 +define+NOSOUND
++define+JTFRAME_HEADER=8
 +define+JTFRAME_MEMGEN
 +define+JTFRAME_PXLCLK
 +define+JTFRAME_IOCTL_RD=7172

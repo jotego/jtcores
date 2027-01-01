@@ -11,7 +11,6 @@ bustest:
       odd: "16N"
       chip: "27C040"
       pins: 32
-      rom_offset: 0
       word_swap: true
     ram: {base: 0x380000, size: 0x20000}
     watchdog: {addr: 0x7c0000, access: "write.w", why: "MAME rungun.cpp: 0x7c0000 nopw 'watchdog'; schematic CPU page: U58 F138 Y7 = AFE at 0x7C0000 (AFE/AFR is Konami's watchdog strobe naming; destination not traced). Not decoded by the core (acked by default). Kick every loop iteration"}
@@ -30,4 +29,4 @@ bustest:
       - "KiCad cores/rungun/sch only covers sound/PSAC RAM (no CPU), CPU decode taken from PDF page 3 (PAL 056541 U85 + F138 U58/U66) and core: rom <0x300000, pal 0x300000-0x37FFFF, ram 0x380000-0x3FFFFF (MAME 0x380000-0x39FFFF), psch 0x400000-0x47FFFF, obj RAM 0x600000, fix 0x740000."
       - "PSAC readback is harmless and needs no init (bank only affects data, MAME umask 0x00ff; word read is used, use read.b at 0x400001 if word reads misbehave)."
       - "Core returns 0 for psch data."
-      - "Do not touch 0x480000 sysregs, 0x540000 sound IRQ, 0x580000 054321. .rom: no header, vector SSP=0x003A0000 PC=0x0000072C byte-swapped at offset 0."
+      - "Do not touch 0x480000 sysregs, 0x540000 sound IRQ, 0x580000 054321. .rom: vector SSP=0x003A0000 PC=0x0000072C byte-swapped after the header."

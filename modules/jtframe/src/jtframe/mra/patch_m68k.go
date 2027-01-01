@@ -78,9 +78,9 @@ func (args *Args) load_m68k_asset(source patchSource, parsed ParsedMachine) erro
 	}
 	digest := sha256.New()
 	digest.Write(profile_data)
-	fmt.Fprintf(digest, "\nheader %d\narchive %s\n", args.mra_cfg.Header.len, rom.GetAttr("zip"))
-	for _, part := range rom.GetChildren() {
-		if !part.IsComment() && part.GetName() != "patch" {
+	fmt.Fprintf(digest, "\narchive %s\n", rom.GetAttr("zip"))
+	for _, part := range args.mra_cfg.Header.payload(rom) {
+		if part.GetName() != "patch" {
 			fmt.Fprintln(digest, part.Dump())
 		}
 	}

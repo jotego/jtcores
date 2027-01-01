@@ -23,6 +23,7 @@ localparam [25:0] PROM_START =`ifdef JTFRAME_PROM_START `JTFRAME_PROM_START `els
 localparam [25:0] HEADER_LEN =`ifdef JTFRAME_HEADER     `JTFRAME_HEADER     `else 26'd0 `endif;
 localparam        SDRAMW     =`ifdef JTFRAME_SDRAM_XL 25 `elsif JTFRAME_SDRAM_LARGE 24 `else 23 `endif;
 localparam        IOCTL_AW   =`ifdef JTFRAME_SDRAM_XL 27 `else 26 `endif;
+localparam [IOCTL_AW-1:0] HEADER_END = HEADER_LEN;
 /* verilator lint_on WIDTH */
 
 `ifdef JTFRAME_PROM_START
@@ -102,7 +103,7 @@ wire [SDRAMW-2:0] ioctl_prog_addr   = ioctl_addr[SDRAMW-2:0];
 wire [IOCTL_AW-1:0] pre_addr, dwnld_addr, ioctl_addr_noheader;
 wire [ 7:0] post_data;
 wire [15:0] raw_data;
-wire [ 7:0] pcb_id;
+wire [ 7:0] pcb_id, snd_gain;
 wire        pass_io;
 {{ if .Clocks }}// Clock enable signals{{ end }}
 {{- range $k, $v := .Clocks }}
@@ -112,6 +113,7 @@ wire {{ . }}; {{ end }}{{ end }}{{ end }}
 wire gfx4_en, gfx8_en, gfx16_en, gfx16b_en, gfx16c_en, ioctl_dwn;
 
 assign pass_io = header | ioctl_ram;
+assign header = `ifdef JTFRAME_HEADER ioctl_dwn && ioctl_addr < HEADER_END `else 1'b0 `endif ;
 assign ioctl_addr_noheader = `ifdef JTFRAME_HEADER header ? ioctl_addr : ioctl_addr - HEADER_LEN `else ioctl_addr `endif ;
 `ifdef JTFRAME_SDRAM_CACHE
 {{- if eq (len .SDRAM.Cache_lanes) 0 }}
@@ -362,7 +364,7 @@ assign ioctl_dwn = ioctl_rom | ioctl_cart;
 jtframe_dwnld #(
     .SDRAMW     ( SDRAMW       ),
 `ifdef JTFRAME_HEADER
-    .HEADER    ( `JTFRAME_HEADER   ),
+    .HEADER    ( {{ if .Download.Pre_addr }}0{{ else }}`JTFRAME_HEADER{{ end }}   ),
 `endif{{ if .Balut }}
     .BALUT      ( {{.Balut}}    ),  // Using offsets in header for
     .BALUT_LEN  ( {{.BalutEntries}} ),
@@ -395,7 +397,7 @@ jtframe_dwnld #(
     .GFX16B0   ( {{ .Gfx16b0 }})
 ) u_dwnld(
     .clk          ( clk            ),
-    .ioctl_rom    ( ioctl_dwn      ),
+    .ioctl_rom    ( {{ if .Download.Pre_addr }}ioctl_dwn & ~header{{ else }}ioctl_dwn{{ end }} ),
     .ioctl_addr   ( dwnld_addr_wide),
     .ioctl_dout   ( ioctl_dout     ),
     .ioctl_wr     ( ioctl_wr       ),
@@ -411,18 +413,32 @@ jtframe_dwnld #(
     .prog_rd      ( prog_rd        ),
     .prog_ba      ( prog_ba        ),
     .prom_we      ( prom_we        ),
-    .header       ( header         ),
+    .header       (                ),
     .sdram_ack    ( prog_ack       )
 );
 
-jtframe_headerbyte #(.AW(6),.OFFSET({{.Audio.PCB_offset}})) u_pcbid(
+jtframe_headerbyte #(.OFFSET({{.Audio.PCB_offset}})) u_pcbid(
     .clk          ( clk            ),
     .header       ( header         ),
-    .ioctl_addr   ( ioctl_addr[5:0]),
+    .ioctl_addr   ( ioctl_addr[7:0]),
     .ioctl_dout   ( ioctl_dout     ),
     .ioctl_wr     ( ioctl_wr       ),
     .dout         ( pcb_id         )
 );
+
+`ifdef JTFRAME_HEADER
+jtframe_gamevol #(.HEADER(`JTFRAME_HEADER)) u_gamevol(
+    .clk          ( clk            ),
+    .header       ( header         ),
+    .ioctl_addr   ( ioctl_addr[7:0]),
+    .ioctl_dout   ( ioctl_dout     ),
+    .ioctl_wr     ( ioctl_wr       ),
+    .snd_vol      ( snd_vol        ),
+    .gain         ( snd_gain       )
+);
+`else
+assign snd_gain = snd_vol;
+`endif
 `ifdef VERILATOR_KEEP_SDRAM /* verilator tracing_on */ `else /* verilator tracing_off */ `endif
 {{ $assign_holdrst := true }}
 {{- if gt (len .SDRAM.Cache_lanes) 0 }}

@@ -31,7 +31,6 @@ module jtframe_board #(
     output led,
     input signed [15:0] snd_lin, snd_rin,
     output signed [15:0] snd_lout, snd_rout,
-    input [7:0] game_vol,
     output [7:0] snd_vol,
     input snd_sample, snd_peak,
     input [SDRAMW-1:0] ba0_addr, ba1_addr, ba2_addr, ba3_addr,
@@ -105,7 +104,7 @@ module jtframe_board #(
 );
     assign rst=1'b0, rst_n=1'b1, game_rst=1'b0, game_rst_n=1'b1, sdram_init=1'b1;
     assign vertical=1'b0, black_frame=2'b0, led=1'b0;
-    assign snd_lout=snd_lin, snd_rout=snd_rin, snd_vol=game_vol;
+    assign snd_lout=snd_lin, snd_rout=snd_rin, snd_vol=8'h80;
     assign ba_ack=0, ba_rdy=0, ba_dst=0, ba_dok=0, sdram_dout=0;
     assign prog_dok=0, prog_rdy=1, prog_dst=0, prog_ack=0;
     assign SDRAM_A=0, SDRAM_DQML=1, SDRAM_DQMH=1, SDRAM_nWE=1, SDRAM_nCAS=1,

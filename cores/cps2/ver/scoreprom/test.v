@@ -4,7 +4,7 @@ module test;
 
 `include "test_tasks.vh"
 
-localparam HEADER=64;
+localparam HEADER=68;
 
 reg         clk=0, clk48=0, rst=1;
 reg         ioctl_rom=0, ioctl_wr=0, key_we=0, with_score=0;
@@ -62,7 +62,7 @@ jtcps2_scoreprom uut(
     .clk            ( clk             ),
     .header         ( header          ),
     .ioctl_wr       ( ioctl_wr        ),
-    .ioctl_addr     ( ioctl_addr[5:0]  ),
+    .ioctl_addr     ( ioctl_addr[7:0]  ),
     .ioctl_dout     ( ioctl_dout      ),
     .prom_we        ( prom_we         ),
     .prog_addr      ( prog_addr[15:0] ),

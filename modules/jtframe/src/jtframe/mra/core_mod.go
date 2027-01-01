@@ -17,7 +17,6 @@ const (
 	COREMOD_VFRAME_BIT   = 3
 	COREMOD_HFRAME_BIT   = 5
 	COREMOD_GUN1P_BIT    = 7
-	COREMOD_VOLUME_BIT   = 8
 	COREMOD_DIAL_BIT     = 16
 	COREMOD_CRT480I_BIT  = 18
 
@@ -30,7 +29,6 @@ const (
 	COREMOD_HFRAME_MASK  = uint(3) << COREMOD_HFRAME_BIT
 	COREMOD_LIGHTGUN     = 1 << COREMOD_LIGHTGUN_BIT
 	COREMOD_GUN1P        = 1 << COREMOD_GUN1P_BIT
-	COREMOD_UNITY_VOLUME = 0x80
 	COREMOD_8PXL_FRAME   = 1
 	COREMOD_16PXL_FRAME  = 3
 )
@@ -52,7 +50,6 @@ func (mod *coreMOD) encode_settings(machine *MachineXML, cfg Mame2MRA) {
 	mod.encode_dial(machine, cfg)
 	mod.encode_gun(machine)
 	mod.screenSize(machine, cfg)
-	mod.encode_volume_cfg(machine, cfg)
 }
 
 func (mod coreMOD) makeXML(root *XMLNode) {
@@ -195,33 +192,6 @@ func (mod *coreMOD) encode_frame(machine *MachineXML, axis string, frame, bit in
 				machine.Name, axis, frame)
 		}
 	}
-}
-
-func (mod *coreMOD) encode_volume_cfg(machine *MachineXML, cfg Mame2MRA) {
-	best := 0
-	for _, volume := range cfg.Audio.Volume {
-		if lvl := volume.Match(machine); lvl > best {
-			best = lvl
-			mod.set_volume(volume.Value)
-		}
-	}
-	const TOO_QUIET = 0x10
-	is_too_quiet := mod.get_volume() < TOO_QUIET
-	if is_too_quiet {
-		mod.set_volume(COREMOD_UNITY_VOLUME)
-	}
-}
-
-func (mod *coreMOD) set_volume(vol int) {
-	masked := uint(vol & 0xFF)
-	mod.coremod &= ^(uint(0xFF) << COREMOD_VOLUME_BIT)
-	mod.coremod |= masked << COREMOD_VOLUME_BIT
-}
-
-func (mod *coreMOD) get_volume() int {
-	vol := mod.coremod >> COREMOD_VOLUME_BIT
-	masked := vol & 0xFF
-	return int(masked)
 }
 
 func (mod *coreMOD) get_frame(bit int) int {

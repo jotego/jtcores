@@ -13,6 +13,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"jotego/jtframe/common"
+	"jotego/jtframe/macros"
 	"math"
 	"os"
 	"os/exec"
@@ -43,6 +44,7 @@ type Simulation struct {
 	log     *os.File
 	cpu     []byte
 	patched []byte
+	header  int
 }
 
 func NewSimulation(t *Test) *Simulation { return &Simulation{t: t, dir: t.OutDir()} }
@@ -53,6 +55,11 @@ func (s *Simulation) Run() (*SimResult, error) {
 	if e != nil {
 		return nil, e
 	}
+	e = macros.MakeMacros(s.t.Core, "mister", macros.JTFRAME_RELEASE)
+	if e != nil {
+		return nil, e
+	}
+	s.header = macros.GetInt("JTFRAME_HEADER")
 	s.cpu, e = os.ReadFile(filepath.Join(s.dir, "cpu.bin"))
 	if e != nil {
 		return nil, e
@@ -121,7 +128,7 @@ func (s *Simulation) patch_rom() error {
 	if e != nil {
 		return fmt.Errorf("%w (run jtframe mra %s)", e, s.t.Core)
 	}
-	off := s.t.Rom.RomOffset
+	off := s.header + s.t.Rom.RomOffset
 	if off+len(s.cpu) > len(orig) {
 		return fmt.Errorf("rom/%s.rom is too short for the program at %d", s.t.Set, off)
 	}
@@ -163,7 +170,8 @@ func swap16(data []byte) []byte {
 // jtutil sdram and overwrites it with the test program
 func (s *Simulation) patch_sdram() (map[string]any, error) {
 	orig, _ := os.ReadFile(common.MakeJTpath("rom", s.t.Set+".rom"))
-	native := orig[s.t.Rom.RomOffset : s.t.Rom.RomOffset+len(s.cpu)]
+	off := s.header + s.t.Rom.RomOffset
+	native := orig[off : off+len(s.cpu)]
 	if s.t.Rom.WordSwap {
 		native = swap16(native)
 	}

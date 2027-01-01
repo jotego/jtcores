@@ -11,7 +11,6 @@ bustest:
       odd: "IC118"
       chip: "27C512 (MAME epr-10380b.133 / epr-10382b.118), Tacc <= 200 ns per schematic"
       pins: 28
-      rom_offset: 16
       word_swap: true
     ram: {base: 0x60000, size: 0x4000}
     watchdog: {addr: 0x140060, access: "read.w", why: "I/O region (mapper region 4 at 0x140000) offset 0x60: MAME outrun_custom_io_r/w watchdog reset (read or write). A read is used because the first kick runs before the mapper is programmed, when 0x140060 is unmapped and a write would land in mapper register 0x10. MAME gives no timeout; gen_test kicks once per case and every ~5 ms."}

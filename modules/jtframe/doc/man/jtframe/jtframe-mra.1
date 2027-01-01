@@ -91,7 +91,7 @@ extra interlaced MRA files.
 extra Analogue Pocket display modes.
 .TP
 .B [audio]
-volume byte of the core_mod ROM.
+volume byte of the download header.
 .TP
 .B [dipsw]
 DIP switch bit count, renames, deletions, offsets, extra options and defaults.
@@ -103,6 +103,7 @@ length is
 \fBJTFRAME_HEADER\fR
 in
 \fBmacros.def\fR.
+Its last four bytes belong to JTFRAME.
 .TP
 .B [buttons]
 button count, names, gamepad map and dial options.

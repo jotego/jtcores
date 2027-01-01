@@ -32,7 +32,7 @@ assign debug_view = { 6'd0, ctrl_type };// debug_bus[0] ? mouse_1p[15:8] : mouse
 assign dip_flip   = flip;
 assign pcm_cs     = 1;
 // ROM download
-assign kabuki_we  = ioctl_wr && header && ioctl_addr[3:0]<11;
+assign kabuki_we  = ioctl_wr && header && ioctl_addr[7:0]<11;
 
 always @(posedge clk) begin
     kabuki_en <= kabuki_key!=0;

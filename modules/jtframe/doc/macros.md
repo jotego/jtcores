@@ -58,7 +58,7 @@ JTFRAME_DIAL_NOJOY       |         | The joystick does not turn the dial (JTFRAM
 JTFRAME_FLIP_RESET       |         | Varying the flip DIP setting causes a reset
 JTFRAME_FORCED_DIPSW     | Pocket  | Forces a fixed value for the DIP switches
 JTFRAME_FEEDTHRU         | MiST    | Bypasses video blending hardware. Saves some logic elements
-JTFRAME_HEADER           |         | Length of the ROM file header. mame2mra.toml `[header]` describes its contents
+JTFRAME_HEADER           |         | Length of the ROM file header, a multiple of 4. Defaults to 8, or to no header with JTFRAME_CART_OFFSET. The last 4 bytes belong to JTFRAME, see [sdram.md](sdram.md#game-volume). mame2mra.toml `[header]` describes the rest
 JTFRAME_HEIGHT           |         | Sets the video height
 JTFRAME_HSIZE_STEP       | MiSTer  | Size change per OSD step, as 1/STEP. Power of two, 64 (1.6%) by default
 JTFRAME_HSIZE_DIV        | MiSTer  | clk-to-pixel ratio used by jtframe_hretime; derived from JTFRAME_PXLCLK. Define explicitly for custom pixel clocks; missing both macros warns (except ngp/ngpc)

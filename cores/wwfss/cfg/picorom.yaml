@@ -11,7 +11,6 @@ bustest:
       odd: "IC35"
       chip: "27C010 (KiCad symbol 27C1000 with JEDEC pinout: pin 2 = A16 (CPU A17), 22 = /CE (/ROM), 24 = /OE (/UDR or /LDR), 1 and 31 to VCC, 30 NC); MAME 24ac-0_j-1.34 / 24ad-0_j-1.35"
       pins: 32
-      rom_offset: 0
       word_swap: true
     ram: {base: 0x1c0000, size: 0x4000}
     cases:
@@ -28,4 +27,4 @@ bustest:
       - "The labels tell the version: 24ac-0_j-1/24ad-0_j-1 = Europe (wwfsstar, the core set); 24ac-06/24ad-07 = US rev 7, 24ac-04 = US rev 4, *_japan = Japan; all use the same sockets."
       - "No watchdog in MAME, the core or the KiCad sheets."
       - "Do not write 0x180000-0x180003 (IRQ acks), 0x180004-0x180007 (scroll, harmless but unneeded), 0x180009 (sound latch), 0x18000A (flip/coin lock)."
-      - "Object, char and scroll RAMs are 8-bit (D7-D0). .rom has no header: SSP=0x001C3FF0, PC=0x00000E00 byte-swapped at offset 0."
+      - "Object, char and scroll RAMs are 8-bit (D7-D0). .rom: SSP=0x001C3FF0, PC=0x00000E00 byte-swapped after the header."

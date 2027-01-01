@@ -1,7 +1,7 @@
 # Generated with jtframe mra --patch. Edit the assembly or profile instead.
 
 [ROM]
-fingerprint = "fc3f7fb215afe55b707f95e581db89e29009b6302383db7d713993c1355d72b4"
+fingerprint = "1a8010627d7e5d2c14ed42aee4f42df2f8a38101581a36a980774c4b50d8d089"
 
 [[ROM.patches]]
 setname = "robocop"

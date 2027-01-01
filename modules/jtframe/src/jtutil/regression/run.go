@@ -384,7 +384,7 @@ func (r *runner) load_jobs() (e error) {
 
 type mra_info struct {
 	file, rbf string
-	game_vol  int // byte 1 of the core_mod ROM, unity when absent
+	game_vol  int // first byte of the JTFRAME header block, unity when absent
 }
 
 // index_mras maps each setname to its MRA file, RBF and game volume
@@ -403,16 +403,7 @@ func index_mras(dir string) (map[string]mra_info, error) {
 		if e != nil {
 			return nil, fmt.Errorf("%s: %w", file, e)
 		}
-		info := mra_info{file: filepath.Base(file), rbf: game.Rbf, game_vol: unity_game_vol}
-		for _, rom := range game.Rom {
-			if rom.Index != 1 || len(rom.Parts) == 0 {
-				continue
-			}
-			var mod, vol int
-			if n, _ := fmt.Sscanf(rom.Parts[0].Text, "%x %x", &mod, &vol); n == 2 && vol != 0 {
-				info.game_vol = vol
-			}
-		}
+		info := mra_info{file: filepath.Base(file), rbf: game.Rbf, game_vol: game.HeaderVolume()}
 		mras[game.Setname] = info
 	}
 	return mras, nil

@@ -140,8 +140,11 @@ patches=[{offset=1, data="AA"}, {altversion="test", offset=0, data="FF"}]
 				if e != nil {
 					t.Fatal(e)
 				}
-				if !strings.Contains(string(native), "<part>00 B5</part>") {
+				if !strings.Contains(string(native), "<part>00 00</part>") {
 					t.Fatal("native mod changed")
+				}
+				if !strings.Contains(string(native), "<part>B5 00 00 00</part>") {
+					t.Fatal("the volume is not in the header")
 				}
 				variant, e := os.ReadFile(filepath.Join(dir, crt_480i_name(set.name)+".mra"))
 				if !set.enabled {
@@ -154,7 +157,7 @@ patches=[{offset=1, data="AA"}, {altversion="test", offset=0, data="FF"}]
 					t.Fatal(e)
 				}
 				want := strings.Replace(string(native), "<name>"+set.name+"</name>", "<name>"+crt_480i_name(set.name)+"</name>", 1)
-				want = strings.Replace(want, "<part>00 B5</part>", "<part>00 B5 04</part>", 1)
+				want = strings.Replace(want, "<part>00 00</part>", "<part>00 00 04</part>", 1)
 				if string(variant) != want {
 					t.Fatal("variant changed more than name and mod bit 18")
 				}
@@ -170,8 +173,8 @@ patches=[{offset=1, data="AA"}, {altversion="test", offset=0, data="FF"}]
 	if e != nil {
 		t.Fatal(e)
 	}
-	if !strings.Contains(string(stock), `<patch offset="0x1">AA</patch>`) ||
-		strings.Contains(string(stock), `<patch offset="0x0">FF</patch>`) {
+	if !strings.Contains(string(stock), `<patch offset="0x9">AA</patch>`) ||
+		strings.Contains(string(stock), `<patch offset="0x8">FF</patch>`) {
 		t.Fatal("regular MRA should contain only the regular patch")
 	}
 	dip_options := `ids="Enabled,Disabled"`
@@ -192,13 +195,13 @@ patches=[{offset=1, data="AA"}, {altversion="test", offset=0, data="FF"}]
 		for _, want := range []string{
 			"<name>" + variant.name + " (test)</name>",
 			"<setname>" + variant.setname + "</setname>",
-			"<patch offset=\"0x0\">FF</patch>",
+			"<patch offset=\"0x8\">FF</patch>",
 		} {
 			if !strings.Contains(string(got), want) {
 				t.Fatalf("%s is missing %q", path, want)
 			}
 		}
-		if strings.Contains(string(got), `<patch offset="0x1">AA</patch>`) {
+		if strings.Contains(string(got), `<patch offset="0x9">AA</patch>`) {
 			t.Fatalf("%s contains the regular patch", path)
 		}
 		if variant.setname == "video-test" && !strings.Contains(string(got), dip_options) {

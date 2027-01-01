@@ -11,7 +11,6 @@ bustest:
       odd: "4S"
       chip: "27C010-size EPROM (MAME gaiden_1.3s / gaiden_2.4s, 128 KiB), 32-pin DIP assumed"
       pins: 32
-      rom_offset: 8
       word_swap: true
     ram: {base: 0x60000, size: 0x4000}
     watchdog: {addr: 0x7a800, access: "write.w", why: "MAME gaiden.cpp 0x07a800 watchdog reset16_w (default MAME timeout, frames-long). The core does not decode it. Kick once per case is plenty"}

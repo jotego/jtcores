@@ -276,7 +276,7 @@ jtcps1_romcfg u_romcfg(
     .clk        ( clk             ),
     .header     ( header          ),
     .prog_we    ( ioctl_wr        ),
-    .prog_addr  ( ioctl_addr[5:0] ),
+    .prog_addr  ( ioctl_addr[7:0] ),
     .prog_data  ( ioctl_dout      ),
     .cfg_data   ( cfg_data        ),
     .cfg_we     ( cfg_we          ),

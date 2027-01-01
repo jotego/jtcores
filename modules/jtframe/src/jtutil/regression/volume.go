@@ -14,7 +14,7 @@ import (
 // volume of the MRA (game_vol, 0x80 is unity), so its loudness is the level
 // heard and the gain of game_vol is removed before suggesting a new one. A game more than
 // lufs_tolerance away gets a suggested game_vol. game_vol cannot go below
-// 0x10 (jtframe mra resets lower values to unity) nor above 0xFF, and the
+// 0x10 nor above 0xFF (jtframe mra rejects such values), and the
 // suggestion never lifts the sample peak above 0 dBFS. When that is not
 // enough, the core gain in mem.yaml must change.
 const (

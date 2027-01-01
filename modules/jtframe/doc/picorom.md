@@ -119,7 +119,7 @@ bustest:
       chip: "27C010"
       pins: 32
       comms_lane: even         # socket that serves the markers (default even)
-      rom_offset: 16           # program offset inside rom/<set>.rom
+      rom_offset: 0            # program offset inside rom/<set>.rom, without the header (default 0)
       word_swap: true          # .rom stores CPU words byte-swapped
     ram: {base: 0x100000, size: 0x4000}
     watchdog: {addr: 0x124000, access: write.w, why: "schematic reference"}

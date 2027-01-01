@@ -53,13 +53,13 @@ func TestParseMarkers(t *testing.T) {
 func TestPatchRom(t *testing.T) {
 	test := fake_test(t)
 	root := os.Getenv("JTROOT")
-	s := &Simulation{t: test, dir: t.TempDir(), cpu: []byte{1, 2, 3, 4}}
+	s := &Simulation{t: test, dir: t.TempDir(), cpu: []byte{1, 2, 3, 4}, header: 3}
 	if e := s.patch_rom(); e == nil || !strings.Contains(e.Error(), "jtframe mra fake") {
 		t.Errorf("missing .rom: %v", e)
 	}
 	os.MkdirAll(filepath.Join(root, "rom"), 0o775)
 	os.WriteFile(filepath.Join(root, "rom", "fakeset.rom"), bytes.Repeat([]byte{0xAA}, 16), 0o664)
-	test.Rom.RomOffset, test.Rom.WordSwap = 4, true
+	test.Rom.RomOffset, test.Rom.WordSwap = 1, true
 	test.Sim.RomPatch = []RomPatch{{Offset: 15, Bytes: []int{0x55}}}
 	test.Sim.Download = 12
 	if e := s.patch_rom(); e != nil {
@@ -74,7 +74,7 @@ func TestPatchRom(t *testing.T) {
 	if e := s.patch_rom(); e == nil || !strings.Contains(e.Error(), "outside") {
 		t.Errorf("rom_patch past the end: %v", e)
 	}
-	test.Rom.RomOffset = 14
+	test.Rom.RomOffset = 11
 	if e := s.patch_rom(); e == nil || !strings.Contains(e.Error(), "too short") {
 		t.Errorf("program past the end: %v", e)
 	}

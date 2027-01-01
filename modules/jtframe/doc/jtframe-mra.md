@@ -137,7 +137,7 @@ interleaved_MRAs = { machine="narc" }
 display_modes=[ 0x61 ] # add extra display modes for Analogue Pocket
 
 [audio]
-# core_mod volume byte. Values below 0x10 are replaced by unity gain
+# volume byte of the download header, from 0x10 to 0xFF. 0x80 is unity gain, the default
 volume=[ { machine="...", value=0x80 }, ... ]
 
 [cheat]
@@ -172,7 +172,9 @@ defaults=[
 ]
 
 [header]
-# Specify the length in macros.def: JTFRAME_HEADER=length
+# Specify the length in macros.def: JTFRAME_HEADER=length. It is 8 by default.
+# The last 4 bytes belong to JTFRAME: volume of the game and three zeroes.
+# data, registers, PCBs and offset cannot use them
 # The header signal will be high during the header length
 # Read the header in Verilog with the module generated from registers, below.
 # Do not decode prog_addr by hand
@@ -211,7 +213,8 @@ offset = { start=0, bits=8, reverse=true, regions=["maincpu","gfx1","extra"], op
 
 # regions emitted right after the inline header bytes, before the region
 # stream. They count as part of JTFRAME_HEADER, so the inline bytes are
-# JTFRAME_HEADER minus the embedded length (an error if it is larger). If the
+# JTFRAME_HEADER minus the embedded length (an error if it is larger). The
+# JTFRAME bytes go after the embedded regions. If the
 # game lacks the region, the inline header fills JTFRAME_HEADER. Embedded
 # regions cannot be in [ROM] order nor in the offset table, and the offset table
 # is relative to the end of the header. The downloader sees them as header bytes.

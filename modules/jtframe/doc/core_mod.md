@@ -6,19 +6,18 @@ concept was originally leveraged on the JTCPS1 core to mark screen orientation
 per game as there were both vertical and horizontal games compatible with the
 same JTCPS1 core.
 
-The MiSTer and Pocket ports split the value into framework signals: bits 7:0
-and 17:16 become `core_mod`, and bits 15:8 become the
-per-game `game_vol[7:0]` setting. MiSTer also exposes bit 18 when compiled
-with `JTFRAME_CRT480I`, to select interlaced analog video.
+The MiSTer and Pocket ports expose bits 7:0 and 17:16 as `core_mod`. MiSTer also
+exposes bit 18 when compiled with `JTFRAME_CRT480I`, to select interlaced analog
+video. Bits 15:8 are reserved and must be zero. They held the volume of each game
+until it moved to the [header of the ROM file](sdram.md#game-volume).
 
 The *mod byte* configures aspects of JTFRAME, in contrast to bits in the header, which are handled directly by the core's game module. These features are customised per game in order to share a common RBF file among several games. The mod byte is introduced in the MRA file using this syntax:
 
 ```
-    <rom index="1"><part> 01 80 </part></rom>
+    <rom index="1"><part> 01 00 </part></rom>
 ```
 
-Here `01` is the low `core_mod` byte and `80` is the unity-gain `game_vol`
-value. A third byte is emitted when bits 16, 17 or 18 are set.
+Here `01` is the low `core_mod` byte and `00` is the reserved one. A third byte is emitted when bits 16, 17 or 18 are set.
 
 MiST ARC files contain only the seven-bit modifier value:
 
@@ -32,7 +31,7 @@ Bits | Framework signal      | Meaning
 -----|-----------------------|--------
 6:0  | `core_mod[6:0]`       | Generic per-game framework options described below
 7    | `core_mod[7]`         | One-player light gun on MiSTer and Pocket
-15:8 | `game_vol[7:0]`       | Per-game sound volume
+15:8 | none                  | Reserved, zero
 17:16| `core_mod[17:16]`     | Dial options on MiSTer and Pocket
 18   | `core_mod[18]`        | Interlaced 15 kHz analog video on MiSTer with `JTFRAME_CRT480I`
 
@@ -69,11 +68,10 @@ exactly the same pixels and lines: the command fails otherwise. Mode 5, used for
 90 degrees of rotation, takes the 16-pixel size only when no game in the core
 belongs to the 8-pixel group.
 
-MiST does not support bit 7 or the bytes above it, so per-game volume, dial
-and one-player light gun options are not available there. MiSTer loads the bytes from MRA ROM index 1.
+MiST does not support bit 7 or the bytes above it, so dial and one-player light
+gun options are not available there. MiSTer loads the bytes from MRA ROM index 1.
 Pocket writes the same value through its MOD memory-mapped configuration
-register. In both cases the target logic exposes bits 15:8 as `game_vol`,
-separately from `core_mod`.
+register.
 
 ## Interlaced analog video
 
@@ -88,13 +86,13 @@ For example, NARC's interlaced MRA contains:
 
 ```xml
 <rom index="1">
-    <part>00 B5 04</part>
+    <part>00 00 04</part>
 </rom>
 ```
 
-`B5` remains the per-game volume. The third byte `04` sets bit 2 of that
+The third byte `04` sets bit 2 of that
 byte, which is bit 18 of the complete configuration word. The native MRA
-contains `00 B5`, so bit 18 stays clear. Bits 16 and 17, if needed for dial
+contains `00 00`, so bit 18 stays clear. Bits 16 and 17, if needed for dial
 options, can coexist with bit 18 in the third byte.
 
 To distribute both MRA versions, enable this in `cfg/mame2mra.toml`:

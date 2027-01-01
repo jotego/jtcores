@@ -15,6 +15,7 @@ import (
 	"text/template"
 
 	"jotego/jtframe/common"
+	"jotego/jtframe/macros"
 	. "jotego/jtframe/xmlnode"
 
 	"github.com/Masterminds/sprig/v3" // more template functions
@@ -114,6 +115,39 @@ func (hdr *HeaderCfg) MakeNode(parent *XMLNode) (part header_part) {
 	return part
 }
 
+func (hdr *HeaderCfg) add_block(parent *XMLNode, volume int) {
+	if hdr.len == 0 {
+		return
+	}
+	block := make([]byte, macros.HEADER_BLOCK)
+	block[0] = byte(volume)
+	parent.AddComment("JTFRAME header block: volume and reserved bytes")
+	parent.AddNode("part").SetText(strings.TrimSpace(hexdump(block, 8)))
+}
+
+func (hdr *HeaderCfg) payload(rom *XMLNode) (nodes []*XMLNode) {
+	for _, node := range rom.GetChildren() {
+		if !node.IsComment() {
+			nodes = append(nodes, node)
+		}
+	}
+	if hdr.len == 0 {
+		return nodes
+	}
+	inline := 2
+	for inline > 0 && len(nodes) > 0 {
+		if nodes[0].GetAttr("name") == "" && len(nodes[0].GetChildren()) == 0 {
+			inline--
+		}
+		nodes = nodes[1:]
+	}
+	return nodes
+}
+
+func (hdr *HeaderCfg) core_len() int {
+	return max(0, hdr.len-macros.HEADER_BLOCK)
+}
+
 func (cfg *HeaderCfg) make_info_comment(parent *XMLNode) {
 	var info strings.Builder
 	if len(cfg.Info) > 0 {
@@ -132,10 +166,10 @@ func (hdr *HeaderCfg) FillData(part header_part, reg_offsets map[string]int, tot
 	if part.node == nil {
 		return nil
 	}
-	if part.embedded > hdr.len {
-		return fmt.Errorf("Embedded regions need %d bytes but JTFRAME_HEADER=%d", part.embedded, hdr.len)
+	if part.embedded > hdr.core_len() {
+		return fmt.Errorf("Embedded regions need %d bytes but only %d are available with JTFRAME_HEADER=%d", part.embedded, hdr.core_len(), hdr.len)
 	}
-	headbytes := make_byte_slice(byte(hdr.Fill), hdr.len-part.embedded) // inline bytes
+	headbytes := make_byte_slice(byte(hdr.Fill), hdr.core_len()-part.embedded) // inline bytes
 	if e = hdr.bank_offset(headbytes, reg_offsets, total); e != nil {
 		return e
 	}
@@ -436,8 +470,8 @@ func (hdr *HeaderCfg) validate_registers() error {
 			return e
 		}
 		for _, part := range reg.parts {
-			if part.offset >= hdr.len {
-				return fmt.Errorf("header register %s at byte %d does not fit in JTFRAME_HEADER=%d", reg.Name, part.offset, hdr.len)
+			if part.offset >= hdr.core_len() {
+				return fmt.Errorf("header register %s at byte %d does not fit in the %d bytes available with JTFRAME_HEADER=%d", reg.Name, part.offset, hdr.core_len(), hdr.len)
 			}
 			if user := taken[part.offset]; user != "" && len(reg.Values) > 0 {
 				return fmt.Errorf("header register %s sets byte %d, already used by header.%s", reg.Name, part.offset, user)

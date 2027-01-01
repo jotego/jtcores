@@ -7,7 +7,7 @@ reg signed [9:0] vlm;
 wire signed [10:0] psg=0;
 wire signed [7:0] rdac=0;
 wire signed [15:0] snd;
-wire [7:0] snd_vol=8'd128 >> uut.BOOST;
+wire [7:0] snd_gain=8'd128 >> uut.BOOST;
 wire [1:0] psg_rcen=2;
 wire rdac_rcen=0, mute=0;
 wire [5:0] snd_en=6'h3f;

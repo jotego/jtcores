@@ -464,6 +464,7 @@ jtcop_sdram u_sdram(
     .post_addr      ( posta         ),
     .prog_data      ( prog_data     ),
     .post_data      ( postd         ),
+    .header         ( header        ),
     .prom_we        ( prom_we       ),
     .prog_we        ( prog_we       )
 );

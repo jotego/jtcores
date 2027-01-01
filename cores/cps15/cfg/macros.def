@@ -4,7 +4,7 @@ CPS15
 CORENAME=JTCPS15
 JTFRAME_RATE=59.64
 
-JTFRAME_HEADER=64
+JTFRAME_HEADER=68
 # CPS1.5 games don't have DIP switches
 # but use NVRAM instead
 # not all games support the test option, but it cannot be

@@ -1,7 +1,7 @@
 # Generated with jtframe mra --patch. Edit the assembly or profile instead.
 
 [ROM]
-fingerprint = "c12e5d2e53ee09aa4d5bc1d396bc8e3bb0b30b242029c6c2a77b6a921284a537"
+fingerprint = "4838946ee0875c38b0c2045254de3e04c2c9006d7046f04a2020593f4ce23f11"
 
 [[ROM.patches]]
 setname = "goldnaxe"

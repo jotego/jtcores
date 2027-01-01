@@ -20,7 +20,7 @@ JTFRAME_VERTICAL
 
 # ROM layout set by the offset table in mame2mra.toml
 # The PROMs are at the start of the file
-JTFRAME_HEADER=16
+JTFRAME_HEADER=20
 JTFRAME_PROM_START=0
 # 8751 program: after the colour PROMs (0x100-0x3FF) and the MC-8123 key
 MCU_START=0x2400

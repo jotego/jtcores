@@ -239,6 +239,7 @@ def scan_sprite(img, ram, gfx_rom, palette, palette_offset, tile_size=16):
 #
 # INIT
 #
+HEADER = 8
 GFX_1_START = 0x60000
 GFX_2_START = 0x80000
 GFX_3_START = 0x180000
@@ -247,7 +248,7 @@ GFX_4_START = 0x200000
 
 def ram2gfx(path, show=False):
     # toki concatened roms in mra order
-    rom = read_file('rom.bin')
+    rom = read_file('rom.bin')[HEADER:]
     gfx1_rom = rom[GFX_1_START:GFX_2_START]
     gfx2_rom = rom[GFX_2_START:GFX_3_START]
     gfx3_rom = rom[GFX_3_START:GFX_4_START]

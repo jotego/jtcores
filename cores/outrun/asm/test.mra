@@ -26,7 +26,7 @@
     <rom index="0" zip="test-rom.zip" md5="None">
         <part>
             00 00 00 00 00 00 00 00
-            00 00 00 00 00 00 00 00
+            00 00 00 00 80 00 00 00
         </part>
         <!-- maincpu - starts at 0x0 -->
         <interleave output="16">

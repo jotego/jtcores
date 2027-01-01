@@ -401,6 +401,9 @@ func fill_defaults(core, target string) error {
 	if !IsSet(JTFRAME_RELEASE) {
 		default_values["JTFRAME_NO_ANALOGIZER"] = ""
 	}
+	if !IsSet("JTFRAME_CART_OFFSET") {
+		default_values["JTFRAME_HEADER"] = "8"
+	}
 	for key, val := range default_values {
 		if !IsSet(key) {
 			Set(key, val)

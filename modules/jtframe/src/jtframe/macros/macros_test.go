@@ -279,8 +279,12 @@ func Test_check_macros_header_alignment(t *testing.T) {
 		header string
 		valid  bool
 	}{
-		{"aligned", "4", true},
-		{"zero", "0", true},
+		{"aligned", "12", true},
+		{"shortest", "8", true},
+		{"longest", "256", true},
+		{"only the JTFRAME block", "4", false},
+		{"zero", "0", false},
+		{"too long", "260", false},
 		{"misaligned", "1", false},
 		{"nonnumeric", "bad", false},
 	} {

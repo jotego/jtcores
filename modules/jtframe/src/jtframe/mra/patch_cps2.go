@@ -19,6 +19,7 @@ import (
 	"strings"
 
 	"jotego/jtframe/common"
+	"jotego/jtframe/macros"
 	"jotego/jtframe/mra/cps2crypt"
 	. "jotego/jtframe/xmlnode"
 )
@@ -191,8 +192,9 @@ func cps2_rom_layout(parsed ParsedMachine) (cps2Layout, error) {
 		}
 	}
 	slices.SortFunc(layout.program, func(a, b MameROM) int { return a.Offset - b.Offset })
+	const lead = 3
 	children := rom.GetChildren()
-	parts := make([]*XMLNode, 0, len(layout.program)+2)
+	parts := make([]*XMLNode, 0, len(layout.program)+lead)
 	for _, node := range children {
 		if node.IsComment() {
 			continue
@@ -206,15 +208,16 @@ func cps2_rom_layout(parsed ParsedMachine) (cps2Layout, error) {
 		}
 		parts = append(parts, node)
 	}
-	if len(layout.program) == 0 || len(parts) != len(layout.program)+2 || len(rawdata2bytes(parts[0].GetText())) != 44 ||
+	if len(layout.program) == 0 || len(parts) != len(layout.program)+lead || len(rawdata2bytes(parts[0].GetText())) != 44 ||
+		len(rawdata2bytes(parts[2].GetText())) != macros.HEADER_BLOCK ||
 		layout.key.Name == "" || !cps2_matching_part(parts[1], layout.key) {
-		return layout, fmt.Errorf("stock MRA header or key identity mismatch")
+		return layout, fmt.Errorf("stock MRA header, key or JTFRAME block mismatch")
 	}
 	digest := sha256.New()
 	fmt.Fprintf(digest, "key %s\n", layout.key.Sha1)
 	for i, part := range layout.program {
 		if part.Offset != layout.size || part.Size <= 0 || part.Size&1 != 0 || part.Size > 0x400000-layout.size ||
-			!cps2_matching_part(parts[i+2], part) {
+			!cps2_matching_part(parts[i+lead], part) {
 			return layout, fmt.Errorf("stock MRA maincpu part %d layout mismatch", i)
 		}
 		fmt.Fprintf(digest, "%06x %06x %s\n", part.Offset, part.Size, part.Sha1)

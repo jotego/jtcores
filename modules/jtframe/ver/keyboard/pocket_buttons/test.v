@@ -104,7 +104,6 @@ jtframe_pocket_cfg uut_cfg(
     .dipsw_rst  (           ),
     .core_mod   (           ),
     .button_map ( map_rom   ),
-    .game_vol   (           ),
     .status     (           )
 );
 
