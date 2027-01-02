@@ -80,7 +80,7 @@ always @(posedge clk, posedge rst) begin
     if( rst ) begin
         snd_rstn  <= 0;
         flip      <= 0;
-        nmi_on    <= 1;
+        nmi_on    <= 0;
         snd_latch <= 0;
     end else begin
         if( !enc ) snd_rstn <= ~snd_rst_rq;
