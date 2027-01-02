@@ -8,6 +8,7 @@ reg  [31:0] cont1_joy=32'h11223344, cont2_joy=32'h55667788,
             cont3_joy=32'h99aabbcc, cont4_joy=32'hddeeff01;
 reg  [ 3:0] analog_en=4'b1011;
 wire [31:0] plyr1_joy, plyr2_joy, plyr3_joy, plyr4_joy;
+wire [15:0] trig1, trig2, trig3, trig4;
 wire [15:0] plyr1, plyr2, plyr3, plyr4,
             joy1, joy2, joy3, joy4,
             ana_l1, ana_l2, ana_l3, ana_l4,
@@ -24,6 +25,7 @@ initial begin
     @(negedge rst);
     settle();
     check_sticks(cont1_joy,CENTRE,CENTRE,CENTRE,4'b0001);
+    assert_msg({trig1,trig2,trig3,trig4}===64'h1234_0000_0000_0000,"unpaired triggers");
     check_ana(32'h91a2b3c4,32'd0,32'd0,32'd0);
 
     cont2 = A | 16'h0100;
@@ -31,6 +33,7 @@ initial begin
     cont1 = A | 16'h0200;
     settle();
     assert_msg(plyr1===16'h0110 && plyr2===16'h0210,"buttons must follow the pairing order");
+    assert_msg({trig1,trig2,trig3,trig4}===64'h5678_1234_0000_0000,"trigger pairing order");
     check_sticks(cont2_joy,cont1_joy,CENTRE,CENTRE,4'b0011);
     check_ana(32'hd5e6f708,32'h91a2b3c4,32'd0,32'd0);
 
@@ -54,6 +57,7 @@ initial begin
     settle();
     check_sticks(32'hf0e0d0c0,32'h01020304,CENTRE,cont3_joy,4'b1011);
     check_ana(32'h70605040,32'h81828384,32'd0,32'h192a3b4c);
+    assert_msg({trig1,trig2,trig3,trig4}===64'h5678_1234_0000_9abc,"SNAC has released triggers");
     pass();
 end
 
@@ -109,6 +113,10 @@ jtframe_pocket_ctrlmux uut(
     .cont2_joy  ( cont2_joy ),
     .cont3_joy  ( cont3_joy ),
     .cont4_joy  ( cont4_joy ),
+    .cont1_trig ( 16'h1234  ),
+    .cont2_trig ( 16'h5678  ),
+    .cont3_trig ( 16'h9abc  ),
+    .cont4_trig ( 16'hdef0  ),
     .analog_en  ( analog_en ),
     .plyr1      ( plyr1     ),
     .plyr2      ( plyr2     ),
@@ -118,6 +126,10 @@ jtframe_pocket_ctrlmux uut(
     .plyr2_joy  ( plyr2_joy ),
     .plyr3_joy  ( plyr3_joy ),
     .plyr4_joy  ( plyr4_joy ),
+    .plyr1_trig ( trig1     ),
+    .plyr2_trig ( trig2     ),
+    .plyr3_trig ( trig3     ),
+    .plyr4_trig ( trig4     ),
     .plyr_en    ( plyr_en   ),
     .debug_bus  ( 8'd0      )
 );

@@ -544,6 +544,7 @@ jtpole_cus #(.STEER_PERIOD(`STEER_PER),.STEER_DPAD(FRAME/`STEER_RATE)) uut(
     .service    ( service   ),
     .dip_test   ( 1'b1      ),
     .dial_x     ( dial_x    ),
+    .triggers   ( 16'd0     ),
     .joyana_r1  ( joyana_r1 ),
     .dipsw      ( {8'hff, `DSWB, `DSWA} ),
     .coin_cnt   ( coin_cnt  ),

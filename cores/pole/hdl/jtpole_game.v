@@ -101,6 +101,7 @@ jtpole_main u_main(
     .cab_1p     ( cab_1p    ),
     .coin       ( coin      ),
     .dial_x     ( dial_x    ),
+    .triggers   ( joyana_t1 ),
     .joyana_r1  ( joyana_r1 ),
     .service    ( service   ),
     .dip_test   ( dip_test  ),

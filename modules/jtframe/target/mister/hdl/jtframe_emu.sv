@@ -403,6 +403,7 @@ wire [ 9:0] game_joy1, game_joy2, game_joy3, game_joy4;
 wire [ 3:0] game_coin, game_start;
 wire [ 3:0] gfx_en;
 wire [ 7:0] debug_bus, debug_view;
+wire [15:0] joyana_t1, joyana_t2, joyana_t3, joyana_t4;
 wire [15:0] joyana_l1, joyana_l2, joyana_l3, joyana_l4,
             joyana_r1, joyana_r2, joyana_r3, joyana_r4;
 
@@ -680,6 +681,10 @@ u_frame(
     .game_start     ( game_start     ),
     .game_service   ( game_service   ),
     .game_tilt      ( game_tilt      ),
+    .joyana_t1      ( joyana_t1      ),
+    .joyana_t2      ( joyana_t2      ),
+    .joyana_t3      ( joyana_t3      ),
+    .joyana_t4      ( joyana_t4      ),
     .joyana_l1      ( joyana_l1      ),
     .joyana_l2      ( joyana_l2      ),
     .joyana_l3      ( joyana_l3      ),
