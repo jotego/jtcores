@@ -1,0 +1,32 @@
+[tasks]
+voice prove
+mixer prove
+product prove
+cover
+
+[options]
+prove: mode prove
+prove: depth 4
+cover: mode cover
+cover: depth 52
+
+[engines]
+smtbmc bitwuzla
+
+[script]
+plugin -i slang
+voice: read_slang --formal --top jtcps3_sound -D VOICE jtcps3_sound.v ram.sv properties.sv
+mixer: read_slang --formal --top jtcps3_sound -D MIXER jtcps3_sound.v ram.sv properties.sv
+product: read_slang --formal --top jtcps3_sound -D PRODUCT jtcps3_sound.v ram.sv properties.sv
+cover: read_slang --formal --top jtcps3_sound -D VOICE jtcps3_sound.v ram.sv properties.sv
+proc
+setundef -undriven -anyseq
+mixer: cutpoint w:pre_l w:pre_r
+cover: cutpoint w:sync_cnt
+prep -top jtcps3_sound
+check -assert
+
+[files]
+../../hdl/jtcps3_sound.v
+ram.sv
+properties.sv

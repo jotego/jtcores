@@ -64,7 +64,7 @@ wire [10:2] cpu_ram_addr = { 1'd0, cpu_addr[9:2] };
 reg  [ 3:0] voice;
 reg  [ 4:0] st;
 reg  [15:0] key_bitmap, key_rst;
-reg         voice_on, loop_en, voice_play;
+reg         voice_on, voice_rst, loop_en, voice_play;
 reg         key_wr_l;
 reg         cen_alt;
 reg  [ 4:0] sync_pending;
@@ -83,6 +83,7 @@ wire [10:2] cfg_addr;
 wire [31:0] cfg_data;
 wire [ 3:0] cfg_we;
 wire        fsm_step   = cen_alt;
+wire [15:0] key_taken  = (fsm_step && st == ST_REG1) ? 16'd1 << voice : 16'd0;
 wire        sync_pulse = cen && (sync_cnt == SYNC_LAST);
 wire        sync_ready = sync_pending!=0 || sync_pulse;
 
@@ -224,6 +225,7 @@ always @(posedge clk) begin
         voice        <= 4'd0;
         st           <= ST_REG1;
         voice_on     <= 1'b0;
+        voice_rst    <= 1'b0;
         loop_en      <= 1'b0;
         voice_play   <= 1'b0;
         start        <= 24'd0;
@@ -254,7 +256,7 @@ always @(posedge clk) begin
         key_wr_l  <= key_wr;
         key_dout_l<= cpu_dout16;
         key_we_l  <= cpu_we;
-        key_rst   <= key_rst | (~key_bitmap & key_nx);
+        key_rst   <= (key_rst & ~key_taken) | (~key_bitmap & key_nx);
         key_bitmap<= key_nx;
 
         if( cen ) begin
@@ -268,8 +270,10 @@ always @(posedge clk) begin
 
         if( fsm_step ) case( st )
             ST_REG1: begin
-                start <= decode_addr24(cfg_q);
-                st    <= ST_REG2;
+                start     <= decode_addr24(cfg_q);
+                voice_on  <= key_bitmap[voice];
+                voice_rst <= key_rst[voice];
+                st        <= ST_REG2;
             end
             ST_REG2: begin
                 loop_en <= cfg_q[0];
@@ -294,22 +298,12 @@ always @(posedge clk) begin
                 st    <= ST_POS;
             end
             ST_POS: begin
-                if( key_rst[voice] ) begin
-                    pos_nx <= 32'd0;
-                end else begin
-                    pos_nx <= cfg_q;
-                end
-                st <= ST_FRAC;
+                pos_nx <= voice_rst ? 32'd0 : cfg_q;
+                st     <= ST_FRAC;
             end
             ST_FRAC: begin
-                voice_on   <= key_nx[voice];
-                if( key_rst[voice] ) begin
-                    frac_nx        <= 32'd0;
-                    key_rst[voice] <= 1'b0;
-                end else begin
-                    frac_nx <= cfg_q;
-                end
-                st <= ST_FETCH;
+                frac_nx <= voice_rst ? 32'd0 : cfg_q;
+                st      <= ST_FETCH;
             end
             ST_FETCH: begin
                 rom_addr   <= abs_addr_c;

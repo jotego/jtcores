@@ -55,6 +55,7 @@ the remaining suites. No matches also returns an error.
 - [HD6309 division](../ver/cpu/hd6309_div_formal/README.md)
 - [One-pole audio filter](../ver/sound/pole_formal/README.md)
 - [High-pass audio filter](../ver/sound/hipass_formal/README.md)
+- [CPS3 sound voices](../../../cores/cps3/ver/sound_formal/README.md)
 
 ## CI
 
