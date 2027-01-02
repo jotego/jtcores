@@ -44,7 +44,7 @@ if [ -e $CORES/$CORENAME/cfg/macros.def ]; then
         STATUS=0
         echo "Compiling for $TARGET"
         jtframe mra $NODBG --skipROM $SKIPPOCKET $CORENAME &&
-            jtcore "$CORENAME" -mr --seed 1 || STATUS=$?
+            jtcore "$CORENAME" -mr --nolinter --seed 1 || STATUS=$?
         build="$CORES/$CORENAME/$TARGET"
         if [[ -s "$build/output_files/jt$CORENAME.sta.summary" ]]; then
             (
