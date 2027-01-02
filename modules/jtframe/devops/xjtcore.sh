@@ -15,7 +15,7 @@ export PATH=$PATH:/usr/local/go/bin
 CORENAME=$1
 shift
 # next argument can enable debug mode; release mode (--nodbg) is the default
-NODBG=--nodbg
+NODBG=
 if [ $1 = --debug ]; then
     NODBG=
     shift
@@ -44,7 +44,18 @@ if [ -e $CORES/$CORENAME/cfg/macros.def ]; then
         STATUS=0
         echo "Compiling for $TARGET"
         jtframe mra $NODBG --skipROM $SKIPPOCKET $CORENAME &&
-            jtutil seed --max-trials 8 $CORENAME -$TARGET $NODBG --nolinter || STATUS=$?
+            jtcore "$CORENAME" -mr --seed 1 || STATUS=$?
+        build="$CORES/$CORENAME/$TARGET"
+        if [[ -s "$build/output_files/jt$CORENAME.sta.summary" ]]; then
+            (
+                cd "$build"
+                quartus_sta -t "$JTFRAME/devops/scaler.tcl" "jt$CORENAME" > scaler.txt 2>&1
+                grep -E '^SCALER |^TNS |Report Timing: Found|Path #1:|From Node +:|To Node +:|Launch Clock +:|Latch Clock +:' scaler.txt > output_files/scaler.sta.rpt
+                grep -i '^set_global_assignment -name seed ' "jt$CORENAME.qsf" >> output_files/scaler.sta.rpt
+            )
+            mkdir -p "$CORES/$CORENAME/seed/$TARGET/1"
+            ln -s "$build" "$CORES/$CORENAME/seed/$TARGET/1/build"
+        fi
         if [ $STATUS != 0 ]; then
             echo "ERROR: $CORENAME failed for $TARGET"
             FAILED="$FAILED $TARGET"
