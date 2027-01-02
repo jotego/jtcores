@@ -72,7 +72,7 @@ module jtrastan_video(
     output   [ 7:0] debug_view
 );
 
-wire        preLHBL, preLVBL;
+wire        preHS, preVS, preLHBL, preLVBL;
 wire [10:0] scr1_pxl, scr0_pxl;
 wire [ 7:0] obj_pxl;
 wire [ 8:0] hdump, vrender;
@@ -93,8 +93,8 @@ jtrastan_scr u_scr(
     .pxl_cen    ( pxl_cen   ),
     .pxl2_cen   ( pxl2_cen  ),
 
-    .HS         ( HS        ),
-    .VS         ( VS        ),
+    .HS         ( preHS     ),
+    .VS         ( preVS     ),
     .LHBL       ( preLHBL   ),
     .LVBL       ( preLVBL   ),
     .flip       ( flip      ),
@@ -146,7 +146,7 @@ jtrastan_obj u_obj(
     .clk        ( clk       ),
     .pxl_cen    ( pxl_cen   ),
 
-    .HS         ( HS        ),
+    .HS         ( preHS     ),
     .flip       ( flip      ),
     .hdump      ( hdump     ),
     .vrender    ( vrender   ),
@@ -173,8 +173,12 @@ jtrastan_colmix u_colmix(
     .palram_addr( palram_addr ),
     .palram_video_data( palram_video_data ),
 
+    .preHS      ( preHS     ),
+    .preVS      ( preVS     ),
     .preLHBL    ( preLHBL   ),
     .preLVBL    ( preLVBL   ),
+    .HS         ( HS        ),
+    .VS         ( VS        ),
     .LHBL       ( LHBL      ),
     .LVBL       ( LVBL      ),
 

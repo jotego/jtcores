@@ -1,0 +1,17 @@
+$JTROOT/cores/rastan/hdl/jtrastan_video.v
+$JTROOT/cores/rastan/hdl/jtrastan_scr.v
+$JTROOT/cores/rastan/hdl/jtrastan_colmix.v
+$JTROOT/cores/rastan/hdl/jtrastan_mmr.v
+$JTROOT/cores/rastan/hdl/jtrastan_tilemap.v
+$JTROOT/cores/rastan/hdl/jtrastan_obj.v
+$JTFRAME/hdl/ram/jtframe_ram_rdmux.v
+$JTFRAME/hdl/ram/jtframe_dual_ram.v
+$JTFRAME/hdl/ram/jtframe_obj_buffer.v
+$JTFRAME/hdl/video/jtframe_vtimer.v
+$JTFRAME/hdl/video/jtframe_blank.v
+$JTFRAME/hdl/jtframe_sh.v
+$JTFRAME/hdl/video/jtframe_draw.v
+$JTFRAME/hdl/video/jtframe_objscan.v
+$JTFRAME/hdl/video/jtframe_objdraw.v
+$JTFRAME/hdl/video/jtframe_objdraw_trunc.v
+$JTFRAME/hdl/video/jtframe_objdraw_gate.v
