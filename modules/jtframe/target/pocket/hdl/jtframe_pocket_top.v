@@ -276,6 +276,8 @@ wire        cart2_dir, cart3_dir, yc_en, vid_en;
 wire [ 1:0] anv_en;
 // SNAC interface (Analogizer)
 wire [15:0] snac_p1, snac_p2, snac_p3, snac_p4;
+wire [31:0] snac_joy1, snac_joy2;
+wire [ 1:0] snac_joy_en;
 wire [ 7:0] snac_cont;
 // wire [ 7:6] cart1_out;
 wire [ 7:4] cart0_out;
@@ -521,6 +523,9 @@ u_frame(
     .snac_p2        ( snac_p2        ),
     .snac_p3        ( snac_p3        ),
     .snac_p4        ( snac_p4        ),
+    .snac_joy1      ( snac_joy1      ),
+    .snac_joy2      ( snac_joy2      ),
+    .snac_joy_en    ( snac_joy_en    ),
 //////////// board
     .rst            ( rst            ),
     .rst_n          ( rst_n          ), // unused
@@ -599,6 +604,9 @@ jtframe_analogizer u_analogizer(
     .snac_p2      ( snac_p2         ),
     .snac_p3      ( snac_p3         ),
     .snac_p4      ( snac_p4         ),
+    .snac_joy1    ( snac_joy1       ),
+    .snac_joy2    ( snac_joy2       ),
+    .snac_joy_en  ( snac_joy_en     ),
     .cart0_in     ( cart_tran_bank0 ),
     .cartp30_in   ( cart_tran_pin30 ),
     .cartp31_in   ( cart_tran_pin31 ),
