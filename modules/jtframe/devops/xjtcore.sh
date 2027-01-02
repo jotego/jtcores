@@ -44,7 +44,7 @@ if [ -e $CORES/$CORENAME/cfg/macros.def ]; then
         STATUS=0
         echo "Compiling for $TARGET"
         jtframe mra $NODBG --skipROM $SKIPPOCKET $CORENAME &&
-            jtcore "$CORENAME" -mr --nolinter --seed 2 || STATUS=$?
+            jtcore "$CORENAME" -mr --nolinter --seed 3 || STATUS=$?
         build="$CORES/$CORENAME/$TARGET"
         if [[ -s "$build/output_files/jt$CORENAME.sta.summary" ]]; then
             (
@@ -53,8 +53,8 @@ if [ -e $CORES/$CORENAME/cfg/macros.def ]; then
                 grep -E '^SCALER |^TNS |Report Timing: Found|Path #1:|From Node +:|To Node +:|Launch Clock +:|Latch Clock +:' scaler.txt > output_files/scaler.sta.rpt
                 grep -i '^set_global_assignment -name seed ' "jt$CORENAME.qsf" >> output_files/scaler.sta.rpt
             )
-            mkdir -p "$CORES/$CORENAME/seed/$TARGET/2"
-            ln -s "$build" "$CORES/$CORENAME/seed/$TARGET/2/build"
+            mkdir -p "$CORES/$CORENAME/seed/$TARGET/3"
+            ln -s "$build" "$CORES/$CORENAME/seed/$TARGET/3/build"
         fi
         if [ $STATUS != 0 ]; then
             echo "ERROR: $CORENAME failed for $TARGET"
