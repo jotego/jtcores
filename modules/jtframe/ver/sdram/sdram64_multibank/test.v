@@ -204,6 +204,26 @@ initial begin
     end
 end
 
+reg [18:0] bank_out;
+
+always @(*) begin
+    case( uut.bg )
+        4'b0000,
+        4'b0001: bank_out = {2'd0, uut.bx0_cmd, uut.bx0_a};
+        4'b0010: bank_out = {2'd1, uut.bx1_cmd, uut.bx1_a};
+        4'b0100: bank_out = {2'd2, uut.bx2_cmd, uut.bx2_a};
+        4'b1000: bank_out = {2'd3, uut.bx3_cmd, uut.bx3_a};
+        default: bank_out = 'bx;
+    endcase
+end
+
+always @(posedge clk) if( !rq_rst && !uut.rfshing && !uut.prog_en ) begin
+    if( {uut.next_ba, uut.next_cmd, uut.next_a} !== bank_out ) begin
+        $display("FAIL: wrong SDRAM output for grant %b at %t", uut.bg, $time);
+        $finish;
+    end
+end
+
 always @(posedge clk) begin
     if( |bad ) begin
         $display("FAIL: wrong data read (bank flags %b) at %t", bad, $time);

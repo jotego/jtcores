@@ -353,6 +353,7 @@ set_global_assignment -name OPTIMIZATION_MODE "HIGH PERFORMANCE EFFORT"
 {{ else -}}
 set_global_assignment -name CYCLONEII_OPTIMIZATION_TECHNIQUE BALANCED
 {{ end }}
+set_instance_assignment -name MAX_FANOUT 64 -to "u_frame|u_board|u_reset|game_rst"
 
 # Fitter Assignments
 # ==================
