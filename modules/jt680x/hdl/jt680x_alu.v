@@ -5,10 +5,11 @@
 // 6800 has an 8-bit ALU
 // 6801 might have used an 8-bit ALU
 // 6301 seems to have a 16-bit ALU
-module jt680x_alu(
+module jt680x_alu #(parameter M6802=0)(
     input          rst,
     input          clk,
     input          cen,
+    input          cpx,
     input          alu16,
     input   [ 1:0] carry_sel,
     input   [ 3:0] alu_sel,
@@ -63,7 +64,7 @@ always @* begin
         AND_ALU: rslt = op0 & op1;
          OR_ALU: rslt = op0 | op1;
         EOR_ALU: rslt = op0 ^ op1;
-        MUL_ALU: begin
+        MUL_ALU: if(!M6802) begin
             rslt = op0[7:0]*op1[7:0];  // Use a hardware multiplier
             c8 = rslt[7];
         end
@@ -87,7 +88,12 @@ always @* begin
             v8  = &{op0[ 7],~op1[ 7],~rslt[ 7]}|&{~op0[ 7],op1[ 7],rslt[ 7]};
             v16 = &{op0[15],~op1[15],~rslt[15]}|&{~op0[15],op1[15],rslt[15]};
         end
-        default: rslt = op0;
+        default: if(cpx) begin
+            rslt[ 7:0] = op0[7:0] - op1[7:0];
+            rslt[15:8] = op0[15:8] - op1[15:8];
+            c16 = cin;
+            v16 = &{op0[15],~op1[15],~rslt[15]}|&{~op0[15],op1[15],rslt[15]};
+        end
     endcase
 
     z8  = rslt[ 7:0]==0;

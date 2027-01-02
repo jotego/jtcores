@@ -2,6 +2,74 @@
 
 By Jose Tejada (@topapate)
 
+## MC6802 core
+
+Use `cfg/jt6802.yaml` and instantiate `jt6802`. The wrapper sets the
+`M6802` parameter on its own `jt680x` instance. The default `jt680x` still
+uses the 6801/6301 controller. The 6802 configuration generates both
+`6801.uc` and `6802.uc`, so a 6801 and a 6802 can share a design. `jt6802_ucode`
+decodes CPX and the extra addressing modes from the generated 6802
+constants. Elaboration fails if shared ALU or register selector encodings
+differ between the generated 6801 and 6802 headers.
+
+`cen` is four times the nominal E clock. `ready` is active high and `mr_n` is
+active low; either can hold a high-E transfer. `enable` pauses the external
+phase clock. `done` marks one accepted transfer, and `opcode_fetch` marks an
+accepted opcode read. `rst` resets the bus phase; `cpu_rst` resets and
+resynchronizes the CPU without resetting the external phase. The CPU wrapper
+does not include the on-chip 128-byte RAM or RE/ROM mapping: the containing
+core owns those parts of the address map and memory interface.
+
+The native profile implements the documented MC6800 instruction set. Behavior
+for other opcode bytes is unspecified. With `EXT_DECODE=1`, the caller supplies
+the decoded opcode on `opcode`; `opcode_raw` exposes the byte read from memory.
+
+## NSC8105 core
+
+Use `cfg/jtnsc8105.yaml` and instantiate `jtnsc8105`. With `m6802` low the
+wrapper swaps opcode bits 6 and 7, and bits 0 and 1. Operand bytes pass
+through unchanged. The wrapper feeds the decoded opcode to `jt6802` with
+`EXT_DECODE=1`.
+
+Seicro sets `m6802` high for `sectrzont` and `friskytb` to use native
+MC6802 opcode order. Both modes share one CPU and one microcode ROM.
+The NSC8105 profile includes the MC6802 instructions and adds BRN,
+direct JSR, STIM, BTST and the two ADDX forms. Select one configuration
+per build as both generate `6802.uc`.
+
+### Resource usage
+
+Processor | Module | 4-input LUTs | Flip-flops | M9K blocks
+----------|--------|-------------:|-----------:|----------:
+MC6802    | `jt6802`    | 1823 | 212 | 0
+NSC8105   | `jtnsc8105` | 1942 | 212 | 0
+
+Standalone Yosys 0.72 synthesis with `synth_intel -family cycloneive`
+mapped each 8192 × 42 asynchronous microcode ROM to logic. The counts
+come from `cycloneive_lcell_comb` and `dffeas` before placement and
+packing. The NSC8105 count includes the mode input. Both exclude board RAM.
+
+### Verification
+
+Seicro ties `irq` and `nmi` low. IRQ and NMI entry, WAI wake-up and RTI
+are exercised by the wrapper unit tests. The decode test runs a 6801 and
+a 6802 concurrently and checks their different CPX flags.
+
+```sh
+source setprj.sh
+jtframe ucode jt680x 6801
+jtframe ucode jt680x 6802 --report
+jtframe ucode jt680x nsc8105 -o 6802 --report
+"$JTFRAME/bin/simunit-all.sh" --only jt6802,jtnsc8105 --jobs 1
+```
+
+The opcode simunit checks all 197 documented opcodes against an independent
+timing inventory and exercises directed architectural effects. The wrapper
+simunit covers reset phase synchronization, ready/MR holds, writes, interrupt
+frames, WAI wake, and RTI.
+These digital bus tests do not model analog standby current or establish full
+manual conformance.
+
 You can show your appreciation through
 * [Patreon](https://patreon.com/jotego)
 * [Paypal](https://paypal.me/topapate)

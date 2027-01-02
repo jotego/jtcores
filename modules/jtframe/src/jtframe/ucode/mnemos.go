@@ -149,3 +149,16 @@ func check_missing_mnemos(desc *UcDesc) error {
 	}
 	return nil
 }
+
+func check_op_chunks(desc *UcDesc) error {
+	for _, op := range desc.Ops {
+		ref, err := find_chunk(op.Name, desc)
+		if err != nil {
+			return err
+		}
+		if ref == -1 {
+			return fmt.Errorf("Missing ucode for %s (0x%x)", op.Name, op.Op)
+		}
+	}
+	return nil
+}

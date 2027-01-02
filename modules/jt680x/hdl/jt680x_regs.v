@@ -6,7 +6,9 @@ module jt680x_regs(
     input             rst,
     input             clk,
     input             cen,
+    input      [ 7:0] opcode,
     // CONTROL
+    input             ea_prev, ea_page, ea_x,
     input             alt,
     input             branch,
     input             brlatch,
@@ -14,7 +16,7 @@ module jt680x_regs(
     input             inc_pc,
     input             md_shift,
     input             op0inv,
-    input      [ 1:0] ea_sel,
+    input      [ 2:0] ea_sel,
     input      [ 1:0] opnd_sel,
     input      [ 3:0] ld_sel,
     input      [ 3:0] rmux_sel,
@@ -60,9 +62,14 @@ always @* begin
           default: rmux = { md[15:8], alt ? md_alt : md[7:0] };
     endcase
     case( ea_sel )
-        S_EA: addr = s;
-        M_EA: addr = ea;
-        default: addr = pc;
+        {1'b0,S_EA}: addr = s;
+        {1'b0,M_EA}: addr = ea;
+        default: begin
+            if(ea_prev)      addr = pc-16'd1;
+            else if(ea_x)    addr = x;
+            else if(ea_page) addr = {x[15:8],ea[7:0]};
+            else             addr = pc;
+        end
     endcase
     dout = md_shift ? md[15:8] : md[7:0];
 end
@@ -134,7 +141,7 @@ always @(posedge clk, posedge rst) begin
     if( rst ) begin
         brok <= 0;
     end else if(cen) begin
-        if( brlatch ) case(md[3:0])
+        if( brlatch ) case(opcode[3:0])
             4'b0000: brok <= 1; // bra
             4'b0001: brok <= 0; // brn
             4'b0010: brok <= !(c | z); // bhi
