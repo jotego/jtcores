@@ -16,9 +16,6 @@ clocks:
       outputs:
         - cen_640
         - cen_320
-    - freq: 1536k
-      outputs:
-        - cen_1m5
 audio:
   rsum: 12k
   rsum_feedback_res: true

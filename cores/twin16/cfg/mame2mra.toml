@@ -54,7 +54,7 @@ patches = [
 
 [Audio]
 volume = [
-    { machine="devilw", value=0xFF },
+    { machine="devilw", value=0xAA },
     { machine="vulcan", value=0x6D },
     { machine="cuebrick", value=0xFF },
     { machine="mia", value=0xFF },

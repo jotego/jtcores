@@ -8,9 +8,6 @@ module jttwin16_dtack(
     output            oeff_cs,
     input             vram_cs,
     input             ASn,
-    input             RnW,
-    input             UDSn,
-    input             LDSn,
     input             tim,
     input             ab_sel,
     input             dma_bsy,
@@ -20,29 +17,26 @@ module jttwin16_dtack(
     output            DTACKn
 );
 
-reg  vo_dtackn, waits, dout_okn;
-wire vacc, avalid;
+reg  vo_dtackn, rd, dout_okn, tim_l;
+wire vcs, vacc;
 
 assign oeff_cs = ~dma_bsy & oram_cs;
-assign vacc    = (vram_cs | oram_cs) & avalid;
-assign DTACKn  = vacc ? vo_dtackn : pre_dtackn;
-assign avalid  = !ASn && (RnW || {UDSn,LDSn}!=3);
+assign vcs     = (vram_cs | oram_cs) & ~ASn;
+assign vacc    = (vram_cs | oeff_cs) & ~ASn;
+assign DTACKn  = vcs ? vo_dtackn : pre_dtackn;
 
 always @(posedge clk) begin
+    tim_l     <= tim;
+    rd        <= tim & ~tim_l;
     vo_dtackn <= dout_okn;
-    if(tim) begin
-        if( vacc ) waits <= ~(vram_cs | (oram_cs&~dma_bsy));
-        if(!waits) begin
-            vdout     <= oram_cs ? mo_dout : ab_sel ? ma_dout : mb_dout;
-            dout_okn  <= 0;
-        end
-    end else begin
-        waits <= 1;
+    if( rd ) begin
+        vdout    <= oram_cs ? mo_dout : ab_sel ? ma_dout : mb_dout;
+        dout_okn <= 0;
     end
-    if( ASn ) begin
+    if( !vacc ) begin
         dout_okn  <= 1;
         vo_dtackn <= 1;
-        waits     <= 1;
+        rd        <= 0;
     end
 end
 

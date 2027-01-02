@@ -7,7 +7,7 @@
 module jttwin16_share(
     input                rst,
     input                clk,   // 48 MHz
-    input                cen,   // 1.536 MHz
+    input         [ 2:0] hdump,
     output reg           tim1=0,// main CPU has access to video
     output reg           tim2=0,// sub CPU does
 
@@ -44,17 +44,17 @@ localparam [1:0] WRITE_NOT_ALLOWED = 2'b0;
 wire [1:0] owe_mux;
 
 assign v_din     = tim1 ? m_dout : s_dout;
-assign owe_mux   = tim1 ? om_we  : os_we;
-assign va_we     = tim1 ? vam_we : vas_we;
-assign vb_we     = tim1 ? vbm_we : vbs_we;
+assign owe_mux   = tim1 ? om_we  : tim2 ? os_we  : WRITE_NOT_ALLOWED;
+assign va_we     = tim1 ? vam_we : tim2 ? vas_we : WRITE_NOT_ALLOWED;
+assign vb_we     = tim1 ? vbm_we : tim2 ? vbs_we : WRITE_NOT_ALLOWED;
 assign osha_addr = tim1 ? m_addr : s_addr;
 assign vram_addr = tim1 ? m_addr[12:1] : s_addr[12:1];
 
 assign oram_we   = dma_bsy ? WRITE_NOT_ALLOWED : owe_mux;
 
-always @(posedge clk) if(cen) begin
-    tim1 <= ~tim1;
-    tim2 <=  tim1;
+always @(posedge clk) begin
+    tim1 <= hdump[2:1]==2;
+    tim2 <= hdump[2:1]==3;
 end
 /* verilator tracing_off */
 jtframe_dual_ram16 #(.AW(13)) u_shram(

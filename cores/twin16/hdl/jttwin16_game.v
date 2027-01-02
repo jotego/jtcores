@@ -8,7 +8,7 @@ module jttwin16_game(
 
 /* verilator tracing_on */
 wire [ 7:0] snd_latch;
-wire [ 8:0] scra_x, scra_y, scrb_x, scrb_y;
+wire [ 8:0] scra_x, scra_y, scrb_x, scrb_y, hdump;
 wire        snd_irq, pal_cs, dma_on, dma_bsy, vramcvf, mint,
             cpu_rnw, snd_wrn, hflip, vflip, tim, tim1, tim2, sint;
 wire [ 7:0] st_main, st_video, st_snd;
@@ -92,7 +92,7 @@ end
 jttwin16_share u_share(
     .rst            ( rst           ),
     .clk            ( clk           ),
-    .cen            ( cen_1m5       ),
+    .hdump          ( hdump[2:0]    ),
     .tim1           ( tim1          ),  // main CPU has access to video
     .tim2           ( tim2          ),  // sub CPU does
     .dma_bsy        ( dma_bsy       ),
@@ -244,6 +244,7 @@ jttwin16_video u_video (
     .rst            ( rst           ),
     .clk            ( clk           ),
     .pxl_cen        ( pxl_cen       ),
+    .hdump          ( hdump         ),
 
     .hflip          ( hflip         ),
     .vflip          ( vflip         ),

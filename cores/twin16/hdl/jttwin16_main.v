@@ -186,9 +186,6 @@ end
 jttwin16_dtack u_tim_dtack(
     .clk        ( clk       ),
     .ASn        ( ASn       ),
-    .RnW        ( RnW       ),
-    .LDSn       ( LDSn      ),
-    .UDSn       ( UDSn      ),
     .oram_cs    ( oram_cs   ),
     .vram_cs    ( vram_cs   ),
     .dma_bsy    ( dma_bsy   ),

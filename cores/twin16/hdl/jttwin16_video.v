@@ -12,6 +12,7 @@ module jttwin16_video(
     output            lvbl,
     output            hs,
     output            vs,
+    output     [ 8:0] hdump,
 
     // control
     input             vramcvf,
@@ -72,7 +73,7 @@ module jttwin16_video(
 
 localparam [8:0] HB_OFFSET=0;
 
-wire [ 8:0] vdump, hdump, vrender, vrender1, hdump_off, hscr_off, vdump_scr;
+wire [ 8:0] vdump, vrender, vrender1, hdump_off, hscr_off, vdump_scr;
 wire [31:0] fsorted, asorted, bsorted, osorted;
 wire [ 7:0] lyrf_pxl,  lyro_pxl;
 wire [ 6:0] lyra_pxl,  lyrb_pxl;
