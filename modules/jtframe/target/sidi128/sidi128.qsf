@@ -350,6 +350,9 @@ set_global_assignment -name VHDL_SHOW_LMF_MAPPING_MESSAGES OFF
 
 {{ if .Macros.JTFRAME_RELEASE -}}
 set_global_assignment -name OPTIMIZATION_MODE "HIGH PERFORMANCE EFFORT"
+{{ if .Macros.CPS2 -}}
+set_instance_assignment -name MAX_FANOUT 64 -to "u_frame|u_board|u_reset|game_rst"
+{{ end -}}
 {{ else -}}
 set_global_assignment -name CYCLONEII_OPTIMIZATION_TECHNIQUE BALANCED
 {{ end }}

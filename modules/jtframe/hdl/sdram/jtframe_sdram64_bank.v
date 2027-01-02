@@ -158,6 +158,7 @@ always @(*) begin
 end
 
 wire row_match = match && actd && !AUTOPRECH[0];
+wire want_act  = (st[IDLE] & rd_wr & ~help & prechd & ~actd) | st[PRE_ACT];
 
 always @(*) begin
     do_prech = 0;
@@ -167,8 +168,7 @@ always @(*) begin
         do_prech = !prechd && !row_match // not a good address
                 && (st[IDLE]&&rd_wr&&!help);
 
-        do_act  = ((st[IDLE] & rd_wr & ~help & prechd & ~actd) | st[PRE_ACT])
-                   & ~all_act & ~all_dqm;
+        do_act  = want_act & ~all_act & ~all_dqm;
 
         do_read = ((st[IDLE] & rd_wr & ~help & row_match) | st[PRE_RD]) &
                     (~all_dbusy & (~all_dbusy64 | rd) & ~all_dqm);
@@ -206,7 +206,7 @@ always @(*) begin
           do_act   ? CMD_ACTIVE    : (
           do_read  ? (rd ? CMD_READ : CMD_WRITE ) : CMD_NOP ));
     sdram_a[12:11] =  addr_row[12:11];
-    sdram_a[10:0] = do_act ? addr_row[10:0] :
+    sdram_a[10:0] = want_act ? addr_row[10:0] :
             { do_read ? AUTOPRECH[0] : PRECHARGE_ALL[0], addr[AW-1], addr[8:0]};
 end
 

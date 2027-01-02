@@ -35,7 +35,7 @@ wire [12:0] sdram_a;
 wire [ 1:0] sdram_dqm, sdram_ba;
 wire        sdram_nwe, sdram_ncas, sdram_nras, sdram_ncs, sdram_cke;
 
-reg         rfsh, help_l;
+reg         rfsh, help_l, row_wait;
 integer     rfsh_cnt, help_cnt, seed_skip, dummy;
 
 assign wr[3:1] = 0;
@@ -49,11 +49,19 @@ always @(posedge clk) begin
         rfsh     <= 0;
         help_l   <= 0;
         help_cnt <= 0;
+        row_wait <= 0;
     end else begin
         rfsh_cnt <= rfsh_cnt==RFSH_PERIOD-1 ? 0 : rfsh_cnt+1;
         rfsh     <= rfsh_cnt==0;
         help_l   <= uut.help;
         if( uut.help && !help_l ) help_cnt <= help_cnt+1;
+        if( !init && uut.u_bank1.st[uut.u_bank1.PRE_ACT] && !uut.bg[1] ) begin
+            row_wait <= 1;
+            if( uut.bx1_a !== uut.ba1_addr_l[21:9] || uut.bx1_cmd !== 4'b0111 ) begin
+                $display("FAIL: bank 1 must present the row and wait for its grant");
+                $finish;
+            end
+        end
     end
 end
 
@@ -204,6 +212,26 @@ initial begin
     end
 end
 
+reg [18:0] bank_out;
+
+always @(*) begin
+    case( uut.bg )
+        4'b0000,
+        4'b0001: bank_out = {2'd0, uut.bx0_cmd, uut.bx0_a};
+        4'b0010: bank_out = {2'd1, uut.bx1_cmd, uut.bx1_a};
+        4'b0100: bank_out = {2'd2, uut.bx2_cmd, uut.bx2_a};
+        4'b1000: bank_out = {2'd3, uut.bx3_cmd, uut.bx3_a};
+        default: bank_out = 'bx;
+    endcase
+end
+
+always @(posedge clk) if( !rq_rst && !uut.rfshing && !uut.prog_en ) begin
+    if( {uut.next_ba, uut.next_cmd, uut.next_a} !== bank_out ) begin
+        $display("FAIL: wrong SDRAM output for grant %b at %t", uut.bg, $time);
+        $finish;
+    end
+end
+
 always @(posedge clk) begin
     if( |bad ) begin
         $display("FAIL: wrong data read (bank flags %b) at %t", bad, $time);
@@ -222,7 +250,9 @@ initial begin
     #SIM_TIME;
     $display("Reads checked per bank: %0d %0d %0d %0d", rd_cnt0, rd_cnt1, rd_cnt2, rd_cnt3);
     $display("Refresh help periods: %0d", help_cnt);
-    if( help_cnt==0 ) begin
+    if( !row_wait ) begin
+        $display("FAIL: bank 1 never waited for an ACTIVE grant");
+    end else if( help_cnt==0 ) begin
         $display("FAIL: refresh help never started, the test did not reach the case it checks");
     end else begin
         $display("PASS");
