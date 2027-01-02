@@ -31,7 +31,7 @@ localparam FIXED_FLASH = 0;
 wire flash_visible = 1'b0;
 `endif
 
-localparam [8:0] HLAST = 9'd441;
+localparam [8:0] HLAST = 9'd447;
 
 wire [ 8:0] hdump, vdump, vrender;
 wire [15:0] bank0, bank1;
@@ -64,7 +64,7 @@ jtframe_vtimer #(
     .HINIT    ( 9'd319 ),
     .VB_START ( 9'd247 ),
     .VB_END   ( 9'd7   ),
-    .VCNT_END ( 9'd272 ),
+    .VCNT_END ( 9'd271 ),
     .VS_START ( 9'd263 )
 ) u_timer(
     .clk      ( clk     ),

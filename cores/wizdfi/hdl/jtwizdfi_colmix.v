@@ -60,7 +60,8 @@ reg [10:0] base_l, middle_l, top_l;
 reg [ 2:0] phase;
 reg        blend_middle_l, blend_top_l;
 reg [23:0] rgb_base, rgb_mid, rgb;
-wire [23:0] under_obj2 = blend_middle_l ? average(rgb_base, rgb_mid) : rgb_base;
+wire [23:0] blend_under = blend_top_l && blend_middle_l ? rgb_mid : rgb_base;
+wire [23:0] blend_over  = blend_top_l ? pal_data : rgb_mid;
 
 assign pal_addr = phase == 0 ? base_l : phase == 1 ? middle_l : top_l;
 
@@ -90,7 +91,7 @@ always @(posedge clk) begin
         case (phase)
             1: rgb_base <= pal_data;
             2: rgb_mid  <= pal_data;
-            3: rgb      <= blend_top_l ? average(under_obj2, pal_data) : under_obj2;
+            3: rgb      <= (blend_middle_l || blend_top_l) ? average(blend_under, blend_over) : rgb_base;
             default:;
         endcase
     end
