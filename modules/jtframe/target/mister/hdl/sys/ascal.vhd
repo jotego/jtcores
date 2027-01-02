@@ -354,7 +354,6 @@ ARCHITECTURE rtl OF ascal IS
 	TYPE arr_int9 IS ARRAY (natural RANGE <>) OF integer RANGE -256 TO 255;
 	TYPE arr_uint12 IS ARRAY (natural RANGE <>) OF uint12;
 	TYPE arr_frac IS ARRAY (natural RANGE <>) OF unsigned(11 DOWNTO 0);
-	TYPE arr_div IS ARRAY (natural RANGE <>) OF unsigned(20 DOWNTO 0);
 
 	----------------------------------------------------------
 	-- Input image
@@ -401,10 +400,19 @@ ARCHITECTURE rtl OF ascal IS
 	SIGNAL i_ohsize,i_ovsize : uint12;
 	SIGNAL i_vdivi   : unsigned(12 DOWNTO 0);
 	SIGNAL i_vdivr   : unsigned(24 DOWNTO 0);
-	SIGNAL i_div     : unsigned(16 DOWNTO 0);
-	SIGNAL i_dir     : unsigned(11 DOWNTO 0);
-	SIGNAL i_h_frac,i_v_frac : unsigned(11 DOWNTO 0);
-	SIGNAL i_hacc,i_vacc     : uint13;
+	SIGNAL i_vacc     : uint13;
+	SIGNAL i_vacc_up : natural RANGE 0 TO 16383;
+	SIGNAL i_vacc_dn : signed(15 DOWNTO 0);
+	SIGNAL i_phn : unsigned(4 DOWNTO 0);
+	SIGNAL i_ph_ini : unsigned(3 DOWNTO 0);
+	SIGNAL i_rem,i_rem_ini,i_rstep0,i_rstep1 : signed(13 DOWNTO 0);
+	SIGNAL i_qstep,i_quo : unsigned(3 DOWNTO 0);
+	SIGNAL i_quor : unsigned(12 DOWNTO 0);
+	SIGNAL i_quocpt : natural RANGE 0 TO 5 :=0;
+	SIGNAL i_hpixe,i_hpixd,i_ldrmd : type_pix;
+	SIGNAL i_hrs : uint12;
+	SIGNAL i_hrb : natural RANGE 0 TO 16383;
+	SIGNAL i_lstep,i_lstep1 : natural RANGE 0 TO 32*N_BURST;
 	SIGNAL i_hdown,i_vdown   : std_logic;
 	SIGNAL i_divcpt : natural RANGE 0 TO 36;
 	SIGNAL i_lwad,i_lrad : natural RANGE 0 TO OHRESH-1;
@@ -424,8 +432,9 @@ ARCHITECTURE rtl OF ascal IS
 	SIGNAL avl_read_pulse,avl_write_pulse : std_logic;
 	SIGNAL avl_read_sr,avl_write_sr,avl_read_clr,avl_write_clr : std_logic;
 	SIGNAL avl_rad,avl_rad_c,avl_wad : natural RANGE 0 TO 2*BLEN-1;
+	SIGNAL avl_next : std_logic;
 	SIGNAL avl_walt,avl_wline,avl_rline : std_logic;
-	SIGNAL avl_dw,avl_dr : unsigned(N_DW-1 DOWNTO 0);
+	SIGNAL avl_dw,avl_dr,avl_dq : unsigned(N_DW-1 DOWNTO 0);
 	SIGNAL avl_wr : std_logic;
 	SIGNAL avl_readdataack,avl_readack : std_logic;
 	SIGNAL avl_radrs,avl_wadrs : unsigned(31 DOWNTO 0);
@@ -468,7 +477,7 @@ ARCHITECTURE rtl OF ascal IS
 	SIGNAL pal2_mem : arr_uv24(0 TO 255);
 	ATTRIBUTE ramstyle of pal1_mem : signal is "no_rw_check";
 	ATTRIBUTE ramstyle of pal2_mem : signal is "no_rw_check";
-	SIGNAL o_htotal,o_hsstart,o_hsend : uint12;
+	SIGNAL o_htotalm1,o_hsstart,o_hsend : uint12;
 	SIGNAL o_hmin,o_hmax,o_hdisp,o_v_hmin_adj : uint12;
 	SIGNAL o_hsize,o_vsize : uint12;
 	SIGNAL o_vtotal,o_vsstart,o_vsend : uint12;
@@ -490,8 +499,9 @@ ARCHITECTURE rtl OF ascal IS
 	SIGNAL o_pshift : natural RANGE 0 TO 15;
 	SIGNAL o_readack,o_readack_sync,o_readack_sync2 : std_logic;
 	SIGNAL o_readdataack,o_readdataack_sync,o_readdataack_sync2 : std_logic;
-	SIGNAL o_copyv : unsigned(0 TO 14);
+	SIGNAL o_copyv : unsigned(0 TO 16);
 	SIGNAL o_adrs : unsigned(31 DOWNTO 0); -- Avalon address
+	SIGNAL o_adrs_line : unsigned(31 DOWNTO 0);
 	SIGNAL o_adrs_pre : natural RANGE 0 TO 2**24-1;
 	SIGNAL o_stride : unsigned(13 DOWNTO 0);
 	SIGNAL o_adrsa,o_adrsb,o_rline : std_logic;
@@ -499,7 +509,7 @@ ARCHITECTURE rtl OF ascal IS
 	SIGNAL o_adturn : std_logic;
 	SIGNAL o_dr : unsigned(N_DW-1 DOWNTO 0);
 	SIGNAL o_shift : unsigned(0 TO N_DW+15);
-	SIGNAL o_sh,o_sh1,o_sh2,o_sh3,o_sh4 : std_logic;
+	SIGNAL o_sh,o_sh1,o_sh2,o_sh3,o_sh4,o_sh5,o_sh6 : std_logic;
 	SIGNAL o_reset_na : std_logic;
 	SIGNAL o_dpram : arr_dw(0 TO BLEN*2-1);
 	ATTRIBUTE ramstyle OF o_dpram : SIGNAL IS "no_rw_check";
@@ -518,54 +528,90 @@ ARCHITECTURE rtl OF ascal IS
 	SIGNAL o_ldr0,o_ldr1,o_ldr2,o_ldr3,o_ldw : type_pix;
 	SIGNAL o_ler0,o_ler1,o_ler2,o_ler3       : type_pix;
 	SIGNAL o_lex0,o_lex1,o_lex2,o_lex3       : std_logic;
+	SIGNAL o_ldq0,o_ldq1,o_ldq2,o_ldq3,o_leq0,o_leq1,o_leq2,o_leq3 : type_pix;
+	SIGNAL o_lxq0,o_lxq1,o_lxq2,o_lxq3 : std_logic;
+	SIGNAL o_sel_o0,o_sel_o1,o_sel_o2,o_sel_i : unsigned(1 DOWNTO 0);
+	SIGNAL o_vacptl1,o_vacptl2 : unsigned(1 DOWNTO 0);
+	SIGNAL o_vfrac1,o_vfrac2,o_vfracq : unsigned(11 DOWNTO 0);
 	SIGNAL o_wr : unsigned(3 DOWNTO 0);
 	SIGNAL o_hcpt,o_vcpt,o_vcpt_pre,o_vcpt_pre2,o_vcpt_pre3,o_vcpt2 : uint12;
-	SIGNAL o_ihsize,o_ihsizem,o_ivsize : uint12;
+	SIGNAL o_ihsize,o_ivsize : uint12;
 	SIGNAL o_ihsize_temp, o_ihsize_temp2 : natural RANGE 0 TO 32767;
 
 	SIGNAL o_vfrac : unsigned(11 DOWNTO 0);
 	SIGNAL o_hfrac : arr_frac(0 TO 9);
 	ATTRIBUTE ramstyle OF o_hfrac : SIGNAL IS "logic"; -- avoid blockram shift register
 
-	SIGNAL o_hacc,o_hacc_ini,o_hacc_next,o_vacc,o_vacc_next,o_vacc_ini : natural RANGE 0 TO 4*OHRESH-1;
-	SIGNAL o_hsv,o_vsv,o_dev,o_pev,o_bzl,o_end : unsigned(0 TO 11);
+	SIGNAL o_ph : unsigned(7 DOWNTO 0);
+	SIGNAL o_phn : unsigned(8 DOWNTO 0);
+	TYPE arr_ph IS ARRAY (natural RANGE <>) OF unsigned(7 DOWNTO 0);
+	SIGNAL o_phd : arr_ph(1 TO 5);
+	ATTRIBUTE ramstyle OF o_phd : SIGNAL IS "logic";
+	SIGNAL o_rem,o_rem_ini,o_rstep0,o_rstep1 : signed(13 DOWNTO 0);
+	SIGNAL o_qstep,o_quo : unsigned(8 DOWNTO 0);
+	SIGNAL o_quor : unsigned(12 DOWNTO 0);
+	SIGNAL o_quocpt : natural RANGE 0 TO 9 :=0;
+	SIGNAL o_vacc,o_vacc_next,o_vacc_ini : natural RANGE 0 TO 4*OHRESH-1;
+	SIGNAL o_hsv,o_vsv,o_end : unsigned(0 TO 14);
+	SIGNAL o_dev,o_pev,o_bzl : unsigned(1 TO 14);
+	ATTRIBUTE ramstyle OF o_hsv,o_vsv,o_dev,o_pev,o_bzl,o_end : SIGNAL IS "logic";
+	SIGNAL o_dev_h,o_dev_v,o_pev_h,o_pev_v,o_bzl_h,o_bzl_v : std_logic;
 	SIGNAL o_hsp,o_vss : std_logic;
 	SIGNAL o_vcarrym,o_prim : boolean;
 	SIGNAL o_read,o_read_pre : std_logic;
 	SIGNAL o_readlev,o_copylev : natural RANGE 0 TO 2;
 	SIGNAL o_hburst,o_hbcpt : natural RANGE 0 TO 31;
 	SIGNAL o_fload : natural RANGE 0 TO 3;
-	SIGNAL o_acpt,o_acpt1,o_acpt2,o_acpt3,o_acpt4 : natural RANGE 0 TO 15; -- Alternance pixels FIFO
+	SIGNAL o_acpt,o_acpt1,o_acpt2,o_acpt3 : natural RANGE 0 TO 15; -- Alternance pixels FIFO
 	SIGNAL o_dshi : natural RANGE 0 TO 3;
 	SIGNAL o_first,o_last,o_last1,o_last2 : std_logic;
-	SIGNAL o_lastt1,o_lastt2,o_lastt3,o_lastt4 : std_logic;
+	SIGNAL o_lastt1,o_lastt2,o_lastt3,o_lastt4,o_lastt5,o_lastt6 : std_logic;
+	SIGNAL o_altx1,o_altx2 : unsigned(3 DOWNTO 0);
+	SIGNAL o_firsts,o_firsts1 : std_logic;
+	SIGNAL o_hpixr : type_pix;
+	SIGNAL o_acp0,o_acp5,o_acp10 : boolean;
 	SIGNAL o_alt,o_altx : unsigned(3 DOWNTO 0);
 	SIGNAL o_hdown,o_vdown : std_logic;
 	SIGNAL o_primv,o_lastv,o_bibv : unsigned(0 TO 2);
 	TYPE arr_uint4 IS ARRAY (natural RANGE <>) OF natural RANGE 0 TO 15;
 	SIGNAL o_off : arr_uint4(0 TO 2);
 	SIGNAL o_bibu : std_logic :='0';
-	SIGNAL o_dcptv : arr_uint12(13 TO 14);
+	SIGNAL o_dcptv : arr_uint12(15 TO 16);
 	SIGNAL o_dcpt_clr, o_dcpt_inc : std_logic;
-	SIGNAL o_dcptv_clr, o_dcptv_inc : std_logic_vector(1 TO 12);
+	SIGNAL o_dcptv_clr, o_dcptv_inc : std_logic_vector(1 TO 14);
 	SIGNAL o_hpixs,o_hpix0,o_hpix1,o_hpix2,o_hpix3 : type_pix;
 	SIGNAL o_hpixq : arr_pixq(2 TO 8);
 	ATTRIBUTE ramstyle OF o_hpixq : SIGNAL IS "logic"; -- avoid blockram shift register
 	SIGNAL o_vpixq, o_vpixq_pre : arr_pix(0 TO 3);
+	SIGNAL o_vtap_gt,o_vtap_eq : unsigned(1 TO 4);
 	SIGNAL o_vpix_outer : arr_pix(0 TO 2);
 	SIGNAL o_vpix_inner : arr_pix(0 TO 6);
 
 	SIGNAL o_vpe : std_logic;
-	SIGNAL o_div : arr_div(0 TO 2); --uint12;
-	SIGNAL o_dir : arr_frac(0 TO 2);
-	ATTRIBUTE ramstyle OF o_div, o_dir : SIGNAL IS "logic"; -- avoid blockram shift register
 	SIGNAL o_vdivi : unsigned(12 DOWNTO 0);
 	SIGNAL o_vdivr : unsigned(24 DOWNTO 0);
 	SIGNAL o_divstart : std_logic;
 	SIGNAL o_divrun : std_logic;
-	SIGNAL o_hacpt,o_vacpt : unsigned(11 DOWNTO 0);
+	SIGNAL o_vacpt : unsigned(11 DOWNTO 0);
 	SIGNAL o_vacptl : unsigned(1 DOWNTO 0);
 	signal o_newres : integer range 0 to 3;
+	SIGNAL o_black : std_logic;
+	SIGNAL o_rdgo : std_logic;
+	SIGNAL o_hbfirst,o_hblast,o_hbmore : std_logic;
+	SIGNAL o_hblast2,o_hbmore2 : std_logic;
+	SIGNAL o_hbone,o_hbmany : std_logic;
+	SIGNAL o_offn : natural RANGE 0 TO 15;
+	SIGNAL o_incq : std_logic;
+	SIGNAL o_vline : unsigned(11 DOWNTO 0);
+	SIGNAL o_vdif : unsigned(13 DOWNTO 0);
+	SIGNAL o_vpremin,o_vlast : std_logic;
+	SIGNAL o_vtop,o_vtop2,o_vtop3 : std_logic;
+	SIGNAL o_hleft : signed(13 DOWNTO 0);
+	SIGNAL o_r1,o_r2 : natural RANGE 0 TO OHRESH-1;
+	SIGNAL o_hge,o_veqs,o_vmid,o_veqe : std_logic;
+	SIGNAL o_eolq : std_logic;
+	SIGNAL o_vposn,o_vposn2,o_vpos : unsigned(0 TO 2);
+	SIGNAL o_vsfall,o_hsrise : std_logic;
 
 	-----------------------------------------------------------------------------
 	FUNCTION shift_ishift(shift : unsigned(0 TO 119);
@@ -634,57 +680,27 @@ ARCHITECTURE rtl OF ascal IS
 		END CASE;
 	END FUNCTION;
 
-	FUNCTION shift_opack(acpt   : natural RANGE 0 TO 15;
+	FUNCTION shift_opack(a0,a5,a10 : boolean;
 								shift  : unsigned(0 TO N_DW+15);
 								dr     : unsigned(N_DW-1 DOWNTO 0);
 								format : unsigned(5 DOWNTO 0)) RETURN unsigned IS
-		VARIABLE shift_v : unsigned(0 TO N_DW+15);
 	BEGIN
+		IF a0 THEN
+			RETURN dr & dr(15 DOWNTO 0);
+		END IF;
 		CASE format(2 DOWNTO 0) IS
-			WHEN "011" => -- 8bpp
-				IF (N_DW=128 AND acpt=0) OR (N_DW=64 AND (acpt MOD 8)=0) THEN
-					shift_v:=dr & dr(15 DOWNTO 0);
+			WHEN "011"  => RETURN shift( 8 TO N_DW+15) & dr( 7 DOWNTO 0);
+			WHEN "100"  => RETURN shift(16 TO N_DW+15) & dr(15 DOWNTO 0);
+			WHEN "101"  =>
+				IF a5 THEN
+					RETURN shift(24 TO 31) & dr & dr(7 DOWNTO 0);
+				ELSIF a10 THEN
+					RETURN shift(24 TO 39) & dr;
 				ELSE
-					shift_v:=shift(8 TO N_DW+15) & dr(7 DOWNTO 0);
+					RETURN shift(24 TO N_DW+15) & dr(23 DOWNTO 0);
 				END IF;
-
-			WHEN "100" => -- 16bpp
-				IF (N_DW=128 AND (acpt MOD 8)=0) OR (N_DW=64 AND (acpt MOD 4)=0) THEN
-					shift_v:=dr & dr(15 DOWNTO 0);
-				ELSE
-					shift_v:=shift(16 TO N_DW+15) & dr(15 DOWNTO 0);
-				END IF;
-
-			WHEN "101" => -- 24bpp
-				IF N_DW=128 THEN
-					IF acpt=0 THEN
-						shift_v:=dr & dr(15 DOWNTO 0);
-					ELSIF acpt=5 THEN
-						shift_v:=shift(24 TO 31) & dr & dr(7 DOWNTO 0);
-					ELSIF acpt=10 THEN
-						shift_v:=shift(24 TO 39) & dr;
-					ELSE
-						shift_v:=shift(24 TO N_DW+15) & dr(23 DOWNTO 0);
-					END IF;
-				ELSE -- N_DW=64
-					IF (acpt MOD 8)=0 THEN
-						shift_v:=dr & dr(15 DOWNTO 0);
-					ELSIF (acpt MOD 8)=2 THEN
-						shift_v:=shift(24 TO 39) & dr;
-					ELSIF (acpt MOD 8)=5 THEN
-						shift_v:=shift(24 TO 31) & dr & dr(7 DOWNTO 0);
-					ELSE
-						shift_v:=shift(24 TO N_DW+15) & dr(23 DOWNTO 0);
-					END IF;
-				END IF;
-			WHEN OTHERS => -- 32bpp
-				IF (N_DW=128 AND (acpt MOD 4)=0) OR (N_DW=64 AND (acpt MOD 2)=0) THEN
-					shift_v:=dr & dr(15 DOWNTO 0);
-				ELSE
-					shift_v:=shift(32 TO N_DW+15) & dr(31 DOWNTO 0);
-				END IF;
+			WHEN OTHERS => RETURN shift(32 TO N_DW+15) & dr(31 DOWNTO 0);
 		END CASE;
-		RETURN shift_v;
 	END FUNCTION;
 
 	FUNCTION shift_onext (acpt   : natural RANGE 0 TO 15;
@@ -801,6 +817,32 @@ ARCHITECTURE rtl OF ascal IS
 		r,g,b : unsigned(8+FRAC DOWNTO 0);
 	END RECORD;
 
+	FUNCTION mix_weight(f : unsigned(11 DOWNTO 0);
+							  bil : std_logic) RETURN unsigned IS
+		VARIABLE w : unsigned(FRAC DOWNTO 0);
+	BEGIN
+		w:=(OTHERS =>'0');
+		IF bil='0' THEN
+			w(FRAC):=f(11);
+		ELSE
+			w:=('0' & f(11 DOWNTO 12-FRAC)) + unsigned'("" & f(11));
+		END IF;
+		RETURN w;
+	END FUNCTION;
+	FUNCTION mix_rest(w : unsigned(FRAC DOWNTO 0)) RETURN unsigned IS
+	BEGIN
+		RETURN to_unsigned(2**FRAC,FRAC+1) - w;
+	END FUNCTION;
+	FUNCTION mix_calc(wp,wn : unsigned(FRAC DOWNTO 0);
+							p,n : type_pix) RETURN type_bil_t IS
+		VARIABLE x : type_bil_t;
+	BEGIN
+		x.r:=p.r * wp + n.r * wn;
+		x.g:=p.g * wp + n.g * wn;
+		x.b:=p.b * wp + n.b * wn;
+		RETURN x;
+	END FUNCTION;
+
 	FUNCTION bil_calc(f : unsigned(FRAC-1 DOWNTO 0);
 							p : arr_pix(0 TO 3)) RETURN type_bil_t IS
 		VARIABLE fp,fn : unsigned(FRAC DOWNTO 0);
@@ -840,7 +882,8 @@ ARCHITECTURE rtl OF ascal IS
 
 	SIGNAL o_h_bil_t,o_v_bil_t : type_bil_t;
 	SIGNAL o_h_near_t,o_v_near_t : type_bil_t;
-	SIGNAL i_h_bil_t : type_bil_t;
+	SIGNAL i_h_bil_t,i_v_bil_t : type_bil_t;
+	SIGNAL i_hwp,i_hwn,i_vwp,i_vwn : unsigned(FRAC DOWNTO 0);
 
 	-----------------------------------------------------------------------------
 	-- Sharp Bilinear
@@ -1038,8 +1081,12 @@ ARCHITECTURE rtl OF ascal IS
 	SIGNAL o_poly_phase_a, o_poly_phase_a2, o_poly_phase_a3 : poly_phase_t;
 	SIGNAL o_poly_phase_b,o_poly_phase_b2,o_poly_phase_b3 : poly_phase_t;
 	SIGNAL o_v_poly_phase, o_v_poly_phase2, o_h_poly_phase, o_poly_phase, o_poly_phase1 : poly_phase_interp_t;
+	TYPE type_poly_sum IS RECORD
+		r,g,b : unsigned(18 DOWNTO 0);
+	END RECORD;
+	SIGNAL o_v_poly_sum, o_h_poly_sum : type_poly_sum;
 	SIGNAL o_v_poly_pix, o_h_poly_pix, o_h_lum_pix, o_v_lum_pix : type_pix;
-	SIGNAL o_poly_lum, o_poly_lum1 : unsigned(7 DOWNTO 0);
+	SIGNAL o_poly_lum_rg, o_poly_lum_b, o_poly_lum1 : unsigned(7 DOWNTO 0);
 	SIGNAL o_poly_lerp_ta, o_poly_lerp_tb : signed(9 DOWNTO 0);
 	SIGNAL o_h_poly_t,o_h_poly_t2,o_v_poly_t   : type_poly_t;
 
@@ -1079,13 +1126,16 @@ ARCHITECTURE rtl OF ascal IS
 		RETURN t;
 	END FUNCTION;
 
-	FUNCTION poly_final(t : type_poly_t) RETURN type_pix IS
-		VARIABLE p : type_pix;
+	FUNCTION poly_sum(t : type_poly_t) RETURN type_poly_sum IS
 	BEGIN
-		p.r:=bound(unsigned(t.r0(26 DOWNTO 8)+t.r1(26 DOWNTO 8)),15);
-		p.g:=bound(unsigned(t.g0(26 DOWNTO 8)+t.g1(26 DOWNTO 8)),15);
-		p.b:=bound(unsigned(t.b0(26 DOWNTO 8)+t.b1(26 DOWNTO 8)),15);
-		RETURN p;
+		RETURN (r=>unsigned(t.r0(26 DOWNTO 8)+t.r1(26 DOWNTO 8)),
+						g=>unsigned(t.g0(26 DOWNTO 8)+t.g1(26 DOWNTO 8)),
+						b=>unsigned(t.b0(26 DOWNTO 8)+t.b1(26 DOWNTO 8)));
+	END FUNCTION;
+
+	FUNCTION poly_bound(s : type_poly_sum) RETURN type_pix IS
+	BEGIN
+		RETURN (r=>bound(s.r,15),g=>bound(s.g,15),b=>bound(s.b,15));
 	END FUNCTION;
 
 	-- 4 DSP 18*18 + 18*18
@@ -1134,33 +1184,9 @@ ARCHITECTURE rtl OF ascal IS
 	END FUNCTION;
 
 
-	FUNCTION poly_lum(p : type_pix) RETURN unsigned IS
-		VARIABLE v : UNSIGNED(7 DOWNTO 0);
+	FUNCTION max8(a,b : unsigned(7 DOWNTO 0)) RETURN unsigned IS
 	BEGIN
-		-- 0.375 R + 0.5 G + 0.125 B
-		--v := ("00" & p.r(7 DOWNTO 2)) + ("000" & p.r(7 DOWNTO 3)) + ("0" & p.g(7 DOWNTO 1)) + ("000" & p.b(7 DOWNTO 3));
-
-		-- 0.25 R + 0.5 G + 0.25 B
-		-- v := ( ("00" & p.r(7 DOWNTO 2)) + ("0" & p.g(7 DOWNTO 1)) + ("00" & p.b(7 DOWNTO 2)) );
-
-		-- Just OR them all together
-		--v := (p.r OR p.g OR p.b);
-
-		-- Maximum
-		IF p.r > p.g THEN
-			v := p.r;
-		ELSE
-			v := p.g;
-		END IF;
-
-		IF p.b > v THEN
-			v := p.b;
-		END IF;
-
-		-- 100%
-		-- v := "1111111";
-
-		RETURN v;
+		IF a>b THEN RETURN a; ELSE RETURN b; END IF;
 	END FUNCTION;
 BEGIN
 
@@ -1173,10 +1199,7 @@ BEGIN
 	-- Input pixels FIFO and shreg
 	InAT:PROCESS(i_clk,i_reset_na) IS
 		CONSTANT Z : unsigned(FRAC-1 DOWNTO 0):=(OTHERS =>'0');
-		VARIABLE frac_v : unsigned(FRAC-1 DOWNTO 0);
-		VARIABLE div_v : unsigned(16 DOWNTO 0);
-		VARIABLE dir_v : unsigned(11 DOWNTO 0);
-		VARIABLE bil_t_v : type_bil_t;
+		VARIABLE dif_v : signed(13 DOWNTO 0);
 	BEGIN
 		IF i_reset_na='0' THEN
 			i_write<='0';
@@ -1190,6 +1213,38 @@ BEGIN
 			i_iauto<=iauto; -- <ASYNC>
 			i_wreq<='0';
 			i_wr<='0';
+
+			IF i_pce='1' THEN
+				dif_v:=signed(resize(i_quor,14)) - to_signed(i_hsize,14);
+				IF i_quocpt=0 THEN
+					i_quocpt<=1;
+					i_quo<=(OTHERS =>'0');
+					i_quor<=to_unsigned(2*i_ohsize,13);
+				ELSIF i_quocpt<5 THEN
+					i_quocpt<=i_quocpt+1;
+					i_quo<=i_quo(2 DOWNTO 0) & NOT dif_v(13);
+					IF i_quocpt=4 THEN
+						i_ph_ini<=7 - resize(i_quo(2 DOWNTO 0),4);
+						i_rem_ini<=-signed(resize(i_quor(12 DOWNTO 1),14));
+						IF i_quor=0 THEN
+							i_ph_ini<=8 - resize(i_quo(2 DOWNTO 0),4);
+							i_rem_ini<=-to_signed(i_hsize,14);
+						END IF;
+						IF dif_v>=0 THEN
+							i_quor<=unsigned(dif_v(12 DOWNTO 0));
+						END IF;
+					ELSIF dif_v>=0 THEN
+						i_quor<=unsigned(dif_v(11 DOWNTO 0)) & '0';
+					ELSE
+						i_quor<=i_quor(11 DOWNTO 0) & '0';
+					END IF;
+				ELSE
+					i_quocpt<=0;
+					i_qstep<=i_quo;
+					i_rstep0<=signed(resize(i_quor,14));
+					i_rstep1<=dif_v;
+				END IF;
+			END IF;
 
 			------------------------------------------------------
 			i_head(127 DOWNTO 120)<=x"01"; -- Header type
@@ -1248,7 +1303,7 @@ BEGIN
 					IF i_inter='1' AND i_flm='0' AND i_half='0' AND INTER THEN
 						i_line<='1';
 						i_wfl(o_ibuf1) <= '0';
-						i_adrsi<=to_unsigned(N_BURST * i_hburst,32) +
+						i_adrsi<=to_unsigned(i_lstep,32) +
 									to_unsigned(N_BURST * to_integer(
 									unsigned'("00") & to_std_logic(HEADER)),32);
 					ELSE
@@ -1303,12 +1358,16 @@ BEGIN
 				END IF;
 				i_hdmax<=i_himax;
 
+				i_hrs<=i_hrsize;
+				i_hburst<=(i_hrb + N_BURST - 1) / N_BURST;
+				i_lstep <=N_BURST * i_hburst;
+				i_lstep1<=N_BURST * (i_hburst + 1);
 				IF i_format="00" OR i_format="11" THEN -- 16bpp
-					i_hburst<=(i_hrsize*2 + N_BURST - 1) / N_BURST;
+					i_hrb<=i_hrs*2;
 				ELSIF i_format="01" THEN -- 24bpp
-					i_hburst<=(i_hrsize*3 + N_BURST - 1) / N_BURST;
+					i_hrb<=i_hrs*3;
 				ELSE -- 32bpp
-					i_hburst<=(i_hrsize*4 + N_BURST - 1) / N_BURST;
+					i_hrb<=i_hrs*4;
 				END IF;
 				----------------------------------------------------
 				i_mode<=mode; -- <ASYNC>
@@ -1343,13 +1402,15 @@ BEGIN
 
 				----------------------------------------------------
 				-- Downscaling vertical
+				i_vacc_up<=i_vacc + 2*i_ovsize;
+				i_vacc_dn<=to_signed(i_vacc + 2*i_ovsize - 2*i_vsize,16);
 				i_divstart<='0';
 				IF i_de_delay=16 THEN
-					IF (i_vacc + 2*i_ovsize) < 2*i_vsize THEN
-						i_vacc<=(i_vacc + 2*i_ovsize) MOD 8192;
+					IF i_vacc_dn<0 THEN
+						i_vacc<=i_vacc_up MOD 8192;
 						i_vnp<='0';
 					ELSE
-						i_vacc<=(i_vacc + 2*i_ovsize - 2*i_vsize + 8192) MOD 8192;
+						i_vacc<=to_integer(unsigned(i_vacc_dn(12 DOWNTO 0)));
 						i_vnp<='1';
 					END IF;
 					i_divstart<='1';
@@ -1365,14 +1426,24 @@ BEGIN
 				END IF;
 
 				-- Downscaling horizontal
-				IF i_ven='1' THEN
-					IF i_hacc + 2*i_ohsize < 2*i_hsize THEN
-						i_hacc<=(i_hacc + 2*i_ohsize) MOD 8192;
-						i_hnp<='0'; -- Skip. pix.
+				IF i_ven='1' OR i_de_delay=15 OR i_de_delay=16 THEN
+					IF i_rem<0 THEN
+						i_rem<=i_rem + i_rstep0;
 					ELSE
-						i_hacc<=(i_hacc + 2*i_ohsize - 2*i_hsize + 8192) MOD 8192;
-						i_hnp<='1';
+						i_rem<=i_rem + i_rstep1;
 					END IF;
+				END IF;
+				IF i_ven='1' OR i_de_delay=16 THEN
+					i_hwp<=mix_weight(i_phn(3 DOWNTO 0) & x"00",i_bil);
+					i_hwn<=mix_rest(mix_weight(i_phn(3 DOWNTO 0) & x"00",i_bil));
+					i_phn<=('0' & i_phn(3 DOWNTO 0)) + i_qstep + unsigned'("" & NOT i_rem(13));
+				END IF;
+				IF i_ven='1' THEN
+					i_hnp<=i_phn(4);
+				END IF;
+				IF i_de_delay=14 THEN
+					i_phn<='0' & i_ph_ini;
+					i_rem<=i_rem_ini;
 				END IF;
 				IF i_hdown='0' THEN
 					i_hnp<='1';
@@ -1391,68 +1462,25 @@ BEGIN
 				i_ven1<=i_ven;  i_ven2<=i_ven1; i_ven3<=i_ven2; i_ven4<=i_ven3;
 				i_ven5<=i_ven4; i_ven6<=i_ven5;
 
-				-- C1 : DIV 1. Pipelined 4 bits non-restoring divider
-				dir_v:=x"000";
-				div_v:=to_unsigned(i_hacc * 16,17);
+				i_h_bil_t<=mix_calc(i_hwp,i_hwn,i_hpix1,i_hpix0);
 
-				div_v:=div_v-to_unsigned(i_hsize*16,17);
-				dir_v(11):=NOT div_v(16);
-				IF div_v(16)='0' THEN
-					div_v:=div_v-to_unsigned(i_hsize*8,17);
-				ELSE
-					div_v:=div_v+to_unsigned(i_hsize*8,17);
-				END IF;
-				dir_v(10):=NOT div_v(16);
-				i_div<=div_v;
-				i_dir<=dir_v;
-
-				-- C2 : DIV 2.
-				div_v:=i_div;
-				dir_v:=i_dir;
-				IF div_v(16)='0' THEN
-					div_v:=div_v-to_unsigned(i_hsize*4,17);
-				ELSE
-					div_v:=div_v+to_unsigned(i_hsize*4,17);
-				END IF;
-				dir_v(9):=NOT div_v(16);
-
-				IF div_v(16)='0' THEN
-					div_v:=div_v-to_unsigned(i_hsize*2,17);
-				ELSE
-					div_v:=div_v+to_unsigned(i_hsize*2,17);
-				END IF;
-				dir_v(8):=NOT div_v(16);
-				i_h_frac<=dir_v;
-
-				-- C4 : Horizontal Bilinear
-				IF i_bil='0' THEN
-					frac_v:=near_frac(i_h_frac);
-					i_h_bil_t<=near_calc(frac_v,(i_hpix2,i_hpix2,i_hpix3,i_hpix3));
-				ELSE
-					frac_v:=bil_frac(i_h_frac);
-					i_h_bil_t<=bil_calc(frac_v,(i_hpix2,i_hpix2,i_hpix3,i_hpix3));
-				END IF;
-
-				i_hpix.r<=bound(i_h_bil_t.r,8+FRAC);
-				i_hpix.g<=bound(i_h_bil_t.g,8+FRAC);
-				i_hpix.b<=bound(i_h_bil_t.b,8+FRAC);
+				i_hpixe.r<=bound(i_h_bil_t.r,8+FRAC);
+				i_hpixe.g<=bound(i_h_bil_t.g,8+FRAC);
+				i_hpixe.b<=bound(i_h_bil_t.b,8+FRAC);
 
 				IF i_hdown='0' THEN
-					i_hpix<=i_hpix4;
+					i_hpixe<=i_hpix2;
 				END IF;
 
-				-- C5 : Vertical Bilinear
-				IF i_bil='0' THEN
-					frac_v:=near_frac(i_v_frac(11 DOWNTO 0));
-					bil_t_v:=near_calc(frac_v,(i_hpix,i_hpix,i_ldrm,i_ldrm));
-				ELSE
-					frac_v:=bil_frac(i_v_frac(11 DOWNTO 0));
-					bil_t_v:=bil_calc(frac_v,(i_hpix,i_hpix,i_ldrm,i_ldrm));
-				END IF;
+				i_hpixd<=i_hpixe;
+				i_ldrmd<=i_ldrm;
 
-				i_pix.r<=bound(bil_t_v.r,8+FRAC);
-				i_pix.g<=bound(bil_t_v.g,8+FRAC);
-				i_pix.b<=bound(bil_t_v.b,8+FRAC);
+				i_hpix<=i_hpixd;
+				i_v_bil_t<=mix_calc(i_vwp,i_vwn,i_ldrmd,i_hpixd);
+
+				i_pix.r<=bound(i_v_bil_t.r,8+FRAC);
+				i_pix.g<=bound(i_v_bil_t.g,8+FRAC);
+				i_pix.b<=bound(i_v_bil_t.b,8+FRAC);
 
 				IF i_vdown='0' THEN
 					i_pix<=i_hpix;
@@ -1493,7 +1521,6 @@ BEGIN
 					i_lwad<=0;
 					i_lrad<=0;
 					i_vcpt<=i_vcpt+1;
-					i_hacc<=(i_hsize - i_ohsize + 8192) MOD 8192;
 					i_hbcpt<=0;
 				END IF;
 				IF i_de_delay=17 THEN
@@ -1516,7 +1543,7 @@ BEGIN
 			END IF;
 			i_ldw<=i_hpix;
 
-			IF i_hnp3='1' AND i_ven4='1' AND i_pce='1' THEN
+			IF i_hnp1='1' AND i_ven2='1' AND i_pce='1' THEN
 				i_lrad<=(i_lrad+1) MOD OHRESH;
 			END IF;
 
@@ -1572,14 +1599,14 @@ BEGIN
 					i_adrs <=i_adrsi;
 					IF i_inter='1' AND i_half='0' THEN
 						-- Skip every other line for interlaced video
-						i_adrsi<=i_adrsi + N_BURST * (i_hburst + 1);
+						i_adrsi<=i_adrsi + i_lstep1;
 					ELSE
 						i_adrsi<=i_adrsi + N_BURST;
 					END IF;
 				ELSE
 					IF i_inter='1' AND i_half='0' THEN
 						-- Skip every other line for interlaced video
-						i_adrsi<=i_adrsi + N_BURST * i_hburst;
+						i_adrsi<=i_adrsi + i_lstep;
 					END IF;
 				END IF;
 			END IF;
@@ -1616,7 +1643,8 @@ BEGIN
 	BEGIN
 		IF i_reset_na='0' THEN
 --pragma synthesis_off
-			i_v_frac<=x"000";
+			i_vwp<=(OTHERS =>'0');
+			i_vwn<=to_unsigned(2**FRAC,FRAC+1);
 --pragma synthesis_on
 			NULL;
 		ELSIF rising_edge(i_clk) THEN
@@ -1632,7 +1660,8 @@ BEGIN
 				----------------------------------------------------
 				IF i_divcpt=6 THEN
 					i_divrun<='0';
-					i_v_frac<=i_vdivr(4 DOWNTO 0) & NOT i_vdivr(24) & "000000";
+					i_vwp<=mix_weight(i_vdivr(4 DOWNTO 0) & NOT i_vdivr(24) & "000000",i_bil);
+					i_vwn<=mix_rest(mix_weight(i_vdivr(4 DOWNTO 0) & NOT i_vdivr(24) & "000000",i_bil));
 				ELSE
 					i_divcpt<=i_divcpt+1;
 				END IF;
@@ -1660,7 +1689,15 @@ BEGIN
 		END IF;
 	END PROCESS;
 
-	avl_dr<=i_dpram(avl_rad_c) WHEN rising_edge(avl_clk);
+	PROCESS (avl_clk) IS
+	BEGIN
+		IF rising_edge(avl_clk) THEN
+			IF avl_next='1' THEN
+				avl_dr<=i_dpram(avl_rad_c);
+				avl_dq<=avl_dr;
+			END IF;
+		END IF;
+	END PROCESS;
 
 	-- Line buffer for downscaling with interpolation
 	DownLine:IF DOWNSCALE GENERATE
@@ -1739,7 +1776,9 @@ BEGIN
 			avl_write_clr<='0';
 			avl_read_clr <='0';
 
-			avl_rad<=avl_rad_c;
+			IF avl_next='1' THEN
+				avl_rad<=(avl_rad_c+1) MOD (2*BLEN);
+			END IF;
 
 			--------------------------------------------
 			CASE avl_state IS
@@ -1747,11 +1786,6 @@ BEGIN
 					IF avl_write_sr='1' THEN
 						avl_state<=sWRITE;
 						avl_write_clr<='1';
-						IF avl_walt='0' THEN
-							avl_rad<=0;
-						ELSE
-							avl_rad<=BLEN;
-						END IF;
 						IF avl_wline='0' THEN
 							avl_address<=std_logic_vector(
 								avl_wadrs(N_AW+NB_LA-1 DOWNTO NB_LA) +
@@ -1769,7 +1803,7 @@ BEGIN
 				WHEN sWRITE =>
 					avl_write_i<='1';
 					IF avl_write_i='1' AND avl_waitrequest='0' THEN
-						IF (avl_rad MOD BLEN)=BLEN-1 THEN
+						IF (avl_rad MOD BLEN)=1 THEN
 							avl_write_i<='0';
 							avl_state<=sIDLE;
 						END IF;
@@ -1812,12 +1846,13 @@ BEGIN
 
 	avl_read<=avl_read_i;
 	avl_write<=avl_write_i;
-	avl_writedata<=std_logic_vector(swap(avl_dr));
+	avl_writedata<=std_logic_vector(swap(avl_dq));
 	avl_burstcount<=std_logic_vector(to_unsigned(BLEN,8));
 	avl_byteenable<=(OTHERS =>'1');
 
-	avl_rad_c<=(avl_rad+1) MOD (2*BLEN)
-					WHEN avl_write_i='1' AND avl_waitrequest='0' ELSE avl_rad;
+	avl_next<=NOT avl_write_i OR NOT avl_waitrequest;
+	avl_rad_c<=avl_rad WHEN avl_state/=sIDLE ELSE
+					0 WHEN avl_walt='0' ELSE BLEN;
 
 	-----------------------------------------------------------------------------
 	-- DPRAM Output. Double buffer for RAM bursts.
@@ -1872,12 +1907,8 @@ BEGIN
 	-----------------------------------------------------------------------------
 	Scalaire:PROCESS (o_clk,o_reset_na) IS
 		VARIABLE lev_inc_v,lev_dec_v : std_logic;
-		VARIABLE prim_v,last_v,bib_v : std_logic;
-		VARIABLE shift_v : unsigned(0 TO N_DW+15);
 		VARIABLE hpix_v : type_pix;
 		VARIABLE hcarry_v,vcarry_v : boolean;
-		VARIABLE dif_v : natural RANGE 0 TO 8*OHRESH-1;
-		VARIABLE off_v : natural RANGE 0 TO 15;
 	BEGIN
 		IF o_reset_na='0' THEN
 			o_copy<=sWAIT;
@@ -1900,7 +1931,8 @@ BEGIN
 
 			o_run    <=run; -- <ASYNC> ?
 
-			o_htotal <=htotal; -- <ASYNC> ?
+			o_htotalm1<=0;
+			IF htotal>0 THEN o_htotalm1<=htotal-1; END IF; -- <ASYNC> ?
 			o_hsstart<=hsstart; -- <ASYNC> ?
 			o_hsend  <=hsend; -- <ASYNC> ?
 			o_hdisp  <=hdisp; -- <ASYNC> ?
@@ -1954,11 +1986,11 @@ BEGIN
 			END IF;
 
 			-- Output : Change framebuffer, and image properties, at VS falling edge
-			IF o_vsv(1)='1' AND o_vsv(0)='0' AND o_bufup0='1' THEN
+			IF o_vsfall='1' AND o_bufup0='1' THEN
 				o_obuf0<=buf_next(o_obuf0,o_ibuf0,o_freeze);
 				o_bufup0<='0';
 			END IF;
-			IF o_vsv(1)='1' AND o_vsv(0)='0' AND o_bufup1='1' THEN
+			IF o_vsfall='1' AND o_bufup1='1' THEN
 				o_obuf1<=buf_next(o_obuf1,o_ibuf1,o_freeze);
 				o_bufup1<='0';
 				o_ihsize<=i_hrsize; -- <ASYNC>
@@ -1976,12 +2008,12 @@ BEGIN
 			END IF;
 
 			-- Simultaneous change of input and output framebuffers
-			IF o_vsv(1)='1' AND o_vsv(0)='0' AND
+			IF o_vsfall='1' AND
 				o_iendframe0='1' AND o_iendframe02='0' THEN
 				o_bufup0<='0';
 				o_obuf0<=o_ibuf0;
 			END IF;
-			IF o_vsv(1)='1' AND o_vsv(0)='0' AND
+			IF o_vsfall='1' AND
 				o_iendframe1='1' AND o_iendframe12='0' THEN
 				o_bufup1<='0';
 				o_obuf1<=o_ibuf1;
@@ -2058,8 +2090,8 @@ BEGIN
 			-- dcpt : Destination image position
 
 			-- Force preload 2 lines at top of screen
-			IF o_hsv(0)='1' AND o_hsv(1)='0' THEN
-				IF o_vcpt_pre3=o_vmin THEN
+			IF o_hsrise='1' THEN
+				IF o_vpremin='1' THEN
 					o_fload<=2;
 					o_bibu<='0';
 				END IF;
@@ -2070,13 +2102,17 @@ BEGIN
 			o_divstart<='0';
 			o_adrsa<='0';
 			o_adrsb<=o_adrsa;
+			o_rdgo<='0';
+			o_hbone <=to_std_logic(o_hburst=1);
+			o_hbmany<=to_std_logic(o_hburst>1);
+			o_hblast2<=to_std_logic(o_hbcpt+2=o_hburst);
+			o_hbmore2<=to_std_logic(o_hbcpt+2<o_hburst);
 
 			o_vacc_ini<=(o_vsize - o_ivsize + 8192) MOD 8192;
-			o_hacc_ini<=(o_hsize + o_ihsize + 8192) MOD 8192;
+			o_vdif<=to_unsigned(o_vacc_next,14) - to_unsigned(2*o_vsize,14);
 
 			--Alternate phase
 			--o_vacc_ini<=o_ivsize;
-			--o_hacc_ini<=(2*o_hsize - o_ihsize + 8192) MOD 8192;
 
 			CASE o_state IS
 					--------------------------------------------------
@@ -2090,23 +2126,23 @@ BEGIN
 
 					--------------------------------------------------
 				WHEN sHSYNC =>
-					dif_v :=(o_vacc_next - 2*o_vsize + 16384) MOD 16384;
 					IF o_prim THEN
-						IF dif_v>=8192 THEN
+						IF o_vdif(13)='1' THEN
 							o_vacc     <=o_vacc_next;
 						ELSE
-							o_vacc     <=dif_v;
+							o_vacc     <=to_integer(o_vdif);
 						END IF;
 					END IF;
-					IF dif_v>=8192 THEN
+					IF o_vdif(13)='1' THEN
 						o_vacc_next<=(o_vacc_next + 2*o_ivsize) MOD 8192;
 						vcarry_v:=false;
 					ELSE
-						o_vacc_next<=dif_v;
+						o_vacc_next<=to_integer(o_vdif);
+						o_vdif<=o_vdif - to_unsigned(2*o_vsize,14);
 						vcarry_v:=true;
 					END IF;
 
-					IF o_vcpt_pre2=o_vmin THEN
+					IF o_vtop='1' THEN
 						o_vacc     <=o_vacc_ini;
 						o_vacc_next<=o_vacc_ini + 2*o_ivsize;
 						o_vacpt <=x"001";
@@ -2123,6 +2159,9 @@ BEGIN
 					o_vcarrym <= o_vcarrym OR vcarry_v;
 					o_prim <= false;
 					o_hbcpt<=0; -- Clear burst counter on line
+					o_hbfirst<='1';
+					o_hblast<=o_hbone;
+					o_hbmore<=o_hbmany;
 					o_divstart<=to_std_logic(NOT vcarry_v);
 					IF NOT vcarry_v  OR o_fload>0 THEN
 						IF (o_vpe='1' AND o_vcarrym) OR o_fload>0 THEN
@@ -2134,27 +2173,25 @@ BEGIN
 
 				WHEN sREAD =>
 					-- Read a block
-					IF o_readlev<2 AND o_adrsb='1' THEN
+					IF o_readlev<2 AND o_rdgo='1' THEN
 						lev_inc_v:='1';
 						o_read_pre<=NOT o_read_pre;
 						o_state <=sWAITREAD;
 						o_bibu<=NOT o_bibu;
 					END IF;
-					prim_v:=to_std_logic(o_hbcpt=0);
-					last_v:=to_std_logic(o_hbcpt=o_hburst-1);
-					bib_v :=o_bibu;
-					off_v :=pixoffset(o_adrs + o_fb_base(NB_LA-1 DOWNTO 0),o_fb_format);
-					IF o_fb_ena='0' THEN
-						off_v:=0;
-					END IF;
 					o_adrsa<='1';
+					o_rdgo<=o_adrsa AND NOT lev_inc_v;
 
 				WHEN sWAITREAD =>
 					IF o_readack='1' THEN
 						o_hbcpt<=o_hbcpt+1;
-						IF o_hbcpt<o_hburst-1 THEN
+						o_hbfirst<='0';
+						o_hblast<=o_hblast2;
+						o_hbmore<=o_hbmore2;
+						IF o_hbmore='1' THEN
 							-- If not finshed line, read more
 							o_state<=sREAD;
+							o_rdgo<=o_adrsa;
 						ELSE
 							o_state<=sDISP;
 							IF o_fload>=1 THEN
@@ -2175,36 +2212,43 @@ BEGIN
 			-- To counteract the severe vibrating/motion with bob deinterlacing, we need to offset one field
 			-- by a half-line. This is done by only reading the first line of the 'even' frame once
 
+			o_vline<=o_vacpt;
 			IF o_inter='1' AND o_bob_deint='1' THEN
-				IF o_iwfl(o_obuf0)='0' THEN
-					IF o_vacpt=0 OR o_rline='1' THEN
-						o_adrs_pre <= to_integer(o_vacpt) * to_integer(o_stride);
-					ELSE
-						o_adrs_pre <= (to_integer(o_vacpt)-1) * to_integer(o_stride);
-					END IF;
-				ELSE
-					o_adrs_pre <= to_integer(o_vacpt(11 DOWNTO 1) & "0") * to_integer(o_stride);
+				IF o_iwfl(o_obuf0)='1' THEN
+					o_vline(0)<='0';
+				ELSIF o_vacpt/=0 AND o_vacpt(0)='0' THEN
+					o_vline<=o_vacpt-1;
 				END IF;
-			ELSE
-				o_adrs_pre<=to_integer(o_vacpt) * to_integer(o_stride);
 			END IF;
+			o_adrs_pre<=to_integer(o_vline) * to_integer(o_stride);
 
+			IF o_adrsb='1' THEN
+				o_adrs<=o_adrs_line + to_unsigned(o_hbcpt * N_BURST,32);
+			END IF;
 			IF o_adrsa='1' THEN
 				IF o_fload=2 THEN
-					o_adrs<=to_unsigned(o_hbcpt * N_BURST,32);
+					o_adrs_line<=(OTHERS =>'0');
 					o_alt<="1111";
 				ELSIF o_fload=1 THEN
-					o_adrs<=to_unsigned(o_hbcpt * N_BURST,32) + o_stride;
+					o_adrs_line<=resize(o_stride,32);
 					o_alt<="0100";
 				ELSE
-					o_adrs<=to_unsigned(o_adrs_pre + (o_hbcpt * N_BURST),32);
+					o_adrs_line<=to_unsigned(o_adrs_pre,32);
 					o_alt<=altx(o_vacptl + 1);
 				END IF;
 			END IF;
 
 			------------------------------------------------------
 			-- Copy from buffered memory to pixel lines
+			o_offn<=pixoffset(o_adrs_line + o_fb_base(NB_LA-1 DOWNTO 0),o_fb_format);
+			IF o_fb_ena='0' THEN
+				o_offn<=0;
+			END IF;
+			o_incq<=lev_inc_v;
+
 			o_sh<='0';
+			o_firsts<='0';
+			o_firsts1<=o_firsts;
 			o_dcpt_clr <= '0';
 			o_dcpt_inc <= '0';
 
@@ -2222,14 +2266,16 @@ BEGIN
 					o_pshift<=o_off(0) -1;
 					IF o_primv(0)='1' THEN
 						-- First memcopy of a horizontal line, carriage return !
-						o_ihsizem<=o_ihsize + o_off(0) - 2;
-						o_hacc     <=o_hacc_ini;
-						o_hacc_next<=o_hacc_ini + 2*o_ihsize;
-						o_hacpt    <=x"000";
+						o_hleft<=to_signed(o_ihsize + o_off(0) - 3,14);
+						o_phn<="01" & o_qstep(7 DOWNTO 1);
+						IF o_qstep(8)='1' THEN
+							o_phn<="011111111";
+						END IF;
+						o_rem<=o_rem_ini;
 						o_dcpt_clr <= '1';
 						o_dshi<=2;
 						o_acpt<=0;
-						o_first<='1';
+						o_firsts<='1';
 						o_last<='0';
 					END IF;
 
@@ -2240,7 +2286,7 @@ BEGIN
 					END IF;
 
 				WHEN sSHIFT =>
-					o_hacpt<=o_hacpt+1;
+					o_hleft<=o_hleft-1;
 					o_sh<='1';
 					o_acpt<=(o_acpt+1) MOD 16;
 					IF shift_onext(o_acpt,o_format) THEN
@@ -2254,27 +2300,25 @@ BEGIN
 				WHEN sCOPY =>
 					-- dshi : Force shift first two or three pixels of each line
 					IF o_dshi=0 THEN
-						dif_v:=(o_hacc_next - 2*o_hsize + (8*OHRESH)) MOD (8*OHRESH);
-						IF dif_v>=4*OHRESH THEN
-							o_hacc<=o_hacc_next;
-							o_hacc_next<=o_hacc_next + 2*o_ihsize;
-							hcarry_v:=false;
-						ELSE
-							o_hacc<=dif_v;
-							o_hacc_next<=(dif_v + 2*o_ihsize + (4*OHRESH)) MOD (4*OHRESH);
-							hcarry_v:=true;
-						END IF;
+						hcarry_v:=o_phn(8)='1';
 						o_dcpt_inc <= '1';
 					ELSE
 						o_dshi<=o_dshi-1;
 						hcarry_v:=false;
 					END IF;
+					IF o_rem<0 THEN
+						o_rem<=o_rem + o_rstep0;
+					ELSE
+						o_rem<=o_rem + o_rstep1;
+					END IF;
 					IF o_dshi<=1 THEN
+						o_ph<=o_phn(7 DOWNTO 0);
+						o_phn<=('0' & o_phn(7 DOWNTO 0)) + o_qstep + unsigned'("" & NOT o_rem(13));
 						o_copyv(0)<='1';
 					END IF;
 					IF hcarry_v THEN
-						o_hacpt<=o_hacpt+1;
-						o_last <=to_std_logic(o_hacpt>=o_ihsizem);
+						o_hleft<=o_hleft-1;
+						o_last <=o_hleft(13);
 					END IF;
 
 					IF hcarry_v OR o_dshi>0 THEN
@@ -2301,20 +2345,35 @@ BEGIN
 					END IF;
 			END CASE;
 
-			o_acpt1<=o_acpt; o_acpt2<=o_acpt1; o_acpt3<=o_acpt2; o_acpt4<=o_acpt3;
+			o_acpt1<=o_acpt; o_acpt2<=o_acpt1; o_acpt3<=o_acpt2;
+			CASE o_format(2 DOWNTO 0) IS
+				WHEN "011"  => o_acp0<=o_acpt3 MOD (N_DW/8)=0;
+				WHEN "100"  => o_acp0<=o_acpt3 MOD (N_DW/16)=0;
+				WHEN "101"  => o_acp0<=o_acpt3 MOD (N_DW/8)=0;
+				WHEN OTHERS => o_acp0<=o_acpt3 MOD (N_DW/32)=0;
+			END CASE;
+			o_acp5 <=o_acpt3 MOD (N_DW/8)=5;
+			o_acp10<=(N_DW=128 AND o_acpt3=10) OR (N_DW=64 AND (o_acpt3 MOD 8)=2);
 			o_ad1<=o_ad; o_ad2<=o_ad1; o_ad3<=o_ad2;
-			o_sh1<=o_sh; o_sh2<=o_sh1; o_sh3<=o_sh2; o_sh4<=o_sh3;
+			o_sh1<=o_sh; o_sh2<=o_sh1; o_sh3<=o_sh2; o_sh4<=o_sh3; o_sh5<=o_sh4; o_sh6<=o_sh5;
 			o_lastt1<=o_last;   o_lastt2<=o_lastt1;
 			o_lastt3<=o_lastt2; o_lastt4<=o_lastt3;
+			o_lastt5<=o_lastt4; o_lastt6<=o_lastt5;
 
 			------------------------------------------------------
 			IF o_sh3='1' THEN
-				shift_v:=shift_opack(o_acpt4,o_shift,o_dr,o_format);
-				o_shift<=shift_v;
-				o_hpixs<=shift_opix(shift_v,o_format);
+				o_shift<=shift_opack(o_acp0,o_acp5,o_acp10,o_shift,o_dr,o_format);
+			END IF;
+
+			IF o_firsts1='1' THEN
+				o_first<='1';
 			END IF;
 
 			IF o_sh4='1' THEN
+				o_hpixs<=shift_opix(o_shift,o_format);
+			END IF;
+
+			IF o_sh5='1' THEN
 				hpix_v:=o_hpixs;
 				IF o_format(4)='1' THEN -- Swap B <-> R
 					hpix_v:=(r=>o_hpixs.b,g=>o_hpixs.g,b=>o_hpixs.r);
@@ -2324,21 +2383,25 @@ BEGIN
 					hpix_v:=(r=>o_fb_pal_dr(23 DOWNTO 16),g=>o_fb_pal_dr(15 DOWNTO 8),
 									 b=>o_fb_pal_dr(7 DOWNTO 0));
 				END IF;
-				IF (o_newres > 0) then
+				IF o_black='1' then
 					hpix_v := (others => (others => '0'));
 				END IF;
-				o_hpix0<=hpix_v;
+				o_hpixr<=hpix_v;
+			END IF;
+
+			IF o_sh6='1' THEN
+				o_hpix0<=o_hpixr;
 				o_hpix1<=o_hpix0;
 				o_hpix2<=o_hpix1;
 				o_hpix3<=o_hpix2;
 
 				IF o_first='1' THEN
 					-- Left edge. Duplicate first pixel
-					o_hpix1<=hpix_v;
-					o_hpix2<=hpix_v;
+					o_hpix1<=o_hpixr;
+					o_hpix2<=o_hpixr;
 					o_first<='0';
 				END IF;
-				IF o_lastt4='1' THEN
+				IF o_lastt6='1' THEN
 					-- Right edge. Keep last pixel.
 					o_hpix0<=o_hpix0;
 				END IF;
@@ -2371,28 +2434,38 @@ BEGIN
 
 			IF lev_inc_v='1' THEN
 				IF o_readlev=0 OR (o_readlev=1 AND lev_dec_v='1') THEN
-					o_primv(0)<=prim_v;
-					o_lastv(0)<=last_v;
-					o_bibv (0)<=bib_v;
-					o_off  (0)<=off_v;
+					o_primv(0)<=o_hbfirst;
+					o_lastv(0)<=o_hblast;
+					o_bibv (0)<=o_bibu;
 				ELSIF (o_readlev=1 AND lev_dec_v='0') OR
 							(o_readlev=2 AND lev_dec_v='1') THEN
-					o_primv(1)<=prim_v;
-					o_lastv(1)<=last_v;
-					o_bibv (1)<=bib_v;
-					o_off  (1)<=off_v;
+					o_primv(1)<=o_hbfirst;
+					o_lastv(1)<=o_hblast;
+					o_bibv (1)<=o_bibu;
 				END IF;
-				o_primv(2)<=prim_v;
-				o_lastv(2)<=last_v;
-				o_bibv (2)<=bib_v;
-				o_off  (2)<=off_v;
+				o_primv(2)<=o_hbfirst;
+				o_lastv(2)<=o_hblast;
+				o_bibv (2)<=o_bibu;
 			END IF;
+
+			IF o_incq='1' THEN
+				o_off(2)<=o_offn;
+				IF o_readlev=1 OR lev_dec_v='1' THEN
+					o_off(0)<=o_offn;
+				END IF;
+				IF o_readlev=2 OR lev_dec_v='1' THEN
+					o_off(1)<=o_offn;
+				END IF;
+			END IF;
+
+			o_black<=to_std_logic(o_newres>0);
 
 			-- Sometimes o_clk is paused during PLL reconfig and causes o_state to get stuck in sREAD state.
 			-- Reset state at VSync.
-			IF o_vsv(1)='1' AND o_vsv(0)='0' THEN
+			IF o_vsfall='1' THEN
 				o_copy<=sWAIT;
 				o_state<=sDISP;
+				o_rdgo<='0';
 				o_readlev<=0;
 				o_copylev<=0;
 				o_hsp<='0';
@@ -2408,11 +2481,11 @@ BEGIN
 	BEGIN
 		IF rising_edge(o_clk) THEN
 			hfrac3_v:=o_hfrac(3)(11 DOWNTO 12-FRAC);
-			vfrac_v:=o_vfrac(11 DOWNTO 12-FRAC);
+			vfrac_v:=o_vfracq(11 DOWNTO 12-FRAC);
 
 			o_v_poly_use_adaptive <= to_std_logic((o_vmode(2 DOWNTO 0)/="000") AND (o_v_poly_adaptive = '1'));
 			o_h_poly_use_adaptive <= to_std_logic((o_hmode(2 DOWNTO 0)/="000") AND (o_h_poly_adaptive = '1'));
-			o_v_poly_addr<=to_integer(o_vfrac(11 DOWNTO 12-FRAC));
+			o_v_poly_addr<=to_integer(o_vfracq(11 DOWNTO 12-FRAC));
 
 			-- C3 / HC3 / VC4
 			IF o_vmode(2 DOWNTO 0)/="000" THEN
@@ -2428,10 +2501,12 @@ BEGIN
 			END IF;
 
 			IF o_v_poly_use_adaptive='1' THEN
-				o_poly_lum<=poly_lum(o_v_lum_pix);
+				o_poly_lum_rg<=max8(o_v_lum_pix.r,o_v_lum_pix.g);
+				o_poly_lum_b <=o_v_lum_pix.b;
 				o_a_poly_addr<=o_v_poly_addr;
 			ELSIF o_h_poly_use_adaptive='1' THEN
-				o_poly_lum<=poly_lum(o_h_lum_pix);
+				o_poly_lum_rg<=max8(o_h_lum_pix.r,o_h_lum_pix.g);
+				o_poly_lum_b <=o_h_lum_pix.b;
 				o_a_poly_addr<=to_integer(hfrac3_v);
 			END IF;
 
@@ -2446,7 +2521,7 @@ BEGIN
 
 			o_h_poly_phase_a2<=o_h_poly_phase_a;
 			o_v_poly_phase_a2<=o_v_poly_phase_a;
-			o_poly_lum1<=o_poly_lum;
+			o_poly_lum1<=max8(o_poly_lum_rg,o_poly_lum_b);
 
 			-- C5 / HC5 / VC6
 			o_poly_lerp_ta<=signed(to_unsigned(256,10) - resize(o_poly_lum1,10));
@@ -2481,6 +2556,9 @@ BEGIN
 		END IF;
 	END PROCESS PolyFetch;
 
+	o_h_poly_pix<=poly_bound(o_h_poly_sum);
+	o_v_poly_pix<=poly_bound(o_v_poly_sum);
+
 
 	-- Framebuffer palette
 	GenPal1:IF PALETTE GENERATE
@@ -2494,7 +2572,7 @@ BEGIN
 			END IF;
 		END PROCESS;
 
-		pal_idx <= shift_opack(o_acpt4,o_shift,o_dr,o_format)(0 TO 7);
+		pal_idx <= o_shift(0 TO 7);
 		pal_idx_lsb <= pal_idx(0) WHEN rising_edge(o_clk);
 		o_fb_pal_dr_x2 <= pal1_mem(to_integer(pal_idx(7 DOWNTO 1))) WHEN rising_edge(o_clk);
 	END GENERATE GenPal1;
@@ -2558,104 +2636,70 @@ BEGIN
 	-----------------------------------------------------------------------------
 	-- Horizontal Scaler
 	HSCAL:PROCESS(o_clk) IS
-		VARIABLE div_v : unsigned(20 DOWNTO 0);
+		VARIABLE dif_v : signed(13 DOWNTO 0);
 		VARIABLE dir_v : unsigned(11 DOWNTO 0);
 	BEGIN
 		IF rising_edge(o_clk) THEN
 			-- Pipeline signals
 			-----------------------------------
-			-- Pipelined 8 bits non-restoring divider. Cycle 1
-			dir_v:=x"000";
-			div_v:=to_unsigned(o_hacc * 256,21);
-
-			div_v:=div_v-to_unsigned(o_hsize*256,21);
-			dir_v(11):=NOT div_v(20);
-			IF div_v(20)='0' THEN
-				div_v:=div_v-to_unsigned(o_hsize*128,21);
+			dif_v:=signed(resize(o_quor,14)) - to_signed(o_hsize,14);
+			IF o_quocpt=0 THEN
+				o_quocpt<=1;
+				o_quo<=(OTHERS =>'0');
+				o_quor<=to_unsigned(2*o_ihsize,13);
+				IF o_ihsize>=o_hsize THEN
+					o_quo(0)<='1';
+					o_quor<=(OTHERS =>'0');
+				END IF;
+			ELSIF o_quocpt<9 THEN
+				o_quocpt<=o_quocpt+1;
+				o_quo<=o_quo(7 DOWNTO 0) & NOT dif_v(13);
+				IF o_quocpt=8 THEN
+					o_rem_ini<=signed(resize(o_quor(12 DOWNTO 1),14)) - to_signed(o_hsize,14);
+				END IF;
+				IF dif_v>=0 THEN
+					o_quor<=unsigned(dif_v(12 DOWNTO 0));
+				END IF;
+				IF o_quocpt<8 THEN
+					IF dif_v>=0 THEN
+						o_quor<=unsigned(dif_v(11 DOWNTO 0)) & '0';
+					ELSE
+						o_quor<=o_quor(11 DOWNTO 0) & '0';
+					END IF;
+				END IF;
 			ELSE
-				div_v:=div_v+to_unsigned(o_hsize*128,21);
+				o_quocpt<=0;
+				o_qstep<=o_quo;
+				o_rstep0<=signed(resize(o_quor,14));
+				o_rstep1<=dif_v;
 			END IF;
-			dir_v(10):=NOT div_v(20);
 
-			o_div(0)<=div_v;
-			o_dir(0)<=dir_v;
-
-			-- Cycle 2
-			div_v:=o_div(0);
-			dir_v:=o_dir(0);
-			IF div_v(20)='0' THEN
-				div_v:=div_v-to_unsigned(o_hsize*64,21);
-			ELSE
-				div_v:=div_v+to_unsigned(o_hsize*64,21);
+			o_phd(1 TO 5)<=o_ph & o_phd(1 TO 4);
+			dir_v:=o_phd(5) & "0000";
+			IF FRAC<=6 THEN
+				dir_v(5 DOWNTO 4):="00";
 			END IF;
-			dir_v( 9):=NOT div_v(20);
-
-			IF div_v(20)='0' THEN
-				div_v:=div_v-to_unsigned(o_hsize*32,21);
-			ELSE
-				div_v:=div_v+to_unsigned(o_hsize*32,21);
-			END IF;
-			dir_v( 8):=NOT div_v(20);
-
-			o_div(1)<=div_v;
-			o_dir(1)<=dir_v;
-
-			-- Cycle 3
-			div_v:=o_div(1);
-			dir_v:=o_dir(1);
-			IF FRAC>4 THEN
-				IF div_v(20)='0' THEN
-					div_v:=div_v-to_unsigned(o_hsize*16,21);
-				ELSE
-					div_v:=div_v+to_unsigned(o_hsize*16,21);
-				END IF;
-				dir_v(7):=NOT div_v(20);
-
-				IF div_v(20)='0' THEN
-					div_v:=div_v-to_unsigned(o_hsize*8,21);
-				ELSE
-					div_v:=div_v+to_unsigned(o_hsize*8,21);
-				END IF;
-				dir_v(6):=NOT div_v(20);
-			END IF;
-			o_div(2)<=div_v;
-			o_dir(2)<=dir_v;
-
-			div_v:=o_div(2);
-			dir_v:=o_dir(2);
-			IF FRAC>6 THEN
-				IF div_v(20)='0' THEN
-					div_v:=div_v-to_unsigned(o_hsize*4,21);
-				ELSE
-					div_v:=div_v+to_unsigned(o_hsize*4,21);
-				END IF;
-				dir_v(5):=NOT div_v(20);
-
-				IF div_v(20)='0' THEN
-					div_v:=div_v-to_unsigned(o_hsize*2,21);
-				ELSE
-					div_v:=div_v+to_unsigned(o_hsize*2,21);
-				END IF;
-				dir_v(4):=NOT div_v(20);
+			IF FRAC<=4 THEN
+				dir_v(7 DOWNTO 6):="00";
 			END IF;
 
 			-----------------------------------
 			o_hfrac(1)<=dir_v;
 			o_hfrac(2 TO 9) <= o_hfrac(1 TO 8);
 
-			o_copyv(1 TO 14)<=o_copyv(0 TO 13);
-			o_dcptv_clr(1 TO 12)<=o_dcpt_clr & o_dcptv_clr(1 TO 11);
-			o_dcptv_inc(1 TO 12)<=o_dcpt_inc & o_dcptv_inc(1 TO 11);
+			o_copyv(1 TO 16)<=o_copyv(0 TO 15);
+			o_dcptv_clr(1 TO 14)<=o_dcpt_clr & o_dcptv_clr(1 TO 13);
+			o_dcptv_inc(1 TO 14)<=o_dcpt_inc & o_dcptv_inc(1 TO 13);
 
-			IF o_dcptv_clr(12)='1' THEN
-				o_dcptv(13) <= 0;
-			ELSIF o_dcptv_inc(12)='1' THEN
-				o_dcptv(13) <= (o_dcptv(13) + 1) MOD OHRESH;
+			IF o_dcptv_clr(14)='1' THEN
+				o_dcptv(15) <= 0;
+			ELSIF o_dcptv_inc(14)='1' THEN
+				o_dcptv(15) <= (o_dcptv(15) + 1) MOD OHRESH;
 			END IF;
-			o_dcptv(14)<=o_dcptv(13);
+			o_dcptv(16)<=o_dcptv(15);
 
-			IF o_dcptv(13)>=o_hsize THEN
-				o_copyv(14)<='0';
+			IF o_dcptv(15)>=o_hsize THEN
+				o_copyv(16)<='0';
 			END IF;
 
 			-- C2
@@ -2714,11 +2758,12 @@ BEGIN
 			o_h_poly_t<=poly_calc(o_h_poly_phase,o_hpixq(8));
 
 			-- C10 : Sum and bound
-			o_h_poly_pix<=poly_final(o_h_poly_t);
+			o_h_poly_sum<=poly_sum(o_h_poly_t);
 
 			-- C11 : Select interpoler ----------------------------
-			o_wadl<=o_dcptv(14);
-			o_wr<=o_altx AND (o_copyv(14) & o_copyv(14) & o_copyv(14) & o_copyv(14));
+			o_wadl<=o_dcptv(16);
+			o_altx1<=o_altx; o_altx2<=o_altx1;
+			o_wr<=o_altx2 AND (o_copyv(16) & o_copyv(16) & o_copyv(16) & o_copyv(16));
 			o_ldw<=(x"00",x"00",x"00");
 
 			CASE o_hmode(2 DOWNTO 0) IS
@@ -2788,21 +2833,30 @@ BEGIN
 	-----------------------------------------------------------------------------
 	-- Output video sweep
 	OSWEEP:PROCESS(o_clk) IS
+		VARIABLE vsv_v,hsv_v : std_logic;
 	BEGIN
 		IF rising_edge(o_clk) THEN
+			o_eolq<='0';
+			o_vtop3<=o_vpremin;
+			o_vtop2<=to_std_logic(o_vcpt_pre2=o_vmin);
+			o_vposn<=to_std_logic(o_vcpt_pre=o_vsstart) & to_std_logic(o_vcpt_pre>o_vsstart AND o_vcpt_pre<o_vsend) & to_std_logic(o_vcpt_pre=o_vsend);
+			o_vposn2<=o_vposn;
+			o_vpos<=to_std_logic(o_vcpt=o_vsstart) & to_std_logic(o_vcpt>o_vsstart AND o_vcpt<o_vsend) & to_std_logic(o_vcpt=o_vsend);
 
 			IF o_ce='1' THEN
 				-- Output pixels count
-				IF o_hcpt+1<o_htotal THEN
+				IF o_hcpt<o_htotalm1 THEN
 					o_hcpt<=(o_hcpt+1) MOD 4096;
+					o_hge<=to_std_logic(o_hcpt>=o_hsstart-1);
 				ELSE
 					o_hcpt<=0;
+					o_hge<=to_std_logic(o_hsstart=0);
 
 					IF o_vcpt_sync /= 4095 THEN
 						o_vcpt_sync <= o_vcpt_sync+1;
 					END IF;
 
-					IF o_vcpt_pre3+1>=o_vtotal THEN
+					IF o_vlast='1' THEN
 						o_vcpt_pre3<=0;
 					ELSIF o_vrr_sync2 THEN
 						o_vcpt_pre3<=o_vsstart;
@@ -2814,27 +2868,31 @@ BEGIN
 					o_vcpt_pre2<=o_vcpt_pre3;
 					o_vcpt_pre<=o_vcpt_pre2;
 					o_vcpt<=o_vcpt_pre;
+					o_eolq<='1';
 				END IF;
 
 				o_end(0)<=to_std_logic(o_vcpt>=o_vdisp);
-				o_dev(0)<=to_std_logic(o_hcpt<o_hdisp AND o_vcpt<o_vdisp);
-				o_pev(0)<=to_std_logic(o_hcpt>=o_hmin AND o_hcpt<=o_hmax AND
-											  o_vcpt>=o_vmin AND o_vcpt<=o_vmax);
-				o_hsv(0)<=to_std_logic(o_hcpt>=o_hsstart AND o_hcpt<o_hsend);
-				o_vsv(0)<=to_std_logic((o_vcpt=o_vsstart AND o_hcpt>=o_hsstart) OR
-											  (o_vcpt>o_vsstart AND o_vcpt<o_vsend) OR
-											  (o_vcpt=o_vsend   AND o_hcpt<o_hsstart));
+				o_dev_h<=to_std_logic(o_hcpt<o_hdisp);
+				o_dev_v<=to_std_logic(o_vcpt<o_vdisp);
+				o_pev_h<=to_std_logic(o_hcpt>=o_hmin AND o_hcpt<=o_hmax);
+				o_pev_v<=to_std_logic(o_vcpt>=o_vmin AND o_vcpt<=o_vmax);
+				hsv_v:=to_std_logic(o_hcpt>=o_hsstart AND o_hcpt<o_hsend);
+				vsv_v:=(o_veqs AND o_hge) OR o_vmid OR (o_veqe AND NOT o_hge);
+				o_hsv(0)<=hsv_v;
+				o_vsv(0)<=vsv_v;
+				o_hsrise<=hsv_v AND NOT o_hsv(0);
+				o_vsfall<=o_vsv(0) AND NOT vsv_v;
 
-				o_bzl(0)<=to_std_logic(o_hcpt>=o_hmin-BORDER_H AND o_hcpt<=o_hmax+BORDER_H AND
-									   o_vcpt>=o_vmin-BORDER_V AND o_vcpt<=o_vmax+BORDER_V);
+				o_bzl_h<=to_std_logic(o_hcpt>=o_hmin-BORDER_H AND o_hcpt<=o_hmax+BORDER_H);
+				o_bzl_v<=to_std_logic(o_vcpt>=o_vmin-BORDER_V AND o_vcpt<=o_vmax+BORDER_V);
 
 				o_vss<=to_std_logic(o_vcpt_pre2>=o_vmin AND o_vcpt_pre2<=o_vmax);
-				o_hsv(1 TO 11)<=o_hsv(0 TO 10);
-				o_vsv(1 TO 11)<=o_vsv(0 TO 10);
-				o_dev(1 TO 11)<=o_dev(0 TO 10);
-				o_pev(1 TO 11)<=o_pev(0 TO 10);
-				o_bzl(1 TO 11)<=o_bzl(0 TO 10);
-				o_end(1 TO 11)<=o_end(0 TO 10);
+				o_hsv(1 TO 14)<=o_hsv(0 TO 13);
+				o_vsv(1 TO 14)<=o_vsv(0 TO 13);
+				o_dev(1 TO 14)<=(o_dev_h AND o_dev_v) & o_dev(1 TO 13);
+				o_pev(1 TO 14)<=(o_pev_h AND o_pev_v) & o_pev(1 TO 13);
+				o_bzl(1 TO 14)<=(o_bzl_h AND o_bzl_v) & o_bzl(1 TO 13);
+				o_end(1 TO 14)<=o_end(0 TO 13);
 
 				IF o_run='0' THEN
 					o_hsv(2)<='0';
@@ -2860,12 +2918,20 @@ BEGIN
 				END iF;
 			END IF;
 
+			o_vpremin<=to_std_logic(o_vcpt_pre3=o_vmin);
+			o_vlast<=to_std_logic(o_vcpt_pre3+1>=o_vtotal);
 			o_vcpt2<=o_vcpt_pre3;
 			o_vrr_sync<=(o_vrr='1' AND (o_sync OR o_sync_max) AND o_vcpt2>=o_vdisp AND o_vcpt2<o_vsstart);
 			o_vrr_sync2<=o_vrr_sync;
 
 	 END IF;
 	END PROCESS OSWEEP;
+
+	o_vtop<=o_vtop3 WHEN o_eolq='1' ELSE o_vtop2;
+
+	o_veqs<=o_vposn2(0) WHEN o_eolq='1' ELSE o_vpos(0);
+	o_vmid<=o_vposn2(1) WHEN o_eolq='1' ELSE o_vpos(1);
+	o_veqe<=o_vposn2(2) WHEN o_eolq='1' ELSE o_vpos(2);
 
 	-----------------------------------------------------------------------------
 	-- Vertical Scaler
@@ -2878,11 +2944,31 @@ BEGIN
 	BEGIN
 		IF rising_edge(o_clk) THEN
 			IF o_ce='1' THEN
-				o_v_hmin_adj<=o_hmin + 5;
+				o_vacptl1<=o_vacptl; o_vacptl2<=o_vacptl1;
+				o_vfrac1<=o_vfrac; o_vfrac2<=o_vfrac1; o_vfracq<=o_vfrac2;
 
-				fracnn_v := o_vfrac(o_vfrac'left);
-				r1_v := (o_hcpt - o_v_hmin_adj + OHRESH) MOD OHRESH;
-				r2_v := (o_hcpt - o_hmin       + OHRESH) MOD OHRESH;
+				o_sel_o0<=o_vacptl2+2;
+				o_sel_o2<=o_vacptl2+1;
+				IF o_vfrac2(o_vfrac2'left)='0' THEN
+					o_sel_i <=o_vacptl2+3;
+					o_sel_o1<=o_vacptl2;
+				ELSE
+					o_sel_i <=o_vacptl2;
+					o_sel_o1<=o_vacptl2+3;
+				END IF;
+
+				o_v_hmin_adj<=o_hmin + 7;
+
+				fracnn_v := o_vfrac2(o_vfrac2'left);
+				IF o_hcpt<o_htotalm1 THEN
+					o_r1<=(o_r1 + 1) MOD OHRESH;
+					o_r2<=(o_r2 + 1) MOD OHRESH;
+				ELSE
+					o_r1<=(2*OHRESH - o_v_hmin_adj) MOD OHRESH;
+					o_r2<=(2*OHRESH - o_hmin - 2) MOD OHRESH;
+				END IF;
+				r1_v := o_r1;
+				r2_v := o_r2;
 
 				-- CYCLE 1 -----------------------------------------
 				-- Read mem
@@ -2892,14 +2978,14 @@ BEGIN
 				o_radl3<=r1_v;
 
 				IF fracnn_v = '0' THEN
-					CASE o_vacptl IS
+					CASE o_vacptl2 IS
 						WHEN "10"   => o_radl1<=r2_v;
 						WHEN "11"   => o_radl2<=r2_v;
 						WHEN "00"   => o_radl3<=r2_v;
 						WHEN OTHERS => o_radl0<=r2_v;
 					END CASE;
 				ELSE
-					CASE o_vacptl IS
+					CASE o_vacptl2 IS
 						WHEN "10"   => o_radl2<=r2_v;
 						WHEN "11"   => o_radl3<=r2_v;
 						WHEN "00"   => o_radl0<=r2_v;
@@ -2908,71 +2994,54 @@ BEGIN
 				END IF;
 
 				-- CYCLE 2 -----------------------------------------
+				o_ldq0<=o_ldr0; o_leq0<=o_ler0; o_lxq0<=o_lex0;
+				o_ldq1<=o_ldr1; o_leq1<=o_ler1; o_lxq1<=o_lex1;
+				o_ldq2<=o_ldr2; o_leq2<=o_ler2; o_lxq2<=o_lex2;
+				o_ldq3<=o_ldr3; o_leq3<=o_ler3; o_lxq3<=o_lex3;
+
 				-- Lines reordering
-				IF o_lex0='0' THEN o_l0_v := o_ldr0; ELSE o_l0_v := o_ler0; END IF;
-				IF o_lex1='0' THEN o_l1_v := o_ldr1; ELSE o_l1_v := o_ler1; END IF;
-				IF o_lex2='0' THEN o_l2_v := o_ldr2; ELSE o_l2_v := o_ler2; END IF;
-				IF o_lex3='0' THEN o_l3_v := o_ldr3; ELSE o_l3_v := o_ler3; END IF;
+				IF o_lxq0='0' THEN o_l0_v := o_ldq0; ELSE o_l0_v := o_leq0; END IF;
+				IF o_lxq1='0' THEN o_l1_v := o_ldq1; ELSE o_l1_v := o_leq1; END IF;
+				IF o_lxq2='0' THEN o_l2_v := o_ldq2; ELSE o_l2_v := o_leq2; END IF;
+				IF o_lxq3='0' THEN o_l3_v := o_ldq3; ELSE o_l3_v := o_leq3; END IF;
 
-				CASE o_vacptl IS
-					WHEN "10"   => pixq_v:=(o_l0_v,o_l1_v,o_l2_v,o_l3_v);
-					WHEN "11"   => pixq_v:=(o_l1_v,o_l2_v,o_l3_v,o_l0_v);
-					WHEN "00"   => pixq_v:=(o_l2_v,o_l3_v,o_l0_v,o_l1_v);
-					WHEN OTHERS => pixq_v:=(o_l3_v,o_l0_v,o_l1_v,o_l2_v);
-				END CASE;
+				pixq_v:=(o_l0_v,o_l1_v,o_l2_v,o_l3_v);
+				o_vpix_outer<=(pixq_v(to_integer(o_sel_o0)), pixq_v(to_integer(o_sel_o1)), pixq_v(to_integer(o_sel_o2)));
+				o_vpix_inner(0)<=pixq_v(to_integer(o_sel_i));
 
-				IF fracnn_v = '0' THEN
-					o_vpix_outer<=(pixq_v(0), pixq_v(2), pixq_v(3));
-					o_vpix_inner(0)<=pixq_v(1);
-				ELSE
-					o_vpix_outer<=(pixq_v(0), pixq_v(1), pixq_v(3));
-					o_vpix_inner(0)<=pixq_v(2);
-				END IF;
-
-				-- CYCLE 3-7
 				o_vpix_inner(1 TO 5)<=o_vpix_inner(0 TO 4);
 
-				-- CYCLE 8
-				IF to_integer(o_vacpt)>o_ivsize THEN
-					IF fracnn_v = '0' THEN
-						o_vpixq_pre<=(o_vpix_outer(0), o_vpix_inner(5), o_vpix_inner(5), o_vpix_inner(5));
-					ELSE
-						o_vpixq_pre<=(o_vpix_outer(0), o_vpix_outer(1), o_vpix_outer(1), o_vpix_outer(1));
-					END IF;
-				ELSIF to_integer(o_vacpt)=o_ivsize THEN
-					IF fracnn_v = '0' THEN
-						o_vpixq_pre<=(o_vpix_outer(0), o_vpix_inner(5), o_vpix_outer(1), o_vpix_outer(1));
-					ELSE
-						o_vpixq_pre<=(o_vpix_outer(0), o_vpix_outer(1), o_vpix_inner(5), o_vpix_inner(5));
-					END IF;
+				-- CYCLE 9
+				IF o_vfracq(o_vfracq'left) = '0' THEN
+					o_vpixq_pre<=(o_vpix_outer(0), o_vpix_inner(5), o_vpix_outer(1), o_vpix_outer(2));
 				ELSE
-					IF fracnn_v = '0' THEN
-						o_vpixq_pre<=(o_vpix_outer(0), o_vpix_inner(5), o_vpix_outer(1), o_vpix_outer(2));
-					ELSE
-						o_vpixq_pre<=(o_vpix_outer(0), o_vpix_outer(1), o_vpix_inner(5), o_vpix_outer(2));
-					END IF;
+					o_vpixq_pre<=(o_vpix_outer(0), o_vpix_outer(1), o_vpix_inner(5), o_vpix_outer(2));
+				END IF;
+				o_vtap_gt<=to_std_logic(to_integer(o_vacpt)>o_ivsize) & o_vtap_gt(1 TO 3);
+				o_vtap_eq<=to_std_logic(to_integer(o_vacpt)=o_ivsize) & o_vtap_eq(1 TO 3);
+
+				o_vpixq<=o_vpixq_pre;
+				IF o_vtap_gt(4)='1' THEN
+					o_vpixq(2)<=o_vpixq_pre(1);
+					o_vpixq(3)<=o_vpixq_pre(1);
+				ELSIF o_vtap_eq(4)='1' THEN
+					o_vpixq(3)<=o_vpixq_pre(2);
 				END IF;
 
-				-- CYCLE 9
-				o_vpixq<=o_vpixq_pre;
-
 				-- BILINEAR / SHARP BILINEAR -----------------------
-				-- C8 : Pre-calc Sharp Bilinear
-				o_v_sbil_t<=sbil_frac1(o_vfrac);
+				o_v_sbil_t<=sbil_frac1(o_vfracq);
 
-				-- C9 : Select
 				o_v_bil_frac<=(OTHERS =>'0');
 				IF o_vmode(0)='1' THEN -- Bilinear
 					IF MASK(MASK_BILINEAR)='1' THEN
-						o_v_bil_frac<=bil_frac(o_vfrac);
+						o_v_bil_frac<=bil_frac(o_vfracq);
 					END IF;
 				ELSE  -- Sharp Bilinear
 					IF MASK(MASK_SHARP_BILINEAR)='1' THEN
-						o_v_bil_frac<=sbil_frac2(o_vfrac,o_v_sbil_t);
+						o_v_bil_frac<=sbil_frac2(o_vfracq,o_v_sbil_t);
 					END IF;
 				END IF;
 
-				-- C10 :
 				o_v_bil_t<=bil_calc(o_v_bil_frac,o_vpixq);
 
 				-- C11 : Nearest / Bilinear / Sharp Bilinear
@@ -2983,15 +3052,15 @@ BEGIN
 				-- BICUBIC -----------------------------------------
 				-- C9 : Bicubic coefficients A,B,C,D
 				-- C9 : Bicubic calc T1 = X.D + C
-				o_v_bic_abcd1<=bic_calc0(o_vfrac,o_vpixq);
-				o_v_bic_tt1<=bic_calc1(o_vfrac,bic_calc0(o_vfrac,o_vpixq));
+				o_v_bic_abcd1<=bic_calc0(o_vfracq,o_vpixq);
+				o_v_bic_tt1<=bic_calc1(o_vfracq,bic_calc0(o_vfracq,o_vpixq));
 
 				-- C10 : Bicubic calc T2 = X.T1 + B
 				o_v_bic_abcd2<=o_v_bic_abcd1;
-				o_v_bic_tt2<=bic_calc2(o_vfrac,o_v_bic_tt1,o_v_bic_abcd1);
+				o_v_bic_tt2<=bic_calc2(o_vfracq,o_v_bic_tt1,o_v_bic_abcd1);
 
 				-- C11 : Bicubic final Y = X.T2 + A
-				o_v_bic_pix<=bic_calc3(o_vfrac,o_v_bic_tt2,o_v_bic_abcd2);
+				o_v_bic_pix<=bic_calc3(o_vfracq,o_v_bic_tt2,o_v_bic_abcd2);
 
 				-- POLYPHASE ---------------------------------------
 				-- C3 : Setup luminance
@@ -3003,17 +3072,17 @@ BEGIN
 				o_v_poly_t<=poly_calc(o_v_poly_phase,o_vpixq);
 
 				-- C11 : Bound
-				o_v_poly_pix<=poly_final(o_v_poly_t);
+				o_v_poly_sum<=poly_sum(o_v_poly_t);
 
 				-- CYCLE 12 -----------------------------------------
-				o_hs<=o_hsv(11);
-				o_vs<=o_vsv(11);
-				o_de<=o_dev(11);
-				o_vbl<=o_end(11);
+				o_hs<=o_hsv(14);
+				o_vs<=o_vsv(14);
+				o_de<=o_dev(14);
+				o_vbl<=o_end(14);
 				o_r<=x"00";
 				o_g<=x"00";
 				o_b<=x"00";
-				o_brd<= not o_pev(11);
+				o_brd<= not o_pev(14);
 
 				CASE o_vmode(2 DOWNTO 0) IS
 					WHEN "000" => -- Nearest
@@ -3044,8 +3113,8 @@ BEGIN
 						END IF;
 				END CASE;
 
-				IF o_pev(11)='0' THEN
-					IF o_bzl(11)='1' AND gun_border_en='1' THEN
+				IF o_pev(14)='0' THEN
+					IF o_bzl(14)='1' AND gun_border_en='1' THEN
 						o_r<=x"FF";
 						o_g<=x"FF";
 						o_b<=x"FF";
