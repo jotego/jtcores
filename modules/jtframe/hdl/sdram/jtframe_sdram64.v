@@ -115,14 +115,14 @@ localparam CMD_LOAD_MODE   = 4'b0___0____0____0, // 0
 
 wire  [3:0] br, bact, bx0_cmd, bx1_cmd, bx2_cmd, bx3_cmd, rfsh_cmd,
             ba_dst, ba_dbusy, ba_dbusy64, ba_rdy, ba_dok,
-            init_cmd, next_act, next_cmd, next_dqm, match;
+            init_cmd, next_act, next_cmd, next_dqm, match, bank_cmd;
 wire        rfshing, rfsh_br, noreq, help, next_noreq, next_help, next_rfsh_br;
 reg         all_dbusy, all_dbusy64, all_act, all_dqm, ba_idle, prog_idle, rfsh_rq;
 reg   [3:0] bg, cmd;
 reg  [14:0] prio_lfsr;
-wire [12:0] bx0_a, bx1_a, bx2_a, bx3_a, init_a, next_a, rfsh_a,
+wire [12:0] bx0_a, bx1_a, bx2_a, bx3_a, init_a, next_a, rfsh_a, bank_a,
             ba0_row, ba1_row, ba2_row, ba3_row;
-wire [ 1:0] next_ba, prio;
+wire [ 1:0] next_ba, prio, bank_ba;
 wire [15:0] din;
 
 wire [AW-1:0] ba0_addr_l, ba1_addr_l, ba2_addr_l, ba3_addr_l;
@@ -147,14 +147,16 @@ assign {sdram_dqmh, sdram_dqml} = MISTER ? sdram_a[12:11] : dqm;
 assign sdram_cke = 1;
 assign wr_cycle    = |wr_busy;
 
-assign {next_ba, next_cmd, next_a } =
-                        init ? { 2'd0, init_cmd, init_a } : (
-                      rfshing? { 2'd0, rfsh_cmd, rfsh_a } : (
-                      prog_en? { prog_ba, pre_cmd, pre_a} : (
-                       bg[3] ? { 2'd3, bx3_cmd, bx3_a } : (
-                       bg[2] ? { 2'd2, bx2_cmd, bx2_a } : (
-                       bg[1] ? { 2'd1, bx1_cmd, bx1_a } :
-                               { 2'd0, bx0_cmd, bx0_a } )))));
+assign bank_ba  = { |bg[3:2], bg[3] | bg[1] };
+assign bank_cmd = bx0_cmd & bx1_cmd & bx2_cmd & bx3_cmd;
+assign bank_a   = ({13{~|bg[3:1]}} & bx0_a) | ({13{bg[1]}} & bx1_a) |
+                  ({13{bg[2]}}     & bx2_a) | ({13{bg[3]}} & bx3_a);
+
+assign {next_ba, next_cmd, next_a} =
+    init    ? { 2'd0,    init_cmd, init_a } :
+    rfshing ? { 2'd0,    rfsh_cmd, rfsh_a } :
+    prog_en ? { prog_ba, pre_cmd,  pre_a  } :
+              { bank_ba, bank_cmd, bank_a };
 
 // SDRAM_A[12:11] for MiSTer: only the granted bank can send ACTIVE, so its row
 // is picked by its own ACTIVE command rather than by next_cmd
